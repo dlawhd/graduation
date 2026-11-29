@@ -32,9 +32,13 @@ public class SupportInquiryController {
     public ApiResponse<SupportInquiryResponse> create(Authentication auth, @Valid @RequestBody SupportCreateRequest request) {
         return ApiResponse.of(service.create(currentUserId(auth), request));
     }
-    @GetMapping("/inquiries")
+    @GetMapping(value = "/inquiries", params = "!page")
     public ApiResponse<SupportInquiryResponse.InquiryPage> list(Authentication auth, @RequestParam(required = false) Long before) {
         return ApiResponse.of(persistence.list(currentUserId(auth), before, null, false));
+    }
+    @GetMapping(value = "/inquiries", params = "page")
+    public ApiResponse<SupportInquiryResponse.NumberedPage> numberedList(Authentication auth, @RequestParam int page) {
+        return ApiResponse.of(persistence.listOwnedPage(currentUserId(auth), page));
     }
     @GetMapping("/inquiries/for-draft/{draftId}")
     public ApiResponse<List<SupportInquiryResponse>> forDraft(Authentication auth, @PathVariable Long draftId) {

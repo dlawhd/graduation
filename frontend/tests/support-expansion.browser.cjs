@@ -56,13 +56,32 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIH
    let s=await state();assert.equal(s.creates,1);assert.equal(s.tickets[0].category,'INVITE_ACCESS');assert.equal(s.tickets[0].jarId,undefined);assert.equal(s.attachments.length,0);
    await page.getByLabel('추가 문의 내용').fill('추가 설명입니다.');await page.getByRole('button',{name:'내용 보내기',exact:true}).click();
    await page.getByText('추가 설명입니다.',{exact:true}).waitFor();
-   await page.getByRole('button',{name:'해결됐어요',exact:true}).click();await page.getByText('해결된 문의예요.',{exact:false}).waitFor();
-   await page.getByRole('button',{name:'아직 문제가 있어요 · 다시 문의',exact:true}).click();await page.getByLabel('추가 문의 내용').waitFor();
+   await page.getByRole('button',{name:'해결됐어요',exact:true}).click();
+   await page.getByRole('region',{name:'문의 상세',exact:true}).getByText('해결된 문의예요.',{exact:false}).waitFor();
+   await page.getByRole('button',{name:'이 문의 다시 열기',exact:true}).click();await page.getByLabel('추가 문의 내용').waitFor();
    await capture('detail');
-   await page.getByRole('link',{name:'← 문의 목록',exact:true}).click();
+   await page.getByRole('link',{name:'← 내 문의 목록',exact:true}).click();
    await page.getByRole('link',{name:/3D 사진 표시 문의/}).waitFor();await noOverflow();await capture('inquiries');
    await page.getByRole('link',{name:/3D 사진 표시 문의/}).click();await page.getByText('추가 설명입니다.',{exact:true}).waitFor();
    await noOverflow();passed.push({width,scenario:'general-without-photo-duplicate-followup-resolve-reopen'});
+   await page.evaluate(()=>{
+    const {tickets}=window.fixture.state();
+    for(let id=2;id<=7;id++)tickets.push({...tickets[0],inquiryId:id,title:'페이지 시험 문의 '+id});
+   });
+   await page.getByRole('link',{name:'← 내 문의 목록',exact:true}).click();
+   const pagination=page.getByRole('navigation',{name:'내 문의 페이지'});
+   const pageOne=pagination.getByRole('button',{name:'1 페이지'});
+   const pageTwo=pagination.getByRole('button',{name:'2 페이지'});
+   await pageTwo.waitFor();
+   const rows=page.locator('.sc-ticket-row');
+   assert.equal(await rows.count(),5);assert.equal(await pageOne.getAttribute('aria-current'),'page');
+   assert.match(await rows.first().innerText(),/페이지 시험 문의 7/);
+   await pageTwo.click();
+   await page.getByRole('link',{name:/페이지 시험 문의 2/}).waitFor();
+   assert.equal(await rows.count(),2);assert.equal(await pageTwo.getAttribute('aria-current'),'page');
+   await pageOne.click();await page.getByRole('link',{name:/페이지 시험 문의 7/}).waitFor();
+   assert.equal(await rows.count(),5);
+   await noOverflow();passed.push({width,scenario:'my-inquiries-five-per-numbered-page'});
 
    await open('/support/new');await fill();await chooseScreen();
    await page.getByAltText('선택한 화면 자료 미리보기').waitFor();await page.getByRole('button',{name:'선택 취소',exact:true}).click();
@@ -76,7 +95,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIH
 
    await open('/support/login-help');await page.getByLabel('문의 제목',{exact:true}).waitFor();
    assert.equal(await page.getByRole('combobox').count(),0);
-   await page.getByText('로그인·계정',{exact:true}).waitFor();
+   await page.getByText('로그인 및 계정',{exact:true}).waitFor();
    await page.getByText('로그인에 어려움이 있는 상황을 알려주세요. 다른 문의는 로그인 후 ‘내 문의’에서 접수할 수 있어요.',{exact:true}).waitFor();
    await noOverflow();
    assert.equal(await page.evaluate(()=>window.fixture.requests.filter(r=>r.url.endsWith('/session')&&r.method==='post').length),0);
@@ -103,7 +122,8 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIH
    await open('/support/new');await fill();await page.evaluate(()=>window.fixture.deferCreate=true);await page.getByRole('button',{name:'문의 접수하기',exact:true}).click();
    await page.waitForFunction(()=>window.fixture.pending.length===1);await page.getByRole('link',{name:'내 문의',exact:true}).first().click();
    await page.getByRole('heading',{name:'내 문의',exact:true}).waitFor();
-   await page.evaluate(()=>window.fixture.pending.shift()());await page.waitForTimeout(100);assert.equal(await page.getByRole('heading',{name:'3D 사진 표시 문의',exact:true}).count(),0);passed.push({width,scenario:'late-submit-cannot-navigate-after-leaving'});
+   await page.evaluate(()=>window.fixture.pending.shift()());await page.waitForTimeout(100);
+   assert.equal(await page.getByRole('region',{name:'문의 상세',exact:true}).count(),0);passed.push({width,scenario:'late-submit-cannot-navigate-after-leaving'});
 
    await open('/support/new');await fill();await page.evaluate(()=>window.fixture.deferCreate=true);await page.getByRole('button',{name:'문의 접수하기',exact:true}).click();
    await page.waitForFunction(()=>window.fixture.pending.length===1);await page.evaluate(()=>window.fixture.switchUser());
@@ -113,7 +133,35 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIH
    passed.push({width,scenario:'late-submit-cannot-affect-next-account'});
 
    await open('/support/new',true);await fill();await page.getByRole('button',{name:'문의 접수하기',exact:true}).click();await page.getByRole('heading',{name:'3D 사진 표시 문의',exact:true}).waitFor();
-   await page.getByRole('link',{name:'운영 문의함',exact:true}).first().click();await page.getByRole('link',{name:/3D 사진 표시 문의/}).click();
+   await page.evaluate(()=>{
+    const {tickets,attachments,messages}=window.fixture.state();
+    for(let id=1;id<=5;id++)attachments.push({attachmentId:id,inquiryId:tickets[0].inquiryId,expiresAt:'2027-01-01T00:00:00'});
+    for(let id=1;id<=12;id++)messages.push({messageId:id,inquiryId:tickets[0].inquiryId,role:id%2?'USER':'OPERATOR',content:'기존 대화 '+id,createdAt:tickets[0].createdAt});
+    window.fixture.failPreviewId=3;
+   });
+   await page.getByRole('link',{name:'운영 문의함',exact:true}).first().click();
+   await page.getByRole('complementary',{name:'운영 문의 목록'}).getByRole('button',{name:/3D 사진 표시 문의/}).click();
+   const gallery=page.getByRole('region',{name:'보관한 화면 자료'});
+   const previewRequests=()=>page.evaluate(()=>window.fixture.requests.filter(r=>/\/attachments\/\d+\/image$/.test(r.url)).length);
+   const show=gallery.getByRole('button',{name:'화면 자료 보기',exact:true});
+   await show.waitFor();assert.equal(await show.count(),1);assert.equal(await previewRequests(),0);
+   await show.click();
+   await gallery.getByText('자료를 열지 못했어요.',{exact:true}).waitFor();
+   await page.waitForFunction(()=>[...document.querySelectorAll('img[alt^="공유한 화면 자료"]')].filter(img=>img.naturalWidth>0).length===4);
+   assert.equal(await previewRequests(),5);
+   await page.evaluate(()=>window.fixture.failPreviewId=null);
+   await gallery.getByRole('button',{name:'화면 자료 다시 불러오기'}).click();
+   await page.waitForFunction(()=>[...document.querySelectorAll('img[alt^="공유한 화면 자료"]')].filter(img=>img.naturalWidth>0).length===5);
+   assert.equal(await previewRequests(),6);
+   await gallery.getByRole('button',{name:'화면 자료 닫기'}).click();assert.equal(await gallery.getByRole('img').count(),0);
+   await show.click();assert.equal(await gallery.getByRole('img').count(),5);assert.equal(await previewRequests(),6);
+   await noOverflow();passed.push({width,scenario:'grouped-attachments-and-single-failure-retry'});
+   const conversation=page.getByRole('region',{name:'추가 대화 기록'});
+   assert.equal(await conversation.getByRole('article').count(),12);
+   assert.equal(await conversation.evaluate(el=>el.scrollHeight>el.clientHeight),true);
+   await conversation.focus();await page.keyboard.press('End');
+   await page.waitForFunction(()=>document.querySelector('[aria-label="추가 대화 기록"]').scrollTop>0);
+   await noOverflow();passed.push({width,scenario:'long-conversation-scrolls-in-place'});
    await page.getByLabel('운영자 답변',{exact:true}).fill('어느 단계에서 멈추나요?');await page.getByText('문의자에게 추가 정보가 필요해요').check();await page.getByRole('button',{name:'답변 보내기',exact:true}).click();
    await page.getByText('어느 단계에서 멈추나요?',{exact:true}).waitFor();assert.equal((await state()).tickets[0].status,'WAITING_USER');await noOverflow();passed.push({width,scenario:'operator-requests-followup'});
    assert.deepEqual(errors,[]);await context.close();

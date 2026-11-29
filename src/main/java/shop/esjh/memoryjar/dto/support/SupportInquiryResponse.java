@@ -37,4 +37,7 @@ public record SupportInquiryResponse(Long inquiryId, Long generationId, Long dra
 
     /** 마지막 ID를 커서로 사용해 전체 목록을 한 번에 내려받지 않는다. */
     public record InquiryPage(List<SupportInquiryResponse> items, Long nextBefore) { }
+
+    /** 내 문의에서 원하는 페이지 번호로 바로 이동하는 데 필요한 목록과 전체 페이지 수다. */
+    public record NumberedPage(List<SupportInquiryResponse> items, int totalPages) { }
 }

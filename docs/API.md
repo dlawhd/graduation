@@ -2456,6 +2456,7 @@ OAuth2 인증 시작·콜백 경로는 Spring Security가 처리하므로 REST C
 | 메서드·경로 | 처리 |
 |---|---|
 | `POST /api/v1/support/inquiries/general` | 사진·AI 후보 없이 일반 문의 생성 |
+| `GET /api/v1/support/inquiries?page=1` | 내 문의를 최신 접수 순으로 5건씩 조회. 페이지 번호는 1부터 시작하며 `items`, `totalPages` 응답 |
 | `GET {접두사}/inquiries/{id}/view` | 문의 + 최신 대화 20개 + 보관 중 첨부 최대 5개 통합 조회 |
 | `GET {접두사}/inquiries/{id}/messages?before=ID` | 이전 대화 20개, `nextBefore` 커서 |
 | `POST {접두사}/inquiries/{id}/messages` | 내용 추가. 운영자는 추가 정보 대기 표시 가능 |

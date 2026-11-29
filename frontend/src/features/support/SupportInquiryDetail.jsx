@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { getSupportView, getSupportMessages, getSupportImage, startSupportReview,
   sendSupportMessage, resolveSupportInquiry, uploadSupportScreenshot, getSupportAttachmentImage, supportError } from "../../api/supportApi";
@@ -22,6 +22,8 @@ export default function SupportInquiryDetail({ inquiryId, operator = false, gues
   const loadedScope=useRef(null),pendingLive=useRef(false);
   const [ticket,setTicket]=useState(null),[messages,setMessages]=useState([]),[nextBefore,setNextBefore]=useState(null);
   const [attachments,setAttachments]=useState([]),[previews,setPreviews]=useState({}),[image,setImage]=useState(null);
+  const [attachmentsOpen,setAttachmentsOpen]=useState(false);
+  const attachmentsPanelId=useId();
   const [loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const [attachmentErrors,setAttachmentErrors]=useState({});
   const [historyBusy,setHistoryBusy]=useState(false),[previewBusy,setPreviewBusy]=useState({});
@@ -39,7 +41,7 @@ export default function SupportInquiryDetail({ inquiryId, operator = false, gues
   useEffect(()=>{draftCallback.current?.({content,waiting,files,shared,attempted:{...attempted.current}});},[content,waiting,files,shared]);
   useLayoutEffect(()=>{busyCallback.current?.(busy||fileReading);},[busy,fileReading]);
   useEffect(()=>()=>busyCallback.current?.(false),[]);
-  useLayoutEffect(()=>{inFlight.current=false;imageInFlight.current.clear();setBusy(false);setHistoryBusy(false);setPreviewBusy({});setAttachmentErrors({});},[gate]);
+  useLayoutEffect(()=>{inFlight.current=false;imageInFlight.current.clear();setBusy(false);setHistoryBusy(false);setPreviewBusy({});setAttachmentErrors({});setAttachmentsOpen(false);},[gate]);
   useEffect(()=>{
     const controller=new AbortController(),current=gate.begin("view"),silent=loadedScope.current===gate;
     if(!silent){setLoading(true);setTicket(null);setMessages([]);setAttachments([]);setPreviews({});setImage(null);setNextBefore(null);}setError("");
@@ -105,11 +107,20 @@ export default function SupportInquiryDetail({ inquiryId, operator = false, gues
     }}
     finally{if(current()){imageInFlight.current.delete(key);setPreviewBusy(p=>({...p,[key]:false}));}}
   }
+  /** 펼치거나 다시 불러올 때만 유효한 미리보기가 없는 자료를 요청한다. */
+  function loadAttachmentPreviews() {
+    const now=Date.now();
+    for(const {attachmentId} of attachments) {
+      if(!(previews[attachmentId]?.until>now)) void openImage(attachmentId);
+    }
+  }
   const button="support-letter-action is-soft";
   const canAct=ticket&&!ticket.contentExpired&&!["COPYING","COPY_FAILED"].includes(ticket.status),resolved=ticket?.status==="RESOLVED";
   // 업로드 직후 실시간으로 목록이 갱신되어도 같은 자료를 한 번만 센다.
   const savedAttachmentIds = new Set(attachments.map(attachment=>attachment.attachmentId));
   const savedAttachmentCount = attachments.length - files.filter(file=>savedAttachmentIds.has(file.attachmentId)).length;
+  const attachmentsLoading=attachments.some(a=>previewBusy[a.attachmentId]);
+  const attachmentsMissing=attachments.some(a=>!previews[a.attachmentId]);
   const chronological=[...messages].sort((a,b)=>a.messageId-b.messageId);
   return <section aria-label="문의 상세" className="support-letter-detail space-y-5">
     <div className={embedded?"operator-inbox-detail-toolbar":"flex justify-end"}>{embedded&&<span>{ticket?`문의 #${ticket.inquiryId} (${SUPPORT_CATEGORIES[ticket.category]||"AI 생성 및 결과 품질"})`:"문의 확인"}</span>}<button type="button" disabled={loading||busy} onClick={()=>setRefresh(n=>n+1)} className={button}>{embedded?"대화 새로고침":"새로고침"}</button></div>
@@ -133,13 +144,46 @@ export default function SupportInquiryDetail({ inquiryId, operator = false, gues
       {ticket.contentExpired?<p className="text-sm text-slate-500">문의 내용과 대화는 90일 보관 기간이 지나 삭제되었습니다.</p>:<div className={embedded?"support-letter-message operator-inbox-initial-message":undefined}><h3 className="mb-2 text-sm font-bold">{embedded?"사용자 문의":"처음 남긴 문의"}</h3><p className="whitespace-pre-wrap break-words text-sm leading-7">{ticket.description}</p></div>}
       {embedded&&<p className="operator-inbox-privacy">문의 내용과 첨부는 작성자와 운영자만 확인할 수 있어요.</p>}
       {ticket.imageAvailable&&<div className="rounded-2xl border p-4"><p className="font-bold">공유한 원본 이미지</p><p className="mt-1 text-xs text-slate-500">{supportTime(ticket.imageExpiresAt)}까지 보관해요. 열람 주소는 최대 1분 후 만료돼요.</p><button disabled={previewBusy.original} onClick={()=>image?setImage(null):void openImage(null)} className={button+" mt-3"}>{image?"원본 이미지 닫기":previewBusy.original?"사진 확인 중…":"원본 이미지 보기"}</button>{image&&<img src={image.url} alt="문의 접수 시 공유한 원본" referrerPolicy="no-referrer" className="mt-4 max-h-80 w-full rounded-xl object-contain" onError={()=>{setImage(null);setError("사진 주소가 만료되었거나 파일을 읽지 못했어요. 다시 열어 주세요.");}}/>}</div>}
-      {attachments.length>0&&<section aria-label="보관한 화면 자료" className="space-y-3"><h3 className="font-bold">보관한 화면 자료</h3>{attachments.map(a=><div key={a.attachmentId} className="rounded-xl border p-4"><p className="text-xs text-slate-500">자료 #{a.attachmentId} ({supportTime(a.expiresAt)}까지)</p><button disabled={previewBusy[a.attachmentId]} onClick={()=>previews[a.attachmentId]?setPreviews(p=>{const next={...p};delete next[a.attachmentId];return next;}):void openImage(a.attachmentId)} className={button+" mt-2"}>{previews[a.attachmentId]?"자료 닫기":"화면 자료 보기"}</button>
-        {attachmentErrors[a.attachmentId]&&<p role="status" className="mt-2 text-xs text-rose-700">{attachmentErrors[a.attachmentId]}</p>}
-        {previews[a.attachmentId]&&<img src={previews[a.attachmentId].url} alt={`공유한 화면 자료 ${a.attachmentId}`} referrerPolicy="no-referrer" className="mt-3 max-h-96 w-full object-contain" onError={()=>{setPreviews(p=>{const next={...p};delete next[a.attachmentId];return next;});setAttachmentErrors(previous=>({...previous,[a.attachmentId]:"자료를 열지 못했어요. 다시 눌러 주세요."}));}}/>}</div>)}</section>}
+      {!ticket.contentExpired&&attachments.length>0&&<section aria-label="보관한 화면 자료" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-bold">보관한 화면 자료 <span className="text-sm font-normal text-slate-500">{attachments.length}장</span></h3>
+          <button type="button" aria-expanded={attachmentsOpen} aria-controls={attachmentsPanelId} className={button}
+            onClick={()=>{setAttachmentsOpen(!attachmentsOpen);if(!attachmentsOpen)loadAttachmentPreviews();}}>
+            {attachmentsOpen?"화면 자료 닫기":"화면 자료 보기"}
+          </button>
+        </div>
+        <div id={attachmentsPanelId} hidden={!attachmentsOpen}>
+          {attachmentsOpen&&<>
+            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {attachments.map(({attachmentId,expiresAt},index)=>{
+                const preview=previews[attachmentId];
+                return <li key={attachmentId} className="min-w-0 rounded-xl border border-slate-200 p-3">
+                  <p className="text-xs text-slate-500">자료 {index+1} ({supportTime(expiresAt)}까지)</p>
+                  {preview?<img src={preview.url} alt={`공유한 화면 자료 ${index+1}`} referrerPolicy="no-referrer"
+                    className="mt-2 max-h-96 w-full rounded-lg bg-slate-50 object-contain"
+                    onError={()=>{
+                      if(Date.now()>=preview.until)return;
+                      setPreviews(previous=>{
+                        if(previous[attachmentId]!==preview)return previous;
+                        const next={...previous};delete next[attachmentId];return next;
+                      });
+                      setAttachmentErrors(previous=>({...previous,[attachmentId]:"자료를 열지 못했어요."}));
+                    }}/>:<p role="status" className={`mt-2 text-xs ${attachmentErrors[attachmentId]?"text-rose-700":"text-slate-500"}`}>
+                    {previewBusy[attachmentId]?"자료를 불러오고 있어요.":attachmentErrors[attachmentId]||"자료를 보려면 다시 불러와 주세요."}
+                  </p>}
+                </li>;
+              })}
+            </ul>
+            {!attachmentsLoading&&attachmentsMissing&&<button type="button" onClick={loadAttachmentPreviews} className={button+" mt-3"}>화면 자료 다시 불러오기</button>}
+          </>}
+        </div>
+      </section>}
       {!ticket.contentExpired&&(!embedded||messages.length>0||ticket.reply||nextBefore)&&<section aria-label="문의 대화" className="space-y-3"><h3 className="font-bold">추가 대화</h3>{nextBefore&&<button disabled={historyBusy} onClick={()=>void older()} className={button}>{historyBusy?"대화 확인 중…":"이전 대화 20개 보기"}</button>}
+        {messages.length>0||ticket.reply?<div role="region" aria-label="추가 대화 기록" tabIndex={0}
+          className="max-h-[min(26rem,55vh)] min-w-0 space-y-3 overflow-y-auto rounded-xl border border-slate-200 p-2 focus-visible:outline-2 focus-visible:outline-emerald-700">
         {chronological.map(m=><article key={m.messageId} className={`support-letter-message rounded-2xl p-4${m.role==="OPERATOR"?" is-operator":""}`}><div className="flex flex-wrap justify-between gap-2 text-xs text-slate-500"><strong>{m.role==="OPERATOR"?"운영자":"문의자"}</strong><time>{supportTime(m.createdAt)}</time></div><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7">{m.content}</p></article>)}
         {!messages.length&&ticket.reply&&<article className="support-letter-message is-operator rounded-2xl p-4"><h4 className="font-bold">운영자 답변</h4><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-7">{ticket.reply}</p></article>}
-        {!messages.length&&!ticket.reply&&<p className="text-sm text-slate-500">추가 대화가 아직 없어요.</p>}
+        </div>:<p className="text-sm text-slate-500">추가 대화가 아직 없어요.</p>}
       </section>}
       {ticket.status==="COPY_FAILED"&&<p className="text-sm text-rose-700">원본 보관에 실패하여 접수되지 않았습니다. 정리가 끝난 뒤 실패한 후보에서 다시 접수해 주세요.</p>}
       {canAct&&(!embedded||resolved)&&<div className="flex flex-wrap gap-3 border-t pt-5">{resolved?<><p className="w-full text-sm text-emerald-800">해결된 문의예요. 문제가 계속되면 다시 열고 설명을 이어갈 수 있어요.</p><button disabled={busy} onClick={()=>void mutate(()=>resolveSupportInquiry(inquiryId,false,mode))} className={button}>{embedded?"문의 다시 열기":"이 문의 다시 열기"}</button></>:<><button disabled={busy} onClick={()=>void mutate(()=>resolveSupportInquiry(inquiryId,true,mode))} className={button}>해결됐어요</button>{operator&&ticket.status==="OPEN"&&<button disabled={busy} onClick={()=>void mutate(()=>startSupportReview(inquiryId))} className={button}>확인 중으로 변경</button>}</>}</div>}

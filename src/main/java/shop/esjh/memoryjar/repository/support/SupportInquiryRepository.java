@@ -3,6 +3,7 @@ package shop.esjh.memoryjar.repository.support;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import shop.esjh.memoryjar.entity.support.SupportInquiry;
 import shop.esjh.memoryjar.enums.support.SupportInquiryStatus;
@@ -19,6 +20,7 @@ public interface SupportInquiryRepository extends JpaRepository<SupportInquiry, 
     long countByGuestSessionIdAndCreatedAtAfter(Long guestId, LocalDateTime since);
     List<SupportInquiry> findByOwnerIdAndDraftIdOrderByInquiryIdDesc(Long ownerId, Long draftId, Pageable page);
     List<SupportInquiry> findByOwnerIdAndInquiryIdLessThanOrderByInquiryIdDesc(Long ownerId, Long before, Pageable page);
+    Page<SupportInquiry> findByOwnerIdOrderByInquiryIdDesc(Long ownerId, Pageable page);
     List<SupportInquiry> findByInquiryIdLessThanAndStatusInOrderByInquiryIdDesc(Long before, List<SupportInquiryStatus> statuses, Pageable page);
     @Query("select count(i) from SupportInquiry i where i.ownerId=:owner and i.lastSubmittedAt>:since")
     long countByOwnerIdAndSharingAgreedAtAfter(@Param("owner") Long ownerId, @Param("since") LocalDateTime since);

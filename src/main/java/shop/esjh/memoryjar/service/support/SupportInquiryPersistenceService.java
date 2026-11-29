@@ -122,6 +122,18 @@ public class SupportInquiryPersistenceService {
         return new InquiryPage(visible, rows.size() > 12 ? visible.get(11).inquiryId() : null);
     }
 
+    /** 내 문의는 본인 기록만 최신 순서로 5건씩 조회한다. */
+    @Transactional(readOnly = true)
+    public SupportInquiryResponse.NumberedPage listOwnedPage(Long userId, int page) {
+        int pageSize = 5;
+        if (page < 1 || page - 1 > Integer.MAX_VALUE / pageSize)
+            throw problem(HttpStatus.BAD_REQUEST, "페이지 번호가 올바르지 않습니다.");
+        var rows = inquiries.findByOwnerIdOrderByInquiryIdDesc(userId, PageRequest.of(page - 1, pageSize));
+        var viewedAt = now();
+        var items = rows.map(inquiry -> SupportInquiryResponse.from(inquiry, false, viewedAt)).getContent();
+        return new SupportInquiryResponse.NumberedPage(items, rows.getTotalPages());
+    }
+
     /** 운영자는 이미지를 명시적으로 열 때만 짧은 수명 URL을 받고 열람 이력이 남는다. */
     @Transactional
     public ImageTarget image(Long userId, Long id, boolean operator) {

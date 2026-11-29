@@ -101,6 +101,22 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
         verify(broker,times(1)).convertAndSend(eq("/topic/users/"+op.userId()+"/notifications"),any(Object.class));
         status(409,()->conversations.create(actor,new SupportGeneralCreateRequest(SupportCategory.OTHER,"바뀐 제목","문의 내용",request.requestId(),null,null,null,null,null)));
     }
+    @Test void numberedPagesReturnOnlyOwnedInquiriesInNewestFirstOrder() {
+        var owner = user();
+        var other = user();
+        var ids = new ArrayList<Long>();
+        for (int i = 0; i < 7; i++) ids.add(create(owner).inquiryId());
+        create(other);
+        Collections.reverse(ids);
+
+        var first = legacy.listOwnedPage(owner.userId(), 1);
+        var second = legacy.listOwnedPage(owner.userId(), 2);
+        assertThat(first.totalPages()).isEqualTo(2);
+        assertThat(first.items()).extracting(SupportInquiryResponse::inquiryId).containsExactlyElementsOf(ids.subList(0, 5));
+        assertThat(second.items()).extracting(SupportInquiryResponse::inquiryId).containsExactlyElementsOf(ids.subList(5, 7));
+        assertThat(legacy.listOwnedPage(owner.userId(), 3).items()).isEmpty();
+        status(400, () -> legacy.listOwnedPage(owner.userId(), 0));
+    }
     @Test void concurrentTenthAndEleventhGeneralRequestCannotBypassLimit() throws Exception {
         var actor=user();for(int n=0;n<9;n++)create(actor);
         var results=simultaneous(()->{try{create(actor);return 200;}catch(ResponseStatusException e){return e.getStatusCode().value();}});

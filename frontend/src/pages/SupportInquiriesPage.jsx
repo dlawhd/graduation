@@ -6,7 +6,7 @@ import StatusNotice from "../components/feedback/StatusNotice";
 import SupportCenterLayout from "../features/support/SupportCenterLayout";
 import { SupportLetterIcon } from "../features/support/SupportLetterLayout";
 import OperatorSupportInbox from "../features/support/OperatorSupportInbox";
-import SupportInquiryList, { SupportListPagination } from "../features/support/SupportInquiryList";
+import SupportInquiryList, { SupportNumberedPagination } from "../features/support/SupportInquiryList";
 import { useSupportInquiryList } from "../features/support/useSupportInquiryList";
 import { supportCenterPaths, supportInquiryId } from "../features/support/supportCenter.mjs";
 
@@ -21,7 +21,7 @@ function UserSupportInquiries({ me, checkingAuth, onInquiryViewed }) {
   const { inquiryId: rawId } = useParams(), location = useLocation();
   const userId = me?.userId ?? me?.id, inquiryId = supportInquiryId(rawId);
   const paths = supportCenterPaths(location.search);
-  const list = useSupportInquiryList({ userId, enabled: Boolean(userId && !checkingAuth && !rawId) });
+  const list = useSupportInquiryList({ userId, numbered: true, enabled: Boolean(userId && !checkingAuth && !rawId) });
   const [summary, setSummary] = useState(null);
   const ticket = summary?.inquiryId === inquiryId ? summary : null;
   const loginUrl = `/?${new URLSearchParams({ returnTo: location.pathname + location.search })}`;
@@ -35,7 +35,7 @@ function UserSupportInquiries({ me, checkingAuth, onInquiryViewed }) {
       {!list.result && !list.error && <StatusNotice type="loading" title="문의 목록을 불러오고 있어요."/>}
       {list.result?.items.length === 0 && <div className="sc-empty-card"><div className="sc-empty-icon"><SupportLetterIcon name="info"/></div><h3>아직 남긴 문의가 없어요</h3><p>도움이 필요한 순간이 생기면 편하게 남겨주세요.<br/>사진 없이도 문의할 수 있어요.</p><Link to={paths.new} className="support-letter-action is-primary">첫 문의 남기기</Link><Link to={paths.help} className="sc-text-link">자주 묻는 질문 먼저 보기 →</Link></div>}
       {list.result?.items.length > 0 && <div aria-busy={list.loading}><SupportInquiryList items={list.result.items} pathFor={id => `/support/inquiries/${id}`}/></div>}
-      <SupportListPagination page={list.page} nextBefore={list.result?.nextBefore} busy={list.loading} onPrevious={list.previous} onNext={list.next}/>
+      <SupportNumberedPagination page={list.page} totalPages={list.totalPages} busy={list.loading} onPageChange={list.goToPage}/>
       <aside className="sc-list-note"><SupportLetterIcon name="info"/><p>로그인 문제로 로그인 없이 남긴 문의는 <Link to={paths.login}>로그인 문제 문의</Link>에서 확인해 주세요.</p></aside>
     </section>}
   </SupportCenterLayout>;

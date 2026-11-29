@@ -17,3 +17,19 @@ export function SupportListPagination({ page, nextBefore, busy, onPrevious, onNe
   if (page === 0 && !nextBefore) return null;
   return <nav className="sc-pages" aria-label="문의 목록 페이지"><button type="button" disabled={busy || page === 0} className="support-letter-action" onClick={onPrevious}>이전</button><span>{page + 1} 페이지</span><button type="button" disabled={busy || !nextBefore} className="support-letter-action" onClick={onNext}>다음</button></nav>;
 }
+
+/** 내 문의는 페이지가 많아져도 현재 번호 주변과 처음·마지막 번호만 표시한다. */
+export function SupportNumberedPagination({ page, totalPages, busy, onPageChange }) {
+  if (!(totalPages > 1)) return null;
+  const start = Math.max(0, Math.min(page - 1, totalPages - 3));
+  const nearby = Array.from({ length: Math.min(3, totalPages) }, (_, index) => start + index);
+  const visible = [...new Set([0, ...nearby, totalPages - 1])];
+  return <nav className="sc-pages flex-wrap !gap-2" aria-label="내 문의 페이지">
+    {visible.map((index, position) => <div key={index} className="flex items-center gap-2">
+      {position > 0 && index - visible[position - 1] > 1 && <span aria-hidden="true">…</span>}
+      <button type="button" aria-label={`${index + 1} 페이지`} aria-current={index === page ? "page" : undefined}
+        disabled={busy} className={`support-letter-action${index === page ? " is-primary" : ""}`}
+        onClick={() => onPageChange(index)}>{index + 1}</button>
+    </div>)}
+  </nav>;
+}

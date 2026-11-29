@@ -32,7 +32,7 @@ apiClient.defaults.adapter = async (config) => {
   let data;
   window.fixture.requests.push({url,method,skipAuthRefresh:config._skipAuthRefresh===true});
   const input = typeof config.data === "string" ? JSON.parse(config.data) : config.data;
-  const match = url.match(/\/inquiries\/(\d+)(?:\/(image|review|reply|view|messages|resolve|reopen|attachments))?$/);
+  const match = url.match(/\/inquiries\/(\d+)(?:\/(image|review|reply|view|messages|resolve|reopen|attachments)(?:\/(\d+)\/image)?)?$/);
   if (url.endsWith("/csrf")) data = { token:"fixture",headerName:"X-XSRF-TOKEN" };
   else if(url==='/api/v1/public/support/session'){if(method==='post')guestActive=true;data={active:guestActive};}
   else if(url==='/api/v1/public/support/faq')data=[{id:'photo',category:'PHOTO_UPLOAD',question:'사진은 어떻게 올리나요?',answer:'PNG, JPEG, WebP 사진을 선택해 주세요.'},{id:'login',category:'LOGIN_ACCOUNT',question:'로그인이 안 돼요',answer:'로그인 도움 문의를 이용해 주세요.'}];
@@ -62,6 +62,12 @@ apiClient.defaults.adapter = async (config) => {
       ticket.status=operator?(input.waitingForUser?'WAITING_USER':'ANSWERED'):'IN_PROGRESS';
     }
     else if(match[2]==='resolve'||match[2]==='reopen'){ticket.status=match[2]==='resolve'?'RESOLVED':'IN_PROGRESS';data={...ticket};}
+    else if(match[2]==='attachments'&&match[3]){
+      const id=Number(match[3]);
+      if(window.fixture.failPreviewId===id)reject(config,503,"시험 미리보기 실패");
+      if(!attachments.some(a=>a.attachmentId===id&&a.inquiryId===ticket.inquiryId))reject(config,404,"자료를 찾을 수 없습니다.");
+      data={previewUrl:image,expiresAt:new Date(Date.now()+60_000).toISOString()};
+    }
     else if(match[2]==='attachments'&&method==='post'){
       if(window.fixture.failUpload){window.fixture.failUpload=false;
         if(window.fixture.failUploadStatus===413){const error=new Error('proxy body limit');error.response={status:413,data:'<html>413 Request Entity Too Large</html>',config};throw error;}
@@ -74,7 +80,11 @@ apiClient.defaults.adapter = async (config) => {
     else data = {...ticket};
   } else if (url === "/api/v1/support/inquiries" || url === "/api/v1/admin/support/inquiries" || url==='/api/v1/public/support/inquiries') {
     if (url.includes("/admin/") && !operator) reject(config,403,"운영자만 이용할 수 있습니다.");
-    data = { items:tickets.filter(t=>!config.params?.status||t.status===config.params.status),nextBefore:null };
+    const items=tickets.filter(t=>!config.params?.status||t.status===config.params.status);
+    if(url==="/api/v1/support/inquiries" && config.params?.page!=null){
+      const offset=(config.params.page-1)*5;
+      data={items:[...items].reverse().slice(offset,offset+5),totalPages:Math.ceil(items.length/5)};
+    } else data={items,nextBefore:null};
   } else throw new Error(`로컬에서 검증하지 않은 요청 차단: ${method} ${url}`);
   return {data:{data},status:200,statusText:"OK",headers:{},config};
 };
