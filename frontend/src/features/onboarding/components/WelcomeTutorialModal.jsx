@@ -9,6 +9,7 @@ import {
 import {
   AnimatePresence,
   motion,
+  useReducedMotion,
 } from "framer-motion";
 import {
   ONBOARDING_TUTORIAL_KEY,
@@ -18,6 +19,7 @@ import {
   WELCOME_TUTORIAL_STEPS,
 } from "../constants/welcomeTutorialSteps";
 import WelcomeTutorialVisual from "./WelcomeTutorialVisual";
+import "./onboarding.css";
 
 /*
  * WelcomeTutorialModal 역할
@@ -34,7 +36,7 @@ import WelcomeTutorialVisual from "./WelcomeTutorialVisual";
  * 5. 저장 실패 시 모달을 닫지 않고 오류 표시
  * 6. 모달이 열려 있는 동안 배경 스크롤 차단
  */
-export default function WelcomeTutorialModal() {
+export default function WelcomeTutorialModal({ onStart }) {
   const {
     activeTutorialKey,
     savingTutorialKey,
@@ -51,6 +53,7 @@ export default function WelcomeTutorialModal() {
 
   // 모달이 열렸을 때 포커스를 옮길 DOM
   const dialogRef = useRef(null);
+  const reduceMotion = useReducedMotion();
 
   const isOpen =
     activeTutorialKey ===
@@ -142,7 +145,9 @@ export default function WelcomeTutorialModal() {
       }
 
       try {
-        await completeActiveTutorial();
+        if (await completeActiveTutorial()) {
+          await onStart();
+        }
       } catch {
         /*
          * 저장 실패 시 Provider가 오류를 보관한다.
@@ -152,30 +157,9 @@ export default function WelcomeTutorialModal() {
     }, [
       isSaving,
       completeActiveTutorial,
+      onStart,
     ]);
 
-  /*
-   * 모달의 주 버튼 처리
-   *
-   * 중간 단계:
-   * 다음 단계로 이동
-   *
-   * 마지막 단계:
-   * 완료 상태를 서버에 저장
-   */
-  const handlePrimaryAction =
-    useCallback(async () => {
-      if (isLastStep) {
-        await handleComplete();
-        return;
-      }
-
-      handleNext();
-    }, [
-      isLastStep,
-      handleComplete,
-      handleNext,
-    ]);
 
   /*
    * 모달이 새로 열릴 때마다 첫 번째 단계부터 보여준다.
@@ -197,8 +181,8 @@ export default function WelcomeTutorialModal() {
       return undefined;
     }
 
-    const previousOverflow =
-      document.body.style.overflow;
+    const focused = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
 
     document.body.style.overflow =
       "hidden";
@@ -216,6 +200,7 @@ export default function WelcomeTutorialModal() {
       window.cancelAnimationFrame(frameId);
       document.body.style.overflow =
         previousOverflow;
+      if (focused?.isConnected) focused.focus({ preventScroll: true });
     };
   }, [isOpen]);
 
@@ -237,6 +222,15 @@ export default function WelcomeTutorialModal() {
     }
 
     function handleKeyDown(event) {
+      if (event.key === "Tab") {
+        const buttons = Array.from(dialogRef.current?.querySelectorAll("button:not([disabled])") ?? []);
+        const index = buttons.indexOf(document.activeElement);
+        if (index < 0 || (event.shiftKey ? index === 0 : index === buttons.length - 1)) {
+          event.preventDefault();
+          buttons[event.shiftKey ? buttons.length - 1 : 0]?.focus();
+        }
+        return;
+      }
       if (isSaving) {
         return;
       }
@@ -290,12 +284,12 @@ export default function WelcomeTutorialModal() {
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          className="fixed inset-0 z-[400] flex items-center justify-center overflow-y-auto bg-slate-950/55 px-4 py-6 backdrop-blur-[5px]"
+          className="guide-veil fixed inset-0 z-[400] flex items-end justify-center sm:items-center sm:p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{
-            duration: 0.2,
+            duration: reduceMotion ? 0 : 0.2,
           }}
         >
           {/*
@@ -311,7 +305,7 @@ export default function WelcomeTutorialModal() {
             aria-labelledby="welcome-tutorial-title"
             aria-describedby="welcome-tutorial-description"
             tabIndex={-1}
-            className="relative w-full max-w-[620px] overflow-hidden rounded-[34px] border border-white/80 bg-white shadow-[0_32px_100px_rgba(15,23,42,0.35)] outline-none"
+            className="guide-paper relative max-h-[94dvh] w-full max-w-[600px] overflow-y-auto overscroll-contain rounded-t-[24px] outline-none sm:rounded-[24px]"
             initial={{
               opacity: 0,
               y: 28,
@@ -328,35 +322,23 @@ export default function WelcomeTutorialModal() {
               scale: 0.97,
             }}
             transition={{
-              duration: 0.28,
+              duration: reduceMotion ? 0 : 0.28,
               ease: [0.22, 1, 0.36, 1],
             }}
           >
-            {/* 모달 위쪽의 무지개빛 장식 선 */}
-            <div className="h-2 bg-gradient-to-r from-cyan-300 via-violet-300 to-rose-300" />
-
-            {/* 모달 뒤쪽 장식 */}
-            <div className="pointer-events-none absolute -left-20 top-20 h-40 w-40 rounded-full bg-cyan-100/65 blur-3xl" />
-            <div className="pointer-events-none absolute -right-20 top-48 h-44 w-44 rounded-full bg-rose-100/65 blur-3xl" />
-
-            <div className="relative px-6 pb-6 pt-5 md:px-9 md:pb-8">
+            <div className="relative px-5 pb-5 pt-4 sm:px-8 sm:pb-7 sm:pt-6">
               {/* 상단 브랜드와 건너뛰기 */}
               <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-emerald-600">
-                    Memory Jar Guide
-                  </p>
-
-                  <p className="mt-1 text-xs font-semibold text-slate-400">
-                    처음 오셨나요? 천천히 알려드릴게요.
-                  </p>
+                <div className="guide-card-meta flex-1">
+                  <span>Memory Jar 시작 안내</span>
+                  <span>{currentStepIndex + 1} / {WELCOME_TUTORIAL_STEPS.length}</span>
                 </div>
 
                 <button
                   type="button"
                   onClick={handleSkip}
                   disabled={isSaving}
-                  className="shrink-0 rounded-xl px-3 py-2 text-sm font-bold text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="guide-text-button shrink-0"
                 >
                   건너뛰기
                 </button>
@@ -382,7 +364,7 @@ export default function WelcomeTutorialModal() {
                     x: -24,
                   }}
                   transition={{
-                    duration: 0.22,
+                    duration: reduceMotion ? 0 : 0.22,
                   }}
                 >
                   <WelcomeTutorialVisual
@@ -392,20 +374,16 @@ export default function WelcomeTutorialModal() {
                   />
 
                   <div className="text-center">
-                    <p className="text-xs font-black tracking-[0.16em] text-sky-500">
-                      {currentStep.stepLabel}
-                    </p>
-
                     <h2
                       id="welcome-tutorial-title"
-                      className="mt-3 break-keep text-2xl font-black tracking-tight text-slate-900 md:text-[30px]"
+                      className="mt-2 break-keep text-[22px] font-black tracking-tight sm:text-[30px]"
                     >
                       {currentStep.title}
                     </h2>
 
                     <p
                       id="welcome-tutorial-description"
-                      className="mx-auto mt-4 max-w-[500px] whitespace-pre-line break-keep text-sm font-medium leading-7 text-slate-500 md:text-[15px]"
+                      className="mx-auto mt-3 max-w-[500px] whitespace-pre-line break-keep text-sm leading-relaxed text-[#40584d] sm:text-[15px]"
                     >
                       {currentStep.description}
                     </p>
@@ -423,39 +401,15 @@ export default function WelcomeTutorialModal() {
                 </div>
               )}
 
-              {/* 현재 진행 단계 표시 */}
-              <div
-                className="mt-7 flex justify-center gap-2"
-                aria-label={`총 ${WELCOME_TUTORIAL_STEPS.length}단계 중 ${currentStepIndex + 1}단계`}
-              >
-                {WELCOME_TUTORIAL_STEPS.map(
-                  (step, index) => {
-                    const isCurrent =
-                      index ===
-                      currentStepIndex;
-
-                    return (
-                      <span
-                        key={step.id}
-                        aria-current={
-                          isCurrent
-                            ? "step"
-                            : undefined
-                        }
-                        className={`h-2.5 rounded-full transition-all duration-200 ${
-                          isCurrent
-                            ? "w-8 bg-emerald-500"
-                            : "w-2.5 bg-slate-200"
-                        }`}
-                      />
-                    );
-                  }
-                )}
+              <div className="guide-progress" aria-label={`총 ${WELCOME_TUTORIAL_STEPS.length}단계 중 ${currentStepIndex + 1}단계`}>
+                {WELCOME_TUTORIAL_STEPS.map((step, index) => (
+                  <span key={step.id} data-done={index <= currentStepIndex} />
+                ))}
               </div>
 
               {/* 이전, 다음, 시작하기 버튼 */}
-              <div className="mt-7 flex items-center justify-between gap-3">
-                <div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 sm:mt-5">
+                <div className="flex gap-2">
                   {!isFirstStep && (
                     <button
                       type="button"
@@ -463,26 +417,32 @@ export default function WelcomeTutorialModal() {
                         handlePrevious
                       }
                       disabled={isSaving}
-                      className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="guide-secondary"
                     >
                       이전
+                    </button>
+                  )}
+                  {!isLastStep && (
+                    <button
+                      type="button"
+                      onClick={handleNext}
+                      disabled={isSaving}
+                      className="guide-secondary"
+                    >
+                      다음
                     </button>
                   )}
                 </div>
 
                 <button
                   type="button"
-                  onClick={
-                    handlePrimaryAction
-                  }
+                  onClick={handleComplete}
                   disabled={isSaving}
-                  className="inline-flex min-w-[120px] items-center justify-center rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-5 py-3 text-sm font-black text-white shadow-[0_12px_28px_rgba(16,185,129,0.25)] transition hover:-translate-y-0.5 hover:from-emerald-600 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="guide-primary"
                 >
                   {isSaving
                     ? "저장 중..."
-                    : isLastStep
-                      ? "Memory Jar 시작하기"
-                      : "다음"}
+                    : "저금통 만들기"}
                 </button>
               </div>
             </div>

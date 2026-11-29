@@ -228,7 +228,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
       ? imageOnly
         ? ["어떤 사진이나 그림을 사용할까요?", "사진 한 장을 고르거나 직접 그린 그림을 저금통의 모습으로 사용해요."]
         : ["이 저금통에 어떤 추억을 담을까요?", "직접 그리거나 사진을 골라 저금통을 채워요."]
-      : ["우리만의 저금통 틀 만들기", "기본 틀을 고르거나, 닫힌 테두리를 직접 그려보세요."];
+      : ["우리만의 저금통 틀 만들기", "기본 틀을 고르거나 닫힌 테두리를 직접 그려보세요."];
   return (
     <div style={{ overflowAnchor: "none" }} className="min-h-[calc(100vh-80px)] bg-[#f3f8f5] px-4 py-7 sm:px-6">
       <main className={studioPage ? "mx-auto max-w-[1440px]" : catalogSelection && !catalogMode ? "mx-auto max-w-5xl" : "mx-auto max-w-6xl"}>

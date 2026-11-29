@@ -94,7 +94,8 @@ export default function SupportScreenshots({files,onChange,disabled=false,savedC
         }
       }
       if(version===selection.current){
-        setCandidates(prepared);
+        if(selected.length===1 && prepared.length===1)confirmSelection(prepared);
+        else setCandidates(prepared);
         setError(notices.join(" "));
       }
     }catch(e){if(version===selection.current)setError(e.message||"화면 자료를 읽지 못했어요.");}

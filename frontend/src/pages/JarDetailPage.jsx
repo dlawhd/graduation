@@ -5,6 +5,7 @@ import apiClient, { fetchCsrf } from "../api/apiClient";
 import { useRequestGate } from "../api/useRequestGate";
 import { noteViewScope } from "../features/jarDetail/utils/noteViewScope.mjs";
 import {
+  ONBOARDING_STATUS,
   ONBOARDING_TUTORIAL_KEY,
 } from "../api/onboardingApi";
 import { getChatUnreadCount } from "../api/chatApi";
@@ -60,14 +61,7 @@ import {
 } from "react";
 import TutorialSpotlight from "../features/onboarding/components/TutorialSpotlight";
 import useOnboarding from "../features/onboarding/hooks/useOnboarding";
-import {
-  createJarDetailTutorialSteps,
-  JAR_DETAIL_TUTORIAL_TARGET,
-} from "../features/onboarding/constants/jarDetailTutorialSteps";
-import TutorialCompletionDialog from "../features/onboarding/components/TutorialCompletionDialog";
-import {
-  ONBOARDING_REPLAY_STATE_KEY,
-} from "../features/onboarding/constants/onboardingReplay";
+import useOnboardingReplay from "../features/onboarding/hooks/useOnboardingReplay";
 import {
   JAR_INVITE_TUTORIAL_STEPS,
   JAR_INVITE_TUTORIAL_TARGET,
@@ -107,14 +101,6 @@ function getInviteStatus(invite, palette) {
     return {
       label: "확인 중",
       className: "bg-slate-100 text-slate-600",
-    };
-  }
-
-  // 관리자가 직접 폐기한 코드
-  if (invite.revokedAt) {
-    return {
-      label: "폐기됨",
-      className: palette.inviteStatusRevoked,
     };
   }
 
@@ -164,47 +150,15 @@ export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
     // 아직 보지 않은 튜토리얼인지 확인
     shouldShowTutorial,
 
-    /*
-     * 특정 튜토리얼을 이미
-     * 완료하거나 건너뛰었는지 확인한다.
-     *
-     * DAILY_DRAW보다 JAR_DETAIL을 먼저 보여주기 위해 사용한다.
-     */
-    isTutorialHandled,
-
+    finishTutorial,
     openTutorial,
     closeTutorial,
     completeActiveTutorial,
     skipActiveTutorial,
   } = useOnboarding();
 
-  /*
-   * JAR_DETAIL 첫 번째 안내에서
-   * "새 쪽지 쓰기" 버튼을 강조하기 위한 Ref
-   */
-  const noteTutorialButtonRef =
-    useRef(null);
-
-  /*
-   * JAR_DETAIL 두 번째 안내에서
-   * JarVisual 안의 실제 "쪽지 확인" 버튼을 강조하기 위한 Ref
-   */
-  const viewNotesTutorialButtonRef =
-    useRef(null);
-
-  /*
-   * JAR_DETAIL 세 번째 안내에서
-   * "초대 관리" 버튼을 강조하기 위한 Ref
-   */
-  const inviteTutorialButtonRef =
-    useRef(null);
-
-  /*
-   * JAR_DETAIL 네 번째 안내에서
-   * "저금통 채팅" 버튼을 강조하기 위한 Ref
-   */
-  const chatTutorialButtonRef =
-    useRef(null);
+  const firstNoteButtonRef = useRef(null);
+  const chatGuideButtonRef = useRef(null);
 
   /*
    * DAILY_DRAW 안내에서 강조할
@@ -229,6 +183,7 @@ export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
   const inviteCreateTutorialRef =
     useRef(null);
 
+  const inviteListTutorialRef = useRef(null);
   const inviteResultTutorialRef =
     useRef(null);
 
@@ -265,58 +220,9 @@ export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
     setInviteTutorialCreatedInviteId,
   ] = useState(null);
 
-  /*
-   * JAR_DETAIL 안내에서 현재 보여주는 단계 번호
-   *
-   * 배열은 0부터 시작하기 때문에:
-   *
-   * 0: 새 쪽지 쓰기
-   * 1: 쪽지 확인
-   * 2: 초대 관리
-   * 3: 저금통 채팅
-   *
-   * 그 뒤 DAILY_DRAW가 5번째 안내로 이어진다.
-   */
-  const [
-    jarDetailTutorialStepIndex,
-    setJarDetailTutorialStepIndex,
-  ] = useState(0);
-
-  /*
-   * JAR_DETAIL 안내를 모두 완료한 뒤
-   * 사용자가 확인을 누를 때까지 보여줄 완료 안내창
-   */
-  const [
-    jarDetailCompletionOpen,
-    setJarDetailCompletionOpen,
-  ] = useState(false);
-
-  /*
-   * DAILY_DRAW 안내가
-   * "저금통 상세 안내의 5번째 단계"로 실행되고 있는지 기억한다.
-   *
-   * true:
-   * JAR_DETAIL 1~4단계 뒤에 이어지는 [5 / 5] 안내
-   *
-   * false:
-   * 내정보 → Memory Jar 이용 방법에서
-   * "오늘의 추억 한 장 안내"만 따로 다시 보는 상태
-   *
-   * 이렇게 구분해야 수동 다시 보기에서는
-   * 억지로 [5 / 5]라고 표시하지 않을 수 있다.
-   */
-  const [
-    dailyDrawAsJarDetailStep,
-    setDailyDrawAsJarDetailStep,
-  ] = useState(false);
-
-  /*
-   * 마지막 단계에서 실제 "저금통 채팅" 버튼을 눌러
-   * 안내를 완료한 경우,
-   * 완료 안내창의 확인 버튼을 누른 뒤 실행할 원래 기능을 보관한다.
-   */
-  const jarDetailCompletionNextActionRef =
-    useRef(null);
+  const [noteGuideResult, setNoteGuideResult] = useState(null);
+  const [detailGuideStep, setDetailGuideStep] = useState(0);
+  const [noteComposerOpen, setNoteComposerOpen] = useState(false);
 
   // 지금 어떤 댓글 아래에 답글 입력창을 열었는지 저장
   const [replyTargetCommentId, setReplyTargetCommentId] = useState(null);
@@ -892,7 +798,7 @@ useEffect(() => {
     loadJarDetail,
   });
 
-  // useJarInvites: 초대코드 생성/조회/폐기/숨김
+  // useJarInvites: 초대코드 생성/조회/폐기
   const {
     invites,
     invitesLoading,
@@ -906,17 +812,13 @@ useEffect(() => {
     setInvitePage,
     canManageInvites,
     activeInviteCount,
-    visibleInvites,
     invitePageCount,
     pagedInvites,
-    hiddenRevokedCount,
     getInviteUrl,
     handleCreateInvite,
     handleCopyInviteUrl,
     handleCopyInviteCode,
     handleRevokeInvite,
-    handleHideRevokedInvite,
-    handleRestoreHiddenInvites,
   } = useJarInvites({ jarId, jar });
 
   /*
@@ -1006,6 +908,16 @@ useEffect(() => {
       inviteRevokeTutorialRef;
   }
 
+  const inviteStepTarget = currentJarInviteTutorialStep?.targetKey;
+  const isInviteResultStep = inviteStepTarget === JAR_INVITE_TUTORIAL_TARGET.RESULT;
+  const needsCreatedInvite = isInviteResultStep ||
+    inviteStepTarget === JAR_INVITE_TUTORIAL_TARGET.SHARE ||
+    inviteStepTarget === JAR_INVITE_TUTORIAL_TARGET.REVOKE;
+  const inviteTargetRemoved = needsCreatedInvite && !pagedInvites.some(
+    (invite) => Number(invite.inviteId) === Number(inviteTutorialTargetInviteId)
+  );
+  if (inviteTargetRemoved) jarInviteTutorialTargetRef = inviteListTutorialRef;
+
   /*
    * 초대 관리 튜토리얼의 다음 단계 또는 완료 처리
    */
@@ -1022,7 +934,7 @@ useEffect(() => {
        * 마지막 단계가 아니면
        * 단순히 다음 안내로 이동한다.
        */
-      if (!isLastJarInviteTutorialStep) {
+      if (!isLastJarInviteTutorialStep && !inviteTargetRemoved) {
         setJarInviteTutorialStepIndex(
           (previousIndex) =>
             Math.min(
@@ -1047,6 +959,7 @@ useEffect(() => {
       isJarInviteTutorialOpen,
       isJarInviteTutorialSaving,
       isLastJarInviteTutorialStep,
+      inviteTargetRemoved,
       completeActiveTutorial,
     ]);
 
@@ -1286,883 +1199,58 @@ useEffect(() => {
     setInvitePage,
   ]);
 
-  /*
-   * 현재 사용자의 초대 관리 권한에 맞는
-   * JAR_DETAIL 안내 3단계를 만든다.
-   */
-  const jarDetailTutorialSteps =
-    useMemo(
-      () =>
-        createJarDetailTutorialSteps({
-          canManageInvites,
-        }),
-      [canManageInvites]
-    );
+  const noteGuideKey = ONBOARDING_TUTORIAL_KEY.JAR_DETAIL;
+  const dailyDrawGuideKey = ONBOARDING_TUTORIAL_KEY.DAILY_DRAW;
+  const readyForReplay = !loading && !error && Number(jar?.jarId) === Number(jarId) &&
+    !jarOpenCelebrationOpen && !editOpen && !inviteManageOpen && !memoryDrawOpen &&
+    !jarZoomOpen && !jarZoomDetailOpen && !jarChatOpen && !jarInfoOpen && !memberListOpen;
+  useOnboardingReplay(noteGuideKey, readyForReplay);
+  useOnboardingReplay(dailyDrawGuideKey, readyForReplay);
 
-  /*
-   * 현재 열려 있는 안내가 JAR_DETAIL인지 확인한다.
-   */
-  const isJarDetailTutorialOpen =
-    activeTutorialKey ===
-    ONBOARDING_TUTORIAL_KEY.JAR_DETAIL;
+  const isDailyDrawTutorialOpen = activeTutorialKey === dailyDrawGuideKey;
+  const isDailyDrawTutorialSaving = savingTutorialKey === dailyDrawGuideKey;
+  const isNoteGuideReplay = activeTutorialKey === noteGuideKey;
+  const currentGuideResult = noteGuideResult?.jarId === jarId &&
+    noteGuideResult.userId === currentUserId ? noteGuideResult : null;
+  const showNoteGuide = isNoteGuideReplay || (
+    !activeTutorialKey && jar?.myRole === "OWNER" &&
+    (shouldShowTutorial(noteGuideKey) || currentGuideResult?.failed)
+  );
 
-  /*
-   * 현재 열려 있는 온보딩이
-   * "오늘의 추억 한 장" 안내인지 확인한다.
-   *
-   * JAR_DETAIL과 DAILY_DRAW는 서로 다른 DB 진행 상태를 가진다.
-   */
-  const isDailyDrawTutorialOpen =
-    activeTutorialKey ===
-    ONBOARDING_TUTORIAL_KEY.DAILY_DRAW;
+  useEffect(() => {
+    setDetailGuideStep(0);
+  }, [jarId, showNoteGuide]);
 
-  /*
-   * DAILY_DRAW 완료 또는 건너뛰기 상태를
-   * 백엔드에 저장하고 있는 중인지 확인한다.
-   *
-   * 저장 중에 버튼을 여러 번 누르는 것을 막을 때 사용한다.
-   */
-  const isDailyDrawTutorialSaving =
-    savingTutorialKey ===
-    ONBOARDING_TUTORIAL_KEY.DAILY_DRAW;
+  const detailGuideSteps = [
+    { ref: firstNoteButtonRef, title: "첫 추억을 담아보세요",
+      description: "새 쪽지 쓰기를 눌러 기억하고 싶은 이야기나 사진을 담아보세요." },
+    { ref: chatGuideButtonRef, title: "저금통에서 함께 이야기해요",
+      description: "저금통 채팅에서 함께 추억을 담는 사람들과 이야기할 수 있어요." },
+    { ref: dailyDrawTutorialButtonRef, title: "추억을 한 장씩 다시 만나요",
+      description: "저금통이 열린 뒤 추억 쪽지 뽑기에서 매일 한 장씩 꺼내 볼 수 있어요." },
+  ];
+  const currentDetailStep = detailGuideSteps[detailGuideStep];
+  const didSaveNote = currentGuideResult?.noteSaved === true;
+  const lastDetailStep = detailGuideStep === detailGuideSteps.length - 1;
 
-  /*
-   * 내정보에서 저금통 상세 화면 안내를 선택하고
-   * 현재 저금통 상세 페이지로 이동해 온 요청인지 확인한다.
-   */
-  const replayTutorialKey =
-    location.state?.[
-      ONBOARDING_REPLAY_STATE_KEY
-    ] ?? null;
-
-  const shouldReplayJarDetailTutorial =
-    replayTutorialKey ===
-    ONBOARDING_TUTORIAL_KEY.JAR_DETAIL;
-
-  /*
-   * 내정보 → Memory Jar Guide에서
-   * "오늘의 추억 한 장 안내"를 선택하고 넘어왔는지 확인한다.
-   */
-  const shouldReplayDailyDrawTutorial =
-    replayTutorialKey ===
-    ONBOARDING_TUTORIAL_KEY.DAILY_DRAW;
-
-  /*
-   * JAR_DETAIL과 DAILY_DRAW는 둘 다
-   * 저금통 상세 페이지 안에서 실행되는 안내다.
-   */
-  const shouldReplayJarDetailPageTutorial =
-    shouldReplayJarDetailTutorial ||
-    shouldReplayDailyDrawTutorial;
-
-  /*
-   * 현재 JAR_DETAIL 완료 또는 건너뛰기를
-   * 백엔드에 저장하고 있는지 확인한다.
-   */
-  const isJarDetailTutorialSaving =
-    savingTutorialKey ===
-    ONBOARDING_TUTORIAL_KEY.JAR_DETAIL;
-
-  /*
-   * 현재 단계 정보
-   */
-  const currentJarDetailTutorialStep =
-    jarDetailTutorialSteps[
-      jarDetailTutorialStepIndex
-    ] ?? jarDetailTutorialSteps[0];
-
-  /*
-   * 현재 JAR_DETAIL 안내가 첫 번째 단계인지 확인한다.
-   *
-   * 첫 번째 단계인 "새 쪽지 쓰기"에서는
-   * 더 이전으로 이동할 곳이 없으므로 이전 버튼을 숨긴다.
-   */
-  const isFirstJarDetailTutorialStep =
-    jarDetailTutorialStepIndex === 0;
-
-  /*
-   * 현재 단계가 마지막 단계인지 확인한다.
-   */
-  const isLastJarDetailTutorialStep =
-    jarDetailTutorialStepIndex ===
-    jarDetailTutorialSteps.length - 1;
-
-  /*
-   * 현재 튜토리얼 단계에 맞는
-   * 실제 화면 버튼 Ref를 선택한다.
-   *
-   * 쉽게 말하면:
-   *
-   * NOTE       → 새 쪽지 쓰기 버튼
-   * VIEW_NOTES → 쪽지 확인 버튼
-   * INVITE     → 초대 관리 버튼
-   * CHAT       → 저금통 채팅 버튼
-   */
-  let jarDetailTutorialTargetRef =
-    noteTutorialButtonRef;
-
-  /*
-   * 두 번째 단계라면
-   * JarVisual 안의 "쪽지 확인" 버튼을 강조한다.
-   */
-  if (
-    currentJarDetailTutorialStep
-      ?.targetKey ===
-    JAR_DETAIL_TUTORIAL_TARGET.VIEW_NOTES
-  ) {
-    jarDetailTutorialTargetRef =
-      viewNotesTutorialButtonRef;
+  // 안내 저장에 실패해도 이미 저장된 쪽지는 유지하고 안내 상태만 다시 저장한다.
+  async function saveNoteGuide(status, noteSaved = false) {
+    setNoteGuideResult({ jarId, userId: currentUserId, status, noteSaved, failed: false });
+    try {
+      const result = await finishTutorial(noteGuideKey, status);
+      if (result) {
+        setNoteGuideResult(null);
+        return;
+      }
+    } catch {
+      // 실패 상태는 쪽지 작성 오류와 분리해 안내 영역에 표시한다.
+    }
+    setNoteGuideResult({ jarId, userId: currentUserId, status, noteSaved, failed: true });
   }
 
-  /*
-   * 세 번째 단계라면
-   * "초대 관리" 버튼을 강조한다.
-   */
-  if (
-    currentJarDetailTutorialStep
-      ?.targetKey ===
-    JAR_DETAIL_TUTORIAL_TARGET.INVITE
-  ) {
-    jarDetailTutorialTargetRef =
-      inviteTutorialButtonRef;
+  function handleNoteCreated() {
+    if (showNoteGuide) void saveNoteGuide(ONBOARDING_STATUS.COMPLETED, true);
   }
-
-  /*
-   * 네 번째 단계라면
-   * "저금통 채팅" 버튼을 강조한다.
-   */
-  if (
-    currentJarDetailTutorialStep
-      ?.targetKey ===
-    JAR_DETAIL_TUTORIAL_TARGET.CHAT
-  ) {
-    jarDetailTutorialTargetRef =
-      chatTutorialButtonRef;
-  }
-
-  /*
-   * 특정 버튼이 현재 강조 대상인지 확인한다.
-   *
-   * 버튼 자체의 테두리를 조금 더 밝게 표시할 때 사용한다.
-   */
-  function isCurrentJarDetailTutorialTarget(
-    targetKey
-  ) {
-    return (
-      isJarDetailTutorialOpen &&
-      currentJarDetailTutorialStep
-        ?.targetKey === targetKey
-    );
-  }
-
-  /*
-   * JAR_DETAIL 완료 안내창을 연다.
-   *
-   * nextAction:
-   * 사용자가 강조된 실제 채팅 버튼을 눌러 완료한 경우
-   * 확인 버튼을 누른 뒤 실행할 원래 채팅 열기 함수
-   */
-  const showJarDetailCompletionDialog =
-    useCallback(
-      (nextAction = null) => {
-        jarDetailCompletionNextActionRef.current =
-          typeof nextAction === "function"
-            ? nextAction
-            : null;
-
-        setJarDetailCompletionOpen(true);
-      },
-      []
-    );
-
-  /*
-   * JAR_DETAIL 완료 안내창의 "확인" 버튼 처리
-   */
-  const handleConfirmJarDetailCompletion =
-    useCallback(() => {
-      setJarDetailCompletionOpen(false);
-
-      /*
-       * 완료 전에 실제 채팅 버튼을
-       * 확인 후 채팅 모달을 연다.
-       */
-      const nextAction =
-        jarDetailCompletionNextActionRef.current;
-
-      jarDetailCompletionNextActionRef.current =
-        null;
-
-      nextAction?.();
-    }, []);
-
-  /*
-   * JAR_DETAIL의 마지막 기존 단계인
-   * "저금통 채팅"에서 DAILY_DRAW 4번째 단계로 넘어간다.
-   *
-   * 처리 순서:
-   *
-   * 1. JAR_DETAIL 1~3단계를 COMPLETED로 저장
-   * 2. DAILY_DRAW를 상세 안내의 4번째 단계로 표시
-   * 3. DAILY_DRAW 스포트라이트를 바로 연다.
-   *
-   * nextAction:
-   * 사용자가 3단계에서 실제 "저금통 채팅" 버튼을 눌렀다면
-   * 채팅 열기는 잠시 보관했다가
-   * 전체 4단계 안내가 끝난 뒤 실행한다.
-   */
-  const moveToDailyDrawTutorial =
-    useCallback(
-      async (nextAction = null) => {
-        /*
-         * 실제 강조 버튼을 눌렀다면
-         * 원래 기능을 전체 안내가 끝난 뒤 실행하기 위해 기억한다.
-         */
-        jarDetailCompletionNextActionRef.current =
-          typeof nextAction === "function"
-            ? nextAction
-            : null;
-
-        /*
-         * 기존 JAR_DETAIL 1~3단계를 완료 저장한다.
-         */
-        await completeActiveTutorial();
-
-        /*
-         * 지금부터 DAILY_DRAW는
-         * 독립 안내가 아니라 상세 안내 [4 / 4]로 보여준다.
-         */
-        setDailyDrawAsJarDetailStep(true);
-
-        /*
-         * DAILY_DRAW는 별도 DB 키를 그대로 사용한다.
-         *
-         * force: true를 사용하는 이유:
-         * 내정보에서 JAR_DETAIL 전체 안내를 다시 보는 경우에도
-         * 마지막 4번째 단계까지 빠짐없이 다시 보여주기 위해서다.
-         */
-        openTutorial(
-          ONBOARDING_TUTORIAL_KEY.DAILY_DRAW,
-          {
-            force: true,
-          }
-        );
-      },
-      [
-        completeActiveTutorial,
-        openTutorial,
-      ]
-    );
-
-  /*
-   * 저금통 상세 안내의 "다음" 버튼 처리
-   *
-   * JAR_DETAIL 기본 단계:
-   *
-   * 1. 새 쪽지 쓰기
-   * 2. 쪽지 확인
-   * 3. 초대 관리
-   * 4. 저금통 채팅
-   *
-   * 4단계가 끝나면 완료창을 바로 띄우지 않고
-   * DAILY_DRAW를 [5 / 5] 단계로 이어서 보여준다.
-   */
-  const handleJarDetailTutorialPrimaryAction =
-    useCallback(async () => {
-      if (
-        !isJarDetailTutorialOpen ||
-        isJarDetailTutorialSaving
-      ) {
-        return;
-      }
-
-      /*
-       * 1단계 또는 2단계라면
-       * 기존처럼 다음 JAR_DETAIL 단계로 이동한다.
-       */
-      if (!isLastJarDetailTutorialStep) {
-        setJarDetailTutorialStepIndex(
-          (previousIndex) =>
-            Math.min(
-              previousIndex + 1,
-              jarDetailTutorialSteps.length - 1
-            )
-        );
-
-        return;
-      }
-
-      /*
-       * 현재가 기존 JAR_DETAIL 마지막 단계인
-       * "저금통 채팅"이라면
-       * 완료창 대신 DAILY_DRAW [4 / 4]로 이동한다.
-       */
-      try {
-        await moveToDailyDrawTutorial();
-      } catch {
-        /*
-         * 저장 실패 문구는
-         * OnboardingProvider의 onboardingError를 통해 보여준다.
-         */
-      }
-    }, [
-      isJarDetailTutorialOpen,
-      isJarDetailTutorialSaving,
-      isLastJarDetailTutorialStep,
-      jarDetailTutorialSteps.length,
-      moveToDailyDrawTutorial,
-    ]);
-
-  /*
-   * JAR_DETAIL 안내의 이전 버튼 처리
-   *
-   * 현재 단계 번호를 하나 줄여서
-   * 바로 앞의 기능 안내로 돌아간다.
-   *
-   * 이동 순서:
-    *
-    * 저금통 채팅
-    * → 초대 관리
-    * → 쪽지 확인
-    * → 새 쪽지 쓰기
-   */
-  const handleJarDetailTutorialPrevious =
-    useCallback(() => {
-      /*
-       * 현재 JAR_DETAIL 안내가 열려 있지 않거나
-       * 완료·건너뛰기 저장 중이라면 이동하지 않는다.
-       */
-      if (
-        !isJarDetailTutorialOpen ||
-        isJarDetailTutorialSaving
-      ) {
-        return;
-      }
-
-      /*
-       * 첫 번째 단계에서는
-       * 더 이전으로 이동하지 않는다.
-       */
-      if (
-        isFirstJarDetailTutorialStep
-      ) {
-        return;
-      }
-
-      /*
-       * 단계 번호를 하나 줄이되
-       * 0보다 작아지지 않게 제한한다.
-       */
-      setJarDetailTutorialStepIndex(
-        (previousIndex) =>
-          Math.max(
-            previousIndex - 1,
-            0
-          )
-      );
-    }, [
-      isJarDetailTutorialOpen,
-      isJarDetailTutorialSaving,
-      isFirstJarDetailTutorialStep,
-    ]);
-
-
-
-  /*
-   * JAR_DETAIL 안내 전체를 건너뛴다.
-   *
-   * 현재 몇 번째 단계인지와 관계없이
-   * JAR_DETAIL 하나를 SKIPPED 상태로 저장한다.
-   */
-  const handleJarDetailTutorialSkip =
-    useCallback(async () => {
-      if (
-        !isJarDetailTutorialOpen ||
-        isJarDetailTutorialSaving
-      ) {
-        return;
-      }
-
-      try {
-        await skipActiveTutorial();
-      } catch {
-        /*
-         * 저장 실패 시 안내를 닫지 않고
-         * 오류 문구를 그대로 보여준다.
-         */
-      }
-    }, [
-      isJarDetailTutorialOpen,
-      isJarDetailTutorialSaving,
-      skipActiveTutorial,
-    ]);
-
-  /*
-   * 스포트라이트로 강조된 실제 버튼을 눌렀을 때 처리한다.
-   *
-   * 안내가 열려 있지 않다면 원래 버튼 기능을 그대로 실행한다.
-   *
-   * 안내가 열려 있다면:
-   * - 첫 번째와 두 번째 버튼은 다음 안내로 이동
-   * - 마지막 채팅 버튼은 완료 저장 후 실제 채팅을 연다.
-   *
-   * 중간 단계에서 모달까지 열면 다음 스포트라이트가 모달 뒤에
-   * 숨어버릴 수 있어서 위치 확인만 하고 다음으로 이동하게 한다.
-   */
-  const handleJarDetailTargetButtonClick =
-    useCallback(
-      async (
-        targetKey,
-        originalAction
-      ) => {
-        if (!isJarDetailTutorialOpen) {
-          originalAction?.();
-          return;
-        }
-
-        if (
-          isJarDetailTutorialSaving ||
-          currentJarDetailTutorialStep
-            ?.targetKey !== targetKey
-        ) {
-          return;
-        }
-
-        if (
-          !isLastJarDetailTutorialStep
-        ) {
-          setJarDetailTutorialStepIndex(
-            (previousIndex) =>
-              Math.min(
-                previousIndex + 1,
-                jarDetailTutorialSteps.length -
-                  1
-              )
-          );
-
-          return;
-        }
-
-        /*
-         * 마지막 강조 버튼인 "저금통 채팅"을
-         * 사용자가 실제로 클릭한 경우다.
-         *
-         * 바로 채팅창을 열지 않고,
-         * DAILY_DRAW [4 / 4]를 먼저 보여준다.
-         *
-         * originalAction(handleOpenJarChat)은
-         * 전체 안내가 끝난 뒤 실행할 수 있도록 기억해둔다.
-         */
-        try {
-          await moveToDailyDrawTutorial(
-            originalAction
-          );
-        } catch {
-          /*
-           * 완료 저장에 실패하면 안내를 유지한다.
-           * 상태가 저장되지 않은 채 기능만 열리는 것을 막는다.
-           */
-        }
-      },
-      [
-        isJarDetailTutorialOpen,
-        isJarDetailTutorialSaving,
-        currentJarDetailTutorialStep,
-        isLastJarDetailTutorialStep,
-        jarDetailTutorialSteps.length,
-        moveToDailyDrawTutorial,
-      ]
-    );
-
-  /*
-   * JAR_DETAIL 안내가 새로 열리거나
-   * 다른 저금통으로 이동하면 첫 단계부터 시작한다.
-   */
-  useEffect(() => {
-    if (!isJarDetailTutorialOpen) {
-      return;
-    }
-
-    setJarDetailTutorialStepIndex(0);
-  }, [
-    isJarDetailTutorialOpen,
-    jarId,
-  ]);
-
-  /*
-   * 다른 화면 모달이 열려 있을 때는
-   * JAR_DETAIL 스포트라이트를 자동으로 시작하지 않는다.
-   *
-   * 특히 이미 열린 저금통에 들어갔을 때 표시되는
-   * 오픈 축하 모달과 겹치는 것을 막는다.
-   */
-  const hasBlockingJarDetailModal =
-    jarZoomDetailOpen ||
-    jarZoomOpen ||
-    jarChatOpen ||
-    jarInfoOpen ||
-    memberListOpen ||
-    inviteManageOpen ||
-    memoryDrawOpen ||
-    jarOpenCelebrationOpen ||
-    jarDetailCompletionOpen ||
-    editOpen;
-
-  /*
-   * 내정보에서 "저금통 상세 화면 안내"를 선택한 뒤
-   * 다른 화면에서 상세 페이지로 이동해 온 경우의 수동 다시 보기 처리다.
-   *
-   * 상세 화면은 서버에서 저금통 정보와 권한을 불러와야 하므로
-   * loading이 끝나고 실제 버튼들이 렌더링된 뒤 안내를 연다.
-   */
-  useEffect(() => {
-    if (
-      !shouldReplayJarDetailPageTutorial
-    ) {
-      return undefined;
-    }
-
-    /*
-     * 저금통 상세 정보가 준비되기 전에는
-     * 새 쪽지, 초대 관리, 채팅 버튼의 위치를 계산할 수 없다.
-     */
-    if (
-      loading ||
-      error ||
-      !jar ||
-      Number(jar.jarId) !==
-        Number(jarId)
-    ) {
-      return undefined;
-    }
-
-    /*
-     * 오픈 축하창이나 다른 상세 모달이 열려 있다면
-     * 모달이 닫힐 때까지 수동 안내 실행을 기다린다.
-     */
-    if (
-      hasBlockingJarDetailModal
-    ) {
-      return undefined;
-    }
-
-    const timerId =
-      window.setTimeout(() => {
-          /*
-           * 내정보에서 안내를 직접 골라서 다시 보는 경우에는
-           * DAILY_DRAW를 전체 상세 안내의 [4 / 4]로 취급하지 않는다.
-           *
-           * 따라서 화면에는
-           * "오늘의 추억 안내"라고 독립적으로 표시된다.
-           */
-          if (
-            replayTutorialKey ===
-            ONBOARDING_TUTORIAL_KEY.DAILY_DRAW
-          ) {
-            setDailyDrawAsJarDetailStep(false);
-          }
-        /*
-         * 사용자가 Memory Jar Guide에서 선택한
-         * 실제 튜토리얼을 그대로 연다.
-         *
-         * 예:
-         * JAR_DETAIL → 상세 안내
-         * DAILY_DRAW → 오늘의 추억 안내
-         */
-        openTutorial(
-          replayTutorialKey,
-          {
-            force: true,
-          }
-        );
-
-        /*
-         * 사용이 끝난 수동 다시 보기 요청값만 제거한다.
-         *
-         * 알림에서 전달한 다른 location.state 값이 있다면
-         * 나머지 값은 그대로 유지한다.
-         */
-        const nextState = {
-          ...(location.state ?? {}),
-        };
-
-        delete nextState[
-          ONBOARDING_REPLAY_STATE_KEY
-        ];
-
-        navigate(
-          location.pathname,
-          {
-            replace: true,
-
-            state:
-              Object.keys(nextState)
-                .length > 0
-                ? nextState
-                : null,
-          }
-        );
-      }, 300);
-
-    return () => {
-      window.clearTimeout(timerId);
-    };
-  }, [
-       shouldReplayJarDetailPageTutorial,
-       replayTutorialKey,
-       loading,
-       error,
-       jar,
-       jarId,
-       hasBlockingJarDetailModal,
-       location.pathname,
-       location.state,
-       navigate,
-       openTutorial,
-     ]);
-
-  /*
-   * 저금통 상세 정보를 정상적으로 불러온 뒤
-   * 아직 JAR_DETAIL 안내를 보지 않았다면 자동으로 연다.
-   *
-   * WELCOME이나 JAR_LIST 완료 여부는 조건으로 사용하지 않는다.
-   * 따라서 초대 링크로 상세 화면에 바로 들어온 사용자도
-   * 전체 소개를 거치지 않고 상세 안내부터 볼 수 있다.
-   */
-  useEffect(() => {
-    /*
-     * 아직 저금통 정보를 불러오는 중이거나
-     * 오류가 있으면 안내를 시작하지 않는다.
-     */
-    if (
-      loading ||
-      error ||
-      !jar ||
-      Number(jar.jarId) !==
-        Number(jarId)
-    ) {
-      return undefined;
-    }
-
-    /*
-     * 내정보에서 사용자가 특정 안내를 직접 선택해서 들어왔다면
-     * 자동 JAR_DETAIL보다 사용자의 선택을 먼저 처리한다.
-     *
-     * 예:
-     * Memory Jar Guide에서 DAILY_DRAW를 눌렀는데
-     * 갑자기 JAR_DETAIL이 덮어쓰는 문제를 막는다.
-     */
-    if (replayTutorialKey !== null) {
-      return undefined;
-    }
-
-    /*
-     * 다른 온보딩이나 모달이 이미 열려 있으면 기다린다.
-     */
-    if (
-      activeTutorialKey !== null ||
-      hasBlockingJarDetailModal
-    ) {
-      return undefined;
-    }
-
-    /*
-     * 사용자가 JAR_DETAIL 안내를
-     * 아직 완료하거나 건너뛰지 않았는지 확인한다.
-     */
-    const shouldOpenJarDetail =
-      shouldShowTutorial(
-        ONBOARDING_TUTORIAL_KEY.JAR_DETAIL
-      );
-
-    if (!shouldOpenJarDetail) {
-      return undefined;
-    }
-
-    /*
-     * 상세 화면의 버튼들이 DOM에 완전히 그려진 다음
-     * 위치를 계산하도록 짧게 기다린다.
-     */
-    const timerId =
-      window.setTimeout(() => {
-        openTutorial(
-          ONBOARDING_TUTORIAL_KEY.JAR_DETAIL
-        );
-      }, 300);
-
-    return () => {
-      window.clearTimeout(timerId);
-    };
-  }, [
-    loading,
-    error,
-    jar,
-    jarId,
-
-    // Memory Jar Guide의 수동 다시 보기 요청도 감지한다.
-    replayTutorialKey,
-
-    activeTutorialKey,
-    hasBlockingJarDetailModal,
-    shouldShowTutorial,
-    openTutorial,
-  ]);
-
-      /*
-       * "오늘의 추억 한 장" 최초 이용 안내
-       *
-       * 자동 표시 조건:
-       *
-       * 1. JAR_DETAIL 기본 안내가 먼저 끝나 있어야 한다.
-       * 2. DAILY_DRAW 안내를 아직 보지 않았어야 한다.
-       * 3. 다른 튜토리얼이나 모달이 열려 있으면 안 된다.
-       *
-       * 실제 오늘의 추억 기능은 저금통이 열린 뒤 사용할 수 있지만,
-       * 기능 설명 자체는 상세 온보딩의 마지막에서 미리 보여준다.
-       *
-       * 진행 순서:
-       *
-       * 저금통 상세 기본 설명
-       *        ↓
-       * 오늘의 추억 기능 설명
-       */
-    useEffect(() => {
-      /*
-       * 저금통 정보를 아직 불러오는 중이거나
-       * 조회 오류가 있다면 기다린다.
-       *
-       * DAILY_DRAW는 실제로 저금통이 열린 뒤 사용하는 기능이므로
-       * jar.isOpen이 false라면 자동 안내하지 않는다.
-       */
-      if (
-        loading ||
-        error ||
-        !jar ||
-        Number(jar.jarId) !==
-          Number(jarId)
-      ) {
-        return undefined;
-      }
-
-      /*
-       * Memory Jar Guide에서 사용자가 직접 선택한
-       * 수동 다시 보기 요청이 있다면 자동 실행하지 않는다.
-       *
-       * 수동 요청은 바로 위의
-       * "수동 다시 보기 useEffect"가 담당한다.
-       */
-      if (replayTutorialKey !== null) {
-        return undefined;
-      }
-
-      /*
-       * 상세 화면의 기본 설명이 아직 끝나지 않았다면
-       * DAILY_DRAW보다 JAR_DETAIL을 먼저 보여준다.
-       *
-       * COMPLETED뿐 아니라 SKIPPED도
-       * "기본 안내 처리가 끝났다"라고 판단한다.
-       */
-      if (
-        !isTutorialHandled(
-          ONBOARDING_TUTORIAL_KEY.JAR_DETAIL
-        )
-      ) {
-        return undefined;
-      }
-
-      /*
-       * 다른 튜토리얼이나 모달이 이미 열려 있다면 기다린다.
-       *
-       * 특히 JAR_DETAIL 완료 후 나타나는 완료 안내창도
-       * hasBlockingJarDetailModal에 포함되어 있다.
-       *
-       * 따라서:
-       *
-       * 상세 안내 완료
-       * → 완료 안내창
-       * → 사용자가 "확인"
-       * → 오늘의 추억 안내
-       *
-       * 순서가 자연스럽게 유지된다.
-       */
-      if (
-        activeTutorialKey !== null ||
-        hasBlockingJarDetailModal
-      ) {
-        return undefined;
-      }
-
-      /*
-       * DAILY_DRAW를 이미 완료하거나 건너뛰었다면
-       * 자동으로 다시 보여주지 않는다.
-       */
-      if (
-        !shouldShowTutorial(
-          ONBOARDING_TUTORIAL_KEY.DAILY_DRAW
-        )
-      ) {
-        return undefined;
-      }
-
-      const timerId =
-        window.setTimeout(() => {
-          /*
-           * JAR_DETAIL은 이미 처리됐지만
-           * DAILY_DRAW만 아직 남아 있는 사용자는
-           * 마지막 [4 / 4] 단계부터 이어서 보여준다.
-           *
-           * 예:
-           * 3단계 완료 직후 브라우저를 닫았다가
-           * 다시 들어온 경우에도 마지막 안내를 놓치지 않는다.
-           */
-          setDailyDrawAsJarDetailStep(true);
-
-          openTutorial(
-            ONBOARDING_TUTORIAL_KEY.DAILY_DRAW
-          );
-        }, 300);
-
-      /*
-       * Effect 조건이 바뀌거나 페이지를 벗어나면
-       * 예약해둔 타이머를 정리한다.
-       */
-      return () => {
-        window.clearTimeout(timerId);
-      };
-    }, [
-      loading,
-      error,
-      jar,
-      jarId,
-      replayTutorialKey,
-      activeTutorialKey,
-      hasBlockingJarDetailModal,
-      isTutorialHandled,
-      shouldShowTutorial,
-      openTutorial,
-      setDailyDrawAsJarDetailStep,
-    ]);
-
-  /*
-   * 저금통 상세 화면의 안내 도중
-   * 다른 화면이나 다른 저금통으로 이동하면
-   * Provider에 열린 튜토리얼 상태가 남지 않도록 정리한다.
-   */
-  useEffect(() => {
-    return () => {
-      if (
-        activeTutorialKey ===
-          ONBOARDING_TUTORIAL_KEY.JAR_DETAIL ||
-        activeTutorialKey ===
-          ONBOARDING_TUTORIAL_KEY.DAILY_DRAW
-      ) {
-        closeTutorial();
-      }
-    };
-  }, [
-    jarId,
-    activeTutorialKey,
-    closeTutorial,
-  ]);
 
   // useJarDailyDraw: 오늘의 추억 한 장
   const {
@@ -3247,72 +2335,18 @@ async function handleOpenMemoryDraw() {
   }
 }
 
-/*
- * "추억 쪽지 뽑기" 실제 버튼 클릭 처리
- *
- * 일반 상태:
- * → 오늘의 추억 모달을 바로 연다.
- *
- * 상세 온보딩 [4 / 4] 상태:
- * → DAILY_DRAW 완료 저장
- * → 전체 상세 안내 완료창
- * → 사용자가 확인
- * → 오늘의 추억 모달 열기
- *
- * 수동 DAILY_DRAW 다시 보기:
- * → DAILY_DRAW 완료 저장
- * → 바로 오늘의 추억 모달 열기
- */
+/** 추억 뽑기 안내를 다시 보는 중이면 완료한 뒤 실제 기능을 연다. */
 async function handleMemoryDrawButtonClick() {
-  /*
-   * DAILY_DRAW 안내가 아니라면
-   * 일반 버튼 기능만 실행한다.
-   */
   if (!isDailyDrawTutorialOpen) {
     await handleOpenMemoryDraw();
     return;
   }
 
-  if (isDailyDrawTutorialSaving) {
-    return;
-  }
-
+  if (isDailyDrawTutorialSaving) return;
   try {
-    /*
-     * DAILY_DRAW 완료 상태를 서버에 저장한다.
-     */
-    await completeActiveTutorial();
-
-    /*
-     * 현재 DAILY_DRAW가
-     * 저금통 상세 안내의 [4 / 4]라면
-     * 바로 모달을 열지 않는다.
-     *
-     * 완료 안내창을 먼저 보여준 뒤
-     * 확인 버튼을 눌렀을 때 모달을 연다.
-     */
-    if (dailyDrawAsJarDetailStep) {
-      setDailyDrawAsJarDetailStep(false);
-
-      showJarDetailCompletionDialog(
-        () => {
-          void handleOpenMemoryDraw();
-        }
-      );
-
-      return;
-    }
-
-    /*
-     * 내정보에서 DAILY_DRAW만 따로 다시 본 경우에는
-     * 전체 상세 완료창 없이 원래 기능을 바로 실행한다.
-     */
-    await handleOpenMemoryDraw();
+    if (await completeActiveTutorial()) await handleOpenMemoryDraw();
   } catch {
-    /*
-     * 완료 저장에 실패했다면
-     * 상태가 저장되지 않은 채 다음 기능으로 넘어가지 않는다.
-     */
+    // 저장 오류는 추억 뽑기 안내 안에 표시된다.
   }
 }
 
@@ -3565,189 +2599,43 @@ async function handleViewOpenedJarNotes() {
 
   return (
     <>
-      {/*
-       * 저금통 상세 화면 온보딩
-       *
-       * 1. 새 쪽지 쓰기
-       * 2. 쪽지 확인
-       * 3. 초대 관리
-       * 4. 저금통 채팅
-       * 5. 오늘의 추억
-       *
-       * 순서로 실제 버튼을 강조한다.
-       */}
       <TutorialSpotlight
-        isOpen={
-          isJarDetailTutorialOpen
-        }
-        targetRef={
-          jarDetailTutorialTargetRef
-        }
-        showPrevious={
-            !isFirstJarDetailTutorialStep
+        isOpen={showNoteGuide && readyForReplay && !noteComposerOpen}
+        targetRef={didSaveNote ? firstNoteButtonRef : currentDetailStep.ref}
+        eyebrow="저금통 상세 안내"
+        title={didSaveNote ? "첫 쪽지를 담았어요" : currentDetailStep.title}
+        description={didSaveNote ? "저금통에 쪽지가 저장됐어요." : currentDetailStep.description}
+        step={detailGuideStep + 1}
+        totalSteps={didSaveNote ? 1 : detailGuideSteps.length}
+        showPrevious={!didSaveNote && detailGuideStep > 0}
+        skipLabel="안내 건너뛰기"
+        completeLabel={currentGuideResult?.failed ? "다시 시도" : lastDetailStep ? "안내 완료" : "다음"}
+        isSaving={savingTutorialKey !== null}
+        error={currentGuideResult?.failed ? "안내 상태를 저장하지 못했어요. 다시 시도해 주세요." : ""}
+        onPrevious={() => setDetailGuideStep(detailGuideStep - 1)}
+        onSkip={() => void saveNoteGuide(ONBOARDING_STATUS.SKIPPED)}
+        onComplete={() => {
+          if (currentGuideResult?.failed) {
+            void saveNoteGuide(currentGuideResult.status, currentGuideResult.noteSaved);
+          } else if (lastDetailStep) {
+            void saveNoteGuide(ONBOARDING_STATUS.COMPLETED);
+          } else {
+            setDetailGuideStep(detailGuideStep + 1);
           }
-          previousLabel="이전"
-          onPrevious={
-            handleJarDetailTutorialPrevious
-          }
-        /*
-         * 기존 JAR_DETAIL 3단계 뒤에
-         * DAILY_DRAW 1단계가 더 이어지므로
-         * 사용자에게는 전체 4단계로 보여준다.
-         */
-        eyebrow={`저금통 상세 안내 [${
-          jarDetailTutorialStepIndex + 1
-        } / ${
-          jarDetailTutorialSteps.length + 1
-        }]`}
-        title={
-          currentJarDetailTutorialStep
-            ?.title
-        }
-        description={
-          currentJarDetailTutorialStep
-            ?.description
-        }
-        /*
-         * DAILY_DRAW [4 / 4]가 뒤에 한 단계 더 있으므로
-         * 기존 JAR_DETAIL의 마지막 버튼도 "다음"으로 표시한다.
-         */
-        completeLabel="다음"
-        skipLabel="건너뛰기"
-        isSaving={
-          isJarDetailTutorialSaving
-        }
-        error={
-          isJarDetailTutorialOpen
-            ? onboardingError
-            : ""
-        }
-        onComplete={
-          handleJarDetailTutorialPrimaryAction
-        }
-        onSkip={
-          handleJarDetailTutorialSkip
-        }
+        }}
       />
 
-      {/*
-       * 오늘의 추억 한 장 전용 온보딩
-       *
-       * JAR_DETAIL 기본 안내가 끝난 뒤,
-       * 열린 저금통에서 처음 한 번만 자동으로 보여준다.
-       *
-       * 내정보 → Memory Jar Guide에서는
-       * 완료 여부와 관계없이 다시 볼 수 있다.
-       */}
       <TutorialSpotlight
-        isOpen={
-          isDailyDrawTutorialOpen
-        }
-        targetRef={
-          dailyDrawTutorialButtonRef
-        }
-        eyebrow={
-          dailyDrawAsJarDetailStep
-            ? `저금통 상세 안내 [${
-                jarDetailTutorialSteps.length + 1
-              } / ${
-                jarDetailTutorialSteps.length + 1
-              }]`
-            : "오늘의 추억 안내"
-        }
-        title={
-          DAILY_DRAW_TUTORIAL_STEP.title
-        }
-        description={
-          DAILY_DRAW_TUTORIAL_STEP.description
-        }
-        completeLabel={
-          dailyDrawAsJarDetailStep
-            ? "안내 완료"
-            : "알겠어요"
-        }
-        skipLabel="건너뛰기"
-        isSaving={
-          isDailyDrawTutorialSaving
-        }
-        error={
-          isDailyDrawTutorialOpen
-            ? onboardingError
-            : ""
-        }
-        onComplete={async () => {
-          /*
-           * DAILY_DRAW 안내가 열려 있지 않거나
-           * 저장 중이면 중복 실행하지 않는다.
-           */
-          if (
-            !isDailyDrawTutorialOpen ||
-            isDailyDrawTutorialSaving
-          ) {
-            return;
-          }
-
-          try {
-            /*
-             * DAILY_DRAW 자체를 COMPLETED로 DB에 저장한다.
-             */
-            await completeActiveTutorial();
-
-            /*
-             * DAILY_DRAW가 저금통 상세 안내의
-             * [4 / 4] 단계로 실행된 경우에만
-             * 이제 최종 완료 안내창을 보여준다.
-             *
-             * 즉:
-             *
-             * 3 / 4 채팅
-             * → 4 / 4 오늘의 추억
-             * → 최종 완료창
-             */
-            if (dailyDrawAsJarDetailStep) {
-              setDailyDrawAsJarDetailStep(false);
-
-              /*
-               * showJarDetailCompletionDialog()를 사용하지 않고
-               * 완료창 상태만 직접 연다.
-               *
-               * 이유:
-               * 3단계에서 사용자가 실제 채팅 버튼을 눌렀다면
-               * jarDetailCompletionNextActionRef에
-               * handleOpenJarChat이 보관되어 있기 때문이다.
-               *
-               * 여기서 그 Ref를 null로 덮어쓰면 안 된다.
-               */
-              setJarDetailCompletionOpen(true);
-            }
-          } catch {
-            /*
-             * 저장 실패 문구는
-             * TutorialSpotlight의 error 영역에서 보여준다.
-             */
-          }
-        }}
-        onSkip={async () => {
-          /*
-           * 건너뛰기를 누르면
-           * DAILY_DRAW를 SKIPPED로 DB에 저장한다.
-           */
-          if (
-            !isDailyDrawTutorialOpen ||
-            isDailyDrawTutorialSaving
-          ) {
-            return;
-          }
-
-          try {
-            await skipActiveTutorial();
-          } catch {
-            /*
-             * 저장 실패 시 안내를 유지해서
-             * 사용자가 다시 시도할 수 있게 한다.
-             */
-          }
-        }}
+        isOpen={isDailyDrawTutorialOpen && readyForReplay}
+        targetRef={dailyDrawTutorialButtonRef}
+        eyebrow="오늘의 추억 한 장 안내"
+        title={DAILY_DRAW_TUTORIAL_STEP.title}
+        description={DAILY_DRAW_TUTORIAL_STEP.description}
+        completeLabel="추억 쪽지 뽑기"
+        isSaving={isDailyDrawTutorialSaving}
+        error={isDailyDrawTutorialOpen ? onboardingError : ""}
+        onComplete={handleMemoryDrawButtonClick}
+        onSkip={() => void skipActiveTutorial().catch(() => {})}
       />
 
       {/*
@@ -3765,6 +2653,7 @@ async function handleViewOpenedJarNotes() {
           jarInviteTutorialTargetRef
         }
         zIndexBase={10010}
+        preferredPlacement={isInviteResultStep && !inviteTargetRemoved ? "right" : "auto"}
           /*
            * "초대코드 만들기" 단계에서는
            * 설명창의 다음 버튼을 숨긴다.
@@ -3784,19 +2673,13 @@ async function handleViewOpenedJarNotes() {
         onPrevious={
           handleJarInviteTutorialPrevious
         }
-        eyebrow={`초대 관리 안내 [${
-          jarInviteTutorialStepIndex + 1
-        } / ${
-          JAR_INVITE_TUTORIAL_STEPS.length
-        }]`}
-        title={
-          currentJarInviteTutorialStep?.title
-        }
-        description={
-          currentJarInviteTutorialStep?.description
-        }
+        eyebrow="초대 관리 안내"
+        step={jarInviteTutorialStepIndex + 1}
+        totalSteps={JAR_INVITE_TUTORIAL_STEPS.length}
+        title={inviteTargetRemoved ? "초대코드가 목록에서 사라졌어요" : currentJarInviteTutorialStep?.title}
+        description={inviteTargetRemoved ? "필요하면 새 초대코드를 만들어 공유할 수 있어요." : currentJarInviteTutorialStep?.description}
         completeLabel={
-          isLastJarInviteTutorialStep
+          isLastJarInviteTutorialStep || inviteTargetRemoved
             ? "안내 완료"
             : "다음"
         }
@@ -3816,35 +2699,6 @@ async function handleViewOpenedJarNotes() {
             : ""
         }
       />
-
-      {/*
-       * JAR_DETAIL 안내 완료 후 보여주는 확인창
-       *
-       * 자동으로 사라지지 않고
-       * 사용자가 "확인"을 눌러야 닫힌다.
-       */}
-      <TutorialCompletionDialog
-        isOpen={
-          jarDetailCompletionOpen
-        }
-        title="저금통 상세 안내를 모두 확인했어요."
-        confirmLabel="확인"
-        onConfirm={
-          handleConfirmJarDetailCompletion
-        }
-      >
-        <p>
-          안내가 다시 필요할 때는
-          <br />
-          내정보의
-          <strong className="mx-1 font-black text-slate-700">
-            ‘Memory Jar 이용 방법’
-          </strong>
-          에서
-          <br />
-          언제든 다시 확인할 수 있어요!
-        </p>
-      </TutorialCompletionDialog>
 
       <div
         className={`relative min-h-[calc(100vh-80px)] overflow-hidden px-6 py-10 ${pageBackgroundClass}`}
@@ -3978,39 +2832,7 @@ async function handleViewOpenedJarNotes() {
                   notesButtonLabel="쪽지 확인"
                   onReloadDesignImage={reloadJarDesignImage}
 
-                  /*
-                   * JAR_DETAIL 두 번째 안내가
-                   * JarVisual 내부의 실제 "쪽지 확인" 버튼을
-                   * 정확하게 강조할 수 있도록 Ref를 전달한다.
-                   */
-                  tutorialButtonRef={
-                    viewNotesTutorialButtonRef
-                  }
-
-                  /*
-                   * 현재 튜토리얼 단계가 VIEW_NOTES라면
-                   * "쪽지 확인" 버튼 테두리를 밝게 표시한다.
-                   */
-                  tutorialHighlighted={
-                    isCurrentJarDetailTutorialTarget(
-                      JAR_DETAIL_TUTORIAL_TARGET.VIEW_NOTES
-                    )
-                  }
-
-                  /*
-                   * 일반 상태:
-                   * → 기존처럼 저금통 쪽지 확인 모달을 연다.
-                   *
-                   * 온보딩 2단계 상태:
-                   * → "쪽지 확인" 위치를 확인한 뒤
-                   *   다음 3단계인 "초대 관리"로 이동한다.
-                   */
-                  onClick={() => {
-                    void handleJarDetailTargetButtonClick(
-                      JAR_DETAIL_TUTORIAL_TARGET.VIEW_NOTES,
-                      handleOpenJarZoom
-                    );
-                  }}
+                  onClick={handleOpenJarZoom}
 
                   interactive
                   showNotesButton={false}
@@ -4018,8 +2840,8 @@ async function handleViewOpenedJarNotes() {
 
                 {/* 오픈 여부와 관계없이 같은 창에서 쪽지를 확인한다. 비공개 범위는 서버가 강제한다. */}
                 <div className="mt-6 grid w-full max-w-xl gap-3">
-                  <button ref={viewNotesTutorialButtonRef} type="button" onClick={() => void handleJarDetailTargetButtonClick(JAR_DETAIL_TUTORIAL_TARGET.VIEW_NOTES, handleOpenJarZoom)}
-                    className={`min-h-11 rounded-2xl border bg-white/90 px-4 py-3 text-sm font-bold text-emerald-800 shadow-sm ${isCurrentJarDetailTutorialTarget(JAR_DETAIL_TUTORIAL_TARGET.VIEW_NOTES) ? "ring-4 ring-white/90" : ""}`}>쪽지 확인</button>
+                  <button type="button" onClick={handleOpenJarZoom}
+                    className="min-h-11 rounded-2xl border bg-white/90 px-4 py-3 text-sm font-bold text-emerald-800 shadow-sm">쪽지 확인</button>
                   {jar.isOpen && <button style={{ gridColumn: "1 / -1", justifySelf: "center" }} type="button" onClick={() => showJarOpenCelebration(null, { replay: true })}
                     className="min-h-11 rounded-full border border-[#cbd5bc] bg-[#fffdf5] px-5 py-2 text-sm font-bold text-[#45653b] shadow-sm hover:bg-[#f1f5e8]">추억 열기 다시 보기</button>}
                 </div>
@@ -4028,50 +2850,20 @@ async function handleViewOpenedJarNotes() {
                 <div className="mt-20 grid w-full max-w-xl gap-3 sm:grid-cols-3">
                   {/* 새 쪽지 작성 버튼 */}
                   <button
-                    /*
-                     * JAR_DETAIL 첫 번째 안내에서
-                     * 이 버튼의 실제 위치를 강조한다.
-                     */
-                    ref={noteTutorialButtonRef}
                     type="button"
-                    onClick={() => {
-                      void handleJarDetailTargetButtonClick(
-                        JAR_DETAIL_TUTORIAL_TARGET.NOTE,
-                        handleOpenNoteComposer
-                      );
-                    }}
-                    className={`w-full rounded-2xl px-4 py-3 text-sm font-bold shadow-[0_16px_36px_rgba(15,23,42,0.16)] transition hover:scale-[1.02] ${palette.primaryButton} ${
-                      isCurrentJarDetailTutorialTarget(
-                        JAR_DETAIL_TUTORIAL_TARGET.NOTE
-                      )
-                        ? "ring-4 ring-white/90"
-                        : ""
-                    }`}
+                    ref={firstNoteButtonRef}
+                    onClick={handleOpenNoteComposer}
+                    className={`w-full rounded-2xl px-4 py-3 text-sm font-bold shadow-[0_16px_36px_rgba(15,23,42,0.16)] transition hover:scale-[1.02] ${palette.primaryButton}`}
                   >
                     새 쪽지 쓰기
                   </button>
 
                   {/* 저금통 채팅 모달 열기 버튼 */}
                   <button
-                    /*
-                     * JAR_DETAIL 마지막 안내에서
-                     * 이 버튼의 실제 위치를 강조한다.
-                     */
-                    ref={chatTutorialButtonRef}
                     type="button"
-                    onClick={() => {
-                      void handleJarDetailTargetButtonClick(
-                        JAR_DETAIL_TUTORIAL_TARGET.CHAT,
-                        handleOpenJarChat
-                      );
-                    }}
-                    className={`relative w-full rounded-2xl border px-4 py-3 text-sm font-bold shadow-sm transition hover:scale-[1.02] ${palette.outlineButton} ${
-                      isCurrentJarDetailTutorialTarget(
-                        JAR_DETAIL_TUTORIAL_TARGET.CHAT
-                      )
-                        ? "ring-4 ring-white/90"
-                        : ""
-                    }`}
+                    ref={chatGuideButtonRef}
+                    onClick={handleOpenJarChat}
+                    className={`relative w-full rounded-2xl border px-4 py-3 text-sm font-bold shadow-sm transition hover:scale-[1.02] ${palette.outlineButton}`}
                   >
                     저금통 채팅
 
@@ -4147,26 +2939,9 @@ async function handleViewOpenedJarNotes() {
 
                   {/* 초대 관리 모달 열기 */}
                   <button
-                    /*
-                     * JAR_DETAIL 두 번째 안내에서
-                     * 이 버튼의 실제 위치를 강조한다.
-                     */
-                    ref={inviteTutorialButtonRef}
                     type="button"
-                    onClick={() => {
-                      void handleJarDetailTargetButtonClick(
-                        JAR_DETAIL_TUTORIAL_TARGET.INVITE,
-                        () =>
-                          setInviteManageOpen(true)
-                      );
-                    }}
-                    className={`rounded-2xl border px-4 py-3 text-sm font-bold transition hover:scale-[1.01] ${palette.outlineButton} ${
-                      isCurrentJarDetailTutorialTarget(
-                        JAR_DETAIL_TUTORIAL_TARGET.INVITE
-                      )
-                        ? "ring-4 ring-white/90"
-                        : ""
-                    }`}
+                    onClick={() => setInviteManageOpen(true)}
+                    className={`rounded-2xl border px-4 py-3 text-sm font-bold transition hover:scale-[1.01] ${palette.outlineButton}`}
                   >
                     초대 관리
                     <span className="ml-2 text-xs opacity-80">
@@ -4273,6 +3048,8 @@ async function handleViewOpenedJarNotes() {
           showCreateButton={false}
           showSearchControls={false}
           createRequestId={noteCreateRequestId}
+          onNoteCreated={handleNoteCreated}
+          onComposerOpenChange={setNoteComposerOpen}
           onTargetViewed={onTargetViewed}
           getJarDropTargetRect={getJarDropTargetRect}
         />
@@ -4619,11 +3396,8 @@ async function handleViewOpenedJarNotes() {
           maxWidthClass="max-w-5xl"
         >
         <section className={`rounded-[32px] border p-6 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur-sm ${palette.section}`}>
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <div>
-
-            </div>
-
+          <div ref={inviteListTutorialRef} className="mb-5 flex items-center justify-between gap-3">
+            <h2 className="text-sm font-extrabold">초대코드 목록</h2>
             <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette.activeChip}`}>
               활성 {activeInviteCount}개
             </span>
@@ -4707,7 +3481,7 @@ async function handleViewOpenedJarNotes() {
                 </button>
               </form>
 
-              {invitesLoading && (
+              {invitesLoading && invites.length === 0 && (
                 <div className="space-y-3">
                   {[1, 2].map((item) => (
                     <div
@@ -4736,37 +3510,17 @@ async function handleViewOpenedJarNotes() {
                 </div>
               )}
 
-              {hiddenRevokedCount > 0 && (
-                <div
-                  className={`mb-4 flex flex-col gap-3 rounded-2xl border border-dashed px-4 py-4 sm:flex-row sm:items-center sm:justify-between ${palette.hintBox}`}
-                >
-                  <p className="text-sm">
-                    숨긴 폐기 코드가 <b>{hiddenRevokedCount}개</b> 있어요.
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={handleRestoreHiddenInvites}
-                    className={`rounded-2xl border px-4 py-2 text-sm font-bold transition ${palette.outlineButton}`}
-                  >
-                    숨긴 코드 다시 보기
-                  </button>
-                </div>
-              )}
-
               {!invitesLoading &&
                 !invitesError &&
-                visibleInvites.length === 0 && (
+                invites.length === 0 && (
                   <div
                     className={`rounded-2xl border border-dashed px-4 py-6 text-center text-sm ${palette.emptyBox}`}
                   >
-                    보이는 초대코드가 없어요.
+                    초대코드가 없어요.
                   </div>
                 )}
 
-              {!invitesLoading &&
-                !invitesError &&
-                visibleInvites.length > 0 && (
+              {invites.length > 0 && (
                   <>
                     <div className="space-y-3">
                       {pagedInvites.map((invite) => {
@@ -4786,11 +3540,6 @@ async function handleViewOpenedJarNotes() {
                         return (
                           <div
                             key={invite.inviteId}
-                            ref={
-                              isInviteTutorialTarget
-                                ? inviteResultTutorialRef
-                                : null
-                            }
                             className={`rounded-2xl border p-4 ${palette.inviteCard}`}
                           >
                             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -4800,15 +3549,17 @@ async function handleViewOpenedJarNotes() {
                                 </p>
 
 
-                                  {/* 초대코드 밑에 실제 공유할 링크도 같이 보여줘 */}
-                                  <div className={`mt-3 rounded-2xl border px-4 py-3 ${palette.inviteInfoBox}`}>
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-                                      초대 링크
-                                    </p>
-                                    <p className="mt-2 break-all text-sm font-semibold text-slate-700">
-                                      {getInviteUrl(invite.code)}
-                                    </p>
-                                  </div>
+                                <div
+                                  ref={isInviteTutorialTarget ? inviteResultTutorialRef : null}
+                                  className={`mt-3 rounded-2xl border px-4 py-3 ${palette.inviteInfoBox}`}
+                                >
+                                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                                    초대 링크
+                                  </p>
+                                  <p className="mt-2 break-all text-sm font-semibold text-slate-700">
+                                    {getInviteUrl(invite.code)}
+                                  </p>
+                                </div>
                               </div>
 
                               <div className="flex items-center gap-2">
@@ -4818,21 +3569,6 @@ async function handleViewOpenedJarNotes() {
                                   {status.label}
                                 </span>
 
-                                {invite.revokedAt && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleHideRevokedInvite(
-                                        invite.inviteId
-                                      )
-                                    }
-                                    title="화면에서 숨기기"
-                                    aria-label="폐기된 초대코드 숨기기"
-                                    className={`flex h-8 w-8 items-center justify-center rounded-full border text-base font-bold transition ${palette.outlineButton}`}
-                                  >
-                                    ×
-                                  </button>
-                                )}
                               </div>
                             </div>
 
@@ -4857,15 +3593,6 @@ async function handleViewOpenedJarNotes() {
                                 label="만든 시간"
                                 value={formatDate(
                                   invite.createdAt
-                                )}
-                                className={
-                                  palette.inviteInfoBox
-                                }
-                              />
-                              <InfoItem
-                                label="폐기 시간"
-                                value={formatDate(
-                                  invite.revokedAt
                                 )}
                                 className={
                                   palette.inviteInfoBox

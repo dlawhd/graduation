@@ -14,7 +14,7 @@ const INVITES_PER_PAGE = 2;
  * - 초대코드 목록 불러오기
  * - 초대코드 만들기
  * - 초대코드 복사하기
- * - 초대코드 폐기/숨김 처리하기
+ * - 초대코드 폐기하기
  * - 초대코드 페이지 계산하기
  * 를 JarDetailPage 대신 맡아주는 "초대 관리 담당자"다.
  */
@@ -42,15 +42,6 @@ export function useJarInvites({ jarId, jar }) {
   // 초대코드 목록은 2개씩 페이지처럼 보여준다.
   const [invitePage, setInvitePage] = useState(1);
 
-  // 사용자가 화면에서 숨긴 폐기 코드 id 목록
-  const [hiddenInviteIds, setHiddenInviteIds] = useState([]);
-
-  // localStorage에서 숨김 목록을 다 읽었는지 표시하는 값
-  const [hiddenInvitesReady, setHiddenInvitesReady] = useState(false);
-
-  // 저금통마다 숨김 목록을 따로 저장하려고 key를 jarId 기준으로 만든다.
-  const hiddenInviteStorageKey = `jar-detail-hidden-revoked-invites:${jarId}`;
-
   // 초대 관리는 OWNER 또는 ADMIN만 가능하다.
   const canManageInvites = jar?.myRole === "OWNER" || jar?.myRole === "ADMIN";
 
@@ -69,17 +60,8 @@ export function useJarInvites({ jarId, jar }) {
       const items = res.data?.data?.items || [];
       if (!isCurrent()) return false;
 
-      setInvites(items);
-
-      // 이미 서버에 없어진 코드나, 폐기 상태가 아닌 코드는 숨김 목록에서 정리한다.
-      setHiddenInviteIds((prev) =>
-        prev.filter((hiddenId) =>
-          items.some(
-            (invite) =>
-              Number(invite.inviteId) === Number(hiddenId) && invite.revokedAt
-          )
-        )
-      );
+      // 기존에 폐기된 기록도 다시 조회할 때 관리 목록에서 제외한다.
+      setInvites(items.filter((invite) => !invite.revokedAt));
     } catch (e) {
       if (!isCurrent()) return false;
       const serverMessage =
@@ -113,67 +95,20 @@ export function useJarInvites({ jarId, jar }) {
     setInvitesLoading(false);
   }, [jar, jarId, canManageInvites, loadInvites, requests]);
 
-  /*
-   * 페이지를 다시 열어도 내가 숨긴 폐기 코드는 그대로 안 보이게 저장값을 꺼낸다.
-   */
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(hiddenInviteStorageKey);
-      const parsed = saved ? JSON.parse(saved) : [];
-
-      // 혹시 문자열로 저장돼 있어도 숫자로 통일한다.
-      const normalized = Array.isArray(parsed)
-        ? parsed.map((id) => Number(id)).filter((id) => !Number.isNaN(id))
-        : [];
-
-      setHiddenInviteIds(normalized);
-    } catch {
-      setHiddenInviteIds([]);
-    } finally {
-      // 이제 숨김 목록을 다 읽었으니 준비 완료
-      setHiddenInvitesReady(true);
-    }
-  }, [hiddenInviteStorageKey]);
-
-  /*
-   * 숨긴 코드 목록이 바뀔 때마다 브라우저에 저장한다.
-   */
-  useEffect(() => {
-    if (!hiddenInvitesReady) return;
-
-    try {
-      localStorage.setItem(
-        hiddenInviteStorageKey,
-        JSON.stringify(hiddenInviteIds)
-      );
-    } catch {
-      // 저장 실패는 화면을 멈출 정도의 문제는 아니라서 조용히 넘어간다.
-    }
-  }, [hiddenInviteStorageKey, hiddenInviteIds, hiddenInvitesReady]);
-
   // 활성 초대코드 개수
   const activeInviteCount = useMemo(() => {
     return invites.filter((invite) => invite.isActive).length;
   }, [invites]);
 
-  // X로 숨긴 초대코드는 목록에서 제외한다.
-  const visibleInvites = useMemo(() => {
-    if (!hiddenInvitesReady) return [];
-
-    return invites.filter(
-      (invite) => !hiddenInviteIds.includes(Number(invite.inviteId))
-    );
-  }, [invites, hiddenInviteIds, hiddenInvitesReady]);
-
   // 새로 만든 초대코드가 먼저 보이도록 최신순 정렬한다.
   const orderedInvites = useMemo(() => {
-    return [...visibleInvites].sort((a, b) => {
+    return [...invites].sort((a, b) => {
       const aTime = new Date(a.createdAt || 0).getTime();
       const bTime = new Date(b.createdAt || 0).getTime();
 
       return bTime - aTime;
     });
-  }, [visibleInvites]);
+  }, [invites]);
 
   // 총 페이지 수 계산
   const invitePageCount = useMemo(() => {
@@ -186,12 +121,6 @@ export function useJarInvites({ jarId, jar }) {
 
     return orderedInvites.slice(startIndex, startIndex + INVITES_PER_PAGE);
   }, [orderedInvites, invitePage]);
-
-  // 숨긴 폐기 코드가 몇 개인지 센다.
-  const hiddenRevokedCount = useMemo(() => {
-    return invites.filter((invite) => hiddenInviteIds.includes(invite.inviteId))
-      .length;
-  }, [invites, hiddenInviteIds]);
 
   // 현재 페이지가 범위를 벗어나면 마지막 페이지로 자동 보정한다.
   useEffect(() => {
@@ -312,7 +241,7 @@ export function useJarInvites({ jarId, jar }) {
   const handleRevokeInvite = useCallback(
     async (inviteId) => {
       if (mutationPending.current) return;
-      const ok = window.confirm("이 초대코드를 폐기할까요?");
+      const ok = window.confirm("이 초대코드를 폐기할까요? 폐기하면 목록에서 사라지고 링크를 사용할 수 없어요.");
 
       if (!ok) return;
 
@@ -327,6 +256,7 @@ export function useJarInvites({ jarId, jar }) {
         await apiClient.post(`/api/v1/jars/${jarId}/invites/${inviteId}/revoke`);
 
         if (!current()) return;
+        setInvites((previous) => previous.filter((invite) => Number(invite.inviteId) !== Number(inviteId)));
         await loadInvites();
         if (!current()) return;
         window.alert("초대코드를 폐기했어요.");
@@ -346,36 +276,6 @@ export function useJarInvites({ jarId, jar }) {
     [jarId, loadInvites, requests, canManageInvites]
   );
 
-  /*
-   * 폐기된 초대코드를 화면에서 숨기는 함수야.
-   */
-  const handleHideRevokedInvite = useCallback(
-    (inviteId) => {
-      const targetInvite = invites.find((invite) => invite.inviteId === inviteId);
-
-      if (!targetInvite?.revokedAt) {
-        window.alert("폐기된 초대코드만 화면에서 숨길 수 있어요.");
-        return;
-      }
-
-      setHiddenInviteIds((prev) => {
-        const normalizedId = Number(inviteId);
-
-        if (prev.includes(normalizedId)) return prev;
-
-        return [...prev, normalizedId];
-      });
-    },
-    [invites]
-  );
-
-  /*
-   * 숨겼던 폐기 코드들을 다시 보이게 하는 함수야.
-   */
-  const handleRestoreHiddenInvites = useCallback(() => {
-    setHiddenInviteIds([]);
-  }, []);
-
   return {
     invites,
     invitesLoading,
@@ -388,17 +288,13 @@ export function useJarInvites({ jarId, jar }) {
     setInvitePage,
     canManageInvites,
     activeInviteCount,
-    visibleInvites,
     invitePageCount,
     pagedInvites,
-    hiddenRevokedCount,
     loadInvites,
     getInviteUrl,
     handleCreateInvite,
     handleCopyInviteUrl,
     handleCopyInviteCode,
     handleRevokeInvite,
-    handleHideRevokedInvite,
-    handleRestoreHiddenInvites,
   };
 }

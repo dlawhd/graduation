@@ -397,8 +397,10 @@ export function OnboardingProvider({
    * 이 함수 자체는 DB 상태를 저장하지 않는다.
    * 완료와 건너뛰기는 finishTutorial을 사용한다.
    */
-  const closeTutorial = useCallback(() => {
-    setActiveTutorialKey(null);
+  const closeTutorial = useCallback((expectedKey) => {
+    setActiveTutorialKey((currentKey) =>
+      expectedKey && expectedKey !== currentKey ? currentKey : null
+    );
   }, []);
 
   /*

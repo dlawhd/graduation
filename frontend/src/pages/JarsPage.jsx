@@ -68,7 +68,8 @@ const THEME_LABEL = {
 };
 
 // 한 페이지에서 보여줄 저금통 개수
-const PAGE_SIZE = 9;
+const PAGE_SIZES = [1, 3, 9];
+const DEFAULT_PAGE_SIZE = 9;
 
 // 날짜를 보기 좋게 바꿔주는 함수
 function formatDate(dateTime) {
@@ -349,7 +350,7 @@ function JarListVisual({ jar }) {
 
   if (jar?.design) {
     return (
-      <div className="relative mx-auto flex aspect-square h-full w-full max-w-[230px] items-center justify-center">
+      <div className="jar-shelf-design-visual relative mx-auto flex items-center justify-center">
         <div className={`absolute inset-4 rounded-full blur-3xl ${palette.glow}`} />
         <JarCustomDesignVisual
           design={jar.design}
@@ -361,7 +362,7 @@ function JarListVisual({ jar }) {
   }
 
   return (
-    <div className="relative mx-auto flex h-[196px] w-36 items-center justify-center">
+    <div className="jar-shelf-theme-visual relative mx-auto flex h-[196px] w-36 items-center justify-center">
       {/* 뒤에 은은하게 퍼지는 빛 */}
       <div className={`absolute inset-4 rounded-full blur-3xl ${palette.glow}`} />
 
@@ -394,7 +395,7 @@ function LoadingCard() {
     <div className="jar-shelf-card" aria-hidden="true">
       <div className="animate-pulse">
         <div className="flex flex-col gap-5">
-          <div className="h-[230px] w-full rounded-xl bg-slate-100" />
+          <div className="jar-shelf-cover-placeholder w-full rounded-xl bg-slate-100" />
 
           <div className="flex-1">
             <div className="mb-4 flex flex-wrap gap-2">
@@ -458,7 +459,6 @@ export default function JarsPage({ me, checkingAuth = false }) {
     shouldShowTutorial,
 
     // 특정 안내를 이미 완료하거나 건너뛰었는지 확인
-    isTutorialHandled,
 
     // 특정 안내 열기
     openTutorial,
@@ -565,10 +565,11 @@ export default function JarsPage({ me, checkingAuth = false }) {
   const [search, setSearch] = useState("");
   const [shelfState, setShelfState] = useState("ALL");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [favoriteBusy, setFavoriteBusy] = useState({});
   const favoritePending = useRef(new Set());
   const currentFilters = useRef("");
-  currentFilters.current = JSON.stringify([search, shelfState, favoritesOnly]);
+  currentFilters.current = JSON.stringify([search, shelfState, favoritesOnly, pageSize]);
 
   // 로딩 중인지 표시
   const [loading, setLoading] = useState(true);
@@ -606,7 +607,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
       const res = await apiClient.get("/api/v1/jars", {
         params: {
           page: targetPage,
-          size: PAGE_SIZE, q: search, state: shelfState, favoritesOnly,
+          size: pageSize, q: search, state: shelfState, favoritesOnly,
         },
       });
 
@@ -652,11 +653,20 @@ export default function JarsPage({ me, checkingAuth = false }) {
     } finally {
       if (isCurrent()) setLoading(false);
     }
-  }, [checkingAuth, userId, requests, search, shelfState, favoritesOnly]);
+  }, [checkingAuth, userId, requests, search, shelfState, favoritesOnly, pageSize]);
   useUserStateRefresh({userId,scope:"jars-list",enabled:!checkingAuth,
     accepts:event=>["JAR_CHANGED","JAR_LIST_CHANGED","JAR_ACCESS_REVOKED"].includes(event.type),
     onEvent:event=>{if(event.type==="JAR_ACCESS_REVOKED")setItems(previous=>previous.filter(item=>Number(item.jarId)!==Number(event.jarId)));},
     refresh:()=>loadJars(page,{silent:true})});
+
+  function changePageSize(size) {
+    if (size === pageSize) return;
+    // 이전 개수로 보낸 응답이 선택 직후 도착해도 새 목록에 섞이지 않게 한다.
+    requests.begin("list");
+    setLoading(true);
+    setPage(0);
+    setPageSize(size);
+  }
 
   async function changeFavorite(jar) {
     if (favoritePending.current.has(jar.jarId)) return;
@@ -705,8 +715,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
               /*
                * 온보딩 저장 실패는 생성 페이지 이동을 막지 않는다.
                *
-               * 저장되지 않았다면 다음 /jars 방문 때
-               * 안내가 다시 표시된다.
+               * 저장되지 않았다면 이용 방법에서 다시 열 수 있다.
                */
             }
           }
@@ -890,81 +899,6 @@ export default function JarsPage({ me, checkingAuth = false }) {
     openTutorial,
   ]);
 
-  /*
-   * WELCOME 안내를 완료하거나 건너뛴 다음
-   * JAR_LIST 안내가 아직 처리되지 않았다면 자동으로 연다.
-   *
-   * 이렇게 순서를 확인해야 첫 접속에서
-   * WELCOME과 JAR_LIST가 동시에 열리는 문제를 막을 수 있다.
-   */
-  useEffect(() => {
-    /*
-     * 내정보에서 특정 안내를 다시 보기로 선택했다면
-     * 기존 자동 순서보다 수동 요청을 우선한다.
-     */
-    if (
-      shouldReplayJarsPageTutorial
-    ) {
-      return;
-    }
-
-    /*
-     * WELCOME이나 다른 안내가 아직 열려 있다면
-     * JAR_LIST를 열지 않는다.
-     */
-    if (
-      activeTutorialKey !== null
-    ) {
-      return;
-    }
-
-    /*
-     * WELCOME이 COMPLETED 또는 SKIPPED 상태인지 확인한다.
-     */
-    const welcomeHandled =
-      isTutorialHandled(
-        ONBOARDING_TUTORIAL_KEY.WELCOME
-      );
-
-    /*
-     * JAR_LIST가 아직 처리되지 않았는지 확인한다.
-     */
-    const shouldOpenJarList =
-      shouldShowTutorial(
-        ONBOARDING_TUTORIAL_KEY.JAR_LIST
-      );
-
-    if (
-      !welcomeHandled ||
-      !shouldOpenJarList
-    ) {
-      return;
-    }
-
-    /*
-     * WELCOME 모달의 닫힘 애니메이션과 겹치지 않도록
-     * 아주 짧게 기다린 뒤 JAR_LIST를 연다.
-     */
-    const timerId =
-      window.setTimeout(() => {
-        openTutorial(
-          ONBOARDING_TUTORIAL_KEY.JAR_LIST
-        );
-      }, 320);
-
-    return () => {
-      window.clearTimeout(
-        timerId
-      );
-    };
-  }, [
-    shouldReplayJarsPageTutorial,
-    activeTutorialKey,
-    isTutorialHandled,
-    shouldShowTutorial,
-    openTutorial,
-  ]);
-
   // 대표 테마 하나를 골라서 상단 헤더 색감을 정해줘요.
   // 목록이 비어 있을 때는 기본으로 봄 테마 색감을 사용한다.
   const primaryTheme = items?.[0]?.theme || "SPRING";
@@ -989,11 +923,11 @@ export default function JarsPage({ me, checkingAuth = false }) {
   return (
     <>
       {/* 처음 사용자에게 보여주는 Memory Jar 전체 소개 */}
-      <WelcomeTutorialModal />
+      <WelcomeTutorialModal onStart={handleCreateJarClick} />
       {location.state?.jarAccessChanged&&<StatusNotice title="저금통 참여 상태가 변경됐어요.">저금통이 종료되었거나 더 이상 참여 중이 아니어서 목록으로 이동했어요.</StatusNotice>}
 
       {/*
-       * WELCOME 이후 새 저금통 만들기 버튼을 안내하는
+       * 이용 방법에서 목록 안내를 다시 선택하면 표시하는
        * JAR_LIST 스포트라이트
        */}
       <TutorialSpotlight
@@ -1084,10 +1018,28 @@ export default function JarsPage({ me, checkingAuth = false }) {
             <div className="flex gap-2"><input id="jar-shelf-search" type="search" maxLength={100} value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="저금통 이름 검색" className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3" />
               <button type="submit" className="min-h-11 rounded-xl bg-emerald-800 px-4 font-bold text-white hover:bg-emerald-900">검색</button></div>
           </form>
-          <div className="mt-3 flex flex-wrap gap-2" aria-label="보관함 필터">
-            {[["ALL", "전체"], ["LOCKED", "잠긴"], ["OPEN", "열린"]].map(([value, label]) => <button key={value} type="button" aria-pressed={shelfState === value} onClick={() => setShelfState(value)} className={`min-h-11 rounded-xl border px-4 text-sm font-bold ${shelfState === value ? "border-emerald-800 bg-emerald-800 text-white" : "border-slate-200 bg-white text-emerald-900"}`}>{label}</button>)}
-            <button type="button" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(value => !value)} className={`min-h-11 rounded-xl border px-4 text-sm font-bold ${favoritesOnly ? "border-emerald-800 bg-emerald-800 text-white" : "border-slate-200 bg-white text-emerald-900"}`}>☆ 즐겨찾기</button>
-            {(search || shelfState !== "ALL" || favoritesOnly) && <button type="button" onClick={() => { setSearchInput(""); setSearch(""); setShelfState("ALL"); setFavoritesOnly(false); }} className="min-h-11 px-3 text-sm text-slate-600 underline">초기화</button>}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+            <div role="group" aria-label="보관함 필터" className="flex flex-wrap gap-2">
+              {[["ALL", "전체"], ["LOCKED", "잠긴"], ["OPEN", "열린"]].map(([value, label]) => <button key={value} type="button" aria-pressed={shelfState === value} onClick={() => setShelfState(value)} className={`min-h-11 rounded-xl border px-4 text-sm font-bold ${shelfState === value ? "border-emerald-800 bg-emerald-800 text-white" : "border-slate-200 bg-white text-emerald-900"}`}>{label}</button>)}
+              <button type="button" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(value => !value)} className={`min-h-11 rounded-xl border px-4 text-sm font-bold ${favoritesOnly ? "border-emerald-800 bg-emerald-800 text-white" : "border-slate-200 bg-white text-emerald-900"}`}>☆ 즐겨찾기</button>
+              {(search || shelfState !== "ALL" || favoritesOnly) && <button type="button" onClick={() => { setSearchInput(""); setSearch(""); setShelfState("ALL"); setFavoritesOnly(false); }} className="min-h-11 px-3 text-sm text-slate-600 underline">초기화</button>}
+            </div>
+            <div role="group" aria-label="한 페이지에 표시할 저금통 개수" className="ml-auto flex flex-wrap items-center justify-end gap-2">
+              <span aria-hidden="true" className="text-sm font-semibold text-slate-600">저금통 개수</span>
+              <div className="inline-flex gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+                {PAGE_SIZES.map((size) => (
+                  <button
+                    key={size}
+                    type="button"
+                    aria-pressed={pageSize === size}
+                    onClick={() => changePageSize(size)}
+                    className={`min-h-11 min-w-11 rounded-lg px-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${pageSize === size ? "bg-emerald-800 text-white" : "text-emerald-900 hover:bg-emerald-100"}`}
+                  >
+                    {size}개
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1098,10 +1050,8 @@ export default function JarsPage({ me, checkingAuth = false }) {
 
         {/* 로딩 중 화면 */}
         {loading && (
-          <div className="jar-shelf-grid" aria-label="저금통 목록 불러오는 중" aria-busy="true">
-            <LoadingCard />
-            <LoadingCard />
-            <LoadingCard />
+          <div className="jar-shelf-grid" data-page-size={pageSize} aria-label="저금통 목록 불러오는 중" aria-busy="true">
+            {Array.from({ length: Math.min(pageSize, 3) }, (_, index) => <LoadingCard key={index} />)}
           </div>
         )}
 
@@ -1124,7 +1074,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
 
         {/* 실제 목록 카드 */}
         {!loading && items.length > 0 && (
-          <div className="jar-shelf-grid" aria-label="내 저금통 보관함">
+          <div className="jar-shelf-grid" data-page-size={pageSize} aria-label="내 저금통 보관함">
             {items.map((jar) => {
               const palette = getThemePalette(jar.theme);
               const ddayText = getDdayText(jar.openAt, jar.isOpen);

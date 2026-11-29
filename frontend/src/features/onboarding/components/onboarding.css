@@ -1,0 +1,51 @@
+/* 환영 화면, 스포트라이트, 이용 방법의 공통 종이색과 버튼을 정의한다. */
+.guide-paper {
+  --guide-cream: #fff9e9;
+  --guide-edge: #d6c7a4;
+  background: var(--guide-cream);
+  color: #16372c;
+  border: 1px solid var(--guide-edge);
+  border-top: 3px solid #aa986f;
+  box-shadow: 0 20px 64px #15271d52;
+}
+.guide-veil { background: #182820a9; }
+.guide-spotlight { position: fixed; inset: 0; isolation: isolate; pointer-events: none; }
+.guide-dim { position: absolute; inset: 0; background: #182820a9; pointer-events: auto; }
+.guide-outline { position: absolute; border: 2px solid #9eaf97; box-shadow: 0 0 0 3px #e4ead340; }
+.guide-spotlight-card { position: absolute; border-radius: 18px; pointer-events: auto; outline: none; }
+.guide-spotlight:not([data-placement=bottom]) .guide-spotlight-card::before {
+  content: ""; position: absolute; top: var(--guide-pointer-top); width: 13px; height: 13px;
+  background: var(--guide-cream); border: solid var(--guide-edge); border-width: 0 0 1px 1px;
+}
+.guide-spotlight[data-placement=right] .guide-spotlight-card::before { left: -7px; transform: rotate(45deg); }
+.guide-spotlight[data-placement=left] .guide-spotlight-card::before { right: -7px; transform: rotate(225deg); }
+.guide-card-content { padding: 19px 22px 16px; overflow: auto; max-height: min(58dvh, calc(100dvh - 30px)); }
+.guide-card-meta { display: flex; justify-content: space-between; gap: 10px; color: #625b47; font-size: 12px; font-weight: 800; }
+.guide-card-meta span:last-child { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.guide-card-content h2 { margin-top: 9px; font-size: 22px; font-weight: 900; letter-spacing: -.045em; line-height: 1.25; word-break: keep-all; }
+.guide-card-content p { margin-top: 8px; color: #40584d; font-size: 14px; line-height: 1.55; white-space: pre-line; word-break: keep-all; }
+.guide-card-content .guide-error { color: #a72135; }
+.guide-progress { display: flex; gap: 5px; margin-top: 13px; }
+.guide-progress span { flex: 1; height: 3px; border-radius: 10px; background: #e6dcc1; }
+.guide-progress span[data-done=true] { background: #44826e; }
+.guide-actions { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
+.guide-primary, .guide-secondary, .guide-text-button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: 7px 13px; border-radius: 11px; font-size: 13px; font-weight: 800; line-height: 1.3;
+}
+.guide-primary { background: #0c5945; color: #fff; }
+.guide-primary:hover { background: #084634; }
+.guide-secondary { border: 1px solid #cfc6ad; background: #fffdf4; color: #254a3c; }
+.guide-secondary:hover, .guide-text-button:hover { background: #efe6ce; }
+.guide-text-button { color: #4b6256; text-decoration: underline; text-underline-offset: 3px; }
+.guide-actions .guide-text-button { margin-right: auto; padding-inline: 2px; }
+.guide-paper button:disabled { opacity: .55; cursor: not-allowed; }
+.guide-paper button:focus-visible { outline: 2px solid #246650; outline-offset: 3px; }
+.guide-help-group { color: #6a6049; font-size: 13px; font-weight: 850; }
+.guide-help-option { width: 100%; padding: 12px 14px; border: 1px solid #e2d7bb; border-radius: 14px; background: #fffdf6; text-align: left; }
+.guide-help-option:enabled:hover { background: #eef4e8; border-color: #a8bea9; }
+@media (max-width: 699px) {
+  .guide-spotlight-card { border-radius: 22px 22px 0 0; }
+  .guide-card-content { padding: 14px 17px max(12px, env(safe-area-inset-bottom)); max-height: 46dvh; }
+  .guide-card-content h2 { font-size: 19px; }
+}

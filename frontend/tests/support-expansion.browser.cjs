@@ -18,9 +18,8 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIH
    const fill=async()=>{await page.getByLabel('문의 제목',{exact:true}).fill('3D 사진 표시 문의');await page.getByLabel('문의 내용',{exact:true}).fill('3D를 누르면 사진이 늦게 보입니다.');};
    const chooseScreen=async()=>{
     await page.getByLabel('화면 자료 선택').setInputFiles({name:'screen.png',mimeType:'image/png',buffer:png});
-    const picker=page.getByRole('dialog',{name:'첨부할 사진 고르기'});
-    await picker.getByRole('button',{name:'screen.png',exact:true}).click();
-    await picker.getByRole('button',{name:'1개 첨부하기',exact:true}).click();
+    await page.getByAltText('선택한 화면 자료 미리보기').waitFor();
+    assert.equal(await page.getByRole('dialog',{name:'첨부할 사진 고르기'}).count(),0);
    };
    const state=()=>page.evaluate(()=>window.fixture.state());
    const noOverflow=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
@@ -39,6 +38,12 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIH
    const selected=page.getByRole('region',{name:'선택 화면 첨부'}).getByRole('listitem');
    assert.deepEqual(await selected.getByText(/[a-f][.]png/).allTextContents().then(items=>items.map(item=>item.split(' ')[0])),['f.png','a.png','e.png','b.png']);
    await noOverflow();passed.push({width,scenario:'ordered-attachment-selection-and-limit'});
+   const supportTabs=()=>page.getByRole('navigation',{name:'도움말 메뉴'}).getByRole('link').allTextContents();
+   assert.deepEqual(await supportTabs(),['문의하기','내 문의','도움말']);
+   await open('/support/login-help');
+   assert.deepEqual(await supportTabs(),['로그인 문제 문의','문의하기','내 문의','도움말']);
+   await chooseScreen();
+   await noOverflow();passed.push({width,scenario:'guest-tab-order-and-direct-single-attachment'});
    if(process.env.SUPPORT_ATTACHMENT_SELECTION_ONLY==='1'){await context.close();continue;}
 
    await open('/support/new?from=/jars/112&jarId=112&invite=secret');await fill();

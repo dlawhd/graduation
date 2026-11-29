@@ -1,5 +1,9 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ONBOARDING_STATUS, ONBOARDING_TUTORIAL_KEY } from "../../../api/onboardingApi";
+import useOnboarding from "../../onboarding/hooks/useOnboarding";
+import useOnboardingReplay from "../../onboarding/hooks/useOnboardingReplay";
+import TutorialSpotlight from "../../onboarding/components/TutorialSpotlight";
 import DesignDraftShelf from "./DesignDraftShelf";
 import JarDesignImage from "./JarDesignImage";
 import DefaultJarArtwork, { SPRING_PREVIEW_PRESET, SpringJarAccents } from "./DefaultJarArtwork";
@@ -85,19 +89,87 @@ function CreationOptionArtwork({ id, compact = false }) {
 /** 새 작업을 열기 전에 네 제작 방식의 결과와 다음 단계를 한곳에서 비교한다. */
 export default function CreationChoices({ userId }) {
   const [option, setOption] = useState(OPTIONS[0]);
+  const [guideError, setGuideError] = useState("");
+  const [guideStep, setGuideStep] = useState(0);
+  const choicesRef = useRef(null);
+  const previewRef = useRef(null);
+  const continueRef = useRef(null);
+  const navigate = useNavigate();
+  const { activeTutorialKey, savingTutorialKey, shouldShowTutorial, finishTutorial } = useOnboarding();
+  const tutorialKey = ONBOARDING_TUTORIAL_KEY.JAR_CREATE;
+  useOnboardingReplay(tutorialKey);
+
+  const showGuide = activeTutorialKey === tutorialKey ||
+    (!activeTutorialKey && (shouldShowTutorial(tutorialKey) || Boolean(guideError)));
+
+  useEffect(() => {
+    if (!showGuide) setGuideStep(0);
+  }, [showGuide]);
+
+  const steps = [
+    { ref: choicesRef, placement: "right", title: "만들기 방식을 골라보세요",
+      description: "직접 모양을 만들거나 준비된 디자인으로 시작할 수 있어요. 방법을 고르면 완성할 모습이 바뀌어요." },
+    { ref: previewRef, placement: "left", title: "완성 모습을 미리 살펴보세요",
+      description: option.next },
+    { ref: continueRef, placement: "left", title: "이제 저금통을 만들어볼까요?",
+      description: "이 버튼을 누르면 고른 방식에 맞는 만들기 화면이 열려요." },
+  ];
+  const currentStep = steps[guideStep];
+  const isLastStep = guideStep === steps.length - 1;
+
+  // 제작 화면 이동은 안내 상태 저장을 기다리지 않는다.
+  async function saveGuide(status) {
+    setGuideError("");
+    try {
+      await finishTutorial(tutorialKey, status);
+    } catch {
+      setGuideError("안내 상태를 저장하지 못했어요. 다시 시도해 주세요.");
+    }
+  }
+
+  function handleContinue(event) {
+    if (showGuide && !event.defaultPrevented && event.button === 0 &&
+        !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      void saveGuide(ONBOARDING_STATUS.COMPLETED);
+    }
+  }
 
   return (
     <main className="creation-choice-page">
       <div className="creation-choice-inner">
         <header className="creation-choice-heading">
-          <Link to="/jars" className="creation-back">← 내 저금통으로</Link>
           <h1>어떤 저금통을 만들어볼까요?</h1>
         </header>
 
         <DesignDraftShelf key={userId} userId={userId} />
 
+        <TutorialSpotlight
+          isOpen={showGuide}
+          targetRef={currentStep.ref}
+          preferredPlacement={currentStep.placement}
+          eyebrow="새 저금통 만들기 안내"
+          title={currentStep.title}
+          description={currentStep.description}
+          step={guideStep + 1}
+          totalSteps={steps.length}
+          showPrevious={guideStep > 0}
+          isSaving={savingTutorialKey !== null}
+          error={guideError}
+          completeLabel={isLastStep ? "만들기 시작" : "다음"}
+          onPrevious={() => setGuideStep(guideStep - 1)}
+          onComplete={() => {
+            if (!isLastStep) {
+              setGuideStep(guideStep + 1);
+              return;
+            }
+            void saveGuide(ONBOARDING_STATUS.COMPLETED);
+            navigate(option.to);
+          }}
+          onSkip={() => void saveGuide(ONBOARDING_STATUS.SKIPPED)}
+        />
+
         <div className="creation-choice-grid">
-          <div className="creation-choice-options" role="group" aria-label="저금통 만들기 방식">
+          <div ref={choicesRef} className="creation-choice-options" role="group" aria-label="저금통 만들기 방식">
             {OPTIONS.map((item) => (
               <div key={item.id} className="creation-option-row" data-method={item.id}>
                 <button
@@ -121,7 +193,7 @@ export default function CreationChoices({ userId }) {
           </div>
 
           <section id="creation-preview" className="creation-preview" data-method={option.id} aria-labelledby="creation-preview-title">
-            <div className="creation-option-art" aria-hidden="true" style={option.id === "ready" ? SPRING_PREVIEW_PRESET.previewCardStyle : undefined}>
+            <div ref={previewRef} className="creation-option-art" aria-hidden="true" style={option.id === "ready" ? SPRING_PREVIEW_PRESET.previewCardStyle : undefined}>
               <span className="creation-art-orbit" />
               <span className="creation-art-spark creation-art-spark-a">✦</span>
               <span className="creation-art-spark creation-art-spark-b">✧</span>
@@ -137,7 +209,7 @@ export default function CreationChoices({ userId }) {
                   <div><dt>다음 화면에서는</dt><dd>{option.next}</dd></div>
                 </dl>
               </div>
-              <Link to={option.to} className="creation-option-action">
+              <Link ref={continueRef} to={option.to} className="creation-option-action" onClick={handleContinue}>
                 {option.action}<span aria-hidden="true">→</span>
               </Link>
             </div>

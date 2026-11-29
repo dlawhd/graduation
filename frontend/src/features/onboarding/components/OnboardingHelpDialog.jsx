@@ -3,6 +3,7 @@
 import {
   useEffect,
   useMemo,
+  useRef,
 } from "react";
 import {
   createPortal,
@@ -15,6 +16,7 @@ import {
   ONBOARDING_TUTORIAL_KEY,
 } from "../../../api/onboardingApi";
 import useOnboarding from "../hooks/useOnboarding";
+import "./onboarding.css";
 import {
   ONBOARDING_REPLAY_STATE_KEY,
 } from "../constants/onboardingReplay";
@@ -40,8 +42,6 @@ const ONBOARDING_HELP_OPTIONS =
       description:
         "저금통을 만들고 추억을 담은 뒤 다시 만나는 전체 흐름을 확인해요.",
 
-      stepLabel:
-        "전체 흐름",
     },
     {
       tutorialKey:
@@ -53,8 +53,6 @@ const ONBOARDING_HELP_OPTIONS =
       description:
         "내 저금통 목록과 새 저금통 만들기 버튼의 위치를 확인해요.",
 
-      stepLabel:
-        "목록 화면",
     },
     {
       tutorialKey:
@@ -64,23 +62,19 @@ const ONBOARDING_HELP_OPTIONS =
         "새 저금통 만들기 안내",
 
       description:
-        "저금통 선택, 미리보기, 이름, 설명, 테마, 인원과 날짜 설정을 확인해요.",
+        "네 가지 만드는 방식의 완성 모습과 다음 단계를 살펴봐요.",
 
-      stepLabel:
-        "생성 화면",
     },
     {
       tutorialKey:
         ONBOARDING_TUTORIAL_KEY.JAR_DETAIL,
 
       title:
-        "저금통 상세 화면 안내",
+        "저금통에 첫 쪽지 담기 안내",
 
       description:
-        "새 쪽지 쓰기, 쪽지 확인, 초대 관리, 저금통 채팅 기능을 다시 확인해요.",
+        "저금통에서 새 쪽지를 쓰고 추억을 담는 방법을 확인해요.",
 
-      stepLabel:
-        "상세 화면",
     },
     {
       tutorialKey:
@@ -92,8 +86,6 @@ const ONBOARDING_HELP_OPTIONS =
       description:
         "저금통이 열린 뒤 오늘의 추억 한 장을 받아보는 기능과 버튼 위치를 확인해요.",
 
-      stepLabel:
-        "오늘의 추억",
     },
   ]);
 
@@ -115,6 +107,8 @@ export default function OnboardingHelpDialog({
   jars = [],
   onClose,
 }) {
+  const closeButtonRef = useRef(null);
+  const dialogRef = useRef(null);
   const location =
     useLocation();
 
@@ -167,8 +161,9 @@ export default function OnboardingHelpDialog({
       return undefined;
     }
 
-    const previousOverflow =
-      document.body.style.overflow;
+    const focused = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    closeButtonRef.current?.focus({ preventScroll: true });
 
     document.body.style.overflow =
       "hidden";
@@ -176,6 +171,7 @@ export default function OnboardingHelpDialog({
     return () => {
       document.body.style.overflow =
         previousOverflow;
+      if (focused?.isConnected) focused.focus({ preventScroll: true });
     };
   }, [isOpen]);
 
@@ -191,9 +187,16 @@ export default function OnboardingHelpDialog({
     }
 
     function handleKeyDown(event) {
-      if (event.key !== "Escape") {
+      if (event.key === "Tab") {
+        const buttons = Array.from(dialogRef.current?.querySelectorAll("button:not([disabled])") ?? []);
+        const index = buttons.indexOf(document.activeElement);
+        if (index < 0 || (event.shiftKey ? index === 0 : index === buttons.length - 1)) {
+          event.preventDefault();
+          buttons[event.shiftKey ? buttons.length - 1 : 0]?.focus();
+        }
         return;
       }
+      if (event.key !== "Escape") return;
 
       event.preventDefault();
       onClose?.();
@@ -300,8 +303,8 @@ export default function OnboardingHelpDialog({
      * 사용자가 직접 요청한 이번 한 번만 다시 보여준다는 뜻이다.
      */
     if (
-      location.pathname ===
-      targetPath
+      location.pathname === targetPath &&
+      (tutorialKey !== ONBOARDING_TUTORIAL_KEY.JAR_CREATE || !location.search)
     ) {
       openTutorial(
         tutorialKey,
@@ -338,132 +341,57 @@ export default function OnboardingHelpDialog({
     return null;
   }
 
+  const sections = [
+    { title: "시작하기", options: ONBOARDING_HELP_OPTIONS.slice(0, 3) },
+    { title: "저금통 사용하기", options: ONBOARDING_HELP_OPTIONS.slice(3) },
+  ];
+
   return createPortal(
-    <div
-      className="fixed inset-0 z-[520] flex items-center justify-center bg-slate-950/55 px-4 py-6 backdrop-blur-sm"
-      role="presentation"
+    <div className="guide-veil fixed inset-0 z-[520] flex items-end justify-center sm:items-center sm:p-4"
       onMouseDown={(event) => {
-        /*
-         * 바깥 배경을 직접 눌렀을 때만 닫는다.
-         * 선택창 내부 클릭은 닫지 않는다.
-         */
-        if (
-          event.target ===
-          event.currentTarget
-        ) {
-          onClose?.();
-        }
+        if (event.target === event.currentTarget) onClose?.();
       }}
     >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="onboarding-help-title"
-        className="max-h-[calc(100vh-3rem)] w-full max-w-2xl overflow-y-auto rounded-[32px] border border-white/80 bg-white p-6 shadow-[0_30px_100px_rgba(15,23,42,0.28)] md:p-8"
-      >
-        {/* 상단 제목과 닫기 버튼 */}
-        <div className="flex items-start justify-between gap-4">
+      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="onboarding-help-title"
+        className="guide-paper max-h-[94dvh] w-full max-w-[620px] overflow-y-auto overscroll-contain rounded-t-[24px] px-5 pb-5 pt-4 sm:rounded-[24px] sm:p-7">
+        <header className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-600">
-              Memory Jar Guide
-            </p>
-
-            <h2
-              id="onboarding-help-title"
-              className="mt-2 text-2xl font-black tracking-tight text-slate-900 md:text-3xl"
-            >
+            <h2 id="onboarding-help-title" className="break-keep text-2xl font-black tracking-tight">
               어떤 이용 방법을 다시 볼까요?
             </h2>
-
-            <p className="mt-3 break-keep text-sm font-medium leading-6 text-slate-500">
-              이미 완료하거나 건너뛴 안내도
-              원하는 시점에 다시 확인할 수 있어요.
+            <p className="mt-2 text-sm leading-relaxed text-[#40584d]">
+              원하는 안내를 고르면 실제 화면에서 다시 볼 수 있어요.
             </p>
           </div>
+          <button ref={closeButtonRef} type="button" onClick={onClose} aria-label="이용 방법 선택창 닫기"
+            className="guide-secondary min-w-11">×</button>
+        </header>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="이용 방법 선택창 닫기"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-xl font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
-          >
-            ×
-          </button>
-        </div>
-
-        {/* 다시 볼 수 있는 안내 목록 */}
-        <div className="mt-7 grid gap-3">
-          {ONBOARDING_HELP_OPTIONS.map(
-            (option, index) => {
-              /*
-               * 실제 저금통 상세 화면이 필요한 안내인지 확인한다.
-               *
-               * JAR_DETAIL과 DAILY_DRAW는
-               * 참여 중인 저금통이 하나라도 있어야 실행할 수 있다.
-               */
-              const needsJarDetailPage =
-                option.tutorialKey ===
-                  ONBOARDING_TUTORIAL_KEY.JAR_DETAIL ||
-                option.tutorialKey ===
-                  ONBOARDING_TUTORIAL_KEY.DAILY_DRAW;
-
-              const disabled =
-                needsJarDetailPage &&
-                !detailTutorialJarId;
-
-              return (
-                <button
-                  key={
-                    option.tutorialKey
-                  }
-                  type="button"
-                  disabled={disabled}
-                  onClick={() =>
-                    handleSelectTutorial(
-                      option.tutorialKey
-                    )
-                  }
-                  className="group flex w-full items-center gap-4 rounded-[22px] border border-slate-200 bg-slate-50/70 px-4 py-4 text-left transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50/70 disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:translate-y-0 disabled:hover:border-slate-200 disabled:hover:bg-slate-50/70 md:px-5"
-                >
-                  {/* 안내 순서 번호 */}
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-sm font-black text-emerald-600 shadow-sm ring-1 ring-slate-100 transition group-hover:ring-emerald-100">
-                    {index + 1}
-                  </span>
-
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-base font-black text-slate-900">
-                      {option.title}
+        {sections.map(({ title, options }) => (
+          <section key={title} className="mt-5" aria-label={title}>
+            <h3 className="guide-help-group mb-2">{title}</h3>
+            <div className="grid gap-2">
+              {options.map((option) => {
+                const needsJar = option.tutorialKey === ONBOARDING_TUTORIAL_KEY.JAR_DETAIL ||
+                  option.tutorialKey === ONBOARDING_TUTORIAL_KEY.DAILY_DRAW;
+                const disabled = needsJar && !detailTutorialJarId;
+                return (
+                  <button key={option.tutorialKey} type="button" disabled={disabled}
+                    onClick={() => handleSelectTutorial(option.tutorialKey)}
+                    className="guide-help-option flex items-center justify-between gap-3">
+                    <span className="min-w-0">
+                      <strong className="block break-keep text-sm font-extrabold">{option.title}</strong>
+                      <span className="mt-1 block break-keep text-xs leading-relaxed text-[#40584d]">
+                        {disabled ? "참여 중인 저금통이 생기면 볼 수 있어요." : option.description}
+                      </span>
                     </span>
-
-                    <span className="mt-1 block break-keep text-xs font-medium leading-5 text-slate-500 md:text-sm">
-                      {disabled
-                        ? "참여 중인 저금통이 생기면 이 안내를 다시 볼 수 있어요."
-                        : option.description}
-                    </span>
-                  </span>
-
-                  <span
-                    aria-hidden="true"
-                    className="shrink-0 text-lg font-black text-slate-300 transition group-hover:translate-x-1 group-hover:text-emerald-500"
-                  >
-                    →
-                  </span>
-                </button>
-              );
-            }
-          )}
-        </div>
-
-        
-        <div className="mt-6 flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
-          >
-            닫기
-          </button>
-        </div>
+                    {!disabled && <span aria-hidden="true" className="shrink-0 text-[#356654]">→</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ))}
       </section>
     </div>,
     document.body

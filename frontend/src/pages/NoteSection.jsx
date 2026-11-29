@@ -1061,6 +1061,8 @@ export default function NoteSection({
   showCreateButton = true,
   showSearchControls = true,
   createRequestId = 0,
+  onNoteCreated,
+  onComposerOpenChange,
   getJarDropTargetRect,
   onTargetViewed,
 }) {
@@ -1119,6 +1121,12 @@ export default function NoteSection({
   const [reactingNoteId, setReactingNoteId] = useState(null);
 
 const [paperVisible, setPaperVisible] = useState(false);
+useEffect(() => {
+  onComposerOpenChange?.(paperVisible);
+  return () => {
+    if (paperVisible) onComposerOpenChange?.(false);
+  };
+}, [paperVisible, onComposerOpenChange]);
 const [composerPhase, setComposerPhase] = useState("closed");
 const [composerStep, setComposerStep] = useState("form");
 const [createLoading, setCreateLoading] = useState(false);
@@ -1511,6 +1519,7 @@ async function handleCreateNote() {
     const [createdNote] = await Promise.all([createPromise, wait(420)]);
     if (!isCurrent()) return;
     const createdNoteId = getNoteId(createdNote);
+    if (createdNoteId) onNoteCreated?.();
 
     // 모달은 먼저 닫아줘
     setPaperVisible(false);

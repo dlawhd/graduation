@@ -7,7 +7,7 @@ import "./supportCenter.css";
 export default function SupportCenterLayout({ active, title, description, showLoginHelp, children }) {
   const location = useLocation(), paths = supportCenterPaths(location.search);
   const tabs = [["new", "문의하기"], ["inquiries", "내 문의"], ["help", "도움말"]];
-  if (showLoginHelp) tabs.push(["login", "로그인 문제 문의"]);
+  if (showLoginHelp) tabs.unshift(["login", "로그인 문제 문의"]);
   return <div className="support-center"><main className="sc-main"><div className="sc-inner">
     <header className="sc-heading"><h1>{title}</h1><p>{description}</p></header>
     <nav className="sc-section-nav" aria-label="도움말 메뉴">{tabs.map(([key, label]) => <Link key={key} to={paths[key]} aria-current={active === key ? "page" : undefined}>{label}</Link>)}</nav>

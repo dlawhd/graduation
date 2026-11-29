@@ -1,38 +1,35 @@
 // src/features/onboarding/components/WelcomeTutorialVisual.jsx
 
-import MemoryJarLogoIcon from "../../../components/icons/MemoryJarLogoIcon";
+import DefaultJarArtwork, {
+  SPRING_PREVIEW_PRESET,
+  SpringJarAccents,
+} from "../../jarDesign/components/DefaultJarArtwork";
 import NoteIntoJarIcon from "../../../components/icons/NoteIntoJarIcon";
 import MemoryDrawNoteIcon from "../../../components/icons/MemoryDrawNoteIcon";
 
-/*
- * WelcomeTutorialVisual 역할
- *
- * WELCOME 온보딩의 현재 단계에 맞는 SVG 그림을 보여준다.
- *
- * 기존 Memory Jar 프로젝트에서 직접 만든 SVG를 재사용하므로
- * 로그인 화면과 서비스 소개 화면의 디자인이 자연스럽게 연결된다.
- */
+// 실제 봄 테마의 모양을 사용하고 환영 카드의 종이색에 맞춰 뚜껑과 유리만 조정한다.
+const WELCOME_JAR_PRESET = {
+  ...SPRING_PREVIEW_PRESET,
+  lidStyle: { background: "linear-gradient(90deg, #82916e, #b5a178)" },
+  jarBodyStyle: {
+    background: "linear-gradient(180deg, #fffdf5, #f4e9ce)",
+    border: "4px solid #ffffffe6",
+    boxShadow: "0 20px 40px #a48d602e",
+  },
+};
+
+/** 환영 안내 단계마다 저금통과 쪽지 그림을 보여준다. */
 export default function WelcomeTutorialVisual({
   visualKey,
 }) {
-  /*
-   * 첫 번째 단계:
-   * Memory Jar 저금통 로고를 크게 보여준다.
-   */
   if (visualKey === "JAR") {
     return (
-      <div className="relative flex h-[210px] items-center justify-center overflow-hidden">
-        {/* 뒤쪽의 은은한 빛 */}
-        <div className="absolute h-40 w-40 rounded-full bg-gradient-to-br from-cyan-200/60 via-violet-100/60 to-rose-100/70 blur-2xl" />
-
-        {/* 작은 장식 점 */}
-        <span className="absolute left-[18%] top-[28%] h-3 w-3 rounded-full bg-cyan-300/70" />
-        <span className="absolute right-[20%] top-[22%] h-2.5 w-2.5 rounded-full bg-rose-300/70" />
-        <span className="absolute bottom-[22%] right-[24%] h-2 w-2 rounded-full bg-emerald-300/70" />
-
-        {/* 실제 저금통 아이콘 */}
-        <div className="relative rounded-[36px] border border-white/90 bg-white/65 p-6 shadow-[0_24px_60px_rgba(14,165,233,0.16)] backdrop-blur">
-          <MemoryJarLogoIcon className="h-28 w-28 md:h-32 md:w-32" />
+      <div className="relative grid h-[158px] place-items-center sm:h-[195px]" aria-hidden="true">
+        <div className="absolute h-32 w-44 rounded-full bg-[#e5ead4] blur-2xl sm:h-36 sm:w-52" />
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 scale-[.48] sm:scale-[.58]">
+          <DefaultJarArtwork preset={WELCOME_JAR_PRESET}>
+            <SpringJarAccents />
+          </DefaultJarArtwork>
         </div>
       </div>
     );
@@ -44,9 +41,9 @@ export default function WelcomeTutorialVisual({
    */
   if (visualKey === "NOTE_INTO_JAR") {
     return (
-      <div className="flex h-[210px] items-center justify-center overflow-hidden">
+      <div className="flex h-[158px] sm:h-[195px] items-center justify-center overflow-hidden" aria-hidden="true">
         <NoteIntoJarIcon
-          sizeClass="h-44 w-full max-w-[320px]"
+          sizeClass="h-36 w-full max-w-[320px] sm:h-44"
           withShadow
         />
       </div>
@@ -58,9 +55,9 @@ export default function WelcomeTutorialVisual({
    * 약속한 날 다시 꺼내보는 접힌 추억 쪽지를 보여준다.
    */
   return (
-    <div className="relative flex h-[210px] items-center justify-center overflow-hidden">
+    <div className="relative flex h-[158px] sm:h-[195px] items-center justify-center overflow-hidden" aria-hidden="true">
       {/* 쪽지 뒤쪽의 은은한 배경 빛 */}
-      <div className="absolute h-36 w-36 rounded-full bg-gradient-to-br from-amber-100 via-rose-100 to-cyan-100 blur-2xl" />
+      <div className="absolute h-36 w-36 rounded-full bg-[#efe0be] blur-2xl" />
 
       <div className="relative">
         <MemoryDrawNoteIcon

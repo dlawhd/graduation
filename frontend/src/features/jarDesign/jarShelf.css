@@ -1,11 +1,30 @@
 /* 카드별 추가 API 없이 기존 목록 응답과 저장된 디자인을 그대로 사용하는 보관함이다. */
-.jar-shelf-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; }
+.jar-shelf-grid { --jar-shelf-cover-height:230px; --jar-shelf-art-size:230px; --jar-shelf-theme-scale:1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; }
 .jar-shelf-card { display:block; min-width:0; overflow:hidden; padding:7px; border:1px solid #dce6df; border-radius:20px; background:#fff; box-shadow:0 5px 18px #29403208; transition:transform .2s,box-shadow .2s,border-color .2s; }
 .jar-shelf-card:hover { transform:translateY(-4px); border-color:#9bb8a8; box-shadow:0 14px 30px #29403216; }
 .jar-shelf-card:focus-visible { outline:3px solid #27694e; outline-offset:4px; }
 .jar-shelf-layout { display:flex; flex-direction:column; }
-.jar-shelf-cover { position:relative; display:flex; align-items:center; justify-content:center; height:230px; overflow:hidden; border-radius:13px; background:radial-gradient(ellipse at 50% 30%,#fffefa,#eaf0e7); }
+.jar-shelf-cover { position:relative; display:flex; align-items:center; justify-content:center; height:var(--jar-shelf-cover-height); overflow:hidden; border-radius:13px; background:radial-gradient(ellipse at 50% 30%,#fffefa,#eaf0e7); }
 .jar-shelf-cover > div { flex-shrink:0; }
+.jar-shelf-cover-placeholder { height:var(--jar-shelf-cover-height); }
+.jar-shelf-design-visual { width:min(100%,var(--jar-shelf-art-size)); aspect-ratio:1; }
+.jar-shelf-theme-visual { transform:scale(var(--jar-shelf-theme-scale)); }
+
+/* 한 장만 보는 경우 이미지와 정보에 더 넓은 공간을 준다. */
+.jar-shelf-grid[data-page-size="1"] {
+  --jar-shelf-cover-height:352px;
+  --jar-shelf-art-size:324px;
+  --jar-shelf-theme-scale:1.62;
+  grid-template-columns:minmax(0,1fr);
+  max-width:780px;
+  margin-inline:auto;
+}
+.jar-shelf-grid[data-page-size="1"] .jar-shelf-title { font-size:24px; }
+@media (min-width:640px) {
+  .jar-shelf-grid[data-page-size="1"] .jar-shelf-layout { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); }
+  .jar-shelf-grid[data-page-size="1"] .jar-shelf-copy { justify-content:center; min-width:0; padding:20px clamp(16px,3vw,32px); }
+  .jar-shelf-grid[data-page-size="1"] .jar-shelf-description { -webkit-line-clamp:3; }
+}
 .jar-shelf-status { position:absolute; top:12px; right:12px; z-index:40; border:1px solid #fff9; border-radius:9px; padding:5px 9px; background:#fff4e3; color:#79572d; font-size:12px; font-weight:800; box-shadow:0 2px 7px #3b4a3010; }
 .jar-shelf-status.is-open { background:#d7efe5; color:#1b624a; }
 .jar-shelf-copy { display:flex; flex-direction:column; flex:1; padding:17px 12px 10px; }
@@ -30,5 +49,9 @@
 .jar-shelf-action > span { display:flex; justify-content:center; align-items:center; gap:8px; width:100%; min-height:44px; border-radius:10px; background:#edf3ee; color:#31634e; font-size:14px; font-weight:800; transition:background .2s,color .2s; }
 .jar-shelf-card:hover .jar-shelf-action > span { background:#2f6b51; color:white; }
 @media(max-width:900px) { .jar-shelf-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; } }
-@media(max-width:560px) { .jar-shelf-grid { grid-template-columns:1fr; gap:18px; } .jar-shelf-cover { height:238px; } .jar-shelf-copy { padding:15px 13px 11px; } }
+@media(max-width:560px) {
+  .jar-shelf-grid { --jar-shelf-cover-height:238px; grid-template-columns:1fr; gap:18px; }
+  .jar-shelf-grid[data-page-size="1"] { --jar-shelf-cover-height:306px; --jar-shelf-art-size:284px; --jar-shelf-theme-scale:1.48; }
+  .jar-shelf-copy { padding:15px 13px 11px; }
+}
 @media(prefers-reduced-motion:reduce) { .jar-shelf-card,.jar-shelf-action > span { transition:none; } .jar-shelf-card:hover { transform:none; } }

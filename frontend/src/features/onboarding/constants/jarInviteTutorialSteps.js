@@ -70,7 +70,7 @@ export const JAR_INVITE_TUTORIAL_STEPS =
       title: "초대코드가 만들어졌어요",
 
       description:
-        "여기에서 초대 링크, 만료 시간과 사용 횟수를 한 번에 확인할 수 있어요.",
+        "밝게 표시된 칸에 초대 링크가 있어요. 만료 시간과 사용 횟수는 아래에서 확인할 수 있어요.",
     },
     {
       id: "INVITE_SHARE",
@@ -90,6 +90,6 @@ export const JAR_INVITE_TUTORIAL_STEPS =
       title: "필요 없어진 코드는 폐기할 수 있어요",
 
       description:
-        "더 이상 사용하지 않을 초대코드는 폐기할 수 있어요.\n폐기한 코드는 새로운 사람이 사용할 수 없어요.",
+        "더 이상 사용하지 않을 초대코드는 폐기할 수 있어요.\n폐기하면 목록에서 사라지고 초대 링크도 사용할 수 없어요.",
     },
   ]);
