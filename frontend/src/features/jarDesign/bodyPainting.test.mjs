@@ -125,12 +125,13 @@ test("닫힌 테두리 안의 분리된 선과 점은 꾸밈으로 허용하고 
   assert.ok(contours.length,"내부 꾸밈이 있어도 사진 창을 만들 수 있다");
 });
 
-test("점 편집 UI는 제거하고 원본 꾸밈을 사진보다 위에 표시한다",()=>{
+test("점 편집 UI 없이 원본 틀 위에 사진을 표시한다",()=>{
   const source=path=>readFileSync(new URL(path,import.meta.url),"utf8");
   const workshop=source("./components/JarBodyWorkshop.jsx"),artwork=source("./components/CustomJarBodyArtwork.jsx"),css=source("./bodyWorkshop.css");
   assert.ok(!workshop.includes("body-outline-editor"));assert.ok(!workshop.includes("toggleAdvanced"));
   assert.ok(workshop.includes('className="studio-editor min-w-0"'));
   assert.ok(artwork.indexOf('pointer-events-none absolute inset-0 h-full w-full')>artwork.indexOf('const contours='));
+  assert.ok(artwork.indexOf('pointer-events-none absolute inset-0 h-full w-full') < artwork.indexOf('{imageUrl &&'));
   assert.ok(css.includes('.body-workshop > .studio-workspace { align-items: stretch; }'));
 });
 

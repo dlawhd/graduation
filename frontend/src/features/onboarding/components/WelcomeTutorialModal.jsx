@@ -407,42 +407,16 @@ export default function WelcomeTutorialModal({ onStart }) {
                 ))}
               </div>
 
-              {/* 이전, 다음, 시작하기 버튼 */}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 sm:mt-5">
-                <div className="flex gap-2">
-                  {!isFirstStep && (
-                    <button
-                      type="button"
-                      onClick={
-                        handlePrevious
-                      }
-                      disabled={isSaving}
-                      className="guide-secondary"
-                    >
-                      이전
-                    </button>
-                  )}
-                  {!isLastStep && (
-                    <button
-                      type="button"
-                      onClick={handleNext}
-                      disabled={isSaving}
-                      className="guide-secondary"
-                    >
-                      다음
-                    </button>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleComplete}
-                  disabled={isSaving}
-                  className="guide-primary"
-                >
-                  {isSaving
-                    ? "저장 중..."
-                    : "저금통 만들기"}
+              <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:mt-5">
+                {!isFirstStep && (
+                  <button type="button" onClick={handlePrevious} disabled={isSaving}
+                    className="guide-secondary col-start-1 row-start-1 justify-self-start">
+                    이전
+                  </button>
+                )}
+                <button type="button" onClick={isLastStep ? handleComplete : handleNext} disabled={isSaving}
+                  className={`guide-primary row-start-1 ${isLastStep ? "col-start-2 justify-self-center" : "col-start-3 justify-self-end"}`}>
+                  {isLastStep ? (isSaving ? "저장 중..." : "저금통 만들기") : "다음"}
                 </button>
               </div>
             </div>

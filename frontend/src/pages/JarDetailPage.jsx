@@ -23,7 +23,6 @@ import JarOpenCelebrationModal from "../features/jarDetail/components/JarOpenCel
 import JarZoomNoteDetailModal from "../features/jarDetail/components/JarZoomNoteDetailModal";
 import JarZoomModal from "../features/jarDetail/components/JarZoomModal";
 import MemoryDrawModal from "../features/jarDetail/components/MemoryDrawModal";
-import OpeningPromise from "../features/jarDetail/components/OpeningPromise";
 import { useJarDetail } from "../features/jarDetail/hooks/useJarDetail";
 import JarDetailUnavailable from "../features/jarDetail/components/JarDetailUnavailable";
 import { useJarMembers } from "../features/jarDetail/hooks/useJarMembers";
@@ -2839,15 +2838,14 @@ async function handleViewOpenedJarNotes() {
                 />
 
                 {/* 오픈 여부와 관계없이 같은 창에서 쪽지를 확인한다. 비공개 범위는 서버가 강제한다. */}
-                <div className="mt-6 grid w-full max-w-xl gap-3">
+                <div className="mt-6 flex w-full max-w-xl flex-wrap justify-center gap-2 sm:gap-3">
                   <button type="button" onClick={handleOpenJarZoom}
-                    className="min-h-11 rounded-2xl border bg-white/90 px-4 py-3 text-sm font-bold text-emerald-800 shadow-sm">쪽지 확인</button>
-                  {jar.isOpen && <button style={{ gridColumn: "1 / -1", justifySelf: "center" }} type="button" onClick={() => showJarOpenCelebration(null, { replay: true })}
-                    className="min-h-11 rounded-full border border-[#cbd5bc] bg-[#fffdf5] px-5 py-2 text-sm font-bold text-[#45653b] shadow-sm hover:bg-[#f1f5e8]">추억 열기 다시 보기</button>}
+                    className="min-h-11 rounded-full border bg-white/90 px-4 py-2 text-sm font-bold text-emerald-800 shadow-sm">쪽지 확인</button>
+                  {jar.isOpen && <button type="button" onClick={() => showJarOpenCelebration(null, { replay: true })}
+                    className="min-h-11 rounded-full border border-[#cbd5bc] bg-[#fffdf5] px-4 py-2 text-sm font-bold text-[#45653b] shadow-sm hover:bg-[#f1f5e8]">추억 열기 다시 보기</button>}
                 </div>
-                <OpeningPromise jar={jar} />
                 {/* 저금통 아래 주요 버튼들 */}
-                <div className="mt-20 grid w-full max-w-xl gap-3 sm:grid-cols-3">
+                <div className="mt-8 grid w-full max-w-xl gap-3 sm:grid-cols-3">
                   {/* 새 쪽지 작성 버튼 */}
                   <button
                     type="button"

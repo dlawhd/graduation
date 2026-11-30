@@ -1123,7 +1123,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
                         <div className="jar-shelf-date">
                           <div>
                             <p className="jar-shelf-date-label">
-                              {jar.isOpen ? "오픈 날짜 (KST)" : "열리는 날 (KST)"}
+                              {jar.isOpen ? "오픈 날짜 (KST)" : "열리는 날"}
                             </p>
                             <p className="jar-shelf-date-value">
                               {formatDate(jar.openAt)}

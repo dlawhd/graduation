@@ -55,10 +55,10 @@ test('완성 커스텀 저금통의 확대 상한과 쪽지 버튼 위치는 기
   assert.match(detail,/h-\[320px\] w-\[260px\]/);
   // 카드형 보관함에서는 230px 이미지 영역을 쓰며 상세의 확대 상한은 그대로 유지한다.
   const shelf=readFileSync(new URL('./jarShelf.css',import.meta.url),'utf8');
-  assert.match(list,/max-w-\[230px\]/);
   assert.ok(list.includes('jar-shelf-cover'));
   assert.match(shelf,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
-  assert.match(shelf,/height:230px/);
+  assert.match(shelf,/--jar-shelf-cover-height:230px/);
+  assert.match(shelf,/\.jar-shelf-cover\s*\{[^}]*height:var\(--jar-shelf-cover-height\)/);
 });
 
 test('선택 미리보기를 확대하면서 아주 낮은 화면에서도 버튼 접근을 보장한다',()=>{

@@ -4,7 +4,7 @@ import "../jarCreation.css";
 import { BODY_ONLY_DESIGN_STEPS, DESIGN_STEPS } from "../designWorkflow.mjs";
 
 /** 색뿐 아니라 체크·현재 표시·테두리로 완료/현재/예정 단계를 구분하는 제작 안내다. */
-export default function DesignProgress({ activeStep = 1, bodyOnly = false }) {
+export default function DesignProgress({ activeStep = 1, bodyOnly = false, onStepSelect, busy = false }) {
   const [expanded, setExpanded] = useState(false);
   const stepsId = useId();
   const steps = bodyOnly ? BODY_ONLY_DESIGN_STEPS : DESIGN_STEPS;
@@ -20,9 +20,16 @@ export default function DesignProgress({ activeStep = 1, bodyOnly = false }) {
     <ol id={stepsId} className={expanded ? "is-expanded" : ""}>{steps.map((label, index) => {
       const step = index + 1;
       const status = step < currentStep ? "complete" : step === currentStep ? "current" : "upcoming";
-      return <li key={label} data-status={status} aria-current={status === "current" ? "step" : undefined}>
+      const targetStep = bodyOnly && step === 2 ? 4 : step;
+      const content = <>
         <span className="design-progress-number" aria-hidden="true">{status === "complete" ? "✓" : step}</span>
         <span className="design-progress-label">{label}<span className="design-progress-state">{status === "complete" ? "완료" : status === "current" ? "현재 단계" : "예정"}</span></span>
+      </>;
+      return <li key={label} data-status={status} aria-current={status === "current" ? "step" : undefined}>
+        {status === "complete" && onStepSelect ? (
+          <button type="button" className="design-progress-step" disabled={busy}
+            onClick={() => onStepSelect(targetStep)}>{content}</button>
+        ) : content}
       </li>;
     })}</ol>
   </nav>;

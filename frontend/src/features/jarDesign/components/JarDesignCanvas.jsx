@@ -4,17 +4,17 @@ import { BRUSHES, BODY_BRUSHES, BRUSH_DESCRIPTIONS, SHAPES, constrainShape, draw
 import { CHARACTER_SHAPES } from "../characterShapes.mjs";
 import BrushSwatch from "./BrushSwatch";
 import StudioIcon from "./StudioIcon";
-import CharacterShapePicker from "./CharacterShapePicker";
 import StudioPickerDialog from "./StudioPickerDialog";
 import ShapeSelectionDialog from "./ShapeSelectionDialog";
 import StudioColorDialog from "./StudioColorDialog";
 import { fillPaintedBody, paintedBodyOutline } from "../bodyPainting.mjs";
-import { customJarBody } from "../customJarBody.mjs";
+import { basicBodyOutline, customJarBody } from "../customJarBody.mjs";
 import { insetBodyContours } from "../bodyContours.mjs";
 
 const CANVAS_SIZE = 480;
 const BODY_BOUNDS = bodyRasterBounds(CANVAS_SIZE);
 const HISTORY_LIMIT = 25;
+const BODY_TEMPLATES = [["ROUND", "둥근 틀"], ["JAR", "병 모양 틀"], ["SQUARE", "네모 틀"]];
 const ALL_SHAPES = [...SHAPES, ...CHARACTER_SHAPES];
 const TOOLS = [["pen", "펜"], ["eraser", "지우개"], ["shapes", "도형"], ["fill", "채우기"], ["eyedropper", "스포이드"], ["text", "텍스트"], ["select", "선택"]];
 const COLORS = ["#1e293b", "#64748b", "#ffffff", "#ef4444", "#fb7185", "#f97316", "#fbbf24", "#a3e635", "#22c55e", "#14b8a6", "#38bdf8", "#3b82f6", "#8b5cf6", "#d946ef", "#f9a8d4", "#92400e"];
@@ -349,6 +349,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
   const help = isBody ? { pen: "펜으로 닫힌 테두리를 그려주세요. 색을 바꿔도 이미 그린 부분은 그대로예요.", eraser: "드래그해서 외형을 다듬어요. 테두리가 끊어지면 펜으로 다시 이어주세요.", shapes: "캐릭터나 기본 도형을 고르고 드래그하세요. 속이 빈 테두리로 만들며, 원하면 채우기로 색을 넣을 수 있어요.", fill: "선택한 색으로 누른 공간만 채워요. 이미 칠한 곳도 같은 색의 연결된 부분만 바뀌어요." }[tool]
     : { pen: `자유롭게 그려보세요. 펜 버튼을 누르면 ${BRUSHES.length}가지 질감을 고를 수 있어요.`, eraser: "드래그해서 지워요. 굵기로 지우개 크기를 조절하세요.", shapes: "누른 채로 드래그해서 그려요. Shift를 누른 채 그리면 가로와 세로 길이가 같아져요.", fill: "색칠할 닫힌 영역을 누르세요. 현재 펜 색으로 채워요.", eyedropper: "그림에서 가져올 색을 누르세요. 펜으로 자동 전환돼요.", text: "글자를 입력하고 그림 위에서 놓을 곳을 누르세요.", select: "영역을 선택하고 안쪽을 끌어 이동해요. Delete로 삭제, Esc로 선택 해제." }[tool];
   const helpId = isBody ? "body-drawing-help" : "drawing-help";
+  const errorMessage = error && <p role="alert" className="studio-canvas-error px-4 pb-4 text-sm text-rose-600">{error}</p>;
   return (
     <section onKeyDown={handleKey} className={studioLayout ? "body-studio-canvas" : "overflow-hidden rounded-[24px] border border-violet-100 bg-white shadow-sm"} aria-label={isBody ? "저금통 틀 그림판" : "그림판"}>
       <div className="studio-canvas-heading flex flex-wrap items-center justify-between gap-3 border-b border-violet-100 bg-gradient-to-r from-violet-50 to-pink-50 p-4">
@@ -363,25 +364,24 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
       <fieldset disabled={locked} className="studio-tools border-b border-slate-100 p-3 sm:p-4">
         <legend className="sr-only">그리기 도구</legend>
         {studioLayout && <>
-          {!isBody && toolboxHeader}
-          {isBody && <div className="studio-template-options">
-            {toolboxHeader}
-            <div className="studio-character-section"><CharacterShapePicker tone="mint" selectedShape={tool === "shapes" ? shape : ""} disabled={locked} onSelect={value => {
-              // 캐릭터를 고르면 다음 드래그 도구만 변경한다. 기존 캔버스와 이력은 유지한다.
-              if (locked) return;
-              clearSelection(); setShape(value); setTool("shapes"); setPicker(""); setError("");
-            }}/></div>
-          </div>}
+          {toolboxHeader}
           <h4 className="mb-3 text-sm font-black text-slate-800">그리기 도구</h4>
         </>}
         <div className={"studio-quick-tools grid gap-1.5 " + (studioLayout && !isBody ? "grid-cols-3" : "grid-cols-4 " + (isBody ? "" : "sm:grid-cols-7"))}>
           {availableTools.map(([value, label]) => <button key={value} type="button" aria-pressed={tool === value} aria-expanded={["pen", "shapes"].includes(value) ? picker === value : undefined} onClick={() => chooseTool(value)} className={"flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold transition " + (tool === value ? "bg-violet-600 text-white shadow-md shadow-violet-200" : "bg-slate-50 text-slate-600 hover:bg-violet-50")}><StudioIcon name={value} />{label}{["pen", "shapes"].includes(value) ? " ⌄" : ""}</button>)}
         </div>
         {picker === "pen" && <StudioPickerDialog title="어떤 펜으로 그릴까요?" description="펜을 고르면 선택 창이 닫혀요." onClose={() => setPicker("")}><div className="grid grid-cols-2 gap-3" role="group" aria-label="전체 펜 종류">{availableBrushes.map(([value, label]) => <button key={value} type="button" disabled={locked} aria-label={label} aria-pressed={brush === value} onClick={() => { if (locked) return; setBrush(value); setPicker(""); }} className={controlClass + " min-h-28 flex-col px-2 " + (brush === value ? "ring-2 ring-emerald-500" : "")}><BrushSwatch brush={value} color={brushColor} silhouette={isBody}/>{label}<span className="text-[11px] font-normal leading-5 text-slate-500">{BRUSH_DESCRIPTIONS[value]}</span></button>)}</div></StudioPickerDialog>}
-        {picker === "shapes" && <ShapeSelectionDialog basicShapes={basicShapes} characters={isBody ? [] : CHARACTER_SHAPES} selectedShape={shape} disabled={locked} tone={studioLayout ? "mint" : "violet"} onClose={() => setPicker("")} onSelect={value => {
-          // 선택은 다음 드래그 도구만 바꾸며, 창을 닫아도 원래 그림과 실행 취소 이력은 유지한다.
+        {picker === "shapes" && <ShapeSelectionDialog basicShapes={basicShapes} characters={CHARACTER_SHAPES} templates={isBody ? BODY_TEMPLATES : undefined} selectedShape={tool === "shapes" ? shape : ""} disabled={locked} tone={studioLayout ? "mint" : "violet"} onClose={() => setPicker("")} onSelect={value => {
           if (locked) return;
-          setShape(value); setPicker("");
+          if (isBody && BODY_TEMPLATES.some(([kind]) => kind === value)) {
+            // 기본 틀은 기존 외곽선 변경 경로를 써서 실행 취소 이력에도 남긴다.
+            onBodyChange(basicBodyOutline(value, bodyValue?.color));
+          } else {
+            clearSelection();
+            setShape(value);
+          }
+          setError("");
+          setPicker("");
         }}/>}
         <div className="studio-tool-options">
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -416,10 +416,11 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
         </div>
       </div>
       <div className="studio-canvas-footer flex flex-wrap items-center justify-between gap-3 p-4">
+        {isBody && errorMessage}
         <details className="max-w-sm text-sm text-slate-600"><summary className="min-h-11 cursor-pointer py-3 font-bold">선택한 도구 사용법</summary><p id={helpId} className="leading-6">{help}</p>{!isBody && <p className="mt-1 text-xs text-slate-500">480 × 480px PNG로 저장할 수 있어요. Ctrl+Z로 최대 25단계까지 되돌리고 Ctrl+Shift+Z로 다시 실행할 수 있어요.</p>}</details>
         {(!studioLayout || !isBody) && <button type="button" onClick={() => isBody ? onConfirm() : exportDrawing()} disabled={locked || !hasDrawing || (isBody && !customJarBody(bodyValue))} className="rounded-xl bg-violet-600 px-5 py-3 text-sm font-black text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40">{isBody ? "이 틀 사용하기 →" : exporting ? "그림 변환 중..." : "이 그림 사용하기 →"}</button>}
       </div>
-      {error && <p role="alert" className="studio-canvas-error px-4 pb-4 text-sm text-rose-600">{error}</p>}
+      {!isBody && errorMessage}
     </section>
   );
 }

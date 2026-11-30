@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { designImageRendering } from "../imageRendering.mjs";
 import { getGenerationFailureGuidance } from "../generationFailure.mjs";
 import { useStompClient } from "../../../realtime/StompClientProvider";
 import { subscribeJarDesignGenerationSocket } from "../../../api/jarDesignGenerationSocketApi";
+import { writeEarlyDesignDraft } from "../earlyDesignDraftStore.mjs";
 import { readDesignResume, writeDesignResume } from "../designResume.mjs";
 import SlotEditor from "./SlotEditor";
 import CutoutEditor from "./CutoutEditor";
@@ -37,7 +38,7 @@ const DISCONNECTED_FALLBACK_REFRESH_MS = 3_000;
  * 하나의 Draft에 쌓인 AI 후보를 조회·생성·선택하는 보관함이다.
  * 이미지 URL은 DB 응답에 저장하지 않고, 성공 후보를 렌더링할 때만 별도 Presigned URL을 요청한다.
  */
-export default function AiCandidateGallery({ draftId, userId, onStepChange, onBodyOnlyChange }) {
+export default function AiCandidateGallery({ draftId, userId, onStepChange, onBodyOnlyChange, navigationRef, onReturningChange }) {
   const navigate = useNavigate();
   const { connected, subscribe } = useStompClient();
   const [draft, setDraft] = useState(null);
@@ -398,7 +399,78 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
     // 원본의 첫 배치는 AI 선택으로, 이미 확정한 후보의 배치는 다음 입구 단계로 이어진다.
     scrollToEditorRef.current = detailsReady;
   }
+  useImperativeHandle(navigationRef, () => async (step) => {
+    if (!draft || draft.status !== "ACTIVE" || loading || finalizing || actionInFlight.current ||
+        slotSaving || cutoutSaving || compositionSaving || generatingStyle || selectingGenerationId !== null) return;
+    if (step >= 3) {
+      onStepChange?.(step);
+      try { writeDesignResume(userId, draftId, "step", step); } catch { /* 현재 화면은 계속 사용할 수 있다. */ }
+      if (step === 3) window.scrollTo({ top: 0, behavior: "instant" });
+      else editorRef.current?.parentElement?.querySelector(`[data-design-step="${step}"]`)?.scrollIntoView({ block: "start" });
+      return;
+    }
+    if (!confirmDiscardEdits()) return;
+
+    // 이전 단계는 별도 편집을 준비한다. 기존 서버 초안의 후보·설정은 보존한다.
+    actionInFlight.current = true;
+    onReturningChange?.(true);
+    setError("");
+    const startedUrl = window.location.href;
+    try {
+      if (step === 1 && !body) {
+        navigate("/jars/new");
+        return;
+      }
+      const work = crypto.randomUUID();
+      const needsArtworkUrl = draft.customBody && bodyArtworkAvailable && !draft.customBody.artworkUrl;
+      const restoredPreview = ((!bodyOnly && !originalPreviewUrl) || needsArtworkUrl)
+        ? await getJarDesignOriginalPreview(draftId) : null;
+      let sourceImage = null;
+      if (!bodyOnly) {
+        const previewUrl = originalPreviewUrl || restoredPreview?.previewUrl;
+        if (!previewUrl) throw new Error("저장된 그림을 불러오지 못했어요.");
+        const response = await fetch(previewUrl);
+        if (!response.ok) throw new Error("저장된 그림을 불러오지 못했어요.");
+        const image = await response.blob();
+        const extension = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[image.type];
+        if (!extension) throw new Error("저장된 그림 형식을 확인해 주세요.");
+        sourceImage = new File([image], `memory-jar.${extension}`, { type: image.type });
+      }
+      let customBody = draft.customBody;
+      const storedArtwork = customBody?.artworkUrl || restoredPreview?.bodyArtworkUrl;
+      if (needsArtworkUrl && !storedArtwork) throw new Error("저장된 틀 그림을 불러오지 못했어요.");
+      if (storedArtwork && !storedArtwork.startsWith("data:")) {
+        const response = await fetch(storedArtwork);
+        if (!response.ok) throw new Error("저장된 틀 그림을 불러오지 못했어요.");
+        const artwork = await response.blob();
+        const artworkUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error("저장된 틀 그림을 읽지 못했어요."));
+          reader.readAsDataURL(artwork);
+        });
+        customBody = { ...customBody, artworkUrl };
+      }
+      const catalogOpen = Boolean(body && body.id !== "CUSTOM");
+      const catalogMode = catalogOpen ? (bodyOnly ? "body-only" : "photo") : null;
+      if (window.location.href !== startedUrl) return;
+      await writeEarlyDesignDraft(userId, work, {
+        bodyStyle: body?.id, customBody, imageOnly: !body, catalogOpen, catalogMode,
+        step, sourceImage, inputMode: sourceImage ? "UPLOAD" : "DRAW", sourceMode: sourceImage ? "UPLOAD" : null,
+      }, 0);
+      if (window.location.href !== startedUrl) return;
+      navigate(`?work=${work}`, {
+        state: { previousDesignDraftId: draftId, returnDraftBodyOnly: bodyOnly },
+      });
+    } catch (failure) {
+      if (window.location.href === startedUrl) setError(failure.message || "이전 단계를 열지 못했어요.");
+    } finally {
+      actionInFlight.current = false;
+      if (window.location.href === startedUrl) onReturningChange?.(false);
+    }
+  });
   if (!loading && needsComposition) return <div className="mt-8" ref={editorRef}>
+    {error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
     <PhotoFrameEditor key={`${draft.draftId}:${draft.selectedDesignType}:${draft.selectedGenerationId}:${draft.bodyStyle}:${JSON.stringify(draft.photoFrame)}`}
       draft={draft} previewUrl={selectedPreview} disabled={finalizing || Boolean(generatingStyle) || selectingGenerationId !== null}
       onSaved={compositionSaved} onBusyChange={setCompositionSaving} onDirtyChange={setCompositionDirty}

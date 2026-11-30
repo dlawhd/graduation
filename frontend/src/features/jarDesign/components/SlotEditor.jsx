@@ -149,7 +149,7 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
           <fieldset disabled={locked} className="space-y-5 disabled:opacity-50">
             <legend className="sr-only">투입구 모양과 위치</legend>
             <div>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-bold text-slate-700">어떤 입구가 어울릴까요?</p><span className="text-xs text-slate-500">{SLOT_CATALOG.length}가지 작은 디테일</span></div>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-bold text-slate-700">어떤 입구가 어울릴까요?</p></div>
               <div className="mb-3 flex min-h-20 items-center gap-4 rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50 via-white to-rose-50 p-4">
                 <SlotSwatch value={selectedAppearance.id}/>
                 <div className="min-w-0"><p className="text-sm font-black text-slate-800">{selectedAppearance.name}</p><p className="mt-1 text-xs leading-5 text-slate-500">{selectedAppearance.description}</p></div>

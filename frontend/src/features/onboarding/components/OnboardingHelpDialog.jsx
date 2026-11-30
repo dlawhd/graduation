@@ -378,14 +378,13 @@ export default function OnboardingHelpDialog({
                 return (
                   <button key={option.tutorialKey} type="button" disabled={disabled}
                     onClick={() => handleSelectTutorial(option.tutorialKey)}
-                    className="guide-help-option flex items-center justify-between gap-3">
+                    className="guide-help-option block">
                     <span className="min-w-0">
                       <strong className="block break-keep text-sm font-extrabold">{option.title}</strong>
                       <span className="mt-1 block break-keep text-xs leading-relaxed text-[#40584d]">
                         {disabled ? "참여 중인 저금통이 생기면 볼 수 있어요." : option.description}
                       </span>
                     </span>
-                    {!disabled && <span aria-hidden="true" className="shrink-0 text-[#356654]">→</span>}
                   </button>
                 );
               })}

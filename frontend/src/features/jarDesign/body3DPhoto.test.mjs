@@ -40,3 +40,11 @@ test("Canvas에는 배치와 픽셀 보간을 적용하고 이미지 자체는 �
   assert.equal(context.imageSmoothingEnabled,false);assert.equal(calls[1][0],image);
   assert.ok(calls[1].slice(1).every(Number.isFinite));assert.deepEqual(image,{});
 });
+
+test("채워진 틀을 먼저 그리고 사진을 그 위에 합성한다", () => {
+  const drawn = [], artwork = {}, photo = {};
+  const context = { clearRect(){}, fillRect(){}, save(){}, restore(){}, beginPath(){}, rect(){}, clip(){},
+    drawImage(image) { drawn.push(image); } };
+  drawBody3DPhoto(context, photo, body3DProfile(basicBodyOutline("ROUND")), null, false, artwork);
+  assert.deepEqual(drawn, [artwork, photo]);
+});

@@ -107,3 +107,9 @@
 @media(prefers-reduced-motion:reduce) {
   .creation-option,.creation-option-action { transition:none; }
 }
+
+.design-progress li:has(> .design-progress-step) { padding:0; }
+.design-progress-step { display:flex; align-items:center; gap:9px; width:100%; min-width:0; min-height:44px; padding:10px 9px; border-radius:10px; text-align:left; }
+.design-progress-step:hover:enabled { background:#d8eee1; }
+.design-progress-step:focus-visible { outline:2px solid #2c7055; outline-offset:2px; }
+.design-progress-step:disabled { opacity:.6; cursor:wait; }

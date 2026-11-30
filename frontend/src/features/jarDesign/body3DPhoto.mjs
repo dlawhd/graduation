@@ -16,11 +16,14 @@ export function body3DPhotoLayout(profile,frame) {
 }
 
 /** 사진은 저장하지 않고 로컬 Canvas 텍스처만 만든다. 흰 여백/확대/전체 보기와 픽셀 스타일을 유지한다. */
-export function drawBody3DPhoto(context,image,profile,frame,pixelated=false) {
+export function drawBody3DPhoto(context,image,profile,frame,pixelated=false,artwork=null) {
   const layout=body3DPhotoLayout(profile,frame);
   context.clearRect(0,0,480,480);context.fillStyle="#ffffff";context.fillRect(0,0,480,480);
+  // 사진 창 바깥과 그림의 투명한 부분에서 기존 채움과 외곽선을 볼 수 있도록 바탕부터 그린다.
+  if (artwork) context.drawImage(artwork,0,0,480,480);
   context.save();context.imageSmoothingEnabled=!pixelated;
   const c=layout.clip,r=layout.image;
   context.beginPath();context.rect(c.x,c.y,c.width,c.height);context.clip();
+  if (artwork && frame?.fit === "CONTAIN") context.fillRect(c.x,c.y,c.width,c.height);
   context.drawImage(image,r.x,r.y,r.width,r.height);context.restore();
 }

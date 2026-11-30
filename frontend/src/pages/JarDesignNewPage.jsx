@@ -65,6 +65,8 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
   const [readingSource, setReadingSource] = useState(false);
   const [loadedPreviewUrl, setLoadedPreviewUrl] = useState("");
   const [galleryStep, setGalleryStep] = useState(3);
+  const galleryNavigation = useRef(null);
+  const [returningToStep, setReturningToStep] = useState(false);
   const [bodyOnlyDraft, setBodyOnlyDraft] = useState(false);
   const [previewControlsTarget, setPreviewControlsTarget] = useState(null);
   const [initialBodyCanvas, setInitialBodyCanvas] = useState(null);
@@ -218,6 +220,16 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
     <button type="button" disabled={saving} role="tab" aria-selected={inputMode === "DRAW"} onClick={() => { sourceSelection.current += 1; setReadingSource(false); setInputMode("DRAW"); }} className={`min-h-12 rounded-xl px-2 text-xs font-bold ${inputMode === "DRAW" ? "bg-emerald-700 text-white" : "border border-slate-200 bg-white text-slate-600"}`}>직접 그리기</button>
     <button type="button" disabled={saving} role="tab" aria-selected={inputMode === "UPLOAD"} onClick={() => setInputMode("UPLOAD")} className={`min-h-12 rounded-xl px-2 text-xs font-bold ${inputMode === "UPLOAD" ? "bg-emerald-700 text-white" : "border border-slate-200 bg-white text-slate-600"}`}>이미지 불러오기</button>
   </div><p className="mt-3 text-xs leading-5 text-slate-500">직접 그리거나 사진을 골라주세요. 위치와 크기는 다음 단계에서 맞춰요.</p></div>;
+  const previousDraftId = parseDraftId(location.state?.previousDesignDraftId);
+  function selectEarlierStep(step) {
+    if (saving || returningToStep) return;
+    if (draftId) {
+      void galleryNavigation.current?.(step);
+      return;
+    }
+    if (step === 1) setSearchParams(body ? { body: body.id } : {});
+  }
+
   const studioPage = !draftId && !catalogOpen;
   const catalogSelection = !draftId && !imageStep && catalogOpen;
   const stepIntro = draftId
@@ -233,11 +245,14 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
     <div style={{ overflowAnchor: "none" }} className="min-h-[calc(100vh-80px)] bg-[#f3f8f5] px-4 py-7 sm:px-6">
       <main className={studioPage ? "mx-auto max-w-[1440px]" : catalogSelection && !catalogMode ? "mx-auto max-w-5xl" : "mx-auto max-w-6xl"}>
         <Link to="/jars/new" className="text-sm font-bold text-violet-700 hover:text-violet-900">← 만들기 방식 다시 선택</Link>
+        {!draftId && previousDraftId && (
+          <Link to={`?draft=${previousDraftId}`} className="ml-4 text-sm font-bold text-emerald-800 underline">기존 초안으로 돌아가기</Link>
+        )}
         {!catalogSelection && <section className={studioPage ? "studio-intro mt-4 py-3" : "mt-4 rounded-[28px] border border-white bg-gradient-to-br from-[#e7f2ec] via-[#fffdf7] to-[#f8e9dc] p-6 shadow-[0_12px_36px_rgba(42,74,57,0.06)] sm:p-8"}>
           <span className="inline-flex rounded-full bg-white/80 px-4 py-2 text-xs font-black tracking-wide text-emerald-800">Memory Jar의 작은 저금통 공방</span>
           <h1 className="mt-4 text-3xl font-black tracking-tight text-slate-800 sm:text-4xl">{stepIntro[0]}</h1>
           <p className="mt-3 text-sm leading-6 text-slate-600">{stepIntro[1]}</p>
-          <DesignProgress activeStep={draftId ? galleryStep : imageStep ? 2 : 1} bodyOnly={bodyOnlyDraft} />
+          <DesignProgress activeStep={draftId ? galleryStep : imageStep ? 2 : 1} bodyOnly={bodyOnlyDraft} onStepSelect={selectEarlierStep} busy={saving || returningToStep} />
         </section>}
 
         {!draftId && early.error && (
@@ -247,7 +262,11 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
         )}
         {/* 선택 목록이나 그림 담기로 이동해도 틀 그림판을 유지해 미완성 획과 실행 취소 이력을 보존한다. */}
         {!draftId && <div hidden={imageStep || catalogOpen}><JarBodyWorkshop value={customBody} onChange={value => { setCustomBody(value); early.patch({ customBody: value }); }} initialCanvas={initialBodyCanvas} onSnapshot={value => early.patch({ bodyCanvas: value })} previewUrl={previewUrl} disabled={saving || imageStep || catalogOpen}
-          onContinue={() => { if (getJarBody("CUSTOM",customBody)) setSearchParams({body:"CUSTOM",step:"image"}); }}/></div>}
+          onContinue={() => {
+            if (!getJarBody("CUSTOM", customBody)) return;
+            if (location.state?.returnDraftBodyOnly && body?.id === "CUSTOM") void handleCreateDraft(true);
+            else setSearchParams({ body: "CUSTOM", step: "image" });
+          }}/></div>}
         {catalogSelection && <>
           <div role="group" aria-label="사진 또는 그림 사용 방식" className="mt-6 grid gap-4 sm:grid-cols-2 sm:gap-5">
             {[
@@ -273,14 +292,13 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
                     <span id={`catalog-mode-${id}`} className={`block font-black text-emerald-900 ${catalogMode ? "text-base" : "text-xl sm:text-2xl"}`}>{label}</span>
                     <span id={`catalog-detail-${id}`} className="mt-1 block text-sm leading-6 text-slate-600">{detail}</span>
                   </span>
-                  <span aria-hidden="true" className="shrink-0 text-lg font-bold text-emerald-800">{catalogMode === id ? "✓" : "→"}</span>
+                  {catalogMode === id && <span aria-hidden="true" className="shrink-0 text-lg font-bold text-emerald-800">✓</span>}
                 </div>
               </div>
             ))}
           </div>
           {catalogMode && <JarBodyPicker value={body?.id} previewUrl={previewUrl} bodyOnly={catalogBodyOnly} saving={saving} error={error}
             onChange={(id) => { if (getJarBody(id)) { setError(""); setSearchParams({ body: id }, { replace: true }); } }}
-            onImageOnly={catalogBodyOnly ? undefined : () => setSearchParams({ mode: "image-only", step: "image" })}
             onContinue={() => {
               if (!body) return;
               if (catalogBodyOnly) void handleCreateDraft(true);
@@ -353,7 +371,8 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
 
         {error && !(imageStep && inputMode === "UPLOAD") && !(catalogOpen && !imageStep && catalogMode) && <p role="alert" className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600">{error}</p>}
         {draftId && <AiCandidateGallery key={`${userId}:${draftId}`} userId={userId} draftId={draftId}
-          onStepChange={setGalleryStep} onBodyOnlyChange={setBodyOnlyDraft} />}
+          onStepChange={setGalleryStep} onBodyOnlyChange={setBodyOnlyDraft}
+          navigationRef={galleryNavigation} onReturningChange={setReturningToStep} />}
       </main>
     </div>
   );

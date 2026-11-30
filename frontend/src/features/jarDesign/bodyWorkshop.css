@@ -18,7 +18,7 @@
 .body-studio-canvas .studio-canvas-paper { border-inline: 1px solid #dfe7e4; background: white; padding: 18px; }
 .body-studio-canvas .studio-canvas-paper > div { box-shadow: none; border: 1px solid #e7eeeb; border-radius: 12px; overflow: hidden; }
 .body-studio-canvas .studio-canvas-footer { border: 1px solid #dfe7e4; border-top: 0; border-radius: 0 0 18px 18px; }
-.body-studio-canvas .studio-canvas-error { margin-top: 12px; }
+.body-studio-canvas .studio-canvas-footer > .studio-canvas-error { flex: 0 0 100%; padding: 0; }
 .studio-basic-section, .studio-character-section { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid #e7eeeb; }
 .body-studio-canvas [aria-label="대표 캐릭터 모양"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .body-studio-canvas [aria-label="대표 기본 도형 모양"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -55,7 +55,6 @@ dialog[data-character-tone="mint"] button[aria-pressed="true"] { border-color: #
   .body-studio-canvas .studio-canvas-toolbar { grid-column: 2; grid-row: 2; }
   .body-studio-canvas .studio-canvas-paper { grid-column: 2; grid-row: 3; }
   .body-studio-canvas .studio-canvas-footer { grid-column: 2; grid-row: 4; }
-  .body-studio-canvas .studio-canvas-error { grid-column: 2; grid-row: 5; }
 }
 @media (min-width: 1200px) {
   .studio-workspace { grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 400px); }
@@ -91,5 +90,4 @@ dialog[data-character-tone="mint"] button[aria-pressed="true"] { border-color: #
   .body-studio-canvas .studio-canvas-toolbar { grid-row: 3; }
   .body-studio-canvas .studio-canvas-paper { grid-row: 4; padding: 12px; }
   .body-studio-canvas .studio-canvas-footer { grid-row: 5; }
-  .body-studio-canvas .studio-canvas-error { grid-row: 6; }
 }

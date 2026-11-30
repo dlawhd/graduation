@@ -1077,7 +1077,7 @@ useEffect(() => {
 
                                 {/* unread badge */}
                                 {unreadCount > 0 && (
-                                  <span className="absolute -right-1 -top-1 inline-flex min-w-[22px] items-center justify-center rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-black text-white shadow-sm">
+                                  <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-[3px] text-[10px] leading-none font-black text-white shadow-sm">
                                     {formatNotificationBadge(unreadCount)}
                                   </span>
                                 )}
@@ -1284,7 +1284,7 @@ useEffect(() => {
                                   </div>
 
                                   {/* 내가 참여한 저금통 */}
-                                  <div className="profile-menu-support space-y-2 border-b border-slate-100 px-5 py-4">
+                                  <div className="profile-menu-support space-y-2 border-y border-slate-100 px-5 py-4">
                                     <Link to="/support/inquiries" onClick={() => setProfileOpen(false)} className="block rounded-xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-800">내 문의 <span className="ml-2 text-xs font-normal text-slate-500">접수 상태와 답변 확인</span></Link>
                                   </div>
                                   <details className="profile-menu-jars px-5 py-5">

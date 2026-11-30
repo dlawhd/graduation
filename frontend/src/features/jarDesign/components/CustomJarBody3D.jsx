@@ -233,9 +233,8 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
               context.drawImage(photoImage,r.x,r.y,r.width,r.height);
             } else {
               const context=canvas.getContext("2d");
-              drawBody3DPhoto(context,photoImage,renderProfile,placement,pixelRendering==="pixelated");
-              // 새로 허용한 내부 꾸밈도 사진 위에 합성한다. 색을 확장한 텍스처가 아닌 투명 원본을 사용한다.
-              if(textureImage?.complete&&textureImage.naturalWidth===480)context.drawImage(textureImage,0,0,480,480);
+              const artwork=textureImage?.complete&&textureImage.naturalWidth===480?textureImage:null;
+              drawBody3DPhoto(context,photoImage,renderProfile,placement,pixelRendering==="pixelated",artwork);
             }
             if(!photoTexture){photoTexture=new CanvasTexture(canvas);photoTexture.colorSpace=SRGBColorSpace;}
             photoTexture.magFilter=pixelRendering==="pixelated"?NearestFilter:LinearFilter;
@@ -291,7 +290,7 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
               reliefCleanup=()=>{innerCleanup();decorationCleanup();};
               stage.dataset.externalDecorationCount=String(decorationCleanup.count);
             } else if(imageUrl) {
-              // 사진이 테두리보다 먼저 도착했어도 원본을 재요청하지 않고 꾸밈만 다시 합성한다.
+              // 사진이 테두리보다 먼저 도착했어도 원본을 재요청하지 않고 채운 색 위에 다시 합성한다.
               // 로딩 중인 사진은 기다리고, 완료된 사진만 최신 배치로 다시 합성한다.
               photoLoader.repaint();
             }
