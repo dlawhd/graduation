@@ -64,18 +64,44 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
   try {
     await page.goto(base + '/jars/new');
     await page.getByRole('heading', { name: '어떤 저금통을 만들어볼까요?' }).waitFor();
-    assert.equal(await page.locator('.creation-option').count(), 4);
-    await page.locator('[data-method="ready"] .creation-option').click();
-    assert.equal(await page.locator('.creation-option-action').getAttribute('href'), '/jars/new?mode=default');
+    const creationCards = page.getByRole('group', { name: '저금통 만들기 방식' }).getByRole('link');
+    async function checkCardGrid() {
+      assert.deepEqual(await creationCards.evaluateAll(cards => cards.map(card => card.getAttribute('href'))),
+        ['/jars/design/new', '/jars/design/new?catalog=1', '/jars/design/new?mode=image-only&step=image', '/jars/new?mode=default']);
+      const [first, second, third, fourth] = await creationCards.evaluateAll(cards => cards.map(card => {
+        const { x, y } = card.getBoundingClientRect();
+        return { x, y };
+      }));
+      assert.equal(first.y, second.y);
+      assert.equal(third.y, fourth.y);
+      assert.equal(first.x, third.x);
+      assert.ok(second.x > first.x && third.y > first.y, '제작 카드가 2×2로 표시돼야 한다');
+      assert.doesNotMatch(await creationCards.allTextContents().then(items => items.join(' ')), /[→➜›]/);
+    }
+    await checkCardGrid();
     await noOverflow(); await capture('choices-desktop');
-    await page.locator('.creation-option-action').click();
+    await creationCards.getByText('기본 테마 고르기', { exact: true }).click();
     await page.getByRole('heading', { name: '어떤 저금통을 만들고 싶어요?' }).waitFor();
     await page.goto(base + '/jars/new');
-    await page.locator('[data-method="custom"] .creation-option').click();
-    await page.locator('.creation-option-action').click();
+    await creationCards.getByText('직접 만들기', { exact: true }).click();
     await page.locator('.design-progress [aria-current="step"]').filter({ hasText: '틀 만들기 또는 선택' }).waitFor();
     assert.equal(await page.locator('.design-progress li[data-status="current"]').count(), 1);
     await capture('progress-desktop');
+    const tools = page.getByRole('group', { name: '그리기 도구', exact: true });
+    const bodyCanvas = page.getByRole('region', { name: '저금통 틀 그림판' }).locator('.studio-canvas-paper');
+    const toolHelp = tools.getByText('선택한 도구 사용법', { exact: true });
+    await tools.getByRole('status').filter({ hasText: '모양을 그리거나 도형에서 기본 틀을 골라주세요.' }).waitFor();
+    await toolHelp.click();
+    await tools.getByText(/펜으로 닫힌 테두리를 그려주세요/).waitFor();
+    await tools.getByRole('button', { name: '채우기', exact: true }).click();
+    await tools.getByText(/선택한 색으로 누른 공간만 채워요/).waitFor();
+    const desktopTools = await tools.boundingBox();
+    assert.ok(desktopTools.x + desktopTools.width < (await bodyCanvas.boundingBox()).x, 'PC에서는 도구 안내가 그림판 왼쪽');
+    await page.setViewportSize({ width: 390, height: 900 });
+    const mobileTools = await tools.boundingBox();
+    assert.ok(mobileTools.y + mobileTools.height <= (await bodyCanvas.boundingBox()).y, '모바일에서는 도구 안내가 그림판 위쪽');
+    await noOverflow();
+    await page.setViewportSize({ width: 1440, height: 1100 });
     await page.goto(base + '/jars/design/new?mode=image-only&step=image');
     await page.locator('.design-progress [aria-current="step"]').filter({ hasText: '그림이나 이미지 담기' }).waitFor();
     assert.equal(await page.locator('.design-progress li[data-status="complete"]').count(), 1);
@@ -121,7 +147,8 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
         const positions = await page.locator('.jar-shelf-card').evaluateAll(nodes => nodes.slice(0, 2).map(n => n.getBoundingClientRect().top));
         assert.ok(positions[1] > positions[0], '모바일 1열 카드');
       }
-      await page.goto(base + '/jars/new'); await page.locator('.creation-option').first().waitFor();
+      await page.goto(base + '/jars/new'); await creationCards.first().waitFor();
+      await checkCardGrid();
       await noOverflow(); await capture('choices-' + width);
       await page.goto(base + '/jars/design/new?draft=10'); await page.getByRole('button', { name: /네온 드로잉/ }).waitFor();
       await noOverflow(); await capture('styles-' + width);

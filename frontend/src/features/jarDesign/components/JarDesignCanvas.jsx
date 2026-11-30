@@ -26,7 +26,7 @@ const controlClass = "inline-flex min-h-10 items-center justify-center gap-1.5 r
  * 도형은 드래그 중 미리보기하고 완료된 작업만 최대 25단계로 보관한다.
  * BODY 모드는 닫힌 테두리 안쪽을 사진 공간으로 읽고 완료된 작업만 기존 좌표 계약으로 변환한다.
  */
-export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, purpose = "IMAGE", bodyValue, onBodyChange, onWorkingChange, workshopLayout = false, toolboxHeader, initialCanvas = null, onSnapshot }) {
+export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, purpose = "IMAGE", bodyValue, bodyStatus, onBodyChange, onWorkingChange, workshopLayout = false, toolboxHeader, initialCanvas = null, onSnapshot }) {
   const snapshotCallback = useRef(onSnapshot);
   snapshotCallback.current = onSnapshot;
   const isBody = purpose === "BODY";
@@ -349,7 +349,13 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
   const help = isBody ? { pen: "펜으로 닫힌 테두리를 그려주세요. 색을 바꿔도 이미 그린 부분은 그대로예요.", eraser: "드래그해서 외형을 다듬어요. 테두리가 끊어지면 펜으로 다시 이어주세요.", shapes: "캐릭터나 기본 도형을 고르고 드래그하세요. 속이 빈 테두리로 만들며, 원하면 채우기로 색을 넣을 수 있어요.", fill: "선택한 색으로 누른 공간만 채워요. 이미 칠한 곳도 같은 색의 연결된 부분만 바뀌어요." }[tool]
     : { pen: `자유롭게 그려보세요. 펜 버튼을 누르면 ${BRUSHES.length}가지 질감을 고를 수 있어요.`, eraser: "드래그해서 지워요. 굵기로 지우개 크기를 조절하세요.", shapes: "누른 채로 드래그해서 그려요. Shift를 누른 채 그리면 가로와 세로 길이가 같아져요.", fill: "색칠할 닫힌 영역을 누르세요. 현재 펜 색으로 채워요.", eyedropper: "그림에서 가져올 색을 누르세요. 펜으로 자동 전환돼요.", text: "글자를 입력하고 그림 위에서 놓을 곳을 누르세요.", select: "영역을 선택하고 안쪽을 끌어 이동해요. Delete로 삭제, Esc로 선택 해제." }[tool];
   const helpId = isBody ? "body-drawing-help" : "drawing-help";
-  const errorMessage = error && <p role="alert" className="studio-canvas-error px-4 pb-4 text-sm text-rose-600">{error}</p>;
+  const bodyToolboxHelp = isBody && studioLayout;
+  const errorMessage = error && <p role="alert" className={`studio-canvas-error text-rose-600 ${bodyToolboxHelp ? "text-xs leading-5" : "px-4 pb-4 text-sm"}`}>{error}</p>;
+  const toolHelp = <details className={bodyToolboxHelp ? "text-xs text-slate-600" : "max-w-sm text-sm text-slate-600"}>
+    <summary className="min-h-11 cursor-pointer py-3 font-bold">선택한 도구 사용법</summary>
+    <p id={helpId} className="leading-6">{help}</p>
+    {!isBody && <p className="mt-1 text-xs text-slate-500">480 × 480px PNG로 저장할 수 있어요. Ctrl+Z로 최대 25단계까지 되돌리고 Ctrl+Shift+Z로 다시 실행할 수 있어요.</p>}
+  </details>;
   return (
     <section onKeyDown={handleKey} className={studioLayout ? "body-studio-canvas" : "overflow-hidden rounded-[24px] border border-violet-100 bg-white shadow-sm"} aria-label={isBody ? "저금통 틀 그림판" : "그림판"}>
       <div className="studio-canvas-heading flex flex-wrap items-center justify-between gap-3 border-b border-violet-100 bg-gradient-to-r from-violet-50 to-pink-50 p-4">
@@ -397,6 +403,11 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
         {tool === "text" && <div className="mt-3 flex flex-wrap gap-2"><input aria-label="그림에 넣을 글자" placeholder="여기에 글자를 입력하세요" maxLength={60} value={textValue} onChange={(e) => setTextValue(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-violet-200 px-3 py-2 text-sm" /><select aria-label="글자 크기" value={fontSize} onChange={(e) => setFontSize(Number(e.target.value))} className={controlClass}>{[16, 24, 32, 48, 64, 80].map((s) => <option key={s} value={s}>{s}px</option>)}</select><button type="button" aria-pressed={fontBold} onClick={() => setFontBold(!fontBold)} className={controlClass}>굵게 {fontBold ? "✓" : ""}</button></div>}
         {tool === "select" && <button type="button" disabled={locked || !selection} onClick={deleteSelection} className={controlClass + " mt-3"}>선택 영역 삭제</button>}
         </div>
+        {bodyToolboxHelp && <div className="mt-4 border-t border-slate-200 pt-4">
+          <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2.5 text-xs font-semibold leading-5 text-emerald-800">{bodyStatus}</p>
+          {errorMessage && <div className="mt-2">{errorMessage}</div>}
+          {toolHelp}
+        </div>}
       </fieldset>
       <div className="studio-canvas-toolbar flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-3 py-2">
         <span className="text-xs font-bold text-violet-700">{tool === "pen" ? BRUSHES.find(([v]) => v === brush)?.[1] : tool === "shapes" ? ALL_SHAPES.find(([v]) => v === shape)?.[1] : TOOLS.find(([v]) => v === tool)?.[1]}</span>
@@ -415,11 +426,11 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
           {selection && <div aria-hidden="true" className="pointer-events-none absolute border-2 border-dashed border-violet-600 bg-violet-200/10" style={{ left: (selection.x / 4.8) + "%", top: (selection.y / 4.8) + "%", width: (selection.w / 4.8) + "%", height: (selection.h / 4.8) + "%" }} />}
         </div>
       </div>
-      <div className="studio-canvas-footer flex flex-wrap items-center justify-between gap-3 p-4">
+      {!bodyToolboxHelp && <div className="studio-canvas-footer flex flex-wrap items-center justify-between gap-3 p-4">
         {isBody && errorMessage}
-        <details className="max-w-sm text-sm text-slate-600"><summary className="min-h-11 cursor-pointer py-3 font-bold">선택한 도구 사용법</summary><p id={helpId} className="leading-6">{help}</p>{!isBody && <p className="mt-1 text-xs text-slate-500">480 × 480px PNG로 저장할 수 있어요. Ctrl+Z로 최대 25단계까지 되돌리고 Ctrl+Shift+Z로 다시 실행할 수 있어요.</p>}</details>
-        {(!studioLayout || !isBody) && <button type="button" onClick={() => isBody ? onConfirm() : exportDrawing()} disabled={locked || !hasDrawing || (isBody && !customJarBody(bodyValue))} className="rounded-xl bg-violet-600 px-5 py-3 text-sm font-black text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40">{isBody ? "이 틀 사용하기 →" : exporting ? "그림 변환 중..." : "이 그림 사용하기 →"}</button>}
-      </div>
+        {toolHelp}
+        <button type="button" onClick={() => isBody ? onConfirm() : exportDrawing()} disabled={locked || !hasDrawing || (isBody && !customJarBody(bodyValue))} className="rounded-xl bg-violet-600 px-5 py-3 text-sm font-black text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40">{isBody ? "이 틀 사용하기 →" : exporting ? "그림 변환 중..." : "이 그림 사용하기 →"}</button>
+      </div>}
       {!isBody && errorMessage}
     </section>
   );

@@ -119,20 +119,10 @@ async function replay(page, label) {
     await create.click();
     await choices.waitFor();
     assert.equal(progress.get("WELCOME").status, "COMPLETED");
-    assert.equal(await page.getByRole("group", { name: "저금통 만들기 방식" }).getByRole("button").count(), 4);
-    await page.getByRole("button", { name: /이미지만 사용하기/ }).click();
-    await page.getByText("저금통으로 쓸 사진이나 그림 한 장", { exact: true }).waitFor();
-    await page.getByRole("button", { name: /기본 테마 고르기/ }).click();
-    assert.equal(await page.locator(".guide-spotlight").getAttribute("data-placement"), "right");
-    const creationGuide = page.locator(".guide-spotlight-card");
-    await creationGuide.getByRole("button", { name: "다음", exact: true }).click();
-    await creationGuide.getByRole("heading", { name: "완성 모습을 미리 살펴보세요" }).waitFor();
-    await creationGuide.getByText("기본 8가지 테마에서 하나를 고르고 이름과 날짜를 정해요.").waitFor();
-    await creationGuide.getByRole("button", { name: "이전", exact: true }).click();
-    await choices.waitFor();
-    await creationGuide.getByRole("button", { name: "다음", exact: true }).click();
-    await creationGuide.getByRole("button", { name: "다음", exact: true }).click();
-    await page.getByRole("link", { name: /기본 테마 보러 가기/ }).click();
+    const methods = page.getByRole("group", { name: "저금통 만들기 방식" });
+    assert.equal(await methods.getByRole("link").count(), 4);
+    await page.getByRole("dialog", { name: "만들기 방식을 골라보세요" }).getByRole("button", { name: "확인" }).waitFor();
+    await methods.getByRole("link", { name: /기본 테마 고르기/ }).click();
     await page.getByRole("heading", { name: "어떤 저금통을 만들고 싶어요?" }).waitFor();
     assert.match(page.url(), /mode=default/);
     assert.equal(progress.get("JAR_CREATE").status, "COMPLETED");
@@ -144,8 +134,7 @@ async function replay(page, label) {
     await page.keyboard.press("Escape");
     await choices.waitFor({ state: "hidden" });
 
-    await page.getByRole("button", { name: /기본 테마 고르기/ }).click();
-    await page.getByRole("link", { name: /기본 테마 보러 가기/ }).click();
+    await methods.getByRole("link", { name: /기본 테마 고르기/ }).click();
     await page.locator('input[name="name"]').fill("우리의 첫 저금통");
     await page.locator('input[name="openAt"]').fill("2099-12-25T12:00");
     await page.getByRole("button", { name: "저금통 만들기", exact: true }).click();
@@ -246,7 +235,7 @@ async function replay(page, label) {
     await mobile.page.getByRole("heading", { name: "만들기 방식을 골라보세요" }).waitFor();
     await mobile.page.getByText("작업을 불러오는 중이에요.", { exact: true }).waitFor({ state: "hidden" });
     await mobile.page.waitForFunction(() => {
-      const target = document.querySelector(".creation-choice-options")?.getBoundingClientRect();
+      const target = document.querySelector(".creation-choice-grid")?.getBoundingClientRect();
       const outline = document.querySelector(".guide-outline")?.getBoundingClientRect();
       return target && outline && Math.abs(outline.top - Math.max(2, target.top - 6)) < 2 &&
         Math.abs(outline.bottom - (target.bottom + 6)) < 2;
@@ -256,11 +245,10 @@ async function replay(page, label) {
     assert.equal(await mobile.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await mobile.page.setViewportSize({ width: 320, height: 640 });
     assert.equal(await mobile.page.locator(".guide-spotlight").getAttribute("data-placement"), "bottom");
-    await mobile.page.getByRole("button", { name: /기본 테마 고르기/ }).click();
     const mobileGuide = mobile.page.locator(".guide-spotlight-card");
-    await mobileGuide.getByRole("button", { name: "다음", exact: true }).click();
-    await mobileGuide.getByRole("button", { name: "다음", exact: true }).click();
-    await mobile.page.getByRole("link", { name: /기본 테마 보러 가기/ }).click();
+    await mobileGuide.getByRole("button", { name: "확인", exact: true }).click();
+    await mobileGuide.waitFor({ state: "hidden" });
+    await mobile.page.getByRole("link", { name: /기본 테마 고르기/ }).click();
     await mobile.page.getByRole("heading", { name: "어떤 저금통을 만들고 싶어요?" }).waitFor();
     assert.deepEqual(mobile.errors, []);
     console.log("PASS onboarding flow on desktop and mobile");

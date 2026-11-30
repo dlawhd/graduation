@@ -79,7 +79,7 @@ async function main() {
   for(const variant of ["before","after"]) {
     const source=sources[variant];
     const outDir=join(output,variant);
-    await build({root:frontendRoot,configFile:join(frontendRoot,"vite.config.js"),mode:"production",
+    await build({root:frontendRoot,configFile:join(frontendRoot,"vite.config.mjs"),mode:"production",
       plugins:[meshPlugin(source)],build:{outDir,emptyOutDir:false}});
     // 공개 가능한 버전 식별값만 저장한다. 쿠키·전체 환경변수·사진·실제 저금통 번호는 기록하지 않는다.
     const manifest={version:1,variant,scope:"테두리 계산 최적화만 비교. 백엔드·이미지 캐시·인증 설정은 현재 상태 유지.",

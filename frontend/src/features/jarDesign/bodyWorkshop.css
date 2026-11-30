@@ -16,6 +16,7 @@
 .body-studio-canvas .studio-canvas-heading h3 { margin-top: 0; }
 .body-studio-canvas .studio-canvas-toolbar { border-inline: 1px solid #dfe7e4; background: #f8fbfa; }
 .body-studio-canvas .studio-canvas-paper { border-inline: 1px solid #dfe7e4; background: white; padding: 18px; }
+.body-workshop .studio-canvas-paper { border-bottom: 1px solid #dfe7e4; border-radius: 0 0 18px 18px; }
 .body-studio-canvas .studio-canvas-paper > div { box-shadow: none; border: 1px solid #e7eeeb; border-radius: 12px; overflow: hidden; }
 .body-studio-canvas .studio-canvas-footer { border: 1px solid #dfe7e4; border-top: 0; border-radius: 0 0 18px 18px; }
 .body-studio-canvas .studio-canvas-footer > .studio-canvas-error { flex: 0 0 100%; padding: 0; }

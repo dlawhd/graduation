@@ -144,7 +144,6 @@ export default function DesignDraftShelf({ userId }) {
   const navigationDisabled = loading || deleting != null;
   return <section id="design-drafts" aria-label="내 작업 이어 만들기" className="mb-7 rounded-[24px] border border-emerald-100 bg-white/90 p-5 shadow-sm">
     <h2 className="text-lg font-extrabold text-emerald-950">내 작업 이어 만들기</h2>
-    <p className="mt-1 text-sm text-slate-500">만들던 저금통과 저장한 단계부터 이어서 완성해 보세요.</p>
     {loading && <p role="status" className="mt-3 text-sm">작업을 불러오는 중이에요.</p>}
     {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error} <button type="button" disabled={deleting != null} className="underline" onClick={() => { pager.reset(); void load(page); }}>다시 불러오기</button></p>}
     {warning && <p role="status" className="mt-3 text-sm text-amber-800">{warning} <button type="button" disabled={loading || deleting != null} onClick={() => { pager.reset(); void load(page); }} className="underline">다시 불러오기</button></p>}
