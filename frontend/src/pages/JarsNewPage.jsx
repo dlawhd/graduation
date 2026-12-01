@@ -6,6 +6,7 @@ import {
 } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import apiClient, { fetchCsrf } from "../api/apiClient";
+import MemoryJarPageBackground from "../components/layout/MemoryJarPageBackground";
 import CreationExperience from "../features/jarDesign/components/CreationExperience";
 import CreationChoices from "../features/jarDesign/components/CreationChoices";
 import DefaultJarArtwork, { SPRING_PREVIEW_PRESET } from "../features/jarDesign/components/DefaultJarArtwork";
@@ -1338,8 +1339,9 @@ function DefaultJarCreatePage() {
     <>
       {loading && <CreationExperience theme={form.theme} name={form.name} />}
 
-      <div className="min-h-[calc(100vh-80px)] bg-[#f3f8f5] px-6 py-10">
-      <div className="mx-auto max-w-6xl">
+      <div className="relative min-h-[calc(100vh-64px)] px-6 py-10 sm:min-h-[calc(100vh-80px)]">
+      <MemoryJarPageBackground />
+      <div className="relative mx-auto max-w-6xl">
         <Link to="/jars/new" className="mb-5 inline-block text-sm font-bold text-violet-700 hover:text-violet-900">← 만들기 방식 다시 선택</Link>
         {/* 상단 소개 */}
         <section className="mb-8 rounded-[24px] bg-[#fffafb] p-8 shadow-[0_8px_30px_rgba(15,23,42,0.08)]">

@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.*;
@@ -109,13 +110,34 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
         create(other);
         Collections.reverse(ids);
 
-        var first = legacy.listOwnedPage(owner.userId(), 1);
-        var second = legacy.listOwnedPage(owner.userId(), 2);
+        var first = legacy.listOwnedPage(owner.userId(), 1, null, Sort.Direction.DESC);
+        var second = legacy.listOwnedPage(owner.userId(), 2, null, Sort.Direction.DESC);
         assertThat(first.totalPages()).isEqualTo(2);
         assertThat(first.items()).extracting(SupportInquiryResponse::inquiryId).containsExactlyElementsOf(ids.subList(0, 5));
         assertThat(second.items()).extracting(SupportInquiryResponse::inquiryId).containsExactlyElementsOf(ids.subList(5, 7));
-        assertThat(legacy.listOwnedPage(owner.userId(), 3).items()).isEmpty();
-        status(400, () -> legacy.listOwnedPage(owner.userId(), 0));
+        assertThat(legacy.listOwnedPage(owner.userId(), 3, null, Sort.Direction.DESC).items()).isEmpty();
+        status(400, () -> legacy.listOwnedPage(owner.userId(), 0, null, Sort.Direction.DESC));
+    }
+    @Test void numberedSearchMatchesTitleOrBodyAndRespectsOwnershipAndExpiry() {
+        var owner = user();
+        var title = conversations.create(owner, new SupportGeneralCreateRequest(SupportCategory.OTHER, "Plan 50%_Ready",
+                "문의 내용", UUID.randomUUID().toString(), null, null, null, null, null));
+        var body = conversations.create(owner, new SupportGeneralCreateRequest(SupportCategory.OTHER, "문의 제목",
+                "이 작업은 50%_ready 상태예요.", UUID.randomUUID().toString(), null, null, null, null, null));
+        var expired = conversations.create(owner, new SupportGeneralCreateRequest(SupportCategory.OTHER, "50%_READY",
+                "오래된 본문", UUID.randomUUID().toString(), null, null, null, null, null));
+        new TransactionTemplate(transactions).executeWithoutResult(tx -> ReflectionTestUtils.setField(
+                inquiries.findById(expired.inquiryId()).orElseThrow(), "contentExpiresAt", SupportInquiryPersistenceService.now().minusSeconds(1)));
+        conversations.create(user(), new SupportGeneralCreateRequest(SupportCategory.OTHER, "50%_Ready",
+                "다른 사용자의 문의", UUID.randomUUID().toString(), null, null, null, null, null));
+        create(owner);
+
+        var ascending = legacy.listOwnedPage(owner.userId(), 1, "  50%_ready  ", Sort.Direction.ASC);
+        assertThat(ascending.items()).extracting(SupportInquiryResponse::inquiryId).containsExactly(title.inquiryId(), body.inquiryId());
+        assertThat(ascending.totalPages()).isEqualTo(1);
+        assertThat(legacy.listOwnedPage(owner.userId(), 1, "50%_READY", Sort.Direction.DESC).items())
+                .extracting(SupportInquiryResponse::inquiryId).containsExactly(body.inquiryId(), title.inquiryId());
+        status(400, () -> legacy.listOwnedPage(owner.userId(), 1, "a".repeat(101), Sort.Direction.ASC));
     }
     @Test void concurrentTenthAndEleventhGeneralRequestCannotBypassLimit() throws Exception {
         var actor=user();for(int n=0;n<9;n++)create(actor);

@@ -1,6 +1,6 @@
 /* 카드별 추가 API 없이 기존 목록 응답과 저장된 디자인을 그대로 사용하는 보관함이다. */
 .jar-shelf-grid { --jar-shelf-cover-height:230px; --jar-shelf-art-size:230px; --jar-shelf-theme-scale:1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; }
-.jar-shelf-card { display:block; min-width:0; overflow:hidden; padding:7px; border:1px solid #dce6df; border-radius:20px; background:#fff; box-shadow:0 5px 18px #29403208; transition:transform .2s,box-shadow .2s,border-color .2s; }
+.jar-shelf-card { display:block; min-width:0; overflow:hidden; padding:7px; border:1px solid #e4e2d6; border-radius:20px; background:#fffdf8; box-shadow:0 5px 18px #29403208; transition:transform .2s,box-shadow .2s,border-color .2s; }
 .jar-shelf-card:hover { transform:translateY(-4px); border-color:#9bb8a8; box-shadow:0 14px 30px #29403216; }
 .jar-shelf-card:focus-visible { outline:3px solid #27694e; outline-offset:4px; }
 .jar-shelf-layout { display:flex; flex-direction:column; }
@@ -55,3 +55,41 @@
   .jar-shelf-copy { padding:15px 13px 11px; }
 }
 @media(prefers-reduced-motion:reduce) { .jar-shelf-card,.jar-shelf-action > span { transition:none; } .jar-shelf-card:hover { transform:none; } }
+.jar-shelf-heading,
+.jar-shelf-controls {
+  border:1px solid #e4e2d6;
+  border-radius:24px;
+  background:#fffdf8;
+  color:#203f36;
+  box-shadow:0 4px 16px #354e400c;
+}
+.jar-shelf-heading {
+  margin-bottom:clamp(16px,2vw,24px);
+  padding:clamp(18px,3vw,32px);
+}
+.jar-shelf-heading h1 { font-size:clamp(28px,4vw,42px); font-weight:900; letter-spacing:-.045em; line-height:1.2; }
+.jar-shelf-count { margin-top:6px; color:#52685b; font-size:14px; font-weight:600; }
+.jar-shelf-controls { margin-bottom:24px; padding:clamp(14px,2vw,22px); }
+.jar-shelf-search { border:1px solid #d9dfd7; background:#fff; color:#203f36; }
+.jar-shelf-search::placeholder { color:#66746c; }
+.jar-shelf-control {
+  min-width:44px;
+  min-height:44px;
+  padding:0 12px;
+  border:1px solid #e2e2d8;
+  border-radius:11px;
+  background:#fffefa;
+  color:#254638;
+  font-size:14px;
+  font-weight:700;
+}
+.jar-shelf-control:is([type="submit"],[aria-pressed="true"]) { border-color:#b7c8a7; background:#dce8cf; }
+.jar-shelf-control:hover { border-color:#829a83; }
+.jar-shelf-control:is([type="submit"],[aria-pressed="true"]):hover { background:#cfdfbf; }
+.jar-shelf-control:focus-visible,
+.jar-shelf-search:focus-visible { outline:2px solid #27694e; outline-offset:2px; }
+.jar-shelf-page-size { color:#52685b; }
+.jar-shelf-page-size .jar-shelf-control { padding-inline:8px; }
+@media(max-width:640px) {
+  .jar-shelf-page-size { flex-basis:100%; margin-left:0; }
+}

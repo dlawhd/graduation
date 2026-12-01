@@ -5,6 +5,7 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
 import javax.imageio.ImageIO;
 import shop.esjh.memoryjar.dto.ai.JarPhotoFrameValue;
 
@@ -12,9 +13,13 @@ import shop.esjh.memoryjar.dto.ai.JarPhotoFrameValue;
 public final class JarAiInputImageProcessor {
     private JarAiInputImageProcessor() { }
 
-    /** 직사각 선택도 늘이지 않고 480 정사각형 안에 등비 배치한다. 배치가 없는 기존 Draft는 바이트 그대로다. */
+    /** 직사각 선택은 늘이지 않고 배치하며 투명한 원본만 전체 선택에서도 흰 배경에 맞춘다. */
     public static byte[] prepare(byte[] original, JarPhotoFrameValue frame) {
-        if (frame == null) return original;
+        if (frame == null) {
+            // 검증된 저장 PNG의 IHDR 색상 유형 6은 RGB와 알파를 함께 가진다. 기존 RGB 원본은 그대로 전달한다.
+            if (original.length <= 25 || original[0] != (byte) 137 || original[25] != 6) return original;
+            frame = new JarPhotoFrameValue(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ONE, BigDecimal.ONE);
+        }
         frame.validate();
         try {
             BufferedImage input = ImageIO.read(new ByteArrayInputStream(original));

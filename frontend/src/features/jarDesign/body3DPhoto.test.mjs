@@ -43,8 +43,10 @@ test("Canvas에는 배치와 픽셀 보간을 적용하고 이미지 자체는 �
 
 test("채워진 틀을 먼저 그리고 사진을 그 위에 합성한다", () => {
   const drawn = [], artwork = {}, photo = {};
-  const context = { clearRect(){}, fillRect(){}, save(){}, restore(){}, beginPath(){}, rect(){}, clip(){},
+  let fills = 0;
+  const context = { clearRect(){}, fillRect(){fills++;}, save(){}, restore(){}, beginPath(){}, rect(){}, clip(){},
     drawImage(image) { drawn.push(image); } };
-  drawBody3DPhoto(context, photo, body3DProfile(basicBodyOutline("ROUND")), null, false, artwork);
+  drawBody3DPhoto(context, photo, body3DProfile(basicBodyOutline("ROUND")), { x:0, y:0, width:1, height:0.5, fit:"CONTAIN" }, false, artwork);
   assert.deepEqual(drawn, [artwork, photo]);
+  assert.equal(fills, 1, "틀을 그린 뒤 흰색을 덧칠하지 않는다");
 });

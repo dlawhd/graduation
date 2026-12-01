@@ -52,6 +52,11 @@ public class DraftOriginalImageValidator {
 
     /** 실제 디코딩·EXIF 보정 결과에서 여백 영역도 함께 계산해 사진 배치가 인위적인 흰 띠를 확대하지 않게 한다. */
     public NormalizedOriginal normalizeWithContentFrame(byte[] imageBytes) {
+        return normalizeWithContentFrame(imageBytes, false);
+    }
+
+    /** 직접 만든 틀에 올릴 원본에는 투명 여백을 보존하고, 심사용 PNG는 흰 배경에 합성한다. */
+    public NormalizedOriginal normalizeWithContentFrame(byte[] imageBytes, boolean preserveTransparency) {
         if (imageBytes == null || imageBytes.length == 0) {
             throw new ApiException(AiDraftErrorCode.DRAFT_SOURCE_IMAGE_REQUIRED);
         }
@@ -91,7 +96,10 @@ public class DraftOriginalImageValidator {
                 int heightOnCanvas = Math.max(1, (int) Math.round(oriented.getHeight() * scale));
                 JarPhotoFrameValue contentFrame = new JarPhotoFrameValue(fraction((480-widthOnCanvas)/2),
                         fraction((480-heightOnCanvas)/2), fraction(widthOnCanvas), fraction(heightOnCanvas));
-                return new NormalizedOriginal(writePng(centerInsideWhiteCanvas(oriented)), contentFrame);
+                byte[] whitePng = writePng(centerOnCanvas(oriented, false));
+                if (!preserveTransparency || (!oriented.getColorModel().hasAlpha() && widthOnCanvas == 480 && heightOnCanvas == 480))
+                    return new NormalizedOriginal(whitePng, contentFrame);
+                return new NormalizedOriginal(writePng(centerOnCanvas(oriented, true)), contentFrame, whitePng);
             } finally {
                 reader.dispose();
             }
@@ -107,8 +115,12 @@ public class DraftOriginalImageValidator {
         return BigDecimal.valueOf(pixels).divide(BigDecimal.valueOf(480), 6, RoundingMode.HALF_UP);
     }
 
-    /** 검증한 동일 PNG와 그 안의 실제 사진 영역을 함께 전달한다. */
-    public record NormalizedOriginal(byte[] pngBytes, JarPhotoFrameValue contentFrame) { }
+    /** 저장할 PNG, 실제 사진 영역, 기존 심사와 같은 흰 배경 PNG를 전달한다. */
+    public record NormalizedOriginal(byte[] pngBytes, JarPhotoFrameValue contentFrame, byte[] moderationPngBytes) {
+        public NormalizedOriginal(byte[] pngBytes, JarPhotoFrameValue contentFrame) {
+            this(pngBytes, contentFrame, pngBytes);
+        }
+    }
 
     private boolean exceedsDecodedImageLimit(int width, int height) {
         if (width < 1 || height < 1
@@ -119,19 +131,23 @@ public class DraftOriginalImageValidator {
         return (long) width * height > properties.getMaxOriginalImagePixels();
     }
 
-    private BufferedImage centerInsideWhiteCanvas(BufferedImage source) {
+    private BufferedImage centerOnCanvas(BufferedImage source, boolean transparent) {
         double scale = Math.min((double) CANVAS_WIDTH / source.getWidth(), (double) CANVAS_HEIGHT / source.getHeight());
         int scaledWidth = Math.max(1, (int) Math.round(source.getWidth() * scale));
         int scaledHeight = Math.max(1, (int) Math.round(source.getHeight() * scale));
         int offsetX = (CANVAS_WIDTH - scaledWidth) / 2;
         int offsetY = (CANVAS_HEIGHT - scaledHeight) / 2;
 
-        BufferedImage canvas = new BufferedImage(CANVAS_WIDTH, CANVAS_HEIGHT, BufferedImage.TYPE_INT_RGB);
+        BufferedImage canvas = new BufferedImage(CANVAS_WIDTH, CANVAS_HEIGHT,
+                transparent ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = canvas.createGraphics();
         try {
             graphics.setComposite(AlphaComposite.Src);
-            graphics.setColor(Color.WHITE);
-            graphics.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            if (!transparent) {
+                graphics.setColor(Color.WHITE);
+                graphics.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                graphics.setComposite(AlphaComposite.SrcOver);
+            }
             graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
             graphics.drawImage(source, offsetX, offsetY, scaledWidth, scaledHeight, null);

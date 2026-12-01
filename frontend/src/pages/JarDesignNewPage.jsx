@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useRequestGate } from "../api/useRequestGate";
+import MemoryJarPageBackground from "../components/layout/MemoryJarPageBackground";
 import JarDesignCanvas from "../features/jarDesign/components/JarDesignCanvas";
 import AiCandidateGallery from "../features/jarDesign/components/AiCandidateGallery";
 import DesignProgress from "../features/jarDesign/components/DesignProgress";
@@ -33,8 +34,19 @@ export default function JarDesignNewPage({ userId }) {
     setParams(current => { const next = new URLSearchParams(current); next.set("work", id); return next; },
       { replace: true, state: { ...location.state, earlyDesignNewId: id } });
   }, [serverId, localId, location.key]);
-  if (!serverId && !localId) return <main className="p-6"><p role="status">{params.has("work") ? "작업 주소가 올바르지 않아요." : "새 작업을 준비하고 있어요."}</p><Link to="/jars/new">만들기 선택으로 돌아가기</Link></main>;
-  return <JarDesignEditor key={`${userId}:${serverId ? `server:${serverId}` : localId}`} userId={userId} workId={serverId ? null : localId} allowMissing={location.state?.earlyDesignNewId === localId} />;
+  return (
+    <div className="relative min-h-[calc(100vh-64px)] sm:min-h-[calc(100vh-80px)]">
+      <MemoryJarPageBackground />
+      {serverId || localId ? (
+        <JarDesignEditor key={`${userId}:${serverId ? `server:${serverId}` : localId}`} userId={userId} workId={serverId ? null : localId} allowMissing={location.state?.earlyDesignNewId === localId} />
+      ) : (
+        <main className="relative p-6">
+          <p role="status">{params.has("work") ? "작업 주소가 올바르지 않아요." : "새 작업을 준비하고 있어요."}</p>
+          <Link to="/jars/new">만들기 선택으로 돌아가기</Link>
+        </main>
+      )}
+    </div>
+  );
 }
 
 /** 저장 작업의 로딩이 끝난 뒤 그림판을 열어, 빈 캔버스가 복구한 그림을 덮어쓰지 않게 한다. */
@@ -210,7 +222,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
     }
   }
 
-  if (!draftId && !early.ready) return <main className="mx-auto max-w-3xl p-6">
+  if (!draftId && !early.ready) return <main className="relative mx-auto max-w-3xl p-6">
     <p role={early.error ? "alert" : "status"}>{early.error || "저장한 작업을 불러오는 중이에요."}</p>
     <Link to="/jars/new" className="mt-4 inline-flex min-h-11 items-center font-bold text-emerald-800 underline">만들기 선택으로 돌아가기</Link>
   </main>;
@@ -242,7 +254,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
         : ["이 저금통에 어떤 추억을 담을까요?", "직접 그리거나 사진을 골라 저금통을 채워요."]
       : ["우리만의 저금통 틀 만들기", "기본 틀을 고르거나 테두리를 직접 그려보세요."];
   return (
-    <div style={{ overflowAnchor: "none" }} className="min-h-[calc(100vh-80px)] bg-[#f3f8f5] px-4 py-7 sm:px-6">
+    <div style={{ overflowAnchor: "none" }} className="relative px-4 py-7 sm:px-6">
       <main className={studioPage ? "mx-auto max-w-[1440px]" : catalogSelection && !catalogMode ? "mx-auto max-w-5xl" : "mx-auto max-w-6xl"}>
         <Link to="/jars/new" className="text-sm font-bold text-violet-700 hover:text-violet-900">← 만들기 방식 다시 선택</Link>
         {!draftId && previousDraftId && (
@@ -314,7 +326,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
               <button type="button" disabled={saving} onClick={() => setSearchParams(body ? { body: body.id } : {})} className="min-h-11 rounded-xl bg-white px-4 text-sm font-bold text-emerald-800 disabled:opacity-50">모양 다시 고르기</button>
             </div>
             <div className="studio-workspace">
-              <div hidden={inputMode !== "DRAW"} className="studio-editor min-w-0"><JarDesignCanvas workshopLayout toolboxHeader={sourceTabs} disabled={saving || !imageStep || inputMode !== "DRAW"} onConfirm={setDesignSource} initialCanvas={initialImageCanvas} onSnapshot={value => early.patch({ imageCanvas: value })} onDirtyChange={value => { setSourceDirty(value); early.patch({ sourceDirty: value }); }} /></div>
+              <div hidden={inputMode !== "DRAW"} className="studio-editor min-w-0"><JarDesignCanvas workshopLayout toolboxHeader={sourceTabs} transparentOutput={body?.id === "CUSTOM"} disabled={saving || !imageStep || inputMode !== "DRAW"} onConfirm={setDesignSource} initialCanvas={initialImageCanvas} onSnapshot={value => early.patch({ imageCanvas: value })} onDirtyChange={value => { setSourceDirty(value); early.patch({ sourceDirty: value }); }} /></div>
               {inputMode === "UPLOAD" && (
                 <div className="image-upload-studio min-w-0">
                   {sourceTabs}

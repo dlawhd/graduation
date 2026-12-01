@@ -73,7 +73,7 @@ function ScreenshotSelection({candidates, remaining, onCancel, onConfirm}) {
   );
 }
 
-/** 접수 전 첨부 내용 확인/제거를 지원한다. 서버에서도 크기·실제 이미지 내용·개수를 다시 검사한다. */
+/** 접수 전 첨부를 확인하고 순서를 바꾸거나 제거할 수 있다. 서버에서도 이미지와 개수를 다시 검사한다. */
 export default function SupportScreenshots({files,onChange,disabled=false,savedCount=0,onReadingChange,appearance="default"}) {
   const [candidates,setCandidates]=useState([]);
   const [error,setError]=useState("");const [reading,setReading]=useState(false);const selection=useRef(0);
@@ -105,6 +105,19 @@ export default function SupportScreenshots({files,onChange,disabled=false,savedC
     onChange(previous=>[...previous,...selected.slice(0,Math.max(0,MAX_SUPPORT_ATTACHMENTS-savedCount-previous.length))]);
     setCandidates([]);
   }
+  function moveScreenshot(id, offset) {
+    if (disabled || reading) return;
+    onChange(previous => {
+      const index = previous.findIndex(item => item.id === id);
+      const target = index + offset;
+      // 이미 저장된 파일의 서버 표시 순서는 바꿀 수 없으므로 그 위치는 유지한다.
+      if (index < 0 || previous[index].uploaded || !previous[target] || previous[target].uploaded) return previous;
+      const next = [...previous];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }
+  const canReorder = files.filter(item => !item.uploaded).length > 1;
   const letter=appearance==="letter",unavailable=disabled||reading||remaining===0;
   return <section className={`space-y-3${letter?" support-letter-attachments":""}`} aria-label="선택 화면 첨부">
     {savedCount<MAX_SUPPORT_ATTACHMENTS&&<label className={letter?`support-letter-file-label${unavailable?" is-disabled":""}`:"block text-sm font-bold"}>
@@ -118,8 +131,20 @@ export default function SupportScreenshots({files,onChange,disabled=false,savedC
       : `PNG, JPEG, WebP 파일을 문의당 최대 ${MAX_SUPPORT_ATTACHMENTS}개까지 첨부할 수 있어요. 파일당 2MB 이하로 올려 주세요. 개인정보가 보이면 가린 뒤 첨부해 주세요.`}</p>
     {candidates.length>0&&<ScreenshotSelection candidates={candidates} remaining={remaining} onCancel={()=>setCandidates([])} onConfirm={confirmSelection}/>}
     {error&&<p role="alert" className="text-sm text-rose-700">{error}</p>}
+    {canReorder&&<p className="text-xs leading-5 text-slate-500">앞으로·뒤로 버튼으로 첨부 순서를 바꿀 수 있어요.</p>}
     <ul className="grid gap-3 sm:grid-cols-3">{files.map((item,index)=><li key={item.id} className="min-w-0 rounded-xl border border-slate-200 p-2">
       <p className="mb-1 text-xs font-bold text-emerald-800">첨부 {index+1}</p><Preview file={item.file}/><p className="mt-2 break-all text-xs text-slate-500">{item.file.name} ({Math.ceil(item.file.size/1024)}KB)</p>
+      {canReorder&&!item.uploaded&&<div className="mt-2 grid grid-cols-2 gap-2">
+        {[[-1, "앞으로"], [1, "뒤로"]].map(([offset, label]) => {
+          const neighbor = files[index + offset];
+          return <button key={offset} type="button" disabled={disabled || reading}
+            aria-disabled={!neighbor || neighbor.uploaded} aria-label={`${item.file.name} 한 칸 ${label}`}
+            onClick={() => moveScreenshot(item.id, offset)}
+            className="min-h-11 rounded-lg border border-slate-200 bg-white px-1 text-sm font-semibold text-emerald-900 enabled:hover:border-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50 aria-disabled:opacity-50">
+            {label}
+          </button>;
+        })}
+      </div>}
       {item.uploaded?<p role="status" className="mt-2 text-xs font-bold text-emerald-700">첨부 완료</p>:<button type="button" disabled={disabled} onClick={()=>onChange(previous=>previous.filter(file=>file.id!==item.id))} className="mt-2 min-h-11 w-full rounded-lg bg-slate-100 text-sm">선택 취소</button>}
     </li>)}</ul>
   </section>;

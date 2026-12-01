@@ -44,16 +44,22 @@ class JarDesignDraftUploadServiceTest {
         byte[] border=JarBodyArtworkImageValidatorTest.png(480,true);
         var original=new MockMultipartFile("image","photo.jpg","image/jpeg",new byte[]{1,2,3});
         when(userRepository.existsById(1L)).thenReturn(true);when(s3Properties.getBucket()).thenReturn("private-bucket");
+        when(imageValidator.normalizeWithContentFrame(new byte[]{1,2,3}, true))
+            .thenReturn(new DraftOriginalImageValidator.NormalizedOriginal(new byte[]{7}, null, new byte[]{9}));
         when(imageValidator.normalizeWithContentFrame(any(byte[].class)))
-            .thenReturn(new DraftOriginalImageValidator.NormalizedOriginal(new byte[]{7},null))
-            .thenReturn(new DraftOriginalImageValidator.NormalizedOriginal(new byte[]{8},null));
+            .thenReturn(new DraftOriginalImageValidator.NormalizedOriginal(new byte[]{8}, null));
         when(persistenceService.createDraft(eq(1L),anyString(),eq(JarBodyStyle.CUSTOM),isNull(),eq(CustomJarBodyTest.outline()),anyString()))
             .thenThrow(new IllegalStateException("DB failed"));
         when(persistenceService.mayDeleteOriginal(eq(1L), anyString())).thenReturn(true);
         assertThatThrownBy(()->uploadService.uploadOriginalAndCreateDraft(1L,original,JarBodyStyle.CUSTOM,CustomJarBodyTest.outline(),JarBodyArtworkImageValidatorTest.file(border)))
             .isInstanceOf(IllegalStateException.class);
-        verify(moderationService).verifyAllowed(new byte[]{7});verify(moderationService).verifyAllowed(new byte[]{8});
-        var puts=ArgumentCaptor.forClass(PutObjectRequest.class);verify(s3Client,times(2)).putObject(puts.capture(),any(RequestBody.class));
+        verify(moderationService).verifyAllowed(new byte[]{9});verify(moderationService).verifyAllowed(new byte[]{8});
+        var puts=ArgumentCaptor.forClass(PutObjectRequest.class);
+        var payloads=ArgumentCaptor.forClass(RequestBody.class);
+        verify(s3Client,times(2)).putObject(puts.capture(),payloads.capture());
+        try (var savedOriginal = payloads.getAllValues().get(0).contentStreamProvider().newStream()) {
+            assertThat(savedOriginal.readAllBytes()).containsExactly((byte) 7);
+        }
         var keys=puts.getAllValues();assertThat(keys.get(1).key()).isEqualTo(keys.get(0).key()+".body.png");
         var deletes=ArgumentCaptor.forClass(DeleteObjectRequest.class);verify(s3Client,times(2)).deleteObject(deletes.capture());
         assertThat(deletes.getAllValues().stream().map(DeleteObjectRequest::key)).containsExactlyInAnyOrder(keys.get(0).key(),keys.get(1).key());
@@ -134,6 +140,8 @@ class JarDesignDraftUploadServiceTest {
         when(s3Properties.getBucket()).thenReturn("private-bucket");
         when(imageValidator.normalizeWithContentFrame(any(byte[].class)))
                 .thenReturn(new DraftOriginalImageValidator.NormalizedOriginal(new byte[]{7}, null));
+        when(imageValidator.normalizeWithContentFrame(new byte[]{1}, true))
+                .thenReturn(new DraftOriginalImageValidator.NormalizedOriginal(new byte[]{7}, null, new byte[]{8}));
         var originalFailure = new IllegalStateException("commit outcome unknown");
         when(persistenceService.createDraft(eq(1L), anyString(), eq(JarBodyStyle.CUSTOM), isNull(),
                 eq(CustomJarBodyTest.outline()), anyString())).thenThrow(originalFailure);
@@ -144,6 +152,7 @@ class JarDesignDraftUploadServiceTest {
                 new MockMultipartFile("image", "photo.png", "image/png", new byte[]{1}),
                 JarBodyStyle.CUSTOM, CustomJarBodyTest.outline(), JarBodyArtworkImageValidatorTest.file(border)))
                 .isSameAs(originalFailure);
+        verify(moderationService).verifyAllowed(new byte[]{8});
         verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
     }
     @Test void thirdConcurrentOriginalIsRejectedBeforeReadingImageAndSlotsReturnAfterFailure() throws Exception {

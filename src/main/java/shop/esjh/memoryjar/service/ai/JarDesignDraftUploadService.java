@@ -133,10 +133,12 @@ public class JarDesignDraftUploadService {
 
         byte[] border=bodyArtwork==null?null:JarBodyArtworkImageValidator.normalize(bodyArtwork);
         byte[] uploadedBytes = readImageBytes(image);
-        // 실제 바이트 검증과 480×480 PNG 정규화를 먼저 마쳐 심사·S3·AI 입력이 모두 같은 파일을 사용한다.
-        DraftOriginalImageValidator.NormalizedOriginal normalized = imageValidator.normalizeWithContentFrame(uploadedBytes);
+        // 검증한 같은 픽셀에서 저장 원본과 심사 이미지를 만든다. 직접 만든 틀에는 원본의 투명 영역이 필요하다.
+        DraftOriginalImageValidator.NormalizedOriginal normalized = bodyStyle == JarBodyStyle.CUSTOM
+                ? imageValidator.normalizeWithContentFrame(uploadedBytes, true)
+                : imageValidator.normalizeWithContentFrame(uploadedBytes);
         byte[] normalizedPngBytes = normalized.pngBytes();
-        moderationService.verifyAllowed(normalizedPngBytes);
+        moderationService.verifyAllowed(normalized.moderationPngBytes());
         if(border!=null) moderationService.verifyAllowed(imageValidator.normalizeWithContentFrame(border).pngBytes());
 
         String originalS3Key = createImmutableOriginalS3Key();

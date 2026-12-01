@@ -36,6 +36,7 @@ import {
 } from "../api/authSessionUtils";
 import SessionExpiredPage from "../components/auth/SessionExpiredPage";
 import StatusNotice from "../components/feedback/StatusNotice";
+import MemoryJarPageBackground from "../components/layout/MemoryJarPageBackground";
 import JarCustomDesignVisual from "../features/jarDetail/components/JarCustomDesignVisual";
 import "../features/jarDesign/jarShelf.css";
 
@@ -899,11 +900,6 @@ export default function JarsPage({ me, checkingAuth = false }) {
     openTutorial,
   ]);
 
-  // 대표 테마 하나를 골라서 상단 헤더 색감을 정해줘요.
-  // 목록이 비어 있을 때는 기본으로 봄 테마 색감을 사용한다.
-  const primaryTheme = items?.[0]?.theme || "SPRING";
-  const primaryPalette = getThemePalette(primaryTheme);
-
   /*
    * 로그인 세션이 만료됐다면
    * 목록 UI나 빨간 서버 오류 문구 대신
@@ -958,35 +954,18 @@ export default function JarsPage({ me, checkingAuth = false }) {
         }
       />
 
-      <div className="relative min-h-screen overflow-hidden bg-[#f3f8f5]">
+      <div className="relative min-h-screen overflow-hidden">
       {/* 페이지 뒤쪽 은은한 배경 빛 */}
-      {/* 카드와 제목의 테마 색은 유지하되 페이지 바탕은 첫 저금통의 테마와 무관하게 고정한다. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[#f3f8f5]" />
+      {/* 저금통 카드별 테마 색과 별개로 페이지 바탕은 공통 배경을 사용한다. */}
+      <MemoryJarPageBackground />
 
       <div className="relative mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-10">
         {/* 맨 위 제목 영역 */}
-        <section
-          className={`mb-8 overflow-hidden rounded-[32px] border border-white/70 bg-white/85 p-6 shadow-[0_20px_60px_rgba(15,23,42,0.08)] backdrop-blur md:p-8 ${primaryPalette.heroRing} ring-1`}
-        >
-          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <div className="max-w-2xl">
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <span className={`rounded-full px-3 py-1 text-xs font-bold ${primaryPalette.heroBadge}`}>
-                  저금통 보관함
-                </span>
-
-                {!loading && !error && (
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
-                    총 {totalElements}개
-                  </span>
-                )}
-              </div>
-
-              <h1 className="text-3xl font-black tracking-tight text-slate-900 md:text-4xl">
-                내 저금통 목록
-              </h1>
-
-
+        <section className="jar-shelf-heading">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+            <div>
+              <h1>내 저금통</h1>
+              {!loading && !error && <p className="jar-shelf-count">총 {totalElements}개</p>}
             </div>
 
             {/* 새 저금통 만들기 버튼 */}
@@ -1012,28 +991,28 @@ export default function JarsPage({ me, checkingAuth = false }) {
           <DesignDraftResumePrompt userId={userId} />
         </section>
 
-        <section aria-label="보관함 검색과 필터" className="mb-6 rounded-[24px] border border-emerald-100 bg-white/90 p-5 shadow-sm">
+        <section aria-label="보관함 검색과 필터" className="jar-shelf-controls">
           <form onSubmit={event => { event.preventDefault(); if (searchInput.trim() === search) void loadJars(0); else setSearch(searchInput.trim()); }}>
-            <label htmlFor="jar-shelf-search" className="mb-2 block text-sm font-bold text-emerald-950">내 저금통 전체에서 검색</label>
-            <div className="flex gap-2"><input id="jar-shelf-search" type="search" maxLength={100} value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="저금통 이름 검색" className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3" />
-              <button type="submit" className="min-h-11 rounded-xl bg-emerald-800 px-4 font-bold text-white hover:bg-emerald-900">검색</button></div>
+            <label htmlFor="jar-shelf-search" className="mb-2 block text-sm font-bold">내 저금통 전체에서 검색</label>
+            <div className="flex gap-2"><input id="jar-shelf-search" type="search" maxLength={100} value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="저금통 이름 검색" className="jar-shelf-search min-w-0 flex-1 rounded-xl px-3 py-3 sm:px-4" />
+              <button type="submit" className="jar-shelf-control">검색</button></div>
           </form>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div className="jar-shelf-control-row mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <div role="group" aria-label="보관함 필터" className="flex flex-wrap gap-2">
-              {[["ALL", "전체"], ["LOCKED", "잠긴"], ["OPEN", "열린"]].map(([value, label]) => <button key={value} type="button" aria-pressed={shelfState === value} onClick={() => setShelfState(value)} className={`min-h-11 rounded-xl border px-4 text-sm font-bold ${shelfState === value ? "border-emerald-800 bg-emerald-800 text-white" : "border-slate-200 bg-white text-emerald-900"}`}>{label}</button>)}
-              <button type="button" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(value => !value)} className={`min-h-11 rounded-xl border px-4 text-sm font-bold ${favoritesOnly ? "border-emerald-800 bg-emerald-800 text-white" : "border-slate-200 bg-white text-emerald-900"}`}>☆ 즐겨찾기</button>
+              {[["ALL", "전체"], ["LOCKED", "잠긴"], ["OPEN", "열린"]].map(([value, label]) => <button key={value} type="button" aria-pressed={shelfState === value} onClick={() => setShelfState(value)} className="jar-shelf-control">{label}</button>)}
+              <button type="button" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(value => !value)} className="jar-shelf-control">☆ 즐겨찾기</button>
               {(search || shelfState !== "ALL" || favoritesOnly) && <button type="button" onClick={() => { setSearchInput(""); setSearch(""); setShelfState("ALL"); setFavoritesOnly(false); }} className="min-h-11 px-3 text-sm text-slate-600 underline">초기화</button>}
             </div>
-            <div role="group" aria-label="한 페이지에 표시할 저금통 개수" className="ml-auto flex flex-wrap items-center justify-end gap-2">
-              <span aria-hidden="true" className="text-sm font-semibold text-slate-600">저금통 개수</span>
-              <div className="inline-flex gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+            <div role="group" aria-label="한 페이지에 표시할 저금통 개수" className="jar-shelf-page-size ml-auto flex flex-wrap items-center gap-2">
+              <span aria-hidden="true" className="text-sm font-semibold">저금통 개수</span>
+              <div className="inline-flex gap-1">
                 {PAGE_SIZES.map((size) => (
                   <button
                     key={size}
                     type="button"
                     aria-pressed={pageSize === size}
                     onClick={() => changePageSize(size)}
-                    className={`min-h-11 min-w-11 rounded-lg px-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${pageSize === size ? "bg-emerald-800 text-white" : "text-emerald-900 hover:bg-emerald-100"}`}
+                    className="jar-shelf-control"
                   >
                     {size}개
                   </button>

@@ -34,7 +34,7 @@ export default function CustomJarBodyArtwork({ customBody, imageUrl, photoFrame,
     {/* 원본 틀과 채운 색은 바탕에 놓고, 나중에 넣은 사진이나 그림을 위에 표시한다. */}
     {!photoOnly && customBody.artworkUrl && <img src={customBody.artworkUrl} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full"
       onLoad={!imageUrl ? onImageLoad : undefined} onError={onImageError}/>}
-    {imageUrl && <div className="absolute inset-0" style={{clipPath:`url(#${clipId})`}}><div className={`absolute overflow-hidden ${!customBody.artworkUrl || whole ? "bg-white" : ""}`} style={{left:`${w.x/4.8}%`,top:`${w.y/4.8}%`,width:`${w.width/4.8}%`,height:`${w.height/4.8}%`,
+    {imageUrl && <div className="absolute inset-0" style={{clipPath:`url(#${clipId})`}}><div className={`absolute overflow-hidden ${!customBody.artworkUrl ? "bg-white" : ""}`} style={{left:`${w.x/4.8}%`,top:`${w.y/4.8}%`,width:`${w.width/4.8}%`,height:`${w.height/4.8}%`,
       // 몸통 곡면에 맞춰 3D 사진 창만 같은 비율로 줄인다. 내부 사진의 위치/확대/전체 보기는 바꾸지 않는다.
       ...(photoOnly?{transform:`scale(${renderProfile?.photoScale||BODY_3D_PHOTO_SCALE})`,transformOrigin:"50% 50%"}:{})}}>
       <div className="absolute" style={{left:`${(photoWindow.x-w.x)/w.width*100}%`,top:`${(photoWindow.y-w.y)/w.height*100}%`,width:`${photoWindow.width/w.width*100}%`,height:`${photoWindow.height/w.height*100}%`}}>

@@ -36,8 +36,26 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIH
    assert.match(await photo('a').innerText(), /2/);
    await picker.getByRole('button',{name:'4개 첨부하기',exact:true}).click();
    const selected=page.getByRole('region',{name:'선택 화면 첨부'}).getByRole('listitem');
-   assert.deepEqual(await selected.getByText(/[a-f][.]png/).allTextContents().then(items=>items.map(item=>item.split(' ')[0])),['f.png','a.png','e.png','b.png']);
+   const selectedNames=()=>selected.getByText(/[a-f][.]png/).allTextContents().then(items=>items.map(item=>item.split(' ')[0]));
+   assert.deepEqual(await selectedNames(),['f.png','a.png','e.png','b.png']);
+   const input=page.getByLabel('화면 자료 선택');
+   await input.setInputFiles({name:'d.png',mimeType:'image/png',buffer:png});
+   await selected.getByText(/d[.]png/).waitFor();
+   assert.equal(await input.isDisabled(),true);
+   assert.equal(await page.getByRole('button',{name:'f.png 한 칸 앞으로',exact:true}).isDisabled(),true);
+   assert.equal(await page.getByRole('button',{name:'d.png 한 칸 뒤로',exact:true}).isDisabled(),true);
+   await page.getByRole('button',{name:'f.png 한 칸 뒤로',exact:true}).click();
+   await page.getByRole('button',{name:'e.png 한 칸 앞으로',exact:true}).press('Enter');
+   const uploadOrder=['a.png','e.png','f.png','b.png','d.png'];
+   assert.deepEqual(await selectedNames(),uploadOrder);
+   assert.deepEqual(await selected.getByText(/^첨부 [1-5]$/).allTextContents(),['첨부 1','첨부 2','첨부 3','첨부 4','첨부 5']);
    await noOverflow();passed.push({width,scenario:'ordered-attachment-selection-and-limit'});
+   await fill();
+   await page.getByText('선택한 화면 자료를 문의 확인을 위해 운영자에게 공유하는 데 동의해요.').check();
+   await page.getByRole('button',{name:'문의 접수하기',exact:true}).click();
+   await page.getByRole('heading',{name:'3D 사진 표시 문의',exact:true}).waitFor();
+   assert.deepEqual((await state()).attachments.map(item=>item.fileName),uploadOrder);
+   passed.push({width,scenario:'reordered-attachments-upload-in-visible-order'});
    const supportTabs=()=>page.getByRole('navigation',{name:'도움말 메뉴'}).getByRole('link').allTextContents();
    assert.deepEqual(await supportTabs(),['문의하기','내 문의','도움말']);
    await open('/support/login-help');
@@ -66,7 +84,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIH
    await noOverflow();passed.push({width,scenario:'general-without-photo-duplicate-followup-resolve-reopen'});
    await page.evaluate(()=>{
     const {tickets}=window.fixture.state();
-    for(let id=2;id<=7;id++)tickets.push({...tickets[0],inquiryId:id,title:'페이지 시험 문의 '+id});
+    for(let id=2;id<=7;id++)tickets.push({...tickets[0],inquiryId:id,title:'페이지 시험 문의 '+id,description:id===2?'본문으로 찾는 시험 문구':tickets[0].description});
    });
    await page.getByRole('link',{name:'← 내 문의 목록',exact:true}).click();
    const pagination=page.getByRole('navigation',{name:'내 문의 페이지'});
@@ -76,11 +94,33 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIH
    const rows=page.locator('.sc-ticket-row');
    assert.equal(await rows.count(),5);assert.equal(await pageOne.getAttribute('aria-current'),'page');
    assert.match(await rows.first().innerText(),/페이지 시험 문의 7/);
+   assert.equal(await rows.first().locator('.sc-meta').innerText(),'초대 및 권한');
    await pageTwo.click();
    await page.getByRole('link',{name:/페이지 시험 문의 2/}).waitFor();
    assert.equal(await rows.count(),2);assert.equal(await pageTwo.getAttribute('aria-current'),'page');
    await pageOne.click();await page.getByRole('link',{name:/페이지 시험 문의 7/}).waitFor();
    assert.equal(await rows.count(),5);
+   await pageTwo.click();
+   await page.getByRole('link',{name:/페이지 시험 문의 2/}).waitFor();
+   const ordering=page.getByRole('group',{name:'문의 정렬'});
+   assert.equal(await ordering.getByRole('radio',{name:'최신순',exact:true}).isChecked(),true);
+   await ordering.getByText('오래된 순',{exact:true}).click();
+   assert.equal(await ordering.getByRole('radio',{name:'오래된 순',exact:true}).isChecked(),true);
+   await page.getByRole('link',{name:/페이지 시험 문의 5/}).waitFor();
+   assert.equal(await pageOne.getAttribute('aria-current'),'page');
+   assert.match(await rows.first().innerText(),/3D 사진 표시 문의/);
+   const search=page.getByRole('searchbox',{name:'문의 제목이나 내용 검색'});
+   await search.fill('페이지 시험 문의 7');await search.press('Enter');
+   await page.getByRole('link',{name:/페이지 시험 문의 7/}).waitFor();
+   assert.equal(await rows.count(),1);
+   await search.fill('본문으로 찾는 시험 문구');
+   await page.getByRole('button',{name:'검색',exact:true}).click();
+   await page.getByRole('link',{name:/페이지 시험 문의 2/}).waitFor();
+   assert.equal(await rows.count(),1);
+   await search.fill('없는 검색어');await search.press('Enter');
+   await page.getByText('검색 결과가 없어요.',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'초기화',exact:true}).click();
+   await page.getByRole('link',{name:/페이지 시험 문의 5/}).waitFor();
    await noOverflow();passed.push({width,scenario:'my-inquiries-five-per-numbered-page'});
 
    await open('/support/new');await fill();await chooseScreen();
@@ -116,6 +156,15 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIH
     await noOverflow();passed.push({width,scenario:'guest-screenshot-partial-failure-and-retry-'+status});
    }
 
+   await open('/help');
+   const contact=page.locator('.sc-contact-card');
+   await contact.getByRole('link',{name:'문의 남기기',exact:true}).waitFor();
+   await page.locator('.sc-aside-links').getByRole('link',{name:'내 문의 확인',exact:true}).waitFor();
+   assert.equal(await contact.getByRole('link',{name:'로그인이 안 되나요?',exact:true}).count(),0);
+   await page.goto(base+'/tests/support-preview.html?guest=1&entry=%2Fhelp');
+   await contact.getByRole('link',{name:'로그인이 안 되나요?',exact:true}).click();
+   await page.getByRole('heading',{name:'로그인이 어려우신가요?',exact:true}).waitFor();
+   passed.push({width,scenario:'login-help-cta-only-for-guests'});
    await open('/help');await page.getByLabel('도움말 검색').fill('사진');await page.getByText('사진은 어떻게 올리나요?',{exact:true}).waitFor();
    assert.equal(await page.getByText('로그인이 안 돼요',{exact:true}).count(),0);await page.getByLabel('도움말 검색').fill('존재하지않는질문');await page.getByText('검색 결과가 없어요.',{exact:false}).waitFor();await noOverflow();passed.push({width,scenario:'faq-search-empty'});
 

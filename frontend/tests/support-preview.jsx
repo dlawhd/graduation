@@ -72,7 +72,7 @@ apiClient.defaults.adapter = async (config) => {
       if(window.fixture.failUpload){window.fixture.failUpload=false;
         if(window.fixture.failUploadStatus===413){const error=new Error('proxy body limit');error.response={status:413,data:'<html>413 Request Entity Too Large</html>',config};throw error;}
         reject(config,503,'시험 첨부 저장 실패');}
-      data={attachmentId:attachments.length+1,inquiryId:ticket.inquiryId,status:'READY',expiresAt:'2027-01-01T00:00:00'};attachments.push(data);
+      data={attachmentId:attachments.length+1,inquiryId:ticket.inquiryId,status:'READY',expiresAt:'2027-01-01T00:00:00',fileName:input.get('image').name};attachments.push(data);
     }
     else if (match[2] === "image") data = {previewUrl:image};
     else if (match[2] === "review") { ticket.status="IN_PROGRESS"; data={...ticket}; }
@@ -83,7 +83,11 @@ apiClient.defaults.adapter = async (config) => {
     const items=tickets.filter(t=>!config.params?.status||t.status===config.params.status);
     if(url==="/api/v1/support/inquiries" && config.params?.page!=null){
       const offset=(config.params.page-1)*5;
-      data={items:[...items].reverse().slice(offset,offset+5),totalPages:Math.ceil(items.length/5)};
+      const query=(config.params.q||"").toLowerCase();
+      const matches=items.filter(ticket=>!query||[ticket.title,ticket.description].some(value=>value?.toLowerCase().includes(query)));
+      const direction=config.params.sort==="ASC"?1:-1;
+      matches.sort((a,b)=>direction*(a.inquiryId-b.inquiryId));
+      data={items:matches.slice(offset,offset+5),totalPages:Math.ceil(matches.length/5)};
     } else data={items,nextBefore:null};
   } else throw new Error(`로컬에서 검증하지 않은 요청 차단: ${method} ${url}`);
   return {data:{data},status:200,statusText:"OK",headers:{},config};
@@ -102,7 +106,7 @@ function Preview() {
     <header className="flex flex-wrap items-center gap-4 bg-white p-4 text-sm"><strong>문의함 로컬 검증 / 외부 요청 없음</strong><Link to="/">실패 후보</Link><Link to="/support/inquiries">내 문의</Link><Link to="/admin/support/inquiries">운영 문의함</Link><button onClick={()=>{failOnce=true;}}>다음 접수 실패</button><button onClick={()=>setSnapshot(`접수 요청 ${creates}회 / 저장된 문의 ${tickets.length}건 / 답변 ${replies}회`)}>요청 수 확인</button><span role="status">{snapshot}</span></header>
     <main className="mx-auto max-w-5xl px-3"><Routes>
       <Route path="/support/new" element={<SupportNewPage me={account} checkingAuth={false}/>} />
-      <Route path="/help" element={<SupportHelpPage/>} />
+      <Route path="/help" element={<SupportHelpPage me={new URLSearchParams(location.search).has('guest') ? null : account} checkingAuth={false}/>} />
       <Route path="/support/login-help" element={<SupportLoginHelpPage/>} />
       <Route path="/" element={<AiCandidateGallery draftId={44}/>} />
       <Route path="/support/inquiries" element={<SupportInquiriesPage me={me} checkingAuth={false}/>} />

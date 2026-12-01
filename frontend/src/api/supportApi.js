@@ -18,8 +18,8 @@ export async function createSupportInquiry(request) {
   await ensureCsrf();
   return unwrap(await apiClient.post(USER_BASE, request, { timeout: 150_000 }));
 }
-export async function getSupportInquiries({ before, page, status, operator = false, guest=false, signal } = {}) {
-  return unwrap(await apiClient.get(baseFor({operator,guest}), { params: { before, page, status }, signal, ...guestOptions(guest) }));
+export async function getSupportInquiries({ before, page, status, query, sort, operator = false, guest=false, signal } = {}) {
+  return unwrap(await apiClient.get(baseFor({operator,guest}), { params: { before, page, status, q: query || undefined, sort }, signal, ...guestOptions(guest) }));
 }
 export async function getSupportInquiry(id, operator = false, options = {}) {
   const {guest=false,...config}=options;

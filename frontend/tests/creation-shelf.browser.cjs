@@ -39,10 +39,13 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
         if (listMode === 'error') return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { message: '목록 시험 오류' } }) });
         if (listMode === 'empty') return json({ items: [], totalElements: 0, totalPages: 0, page: 0 });
         const page = Number(url.searchParams.get('page') || 0);
-        return json({ items: page === 0 ? items : items.slice(0, 2), totalElements: 11, totalPages: 2, page });
+        const size = Number(url.searchParams.get('size') || 9);
+        const allItems = [...items, ...items.slice(0, 2).map((item, index) => ({ ...item, jarId: 10 + index }))];
+        return json({ items: allItems.slice(page * size, (page + 1) * size), totalElements: allItems.length, totalPages: Math.ceil(allItems.length / size), page });
       }
       if (p === '/api/v1/design-drafts') return json({ items: [], page: 0, totalPages: 0, totalElements: 0 });
       if (p === '/api/v1/design-drafts/10') return json(draft);
+      if (p === '/api/v1/design-drafts/11') return json({ ...draft, draftId: 11, selectedDesignType: 'BODY_ONLY', bodyStyle: 'BEAR' });
       if (p.endsWith('/preview')) return json({ previewUrl: `${base}/images/ai-styles/cute-2d.webp` });
       if (p.endsWith('/generations') && req.method() === 'POST') {
         const body = req.postDataJSON(); generated.push(body.style);
@@ -60,31 +63,61 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
   const noOverflow = async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, '가로 스크롤 없음');
+  const checkPageBackground = async () => {
+    const background = page.locator('[aria-hidden="true"][class~="bg-[#eef8f5]"]');
+    await background.waitFor();
+    const box = await background.boundingBox();
+    assert.ok(box.height + box.y >= page.viewportSize().height, '로그인 배경이 화면 하단까지 이어져야 한다');
+    assert.equal(await background.evaluate(node => getComputedStyle(node).pointerEvents), 'none');
+  };
   const capture = name => page.screenshot({ path: path.join(output, name + '.png'), fullPage: true });
   try {
     await page.goto(base + '/jars/new');
     await page.getByRole('heading', { name: '어떤 저금통을 만들어볼까요?' }).waitFor();
     const creationCards = page.getByRole('group', { name: '저금통 만들기 방식' }).getByRole('link');
-    async function checkCardGrid() {
+    async function checkCardGrid(singleColumn = false) {
       assert.deepEqual(await creationCards.evaluateAll(cards => cards.map(card => card.getAttribute('href'))),
         ['/jars/design/new', '/jars/design/new?catalog=1', '/jars/design/new?mode=image-only&step=image', '/jars/new?mode=default']);
       const [first, second, third, fourth] = await creationCards.evaluateAll(cards => cards.map(card => {
         const { x, y } = card.getBoundingClientRect();
         return { x, y };
       }));
-      assert.equal(first.y, second.y);
-      assert.equal(third.y, fourth.y);
-      assert.equal(first.x, third.x);
-      assert.ok(second.x > first.x && third.y > first.y, '제작 카드가 2×2로 표시돼야 한다');
+      if (singleColumn) {
+        assert.ok([second, third, fourth].every(card => card.x === first.x), '제작 카드가 모바일에서는 한 열로 표시돼야 한다');
+        assert.ok(first.y < second.y && second.y < third.y && third.y < fourth.y);
+      } else {
+        assert.equal(first.y, second.y);
+        assert.equal(third.y, fourth.y);
+        assert.equal(first.x, third.x);
+        assert.ok(second.x > first.x && third.y > first.y, '제작 카드가 2×2로 표시돼야 한다');
+      }
       assert.doesNotMatch(await creationCards.allTextContents().then(items => items.join(' ')), /[→➜›]/);
     }
     await checkCardGrid();
     await noOverflow(); await capture('choices-desktop');
     await creationCards.getByText('기본 테마 고르기', { exact: true }).click();
     await page.getByRole('heading', { name: '어떤 저금통을 만들고 싶어요?' }).waitFor();
+    await checkPageBackground();
+    await page.goto(base + '/jars/new');
+    await creationCards.getByText('준비된 모양 고르기', { exact: true }).click();
+    const catalogMode = page.getByRole('group', { name: '사진 또는 그림 사용 방식' });
+    const withPhoto = catalogMode.getByRole('button', { name: '사진이나 그림 함께 담기', exact: true });
+    const withoutPhoto = catalogMode.getByRole('button', { name: '저금통 모양만 사용하기', exact: true });
+    await withPhoto.waitFor();
+    await checkPageBackground();
+    for (const mode of [withPhoto, withoutPhoto]) {
+      await mode.click();
+      await mode.and(page.locator('[aria-pressed="true"]')).waitFor();
+      await page.getByRole('heading', { name: '어떤 모양에 마음이 가나요?' }).waitFor();
+      await checkPageBackground();
+    }
+    await page.goto(base + '/jars/design/new?draft=11');
+    await page.getByRole('heading', { name: '이 모양 그대로 마무리해요' }).waitFor();
+    await checkPageBackground();
     await page.goto(base + '/jars/new');
     await creationCards.getByText('직접 만들기', { exact: true }).click();
     await page.locator('.design-progress [aria-current="step"]').filter({ hasText: '틀 만들기 또는 선택' }).waitFor();
+    await checkPageBackground();
     assert.equal(await page.locator('.design-progress li[data-status="current"]').count(), 1);
     await capture('progress-desktop');
     const tools = page.getByRole('group', { name: '그리기 도구', exact: true });
@@ -102,8 +135,56 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     assert.ok(mobileTools.y + mobileTools.height <= (await bodyCanvas.boundingBox()).y, '모바일에서는 도구 안내가 그림판 위쪽');
     await noOverflow();
     await page.setViewportSize({ width: 1440, height: 1100 });
+    await tools.getByRole('button', { name: /도형/ }).click();
+    await page.getByRole('button', { name: '둥근 틀', exact: true }).click();
+    await tools.getByRole('button', { name: '채우기', exact: true }).click();
+    await tools.getByRole('button', { name: '색상 #ef4444', exact: true }).click();
+    const bodyDrawing = bodyCanvas.locator('canvas');
+    await bodyDrawing.click();
+    await page.getByRole('button', { name: /그림 또는 이미지 담기/ }).click();
+    const drawing = page.getByRole('region', { name: '그림판', exact: true }).locator('canvas');
+    await drawing.click();
+    await page.getByRole('button', { name: /이 그림 사용하기/ }).click();
+    await page.getByText('그린 그림을 사용할 수 있어요.', { exact: true }).waitFor();
+    const preview = page.locator('.studio-preview-stage [data-jar-body="CUSTOM"]');
+    const checkPreviewLayers = async () => {
+      await preview.locator('img').nth(1).waitFor();
+      const pixels = await preview.evaluate(async element => {
+        const [body, picture] = element.querySelectorAll('img');
+        const sample = async (image, x, y) => {
+          await image.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 480;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(image, 0, 0, 480, 480);
+          return [...ctx.getImageData(x, y, 1, 1).data];
+        };
+        return {
+          fill: await sample(body, 240, 240),
+          blank: await sample(picture, 40, 40),
+          ink: await sample(picture, 240, 240),
+          background: getComputedStyle(picture.parentElement.parentElement).backgroundColor,
+        };
+      });
+      assert.deepEqual(pixels.fill, [239, 68, 68, 255]);
+      assert.equal(pixels.blank[3], 0);
+      assert.ok(pixels.ink[3] > 0);
+      assert.equal(pixels.background, 'rgba(0, 0, 0, 0)');
+    };
+    await checkPreviewLayers();
+    const transparentPng = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 480;
+      canvas.getContext('2d').fillRect(220, 220, 40, 40);
+      return canvas.toDataURL('image/png').split(',')[1];
+    });
+    await page.getByRole('tab', { name: '이미지 불러오기', exact: true }).click();
+    await page.getByLabel('외부 이미지 선택').setInputFiles({ name: 'transparent.png', mimeType: 'image/png', buffer: Buffer.from(transparentPng, 'base64') });
+    await page.getByRole('status').filter({ hasText: '선택한 사진을 사용할 수 있어요.' }).waitFor();
+    await checkPreviewLayers();
     await page.goto(base + '/jars/design/new?mode=image-only&step=image');
     await page.locator('.design-progress [aria-current="step"]').filter({ hasText: '그림이나 이미지 담기' }).waitFor();
+    await checkPageBackground();
     assert.equal(await page.locator('.design-progress li[data-status="complete"]').count(), 1);
     await page.goto(base + '/jars/design/new?draft=10');
     await page.getByRole('button', { name: /네온 드로잉/ }).waitFor();
@@ -129,6 +210,13 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     await page.getByRole('group', { name: 'AI 스타일 선택', exact: true }).screenshot({ path: path.join(output, 'style-picker-desktop.png') });
     await page.goto(base + '/jars');
     await page.locator('.jar-shelf-card').first().waitFor();
+    await page.getByRole('heading', { name: '내 저금통', exact: true }).waitFor();
+    await page.getByText('총 11개', { exact: true }).waitFor();
+    const panelBackgrounds = await page.locator('.jar-shelf-heading, .jar-shelf-controls').evaluateAll(panels => panels.map(panel => {
+      const style = getComputedStyle(panel);
+      return [style.backgroundColor, style.backgroundImage];
+    }));
+    assert.deepEqual(panelBackgrounds, [['rgb(255, 253, 248)', 'none'], ['rgb(255, 253, 248)', 'none']]);
     assert.equal(await page.locator('.jar-shelf-card').count(), 9);
     const cards = await page.locator('.jar-shelf-card').evaluateAll(nodes => nodes.slice(0, 3).map(node => node.getBoundingClientRect().top));
     assert.ok(cards.every(y => Math.abs(y - cards[0]) < 2), 'PC 3열 카드');
@@ -139,6 +227,15 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     await page.getByRole('button', { name: '다음', exact: true }).click();
     await page.getByText('2 / 2', { exact: true }).waitFor();
     assert.equal(await page.locator('.jar-shelf-card').count(), 2);
+    const pageSize = page.getByRole('group', { name: '한 페이지에 표시할 저금통 개수' });
+    for (const size of [1, 3, 9]) {
+      const choice = pageSize.getByRole('button', { name: `${size}개`, exact: true });
+      await choice.click();
+      const matchingGrid = page.locator(`.jar-shelf-grid[data-page-size="${size}"]:not([aria-busy])`);
+      await matchingGrid.locator('.jar-shelf-card').first().waitFor();
+      assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+      assert.equal(await matchingGrid.locator('.jar-shelf-card').count(), size);
+    }
     for (const width of [768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(base + '/jars'); await page.locator('.jar-shelf-card').first().waitFor();
@@ -148,9 +245,10 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
         assert.ok(positions[1] > positions[0], '모바일 1열 카드');
       }
       await page.goto(base + '/jars/new'); await creationCards.first().waitFor();
-      await checkCardGrid();
+      await checkCardGrid(width <= 640);
       await noOverflow(); await capture('choices-' + width);
       await page.goto(base + '/jars/design/new?draft=10'); await page.getByRole('button', { name: /네온 드로잉/ }).waitFor();
+      await checkPageBackground();
       await noOverflow(); await capture('styles-' + width);
     }
     listMode = 'empty'; await page.goto(base + '/jars');

@@ -42,6 +42,19 @@ export default function SupportHelpPage({ me, checkingAuth }) {
           {!visible.length && <div className="sc-no-results" role="status"><p>검색 결과가 없어요. 다른 검색어를 입력하거나 문의를 남겨 주세요.</p>{(search || category) && <button type="button" className="sc-text-link" onClick={() => updateFilters("", "")}>검색 조건 초기화</button>}</div>}
         </>}
       </div>
-    </section><aside className="sc-aside"><section className="sc-contact-card"><span className="sc-contact-icon"><SupportLetterIcon name="info"/></span><h2>아직 해결되지 않았나요?</h2><p>겪고 있는 상황을 알려주세요.<br/>다른 사용자에게 공개되지 않아요.</p><Link to={me ? paths.new : paths.login} className="support-letter-action is-primary">{me ? "문의 남기기 →" : "로그인 문제 문의 →"}</Link>{me ? <Link to={paths.login} className="sc-text-link">로그인이 안 되나요?</Link> : <Link to={paths.new} className="sc-text-link">다른 문의 남기기</Link>}</section><section className="sc-aside-links"><h3>이미 문의를 남겼다면</h3><p>내 문의에서 답변을 확인하고<br/>설명을 이어서 남길 수 있어요.</p><Link to={paths.inquiries}>내 문의 확인 <span>→</span></Link></section></aside></div>
+    </section><aside className="sc-aside">
+      <section className="sc-contact-card">
+        <span className="sc-contact-icon"><SupportLetterIcon name="info"/></span>
+        <h2>아직 해결되지 않았나요?</h2>
+        <p>겪고 있는 상황을 알려주세요.<br/>다른 사용자에게 공개되지 않아요.</p>
+        {!checkingAuth && (me
+          ? <Link to={paths.new} className="support-letter-action is-primary">문의 남기기</Link>
+          : <>
+            <Link to={paths.login} className="support-letter-action is-primary">로그인이 안 되나요? <span aria-hidden="true">→</span></Link>
+            <Link to={paths.new} className="sc-text-link">다른 문의 남기기</Link>
+          </>)}
+      </section>
+      <section className="sc-aside-links"><h3>이미 문의를 남겼다면</h3><p>내 문의에서 답변을 확인하고<br/>설명을 이어서 남길 수 있어요.</p><Link to={paths.inquiries}>내 문의 확인</Link></section>
+    </aside></div>
   </SupportCenterLayout>;
 }

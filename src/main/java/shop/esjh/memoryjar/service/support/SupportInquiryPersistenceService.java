@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import shop.esjh.memoryjar.dto.support.*;
 import shop.esjh.memoryjar.dto.support.SupportInquiryResponse.InquiryPage;
 import shop.esjh.memoryjar.entity.support.*;
@@ -122,14 +123,19 @@ public class SupportInquiryPersistenceService {
         return new InquiryPage(visible, rows.size() > 12 ? visible.get(11).inquiryId() : null);
     }
 
-    /** 내 문의는 본인 기록만 최신 순서로 5건씩 조회한다. */
+    /** 내 문의는 본인 기록만 5건씩 조회하고, 검색에는 보관 기간 내의 제목과 본문만 사용한다. */
     @Transactional(readOnly = true)
-    public SupportInquiryResponse.NumberedPage listOwnedPage(Long userId, int page) {
+    public SupportInquiryResponse.NumberedPage listOwnedPage(Long userId, int page, String query, Sort.Direction direction) {
         int pageSize = 5;
         if (page < 1 || page - 1 > Integer.MAX_VALUE / pageSize)
             throw problem(HttpStatus.BAD_REQUEST, "페이지 번호가 올바르지 않습니다.");
-        var rows = inquiries.findByOwnerIdOrderByInquiryIdDesc(userId, PageRequest.of(page - 1, pageSize));
+        String keyword = query == null ? "" : query.strip();
+        if (keyword.length() > 100) throw problem(HttpStatus.BAD_REQUEST, "검색어는 100자 이내로 입력해 주세요.");
         var viewedAt = now();
+        var pagination = PageRequest.of(page - 1, pageSize, Sort.by(direction, "inquiryId"));
+        var rows = keyword.isEmpty()
+                ? inquiries.findByOwnerId(userId, pagination)
+                : inquiries.searchOwnedContent(userId, keyword, viewedAt, pagination);
         var items = rows.map(inquiry -> SupportInquiryResponse.from(inquiry, false, viewedAt)).getContent();
         return new SupportInquiryResponse.NumberedPage(items, rows.getTotalPages());
     }

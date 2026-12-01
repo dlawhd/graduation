@@ -2,6 +2,7 @@ package shop.esjh.memoryjar.controller.support;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.Authentication;
 import shop.esjh.memoryjar.dto.response.ApiResponse;
@@ -37,8 +38,9 @@ public class SupportInquiryController {
         return ApiResponse.of(persistence.list(currentUserId(auth), before, null, false));
     }
     @GetMapping(value = "/inquiries", params = "page")
-    public ApiResponse<SupportInquiryResponse.NumberedPage> numberedList(Authentication auth, @RequestParam int page) {
-        return ApiResponse.of(persistence.listOwnedPage(currentUserId(auth), page));
+    public ApiResponse<SupportInquiryResponse.NumberedPage> numberedList(Authentication auth, @RequestParam int page,
+            @RequestParam(required = false) String q, @RequestParam(defaultValue = "DESC") Sort.Direction sort) {
+        return ApiResponse.of(persistence.listOwnedPage(currentUserId(auth), page, q, sort));
     }
     @GetMapping("/inquiries/for-draft/{draftId}")
     public ApiResponse<List<SupportInquiryResponse>> forDraft(Authentication auth, @PathVariable Long draftId) {

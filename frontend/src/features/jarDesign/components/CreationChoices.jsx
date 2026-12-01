@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import MemoryJarPageBackground from "../../../components/layout/MemoryJarPageBackground";
 import { ONBOARDING_STATUS, ONBOARDING_TUTORIAL_KEY } from "../../../api/onboardingApi";
 import useOnboarding from "../../onboarding/hooks/useOnboarding";
 import useOnboardingReplay from "../../onboarding/hooks/useOnboardingReplay";
@@ -92,8 +93,9 @@ export default function CreationChoices({ userId }) {
   }
 
   return (
-    <main className="creation-choice-page bg-[#f3f8f5]">
-      <div className="creation-choice-inner">
+    <main className="creation-choice-page relative">
+      <MemoryJarPageBackground />
+      <div className="creation-choice-inner relative">
         <header className="creation-choice-heading">
           <h1>어떤 저금통을 만들어볼까요?</h1>
         </header>

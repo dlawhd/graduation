@@ -16,6 +16,16 @@ class JarAiInputImageProcessorTest {
         byte[] original={1,2,3};
         assertThat(JarAiInputImageProcessor.prepare(original,null)).isSameAs(original);
     }
+    @Test void transparentOriginalUsesWhiteForAiEvenWithoutACrop() throws Exception {
+        var source = new BufferedImage(480, 480, BufferedImage.TYPE_INT_ARGB);
+        source.setRGB(240, 240, 0xff334155);
+        var bytes = new ByteArrayOutputStream();
+        assertThat(ImageIO.write(source, "png", bytes)).isTrue();
+
+        var output = decode(JarAiInputImageProcessor.prepare(bytes.toByteArray(), null));
+        assertThat(output.getRGB(10, 10)).isEqualTo(0xffffffff);
+        assertThat(output.getRGB(240, 240)).isEqualTo(0xff334155);
+    }
     @Test void selectedSceneExcludesOtherHalfAndKeepsAspect() throws Exception {
         byte[] original=twoColors();
         var output=decode(JarAiInputImageProcessor.prepare(original,frame(".5","0",".5","1")));

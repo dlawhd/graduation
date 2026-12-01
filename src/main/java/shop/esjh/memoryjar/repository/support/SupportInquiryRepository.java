@@ -20,7 +20,14 @@ public interface SupportInquiryRepository extends JpaRepository<SupportInquiry, 
     long countByGuestSessionIdAndCreatedAtAfter(Long guestId, LocalDateTime since);
     List<SupportInquiry> findByOwnerIdAndDraftIdOrderByInquiryIdDesc(Long ownerId, Long draftId, Pageable page);
     List<SupportInquiry> findByOwnerIdAndInquiryIdLessThanOrderByInquiryIdDesc(Long ownerId, Long before, Pageable page);
-    Page<SupportInquiry> findByOwnerIdOrderByInquiryIdDesc(Long ownerId, Pageable page);
+    Page<SupportInquiry> findByOwnerId(Long ownerId, Pageable page);
+    @Query("""
+            select i from SupportInquiry i
+            where i.ownerId = :owner and i.contentDeletedAt is null and i.contentExpiresAt > :now
+              and (locate(lower(:query), lower(i.title)) > 0 or locate(lower(:query), lower(i.description)) > 0)
+            """)
+    Page<SupportInquiry> searchOwnedContent(@Param("owner") Long ownerId, @Param("query") String query,
+                                           @Param("now") LocalDateTime now, Pageable page);
     List<SupportInquiry> findByInquiryIdLessThanAndStatusInOrderByInquiryIdDesc(Long before, List<SupportInquiryStatus> statuses, Pageable page);
     @Query("select count(i) from SupportInquiry i where i.ownerId=:owner and i.lastSubmittedAt>:since")
     long countByOwnerIdAndSharingAgreedAtAfter(@Param("owner") Long ownerId, @Param("since") LocalDateTime since);

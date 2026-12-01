@@ -2840,7 +2840,7 @@ async function handleViewOpenedJarNotes() {
                 {/* 오픈 여부와 관계없이 같은 창에서 쪽지를 확인한다. 비공개 범위는 서버가 강제한다. */}
                 <div className="mt-6 flex w-full max-w-xl flex-wrap justify-center gap-2 sm:gap-3">
                   <button type="button" onClick={handleOpenJarZoom}
-                    className="min-h-11 rounded-full border bg-white/90 px-4 py-2 text-sm font-bold text-emerald-800 shadow-sm">쪽지 확인</button>
+                    className="min-h-11 rounded-full border bg-white/90 px-4 py-2 text-sm font-bold text-emerald-800 shadow-sm hover:bg-emerald-50">쪽지 확인</button>
                   {jar.isOpen && <button type="button" onClick={() => showJarOpenCelebration(null, { replay: true })}
                     className="min-h-11 rounded-full border border-[#cbd5bc] bg-[#fffdf5] px-4 py-2 text-sm font-bold text-[#45653b] shadow-sm hover:bg-[#f1f5e8]">추억 열기 다시 보기</button>}
                 </div>

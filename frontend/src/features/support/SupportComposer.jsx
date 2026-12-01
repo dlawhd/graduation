@@ -67,11 +67,8 @@ export default function SupportComposer({guest=false,context={},userId,onCreated
     <p className="support-letter-count">{description.length} / 1,000자</p></div>
     {!guest&&Object.keys(context).length>0&&<label className="block rounded-xl bg-slate-50 p-4 text-sm leading-6"><input type="checkbox" disabled={locked} checked={includeContext} onChange={e=>setIncludeContext(e.target.checked)} className="mr-2"/>문제가 발생한 화면 정보 함께 보내기
       <span className="mt-1 block break-words text-xs text-slate-500">
-        {context.contextPath && <span className="block">{context.contextPath}</span>}
-        {context.jarId && <span className="block">저금통 #{context.jarId}</span>}
         {context.draftId && <span className="block">디자인 #{context.draftId}</span>}
         {context.errorCode && <span className="block">화면 오류 코드 {context.errorCode}</span>}
-        <span className="block">쪽지, 대화 내용, 사진은 자동으로 첨부되지 않아요.</span>
       </span></label>}
     <SupportScreenshots appearance="letter" files={files} onChange={setFiles} disabled={busy} onReadingChange={value=>{filePending.current=value;setFileReading(value);}}/>
     {files.some(f=>!f.uploaded)&&<label className="block text-sm leading-6"><input type="checkbox" checked={shared} disabled={busy} onChange={e=>setShared(e.target.checked)} className="mr-2"/>선택한 화면 자료를 문의 확인을 위해 운영자에게 공유하는 데 동의해요.</label>}

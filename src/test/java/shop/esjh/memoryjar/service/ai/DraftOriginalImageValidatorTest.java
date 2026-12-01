@@ -45,6 +45,20 @@ class DraftOriginalImageValidatorTest {
     }
 
     @Test
+    void customBodyOriginalKeepsBlankPixelsTransparentButModerationUsesWhite() throws Exception {
+        var source = new BufferedImage(480, 480, BufferedImage.TYPE_INT_ARGB);
+        source.setRGB(240, 240, 0xffffffff);
+        source.setRGB(241, 240, 0xff334155);
+        var original = validator.normalizeWithContentFrame(write(source, "png"), true);
+
+        var stored = decode(original.pngBytes());
+        assertThat(stored.getRGB(10, 10)).isZero();
+        assertThat(stored.getRGB(240, 240)).isEqualTo(0xffffffff);
+        assertThat(stored.getRGB(241, 240)).isEqualTo(0xff334155);
+        assertThat(decode(original.moderationPngBytes()).getRGB(10, 10)).isEqualTo(0xffffffff);
+    }
+
+    @Test
     void normalize_acceptsJpegAndCentersItOnWhiteCanvas() throws Exception {
         BufferedImage source = new BufferedImage(400, 200, BufferedImage.TYPE_INT_RGB);
         for (int y = 0; y < source.getHeight(); y++) {

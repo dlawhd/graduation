@@ -17,6 +17,7 @@ import {
   SpecialOpenIcon,
 } from "../components/icons/LandingFeatureIcons";
 import LoginJarCard from "../components/landing/LoginJarCard";
+import MemoryJarPageBackground from "../components/layout/MemoryJarPageBackground";
 
 /*
  * Home 역할
@@ -141,21 +142,8 @@ export default function Home({
 
   return (
     // 헤더 높이(h-20 = 80px)를 빼고 화면을 채우도록 계산
-    <div className="relative min-h-[calc(100vh-80px)] overflow-hidden bg-[#eef8f5]">
-      {/* -------------------------------------------------- */}
-      {/* 배경 장식 1: 왼쪽 위 큰 민트 블러 */}
-      {/* -------------------------------------------------- */}
-      <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-emerald-200/50 blur-3xl" />
-
-      {/* -------------------------------------------------- */}
-      {/* 배경 장식 2: 오른쪽 위 하늘색 블러 */}
-      {/* -------------------------------------------------- */}
-      <div className="pointer-events-none absolute right-0 top-0 h-80 w-80 rounded-full bg-cyan-200/40 blur-3xl" />
-
-      {/* -------------------------------------------------- */}
-      {/* 배경 장식 3: 아래쪽 노란빛 블러 */}
-      {/* -------------------------------------------------- */}
-      <div className="pointer-events-none absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-amber-100/60 blur-3xl" />
+    <div className="relative min-h-[calc(100vh-80px)] overflow-hidden">
+      <MemoryJarPageBackground />
 
       {/* 전체 내용 영역 */}
       <div className="relative z-10 mx-auto flex min-h-[calc(100vh-80px)] w-full max-w-7xl items-center px-6 py-8">

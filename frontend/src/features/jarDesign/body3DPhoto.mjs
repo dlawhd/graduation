@@ -15,7 +15,7 @@ export function body3DPhotoLayout(profile,frame) {
   return {clip,image};
 }
 
-/** 사진은 저장하지 않고 로컬 Canvas 텍스처만 만든다. 흰 여백/확대/전체 보기와 픽셀 스타일을 유지한다. */
+/** 사진 배치와 픽셀 스타일을 유지하며 로컬 Canvas 텍스처에 합성한다. */
 export function drawBody3DPhoto(context,image,profile,frame,pixelated=false,artwork=null) {
   const layout=body3DPhotoLayout(profile,frame);
   context.clearRect(0,0,480,480);context.fillStyle="#ffffff";context.fillRect(0,0,480,480);
@@ -24,6 +24,5 @@ export function drawBody3DPhoto(context,image,profile,frame,pixelated=false,artw
   context.save();context.imageSmoothingEnabled=!pixelated;
   const c=layout.clip,r=layout.image;
   context.beginPath();context.rect(c.x,c.y,c.width,c.height);context.clip();
-  if (artwork && frame?.fit === "CONTAIN") context.fillRect(c.x,c.y,c.width,c.height);
   context.drawImage(image,r.x,r.y,r.width,r.height);context.restore();
 }

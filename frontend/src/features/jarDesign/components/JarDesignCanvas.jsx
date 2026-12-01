@@ -26,7 +26,7 @@ const controlClass = "inline-flex min-h-10 items-center justify-center gap-1.5 r
  * 도형은 드래그 중 미리보기하고 완료된 작업만 최대 25단계로 보관한다.
  * BODY 모드는 닫힌 테두리 안쪽을 사진 공간으로 읽고 완료된 작업만 기존 좌표 계약으로 변환한다.
  */
-export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, purpose = "IMAGE", bodyValue, bodyStatus, onBodyChange, onWorkingChange, workshopLayout = false, toolboxHeader, initialCanvas = null, onSnapshot }) {
+export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, purpose = "IMAGE", bodyValue, bodyStatus, onBodyChange, onWorkingChange, workshopLayout = false, toolboxHeader, initialCanvas = null, onSnapshot, transparentOutput = false }) {
   const snapshotCallback = useRef(onSnapshot);
   snapshotCallback.current = onSnapshot;
   const isBody = purpose === "BODY";
@@ -64,7 +64,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
         const snapshot = context.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
         historyRef.current = [snapshot]; indexRef.current = 0;
         setHistoryState({ index: 0, count: 1 });
-        setHasDrawing(isBody ? snapshot.data.some((n, i) => i % 4 === 3 && n >= 48) : hasDrawingPixels(snapshot.data));
+        setHasDrawing(isBody ? snapshot.data.some((n, i) => i % 4 === 3 && n >= 48) : hasDrawingPixels(snapshot.data, transparentOutput));
         restoringBody.current = false; setRestoring(false);
       };
       image.onerror = () => { if (!cancelled) setError("저장한 그림판을 복구하지 못했어요. 새로고침 후 다시 확인해 주세요."); };
@@ -72,7 +72,6 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
       return () => { cancelled = true; };
     }
     if (isBody) renderBody(context, bodyValue);
-    else { context.fillStyle = "#ffffff"; context.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE); }
     historyRef.current = [context.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE)];
     if (isBody) setHasDrawing(Boolean(bodyValue?.points?.length));
   }, []);
@@ -122,7 +121,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
   function syncHistory(publish = true) {
     const snapshot = historyRef.current[indexRef.current];
     setHistoryState({ index: indexRef.current, count: historyRef.current.length });
-    const drawn = isBody ? snapshot.data.some((n, i) => i % 4 === 3 && n >= 48) : hasDrawingPixels(snapshot.data);
+    const drawn = isBody ? snapshot.data.some((n, i) => i % 4 === 3 && n >= 48) : hasDrawingPixels(snapshot.data, transparentOutput);
     // 포인터 이동마다 변환하지 않는다. 완료한 획·실행 취소·지우기에서 현재 한 장만 저장한다.
     const savedCanvas = snapshotCallback.current && drawn ? canvasRef.current.toDataURL("image/png") : null;
     if (isBody) {
@@ -131,7 +130,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
       if (publish) {
         const result=paintedBodyOutline(snapshot,brushColor,{encloseInterior:true});
         if(!result.error) {
-          // 내부에 떠 있는 꾸밈은 사진 창의 구멍이 아니다. 원본 PNG를 사진 위에 올려 보존한다.
+          // 내부에 떠 있는 꾸밈은 사진 창의 구멍이 아니다. 원본 PNG에 함께 보존한다.
           const paintedContours=insetBodyContours(result.value.points,snapshot.data);
           const contours=paintedContours.length?paintedContours:insetBodyContours(result.value.points);
           if(contours.length) {
@@ -225,15 +224,22 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
     const initial = context.getImageData(0, 0, 480, 480);
     gestureRef.current = { pointerId: event.pointerId, start: point, last: point, points: [point],
       base: initial, initial, moving, selected };
+    if (moving) {
+      const selectionCanvas = document.createElement("canvas");
+      selectionCanvas.width = selected.w;
+      selectionCanvas.height = selected.h;
+      selectionCanvas.getContext("2d").putImageData(selected.image, 0, 0);
+      gestureRef.current.selectionCanvas = selectionCanvas;
+    }
     setDrawing(true); onWorkingChange?.(true);
-    // 클릭만 해도 점을 찍는다. 지우개는 서버 원본과 같은 흰 배경으로 복원한다.
+    // 클릭만 해도 점을 찍는다. 지우개는 픽셀을 지워 아래 레이어가 보이게 한다.
     if (tool === "pen" || tool === "eraser") paintStroke(context, gestureRef.current);
   }
 
   function paintStroke(context, gesture) {
     context.putImageData(gesture.base, 0, 0);
     context.save();
-    if (isBody && tool === "eraser") context.globalCompositeOperation = "destination-out";
+    if (tool === "eraser") context.globalCompositeOperation = "destination-out";
     drawBrushStroke(context, gesture.points, { brush: tool === "eraser" ? "pen" : brush,
       color: tool === "eraser" ? "#ffffff" : brushColor, size: brushSize, opacity: isBody || tool === "eraser" ? 1 : opacity / 100, silhouette: isBody });
     context.restore(); if (isBody) clearBodyMargins();
@@ -262,8 +268,8 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
         const s = gesture.selected;
         const next = { ...s, x: Math.round(Math.max(0, Math.min(480 - s.w, s.x + point.x - gesture.start.x))),
           y: Math.round(Math.max(0, Math.min(480 - s.h, s.y + point.y - gesture.start.y))) };
-        context.putImageData(gesture.base, 0, 0); context.fillStyle = "#ffffff"; context.fillRect(s.x, s.y, s.w, s.h);
-        context.putImageData(s.image, next.x, next.y); setSelection(next); gesture.nextSelection = next;
+        context.putImageData(gesture.base, 0, 0); context.clearRect(s.x, s.y, s.w, s.h);
+        context.drawImage(gesture.selectionCanvas, next.x, next.y); setSelection(next); gesture.nextSelection = next;
       } else setSelection(selectionBounds(gesture.start, point));
     }
     gesture.last = point;
@@ -295,15 +301,14 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
   function deleteSelection() {
     if (locked || !selectionRef.current) return;
     const { x, y, w, h } = selectionRef.current, ctx = canvasRef.current.getContext("2d");
-    ctx.fillStyle = "#ffffff"; ctx.fillRect(x, y, w, h); clearSelection(); saveHistory();
+    ctx.clearRect(x, y, w, h); clearSelection(); saveHistory();
   }
 
-  /** 사용자의 그림만 지우고 흰 480×480 원본으로 되돌린다. 실행 취소로 복구할 수 있다. */
+  /** 사용자의 그림을 모두 지운다. 실행 취소로 복구할 수 있다. */
   function clearCanvas() {
     if (locked || !window.confirm("그림 전체를 지울까요? 실행 취소로 되돌릴 수 있어요.")) return;
     clearSelection(); const context = canvasRef.current.getContext("2d");
-    if (isBody) context.clearRect(0, 0, 480, 480);
-    else { context.fillStyle = "#ffffff"; context.fillRect(0, 0, 480, 480); }
+    context.clearRect(0, 0, 480, 480);
     saveHistory();
   }
 
@@ -313,7 +318,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
     clearSelection(); const copy = document.createElement("canvas"); copy.width = 480; copy.height = 480;
     copy.getContext("2d").drawImage(canvasRef.current, 0, 0);
     const ctx = canvasRef.current.getContext("2d");
-    if (isBody) ctx.clearRect(0, 0, 480, 480);
+    ctx.clearRect(0, 0, 480, 480);
     ctx.save(); ctx.translate(240, 240);
     if (kind === "rotate") ctx.rotate(Math.PI / 2); else ctx.scale(-1, 1);
     ctx.drawImage(copy, -240, -240); ctx.restore(); saveHistory();
@@ -335,7 +340,17 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
   function exportDrawing(download = false) {
     if (!hasDrawing || locked || exportingRef.current) return;
     exportingRef.current = true; setExporting(true); setError("");
-    canvasRef.current.toBlob((blob) => {
+    let output = canvasRef.current;
+    // 편집 중에는 빈 부분을 투명하게 유지한다. 틀이 없는 그림과 기존 준비된 모양은 흰 종이로 내보낸다.
+    if (!transparentOutput) {
+      output = document.createElement("canvas");
+      output.width = output.height = CANVAS_SIZE;
+      const context = output.getContext("2d");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      context.drawImage(canvasRef.current, 0, 0);
+    }
+    output.toBlob((blob) => {
       exportingRef.current = false; setExporting(false);
       if (!blob) { setError("그림을 변환하지 못했어요. 다시 시도해 주세요."); return; }
       if (download) {

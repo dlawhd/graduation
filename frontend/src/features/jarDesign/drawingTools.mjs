@@ -193,13 +193,14 @@ export function floodFill(image, x, y, hex, tolerance = 24) {
 /** 화면 가장자리에서도 유효한 한 픽셀을 읽는다. */
 export function sampledColor(ctx, point) {
   const data = ctx.getImageData(Math.min(479, Math.floor(point.x)), Math.min(479, Math.floor(point.y)), 1, 1).data;
+  if (data[3] === 0) return "#ffffff";
   return `#${Array.from(data.slice(0, 3), (v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
 /** 모두 지운 흰 그림을 업로드하지 않도록 실제 유색 픽셀을 확인한다. */
-export function hasDrawingPixels(data) {
+export function hasDrawingPixels(data, includeWhite = false) {
   for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] > 0 && (data[i] < 255 || data[i + 1] < 255 || data[i + 2] < 255)) return true;
+    if (data[i + 3] > 0 && (includeWhite || data[i] < 255 || data[i + 1] < 255 || data[i + 2] < 255)) return true;
   }
   return false;
 }
