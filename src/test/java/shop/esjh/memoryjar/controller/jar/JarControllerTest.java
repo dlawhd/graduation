@@ -6,6 +6,7 @@ import shop.esjh.memoryjar.enums.ai.JarDesignType;
 import shop.esjh.memoryjar.enums.jar.JarLockLevel;
 import shop.esjh.memoryjar.enums.jar.JarOpenMode;
 import shop.esjh.memoryjar.enums.jar.JarRole;
+import shop.esjh.memoryjar.enums.jar.JarScenery;
 import shop.esjh.memoryjar.enums.jar.JarTheme;
 import shop.esjh.memoryjar.jwt.JwtAuthenticationFilter;
 import shop.esjh.memoryjar.jwt.JwtTokenProvider;
@@ -179,7 +180,8 @@ class JarControllerTest {
                         new BigDecimal("0.50000"),
                         new BigDecimal("0.30000"),
                         new BigDecimal("0.60000"), null
-                )
+                ),
+                JarScenery.REED_LAKE
         );
 
         given(jarService.getJarDetail(1L, 10L)).willReturn(response);
@@ -197,6 +199,7 @@ class JarControllerTest {
                 .andExpect(jsonPath("$.data.jarId").value(10))
                 .andExpect(jsonPath("$.data.name").value("우리 저금통"))
                 .andExpect(jsonPath("$.data.ownerId").value(1))
+                .andExpect(jsonPath("$.data.scenery").value("REED_LAKE"))
                 .andExpect(jsonPath("$.data.design.designType").value("AI"))
                 .andExpect(jsonPath("$.data.design.imageUrl").value("https://signed.example.test/final"))
                 .andExpect(jsonPath("$.data.design.slotCenterX").value(0.5))

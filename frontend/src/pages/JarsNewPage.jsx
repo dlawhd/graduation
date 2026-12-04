@@ -9,6 +9,7 @@ import apiClient, { fetchCsrf } from "../api/apiClient";
 import MemoryJarPageBackground from "../components/layout/MemoryJarPageBackground";
 import CreationExperience from "../features/jarDesign/components/CreationExperience";
 import CreationChoices from "../features/jarDesign/components/CreationChoices";
+import JarSceneryPicker from "../features/jarDesign/components/JarSceneryPicker";
 import DefaultJarArtwork, { SPRING_PREVIEW_PRESET } from "../features/jarDesign/components/DefaultJarArtwork";
 import { presentCreation } from "../features/jarDesign/creationTiming.mjs";
 import { isFutureJarOpenTime } from "../features/jarDetail/utils/jarOpenTime.mjs";
@@ -1229,6 +1230,7 @@ function DefaultJarCreatePage() {
   });
 
   const [loading, setLoading] = useState(false);
+  const [scenery, setScenery] = useState("");
   const creationInFlight = useRef(false);
   const creationMounted = useRef(true);
   useEffect(() => { creationMounted.current = true; return () => { creationMounted.current = false; }; }, []);
@@ -1307,6 +1309,7 @@ function DefaultJarCreatePage() {
       const payload = {
         ...form,
         openAt: form.openAt,
+        scenery: scenery || null,
       };
 
       const res = await presentCreation(async () => {
@@ -1694,6 +1697,8 @@ function DefaultJarCreatePage() {
                   </p>
                 </div>
               </div>
+
+              <JarSceneryPicker value={scenery} onChange={setScenery} disabled={loading} />
 
               {/* 저금통 만들기 버튼 */}
               <div className="mt-8 flex justify-end">

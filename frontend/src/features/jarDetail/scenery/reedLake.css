@@ -1,0 +1,152 @@
+.reed-lake-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(505px, calc(100svh - 146px), 800px);
+  background: #9caec3;
+}
+.reed-lake-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 72% 69% at 5% 18%, #172e498c, transparent 88%);
+  pointer-events: none;
+}
+.reed-lake-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.reed-lake-image {
+  object-fit: cover;
+  object-position: 60% 66%;
+}
+.reed-lake-navigation {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 20px clamp(16px, 5vw, 76px) 0;
+}
+.reed-lake-control {
+  display: inline-grid;
+  min-height: 44px;
+  place-items: center;
+  padding: 0 13px;
+  border: 1px solid #d5d7cc;
+  border-radius: 999px;
+  background: #faf6eb;
+  color: #283f36;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.reed-lake-control:hover { background: #ecf2e5; }
+.reed-lake-playback { margin-left: auto; order: 1; }
+.reed-lake-management { position: relative; order: 2; }
+.reed-lake-management summary {
+  width: 44px;
+  padding: 0;
+  cursor: pointer;
+  list-style: none;
+  font-size: 22px;
+}
+.reed-lake-management summary::-webkit-details-marker { display: none; }
+.reed-lake-management-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  width: max-content;
+  min-width: 158px;
+  padding: 5px;
+  border: 1px solid #d5d7cc;
+  border-radius: 14px;
+  background: #faf6eb;
+  color: #283f36;
+  box-shadow: 0 8px 25px #24333d33;
+}
+.reed-lake-management-panel button {
+  min-height: 42px;
+  padding: 0 11px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+}
+.reed-lake-management-panel button:enabled:hover { background: #e9eee1; }
+.reed-lake-management-panel button:disabled { opacity: .55; }
+.reed-lake-heading {
+  position: relative;
+  z-index: 1;
+  max-width: min(58vw, 640px);
+  margin: clamp(22px, 6vh, 76px) clamp(16px, 5vw, 76px) 0;
+  color: #fff9ed;
+  text-shadow: 0 1px 14px #102133c9;
+  overflow-wrap: anywhere;
+}
+.reed-lake-jar {
+  position: absolute;
+  z-index: 2;
+  top: var(--bench-y, 72%);
+  left: var(--bench-x, 63%);
+  width: clamp(148px, 20vw, 282px);
+  transform: translate(-50%, -89%);
+}
+.reed-lake-jar::before {
+  position: absolute;
+  inset: auto 21% 7%;
+  height: 10%;
+  background: radial-gradient(ellipse, #302b2659, transparent 69%);
+  content: "";
+}
+.reed-lake-jar > [data-scenery-jar="default"] {
+  height: 270px;
+  max-width: 100%;
+}
+.reed-lake-dock {
+  padding: 14px clamp(14px, 4vw, 40px);
+  border-top: 1px solid #d5d7cc;
+  background: #f9f5eb;
+}
+.reed-lake-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 860px;
+  margin: auto;
+}
+.reed-lake-actions button {
+  flex: 1 1 120px;
+  max-width: 210px;
+  border: 1px solid #d5d7cc;
+  border-radius: 11px;
+  background: #fffaf1;
+  color: #283f36;
+  box-shadow: none;
+}
+.reed-lake-actions button:first-child {
+  border-color: #235744;
+  background: #235744;
+  color: #fff;
+}
+.reed-lake-actions button:hover { filter: brightness(.96); }
+
+@media (max-width: 620px) {
+  .reed-lake-stage { min-height: clamp(465px, calc(100svh - 219px), 660px); }
+  .reed-lake-image { object-position: 80% 66%; }
+  .reed-lake-navigation { padding-top: 12px; }
+  .reed-lake-control { padding-inline: 9px; font-size: 12px; }
+  .reed-lake-heading { max-width: none; margin-right: 16px; }
+  .reed-lake-jar { width: clamp(148px, 51vw, 211px); }
+  .reed-lake-jar > [data-scenery-jar="default"] { transform: scale(.76); transform-origin: bottom center; }
+  .reed-lake-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .reed-lake-actions button { max-width: none; }
+  .reed-lake-actions button:first-child,
+  .reed-lake-actions button[data-memory-draw] { grid-column: 1 / -1; }
+}

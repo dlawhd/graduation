@@ -2,6 +2,7 @@ package shop.esjh.memoryjar.dto.jar.request;
 
 import shop.esjh.memoryjar.enums.jar.JarLockLevel;
 import shop.esjh.memoryjar.enums.jar.JarOpenMode;
+import shop.esjh.memoryjar.enums.jar.JarScenery;
 import shop.esjh.memoryjar.enums.jar.JarTheme;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -44,6 +45,13 @@ public record JarCreateRequest(
 
         // 잠금 레벨도 꼭 필요 (예: HIDDEN, META_ONLY, TITLE_ONLY)
         @NotNull
-        JarLockLevel lockLevel
+        JarLockLevel lockLevel,
+
+        // 배경을 선택하지 않은 이전 클라이언트도 그대로 저금통을 만들 수 있다.
+        JarScenery scenery
 ) {
+    public JarCreateRequest(String name, String description, JarTheme theme, Integer maxMembers,
+                            LocalDateTime openAt, JarOpenMode openMode, JarLockLevel lockLevel) {
+        this(name, description, theme, maxMembers, openAt, openMode, lockLevel, null);
+    }
 }

@@ -4,6 +4,7 @@ import shop.esjh.memoryjar.entity.BaseEntity;
 import shop.esjh.memoryjar.entity.User;
 import shop.esjh.memoryjar.enums.jar.JarLockLevel;
 import shop.esjh.memoryjar.enums.jar.JarOpenMode;
+import shop.esjh.memoryjar.enums.jar.JarScenery;
 import shop.esjh.memoryjar.enums.jar.JarTheme;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -42,6 +43,10 @@ public class Jar extends BaseEntity {
     @Column(name = "theme", nullable = false, length = 30)
     private JarTheme theme;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "scenery", length = 30)
+    private JarScenery scenery;
+
     @Column(name = "max_members", nullable = false)
     private int maxMembers;
 
@@ -65,8 +70,10 @@ public class Jar extends BaseEntity {
             int maxMembers,
             LocalDateTime openAt,
             JarOpenMode openMode,
-            JarLockLevel lockLevel
+            JarLockLevel lockLevel,
+            JarScenery scenery
     ) {
+        this.scenery = scenery;
         this.owner = owner;
         this.name = name;
         this.description = description;

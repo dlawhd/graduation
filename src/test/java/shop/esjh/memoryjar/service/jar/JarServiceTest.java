@@ -16,6 +16,7 @@ import shop.esjh.memoryjar.enums.ai.JarDesignType;
 import shop.esjh.memoryjar.enums.jar.JarLockLevel;
 import shop.esjh.memoryjar.enums.jar.JarOpenMode;
 import shop.esjh.memoryjar.enums.jar.JarRole;
+import shop.esjh.memoryjar.enums.jar.JarScenery;
 import shop.esjh.memoryjar.enums.jar.JarTheme;
 import shop.esjh.memoryjar.repository.UserRepository;
 import shop.esjh.memoryjar.repository.jar.JarInviteRepository;
@@ -166,7 +167,8 @@ class JarServiceTest {
                 2,
                 LocalDateTime.now(ZoneId.of("Asia/Seoul")).plusDays(1),
                 JarOpenMode.ALL_AT_ONCE,
-                JarLockLevel.HIDDEN
+                JarLockLevel.HIDDEN,
+                JarScenery.REED_LAKE
         );
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
@@ -196,6 +198,7 @@ class JarServiceTest {
         assertThat(savedJar.getOwner()).isEqualTo(user);
         assertThat(savedJar.getName()).isEqualTo("우리 저금통");
         assertThat(savedJar.getMaxMembers()).isEqualTo(2);
+        assertThat(savedJar.getScenery()).isEqualTo(JarScenery.REED_LAKE);
 
         assertThat(savedOwnerMember.getUser()).isEqualTo(user);
         assertThat(savedOwnerMember.getRole()).isEqualTo(JarRole.OWNER);

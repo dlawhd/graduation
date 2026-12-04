@@ -24,6 +24,7 @@ export default function JarVisual({
   jarRef,
   onClick,
   interactive = false,
+  onScenery = false,
   showNotesButton = true,
   notesButtonLabel = "쪽지 확인",
   frontViewRequest = 0,
@@ -150,6 +151,7 @@ export default function JarVisual({
   return (
     <div
       ref={jarRef}
+      data-scenery-jar={onScenery && !hasCustomDesign ? "default" : undefined}
       className={hasCustomDesign ? "relative mx-auto flex aspect-square w-full max-w-[420px] items-center justify-center outline-none" : "relative mx-auto flex h-[320px] w-[260px] items-center justify-center outline-none"}
       aria-label="저금통"
     >
@@ -206,11 +208,11 @@ export default function JarVisual({
       </style>
 
       {/* 저금통 그림 전체 */}
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center jar-snowball-soft-float">
+      <div className={`pointer-events-none absolute inset-0 flex items-center justify-center ${onScenery ? "" : "jar-snowball-soft-float"}`}>
         {/* 뒤쪽 둥근 빛 */}
-        <div
+        {!onScenery && <div
           className={`absolute inset-6 rounded-full blur-3xl ${palette.floating}`}
-        />
+        />}
 
         {hasCustomDesign ? (
           <JarCustomDesignVisual

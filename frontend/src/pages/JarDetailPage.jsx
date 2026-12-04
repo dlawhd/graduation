@@ -19,6 +19,8 @@ import JarRoleGuide from "../features/jarDetail/components/JarRoleGuide";
 import JarMenuModal from "../features/jarDetail/components/JarMenuModal";
 import JarChatModal from "../features/jarDetail/components/JarChatModal";
 import JarVisual from "../features/jarDetail/components/JarVisual";
+import ReedLakeStage from "../features/jarDetail/scenery/ReedLakeStage";
+import { REED_LAKE } from "../features/jarDetail/scenery/jarScenery";
 import JarOpenCelebrationModal from "../features/jarDetail/components/JarOpenCelebrationModal";
 import JarZoomNoteDetailModal from "../features/jarDetail/components/JarZoomNoteDetailModal";
 import JarZoomModal from "../features/jarDetail/components/JarZoomModal";
@@ -2596,6 +2598,90 @@ async function handleViewOpenedJarNotes() {
     return <JarDetailUnavailable status={errorStatus} onRetry={() => loadJarDetail()} />;
   }
 
+  const hasReedLake = jar.scenery === REED_LAKE;
+  const jarVisual = (
+    <JarVisual
+      jar={jar}
+      jarRef={jarVisualRef}
+      frontViewRequest={noteCreateRequestId}
+      notesButtonLabel="쪽지 확인"
+      onReloadDesignImage={reloadJarDesignImage}
+
+      onClick={handleOpenJarZoom}
+
+      interactive
+      showNotesButton={false}
+      onScenery={hasReedLake}
+    />
+  );
+
+  // 새 쪽지 작성 버튼
+  const writeNoteButton = (
+    <button
+      type="button"
+      ref={firstNoteButtonRef}
+      onClick={handleOpenNoteComposer}
+      className={`w-full rounded-2xl px-4 py-3 text-sm font-bold shadow-[0_16px_36px_rgba(15,23,42,0.16)] transition hover:scale-[1.02] ${palette.primaryButton}`}
+    >
+      새 쪽지 쓰기
+    </button>
+  );
+  // 저금통 채팅 모달 열기 버튼
+  const chatButton = (
+    <button
+      type="button"
+      ref={chatGuideButtonRef}
+      onClick={handleOpenJarChat}
+      className={`relative w-full rounded-2xl border px-4 py-3 text-sm font-bold shadow-sm transition hover:scale-[1.02] ${palette.outlineButton}`}
+    >
+      저금통 채팅
+
+      {chatUnreadCount > 0 && (
+        <span className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-red-500 px-2 text-[11px] font-black text-white shadow-md">
+          {chatUnreadCount > 99 ? "99+" : chatUnreadCount}
+        </span>
+      )}
+    </button>
+  );
+  // 추억 쪽지 뽑기 모달 열기 버튼
+  const memoryDrawButton = (
+    <button
+      /*
+       * DAILY_DRAW 안내가 열리면
+       * 이 실제 버튼 위치를 스포트라이트로 강조한다.
+       */
+      ref={dailyDrawTutorialButtonRef}
+      type="button"
+      data-memory-draw
+      onClick={() => {
+        void handleMemoryDrawButtonClick();
+      }}
+      className={`relative w-full rounded-2xl border px-4 py-3 text-sm font-bold shadow-sm transition hover:scale-[1.02] ${palette.outlineButton} ${
+        isDailyDrawTutorialOpen
+          ? "ring-4 ring-white/90"
+          : ""
+      }`}
+    >
+      추억 쪽지 뽑기
+
+      {showMemoryDrawBadge && (
+        <span className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-orange-500 px-2 text-[11px] font-black text-white shadow-md">
+          1
+        </span>
+      )}
+    </button>
+  );
+
+  // 풍경 화면에서도 기존 모달과 권한 검사를 그대로 사용한다.
+  const sceneryActions = hasReedLake ? [
+    { label: "저금통 정보", run: () => setJarInfoOpen(true) },
+    ...(canManageInvites ? [{ label: "초대하기", run: () => setInviteManageOpen(true) }] : []),
+    ...(jar.isOpen ? [{ label: "추억 열기 다시 보기", run: () => showJarOpenCelebration(null, { replay: true }) }] : []),
+    ...(canEditJar ? [{ label: "저금통 설정", run: () => setEditOpen(true) }] : []),
+    ...(canLeaveJar ? [{ label: leaveLoading ? "나가는 중..." : "저금통 나가기", run: handleLeaveJar, disabled: leaveLoading }] : []),
+    ...(canDelete ? [{ label: deleteLoading ? "삭제하는 중..." : "저금통 삭제", run: handleDelete, disabled: deleteLoading, danger: true }] : []),
+  ] : [];
+
   return (
     <>
       <TutorialSpotlight
@@ -2700,10 +2786,10 @@ async function handleViewOpenedJarNotes() {
       />
 
       <div
-        className={`relative min-h-[calc(100vh-80px)] overflow-hidden px-6 py-10 ${pageBackgroundClass}`}
+        className={`relative min-h-[calc(100vh-80px)] overflow-hidden ${hasReedLake ? "bg-[#f9f5eb]" : `px-6 py-10 ${pageBackgroundClass}`}`}
       >
         {/* 달빛 테마일 때만 보이는 페이지 외곽 장식 */}
-        {hasThemePageDecoration && (
+        {!hasReedLake && hasThemePageDecoration && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             {/* 오른쪽 위 달빛 번짐 */}
             <div
@@ -2757,7 +2843,67 @@ async function handleViewOpenedJarNotes() {
           </div>
         )}
 
-        <div className="relative z-10 mx-auto max-w-6xl">
+        <div className={`relative z-10 ${hasReedLake ? "" : "mx-auto max-w-6xl"}`}>
+        {hasReedLake ? (
+          <>
+            <ReedLakeStage navigation={
+              <>
+                <Link to="/jars" className="reed-lake-control">‹ 저금통 목록</Link>
+                <details
+                  className="reed-lake-management"
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Escape") return;
+                    event.currentTarget.open = false;
+                    event.currentTarget.querySelector("summary").focus();
+                  }}
+                >
+                  <summary className="reed-lake-control" aria-label="저금통 관리">⋯</summary>
+                  <div className="reed-lake-management-panel">
+                    {sceneryActions.map(({ label, run, disabled, danger }) => (
+                      <button
+                        key={label}
+                        type="button"
+                        disabled={disabled}
+                        className={danger ? "text-rose-700" : undefined}
+                        onClick={(event) => {
+                          const menu = event.currentTarget.closest("details");
+                          menu.open = false;
+                          menu.querySelector("summary").focus();
+                          run();
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </details>
+              </>
+            }>
+              <div className="reed-lake-heading">
+                <h1 className="text-3xl font-black leading-tight sm:text-5xl">{jar.name}</h1>
+                <p className="mt-2 text-sm font-bold">
+                  {jar.isOpen ? "열림" : "잠김"} · {formatDate(jar.openAt, "Asia/Seoul")}
+                </p>
+                {jar.description && <p className="mt-2 line-clamp-3 text-sm leading-6">{jar.description}</p>}
+              </div>
+              <div className="reed-lake-jar">{jarVisual}</div>
+            </ReedLakeStage>
+            <nav className="reed-lake-dock" aria-label="저금통 주요 동작">
+              <div className="reed-lake-actions">
+                {writeNoteButton}
+                <button className="min-h-11 px-4 py-3 text-sm font-bold" type="button" onClick={handleOpenJarZoom}>
+                  쪽지 확인
+                </button>
+                {chatButton}
+                {jar.isOpen && memoryDrawButton}
+              </div>
+            </nav>
+          </>
+        ) : (
+        <>
         {/* 상단 이동 링크 */}
         <div className="mb-5 flex items-center justify-between gap-3">
           <Link
@@ -2824,18 +2970,7 @@ async function handleViewOpenedJarNotes() {
 
 
               <div className="relative mb-6 flex flex-col items-center">
-                <JarVisual
-                  jar={jar}
-                  jarRef={jarVisualRef}
-                  frontViewRequest={noteCreateRequestId}
-                  notesButtonLabel="쪽지 확인"
-                  onReloadDesignImage={reloadJarDesignImage}
-
-                  onClick={handleOpenJarZoom}
-
-                  interactive
-                  showNotesButton={false}
-                />
+                {jarVisual}
 
                 {/* 오픈 여부와 관계없이 같은 창에서 쪽지를 확인한다. 비공개 범위는 서버가 강제한다. */}
                 <div className="mt-6 flex w-full max-w-xl flex-wrap justify-center gap-2 sm:gap-3">
@@ -2846,57 +2981,9 @@ async function handleViewOpenedJarNotes() {
                 </div>
                 {/* 저금통 아래 주요 버튼들 */}
                 <div className="mt-8 grid w-full max-w-xl gap-3 sm:grid-cols-3">
-                  {/* 새 쪽지 작성 버튼 */}
-                  <button
-                    type="button"
-                    ref={firstNoteButtonRef}
-                    onClick={handleOpenNoteComposer}
-                    className={`w-full rounded-2xl px-4 py-3 text-sm font-bold shadow-[0_16px_36px_rgba(15,23,42,0.16)] transition hover:scale-[1.02] ${palette.primaryButton}`}
-                  >
-                    새 쪽지 쓰기
-                  </button>
-
-                  {/* 저금통 채팅 모달 열기 버튼 */}
-                  <button
-                    type="button"
-                    ref={chatGuideButtonRef}
-                    onClick={handleOpenJarChat}
-                    className={`relative w-full rounded-2xl border px-4 py-3 text-sm font-bold shadow-sm transition hover:scale-[1.02] ${palette.outlineButton}`}
-                  >
-                    저금통 채팅
-
-                    {chatUnreadCount > 0 && (
-                      <span className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-red-500 px-2 text-[11px] font-black text-white shadow-md">
-                        {chatUnreadCount > 99 ? "99+" : chatUnreadCount}
-                      </span>
-                    )}
-                  </button>
-
-                  {/* 추억 쪽지 뽑기 모달 열기 버튼 */}
-                  <button
-                    /*
-                     * DAILY_DRAW 안내가 열리면
-                     * 이 실제 버튼 위치를 스포트라이트로 강조한다.
-                     */
-                    ref={dailyDrawTutorialButtonRef}
-                    type="button"
-                    onClick={() => {
-                      void handleMemoryDrawButtonClick();
-                    }}
-                    className={`relative w-full rounded-2xl border px-4 py-3 text-sm font-bold shadow-sm transition hover:scale-[1.02] ${palette.outlineButton} ${
-                      isDailyDrawTutorialOpen
-                        ? "ring-4 ring-white/90"
-                        : ""
-                    }`}
-                  >
-                    추억 쪽지 뽑기
-
-                    {showMemoryDrawBadge && (
-                      <span className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-orange-500 px-2 text-[11px] font-black text-white shadow-md">
-                        1
-                      </span>
-                    )}
-                  </button>
+                  {writeNoteButton}
+                  {chatButton}
+                  {memoryDrawButton}
                 </div>
               </div>
 
@@ -2923,20 +3010,8 @@ async function handleViewOpenedJarNotes() {
                     한 눈에 보는 저금통 정보
                   </button>
 
-                  {/* 멤버 목록 모달 열기 */}
-                  <button
-                    type="button"
-                    onClick={() => setMemberListOpen(true)}
-                    className={`rounded-2xl border px-4 py-3 text-sm font-bold transition hover:scale-[1.01] ${palette.outlineButton}`}
-                  >
-                    멤버 목록
-                    <span className="ml-2 text-xs opacity-80">
-                      {members.length}명
-                    </span>
-                  </button>
-
                   {/* 초대 관리 모달 열기 */}
-                  <button
+                  {canManageInvites && <button
                     type="button"
                     onClick={() => setInviteManageOpen(true)}
                     className={`rounded-2xl border px-4 py-3 text-sm font-bold transition hover:scale-[1.01] ${palette.outlineButton}`}
@@ -2945,7 +3020,7 @@ async function handleViewOpenedJarNotes() {
                     <span className="ml-2 text-xs opacity-80">
                       활성 {activeInviteCount}개
                     </span>
-                  </button>
+                  </button>}
                 </div>
               </div>
 
@@ -3036,6 +3111,9 @@ async function handleViewOpenedJarNotes() {
             </aside>
           </div>
         </div>
+
+        </>
+        )}
 
         <NoteSection
           key={`note-section-${currentUserId}-${jarId}-${noteSectionRefreshKey}`}
@@ -3170,6 +3248,16 @@ async function handleViewOpenedJarNotes() {
            * 방장 / 관리자 / 멤버가 각각 어떤 일을 할 수 있는지도
            * 사용자가 바로 확인할 수 있게 한다.
            */}
+          <button
+            type="button"
+            className={`mt-4 min-h-11 w-full rounded-xl border px-4 text-sm font-bold ${palette.outlineButton}`}
+            onClick={() => {
+              setJarInfoOpen(false);
+              setMemberListOpen(true);
+            }}
+          >
+            멤버 목록 보기
+          </button>
           <JarRoleGuide
             currentRole={jar.myRole}
             palette={palette}
@@ -3225,7 +3313,10 @@ async function handleViewOpenedJarNotes() {
           description="지금 이 저금통에 함께 들어와 있는 사람들을 확인하고 관리할 수 있어요."
           badge={`${members.length}명`}
           palette={palette}
-          onClose={() => setMemberListOpen(false)}
+          onClose={() => {
+            setMemberListOpen(false);
+            setJarInfoOpen(true);
+          }}
           maxWidthClass="max-w-4xl"
         >
         {/*

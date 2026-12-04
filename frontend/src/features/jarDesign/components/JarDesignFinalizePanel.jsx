@@ -20,6 +20,7 @@ import {
 } from "../previewImageState.mjs";
 import { toCutoutMaskStyle } from "../cutoutGeometry.mjs";
 import JarDesignImage from "./JarDesignImage";
+import JarSceneryPicker from "./JarSceneryPicker";
 
 const INITIAL_JAR_FORM = {
   name: "",
@@ -29,6 +30,7 @@ const INITIAL_JAR_FORM = {
   openAt: "",
   openMode: "ALL_AT_ONCE",
   lockLevel: "HIDDEN",
+  scenery: "",
 };
 
 const THEME_LABELS = {
@@ -167,6 +169,7 @@ export default function JarDesignFinalizePanel({
         name: form.name.trim(),
         description: form.description.trim(),
         maxMembers: Number(form.maxMembers),
+        scenery: form.scenery || null,
       }));
       try { writeDesignResume(userId, draft.draftId, "form", null); writeDesignResume(userId, draft.draftId, "selection", null); } catch { /* 완료된 초안은 서버 목록에서 제외된다. */ }
       if (mounted.current) navigate(`/jars/${result.jarId}`, { replace: true });
@@ -271,6 +274,7 @@ export default function JarDesignFinalizePanel({
               <span className="mt-2 flex flex-wrap gap-2">{[[7, "일주일 뒤"], [30, "30일 뒤"], [100, "100일 뒤"]].map(([days, label]) => <button key={days} type="button" disabled={formLocked} onClick={() => setForm((current) => ({ ...current, openAt: jarOpenTimeAfterDays(days) }))} className="rounded-full bg-violet-50 px-3 py-2 text-xs font-bold text-violet-700">{label}</button>)}</span>
             </label>
           </div>
+          <JarSceneryPicker value={form.scenery} onChange={(scenery) => setForm((current) => ({ ...current, scenery }))} disabled={formLocked} />
           {blockedReason && <p role="status" className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">{blockedReason}</p>}
           {error && <p role="alert" className="mt-5 rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{error}</p>}
           <button type="submit" disabled={submitLocked}

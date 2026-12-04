@@ -130,6 +130,7 @@ public class JarService {
                 .openAt(openAt)
                 .openMode(request.openMode())
                 .lockLevel(request.lockLevel())
+                .scenery(request.scenery())
                 .build();
 
         // 4. 저금통 먼저 저장
@@ -298,7 +299,8 @@ public class JarService {
                 myMember.getRole(),
                 toKstOffsetDateTime(jar.getCreatedAt()),
                 toKstOffsetDateTime(jar.getUpdatedAt()),
-                jarDesignViewService.findByJarId(jarId)
+                jarDesignViewService.findByJarId(jarId),
+                jar.getScenery()
         );
     }
 

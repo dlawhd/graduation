@@ -3,6 +3,7 @@ package shop.esjh.memoryjar.dto.jar.response;
 import shop.esjh.memoryjar.enums.jar.JarLockLevel;
 import shop.esjh.memoryjar.enums.jar.JarOpenMode;
 import shop.esjh.memoryjar.enums.jar.JarRole;
+import shop.esjh.memoryjar.enums.jar.JarScenery;
 import shop.esjh.memoryjar.enums.jar.JarTheme;
 
 import java.time.OffsetDateTime;
@@ -23,6 +24,7 @@ public record JarDetailResponse(
         JarRole myRole,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt,
-        JarDesignResponse design
+        JarDesignResponse design,
+        JarScenery scenery
 ) {
 }
