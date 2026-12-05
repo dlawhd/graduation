@@ -10,6 +10,8 @@ import MemoryJarPageBackground from "../components/layout/MemoryJarPageBackgroun
 import CreationExperience from "../features/jarDesign/components/CreationExperience";
 import CreationChoices from "../features/jarDesign/components/CreationChoices";
 import JarSceneryPicker from "../features/jarDesign/components/JarSceneryPicker";
+import { DEFAULT_JAR_SCENERY } from "../features/jarDetail/scenery/jarScenery";
+import JarSceneryPreview from "../features/jarDesign/components/JarSceneryPreview";
 import DefaultJarArtwork, { SPRING_PREVIEW_PRESET } from "../features/jarDesign/components/DefaultJarArtwork";
 import { presentCreation } from "../features/jarDesign/creationTiming.mjs";
 import { isFutureJarOpenTime } from "../features/jarDetail/utils/jarOpenTime.mjs";
@@ -1139,7 +1141,7 @@ function JarIllustration({ template, form }) {
 // ==============================
 // 오른쪽 큰 미리보기 카드
 // ==============================
-function JarPreview({ template, form }) {
+function JarPreview({ template, form, scenery }) {
   const preset = getVisualPreset(form.theme);
 
   return (
@@ -1151,7 +1153,7 @@ function JarPreview({ template, form }) {
         exit={{ opacity: 0, y: -12, scale: 0.98 }}
         transition={{ duration: 0.35, ease: "easeOut" }}
         className="flex h-full min-h-[560px] flex-col rounded-[28px] border border-white/70 p-5 shadow-[0_18px_48px_rgba(15,23,42,0.10)]"
-        style={preset.previewCardStyle}
+        style={scenery ? { backgroundColor: "white" } : preset.previewCardStyle}
       >
         {/* 뱃지 */}
         <div className="mb-4 flex flex-wrap gap-2">
@@ -1190,7 +1192,9 @@ function JarPreview({ template, form }) {
         </div>
 
         {/* 저금통 그림 */}
-        <JarIllustration template={template} form={form} />
+        <JarSceneryPreview sceneryId={scenery}>
+          <JarIllustration template={template} form={form} />
+        </JarSceneryPreview>
 
         {/* 아래 설명 카드 */}
         <div className="mt-auto rounded-[20px] bg-white/88 p-4 shadow-[0_8px_24px_rgba(15,23,42,0.08)]">
@@ -1230,7 +1234,7 @@ function DefaultJarCreatePage() {
   });
 
   const [loading, setLoading] = useState(false);
-  const [scenery, setScenery] = useState("");
+  const [scenery, setScenery] = useState(DEFAULT_JAR_SCENERY);
   const creationInFlight = useRef(false);
   const creationMounted = useRef(true);
   useEffect(() => { creationMounted.current = true; return () => { creationMounted.current = false; }; }, []);
@@ -1340,7 +1344,7 @@ function DefaultJarCreatePage() {
 
   return (
     <>
-      {loading && <CreationExperience theme={form.theme} name={form.name} />}
+      {loading && <CreationExperience theme={form.theme} name={form.name} sceneryId={scenery} />}
 
       <div className="relative min-h-[calc(100vh-64px)] px-6 py-10 sm:min-h-[calc(100vh-80px)]">
       <MemoryJarPageBackground />
@@ -1445,6 +1449,7 @@ function DefaultJarCreatePage() {
               <JarPreview
                 template={selectedTemplate}
                 form={form}
+                scenery={scenery}
               />
             </div>
           </div>
@@ -1494,7 +1499,7 @@ function DefaultJarCreatePage() {
                 </h2>
 
                 <p className="mt-3 text-base leading-7 text-slate-500">
-                  이름과 설명을 작성하고 테마, 최대 인원, 오픈 날짜를 정하면
+                  이름과 설명을 작성하고 최대 인원, 오픈 날짜, 배경을 정하면
                   새로운 추억 저금통을 만들 수 있어요.
                 </p>
               </div>
@@ -1586,7 +1591,7 @@ function DefaultJarCreatePage() {
                   />
                 </div>
 
-                {/* 저금통 테마 */}
+                {/* 기존 저금통 테마 선택은 이후 복구할 수 있도록 남겨둔다.
                 <div
                   className="rounded-[22px] transition"
                 >
@@ -1641,6 +1646,7 @@ function DefaultJarCreatePage() {
                     테마를 변경하면 오른쪽 미리보기의 색상과 저금통 장식도 함께 바뀌어요.
                   </p>
                 </div>
+                */}
 
                 {/* 최대 인원 */}
                 <div

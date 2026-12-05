@@ -1,3 +1,6 @@
+import { SCENERY_FRAGMENTS } from "./sceneryShaders";
+import { drawSceneryForeground } from "./sceneryForeground";
+
 const vertexSource = `
 attribute vec2 position;
 varying vec2 uv;
@@ -7,7 +10,7 @@ void main() {
 }
 `;
 
-const fragmentSource = `
+const reedLakeFragment = `
 precision highp float;
 uniform sampler2D painting;
 uniform vec2 cropScale;
@@ -75,7 +78,7 @@ void main() {
 }
 `;
 
-function openRenderer(canvas, backdrop) {
+function openRenderer(canvas, backdrop, fragmentSource) {
   const gl = canvas.getContext("webgl", { alpha:false, antialias:false, depth:false, stencil:false });
   if (!gl) return null;
 
@@ -181,9 +184,12 @@ function drawLeaves(leafCanvas, leafContext, framing, elapsed) {
   }
 }
 
-/** Start the lake and leaf animation for one detail screen and release it on unmount. */
-export function mountReedLake({ stage, backdrop, canvas, leafCanvas, onAvailable }) {
-  const leafContext = leafCanvas.getContext("2d");
+const FOREGROUND_SCENES = new Set(["REED_LAKE", "MAPLE_HANOK", "LAVENDER_HILL", "HYDRANGEA_GREENHOUSE", "RAINY_ALLEY"]);
+
+/** 상세 화면의 풍경을 재생하고 화면을 떠나면 애니메이션과 그래픽 자원을 정리한다. */
+export function mountScenery({ stage, backdrop, canvas, leafCanvas, scenery, onAvailable }) {
+  const leafContext = FOREGROUND_SCENES.has(scenery.id) ? leafCanvas.getContext("2d") : null;
+  const source = SCENERY_FRAGMENTS[scenery.id] ?? reedLakeFragment;
   let renderer = null;
   let framing;
   let animationFrame = 0;
@@ -197,7 +203,14 @@ export function mountReedLake({ stage, backdrop, canvas, leafCanvas, onAvailable
     const { gl, time } = renderer;
     gl.uniform1f(time, elapsed);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    if (leafContext) drawLeaves(leafCanvas, leafContext, framing, elapsed);
+    if (leafContext) {
+      if (scenery.id === "REED_LAKE") {
+        drawLeaves(leafCanvas, leafContext, framing, elapsed);
+      } else {
+        leafContext.clearRect(0, 0, leafCanvas.width / framing.density, leafCanvas.height / framing.density);
+        drawSceneryForeground(scenery.id, leafContext, framing, elapsed, backdrop);
+      }
+    }
   }
 
   function resize() {
@@ -212,8 +225,9 @@ export function mountReedLake({ stage, backdrop, canvas, leafCanvas, onAvailable
     const imageHeight = sourceHeight * ratio;
     const offsetX = (imageWidth - width) * alignX;
     const offsetY = (imageHeight - height) * alignY;
-    stage.style.setProperty("--bench-x", (imageWidth * 0.634 - offsetX) + "px");
-    stage.style.setProperty("--bench-y", (imageHeight * 0.701 - offsetY) + "px");
+    const [anchorX, anchorY] = scenery.anchor;
+    stage.style.setProperty("--bench-x", (imageWidth * anchorX - offsetX) + "px");
+    stage.style.setProperty("--bench-y", (imageHeight * anchorY - offsetY) + "px");
     if (!renderer) return;
 
     // 모바일에서 풍경 렌더링의 최대 해상도를 제한한다.
@@ -253,13 +267,14 @@ export function mountReedLake({ stage, backdrop, canvas, leafCanvas, onAvailable
 
   function enable() {
     try {
-      renderer = openRenderer(canvas, backdrop);
+      if (renderer) return;
+      renderer = openRenderer(canvas, backdrop, source);
     } catch {
       // 이미지는 항상 뒤에 남아 있어 GPU 초기화에 실패해도 풍경을 볼 수 있다.
       renderer = null;
     }
     resize();
-    onAvailable(Boolean(renderer));
+    onAvailable(Boolean(renderer), Boolean(leafContext));
     syncPlayback();
   }
 

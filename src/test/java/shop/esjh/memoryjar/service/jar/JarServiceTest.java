@@ -1354,6 +1354,7 @@ class JarServiceTest {
         Jar openedJar = Jar.builder()
                 .owner(owner)
                 .name("이미 열린 저금통")
+                .scenery(JarScenery.LAVENDER_HILL)
                 .description("설명")
                 .theme(JarTheme.SPRING)
                 .maxMembers(5)
@@ -1407,6 +1408,8 @@ class JarServiceTest {
         assertThat(response.items()).hasSize(2);
         assertThat(response.items().get(0).isOpen()).isTrue();
         assertThat(response.items().get(1).isOpen()).isFalse();
+        assertThat(response.items().get(0).scenery()).isEqualTo(JarScenery.LAVENDER_HILL);
+        assertThat(response.items().get(1).scenery()).isNull();
 
         // 미래 저금통은 아직 열릴 수 없으므로 ensureOpenedIfDue를 호출하지 않는다.
         verify(jarOpenService, never()).ensureOpenedIfDue(20L);

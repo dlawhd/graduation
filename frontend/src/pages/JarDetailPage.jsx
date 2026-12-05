@@ -19,8 +19,8 @@ import JarRoleGuide from "../features/jarDetail/components/JarRoleGuide";
 import JarMenuModal from "../features/jarDetail/components/JarMenuModal";
 import JarChatModal from "../features/jarDetail/components/JarChatModal";
 import JarVisual from "../features/jarDetail/components/JarVisual";
-import ReedLakeStage from "../features/jarDetail/scenery/ReedLakeStage";
-import { REED_LAKE } from "../features/jarDetail/scenery/jarScenery";
+import JarSceneryStage from "../features/jarDetail/scenery/JarSceneryStage";
+import { findJarScenery } from "../features/jarDetail/scenery/jarScenery";
 import JarOpenCelebrationModal from "../features/jarDetail/components/JarOpenCelebrationModal";
 import JarZoomNoteDetailModal from "../features/jarDetail/components/JarZoomNoteDetailModal";
 import JarZoomModal from "../features/jarDetail/components/JarZoomModal";
@@ -2598,7 +2598,7 @@ async function handleViewOpenedJarNotes() {
     return <JarDetailUnavailable status={errorStatus} onRetry={() => loadJarDetail()} />;
   }
 
-  const hasReedLake = jar.scenery === REED_LAKE;
+  const scenery = findJarScenery(jar.scenery);
   const jarVisual = (
     <JarVisual
       jar={jar}
@@ -2611,7 +2611,7 @@ async function handleViewOpenedJarNotes() {
 
       interactive
       showNotesButton={false}
-      onScenery={hasReedLake}
+      onScenery={Boolean(scenery)}
     />
   );
 
@@ -2673,7 +2673,7 @@ async function handleViewOpenedJarNotes() {
   );
 
   // 풍경 화면에서도 기존 모달과 권한 검사를 그대로 사용한다.
-  const sceneryActions = hasReedLake ? [
+  const sceneryActions = scenery ? [
     { label: "저금통 정보", run: () => setJarInfoOpen(true) },
     ...(canManageInvites ? [{ label: "초대하기", run: () => setInviteManageOpen(true) }] : []),
     ...(jar.isOpen ? [{ label: "추억 열기 다시 보기", run: () => showJarOpenCelebration(null, { replay: true }) }] : []),
@@ -2786,10 +2786,16 @@ async function handleViewOpenedJarNotes() {
       />
 
       <div
-        className={`relative min-h-[calc(100vh-80px)] overflow-hidden ${hasReedLake ? "bg-[#f9f5eb]" : `px-6 py-10 ${pageBackgroundClass}`}`}
+        className={`relative min-h-[calc(100vh-80px)] overflow-hidden ${scenery ? "jar-scenery-page" : `px-6 py-10 ${pageBackgroundClass}`}`}
+        style={scenery ? {
+          "--scenery-primary": scenery.primary,
+          "--scenery-primary-ink": scenery.night ? scenery.surface : "#fff",
+          "--scenery-surface": scenery.surface,
+          "--scenery-ink": scenery.night ? "#f9f4ea" : "#283f36",
+        } : undefined}
       >
         {/* 달빛 테마일 때만 보이는 페이지 외곽 장식 */}
-        {!hasReedLake && hasThemePageDecoration && (
+        {!scenery && hasThemePageDecoration && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             {/* 오른쪽 위 달빛 번짐 */}
             <div
@@ -2843,14 +2849,14 @@ async function handleViewOpenedJarNotes() {
           </div>
         )}
 
-        <div className={`relative z-10 ${hasReedLake ? "" : "mx-auto max-w-6xl"}`}>
-        {hasReedLake ? (
+        <div className={`relative z-10 ${scenery ? "" : "mx-auto max-w-6xl"}`}>
+        {scenery ? (
           <>
-            <ReedLakeStage navigation={
+            <JarSceneryStage key={scenery.id} scenery={scenery} navigation={
               <>
-                <Link to="/jars" className="reed-lake-control">‹ 저금통 목록</Link>
+                <Link to="/jars" className="jar-scenery-control">‹ 저금통 목록</Link>
                 <details
-                  className="reed-lake-management"
+                  className="jar-scenery-management"
                   onBlur={(event) => {
                     if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
                   }}
@@ -2860,8 +2866,8 @@ async function handleViewOpenedJarNotes() {
                     event.currentTarget.querySelector("summary").focus();
                   }}
                 >
-                  <summary className="reed-lake-control" aria-label="저금통 관리">⋯</summary>
-                  <div className="reed-lake-management-panel">
+                  <summary className="jar-scenery-control" aria-label="저금통 관리">⋯</summary>
+                  <div className="jar-scenery-management-panel">
                     {sceneryActions.map(({ label, run, disabled, danger }) => (
                       <button
                         key={label}
@@ -2882,17 +2888,17 @@ async function handleViewOpenedJarNotes() {
                 </details>
               </>
             }>
-              <div className="reed-lake-heading">
+              <div className="jar-scenery-heading">
                 <h1 className="text-3xl font-black leading-tight sm:text-5xl">{jar.name}</h1>
                 <p className="mt-2 text-sm font-bold">
                   {jar.isOpen ? "열림" : "잠김"} · {formatDate(jar.openAt, "Asia/Seoul")}
                 </p>
                 {jar.description && <p className="mt-2 line-clamp-3 text-sm leading-6">{jar.description}</p>}
               </div>
-              <div className="reed-lake-jar">{jarVisual}</div>
-            </ReedLakeStage>
-            <nav className="reed-lake-dock" aria-label="저금통 주요 동작">
-              <div className="reed-lake-actions">
+              <div className="jar-scenery-jar">{jarVisual}</div>
+            </JarSceneryStage>
+            <nav className="jar-scenery-dock" aria-label="저금통 주요 동작">
+              <div className="jar-scenery-actions">
                 {writeNoteButton}
                 <button className="min-h-11 px-4 py-3 text-sm font-bold" type="button" onClick={handleOpenJarZoom}>
                   쪽지 확인

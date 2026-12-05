@@ -253,7 +253,7 @@ public class JarService {
                             openedJarIds.contains(jarId),
                             myRole,
                             toKstOffsetDateTime(jar.getUpdatedAt()),
-                            designMap.get(jarId), favorites.getOrDefault(jarId, false)
+                            designMap.get(jarId), favorites.getOrDefault(jarId, false), jar.getScenery()
                     );
                 })
                 .toList();

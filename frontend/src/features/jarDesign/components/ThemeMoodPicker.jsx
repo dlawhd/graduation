@@ -1,3 +1,4 @@
+import { findJarScenery } from "../../jarDetail/scenery/jarScenery";
 import { getThemeIcon, getThemePalette, getThemePageDecorationIcon } from "../../jarDetail/theme/jarDetailTheme";
 
 export const THEME_MOODS = [
@@ -17,7 +18,16 @@ export default function ThemeMoodPicker({ value, onChange, disabled }) {
 }
 
 /** 분위기는 이미지 바깥 배경에만 적용해 AI 원본의 색을 바꾸지 않는다. */
-export function ThemePreviewStage({ theme, name, children }) {
+export function ThemePreviewStage({ theme, name, sceneryId, children }) {
+  const scenery = findJarScenery(sceneryId);
+  if (scenery) {
+    return (
+      <div className="rounded-[28px] border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+        {children}
+        <h4 className="mt-4 break-words px-2 pb-2 text-center text-xl font-black text-slate-800">{name || "아직 이름 없는 우리의 추억"}</h4>
+      </div>
+    );
+  }
   const palette = getThemePalette(theme), Decoration = getThemePageDecorationIcon(theme);
   const mood = THEME_MOODS.find(([id]) => id === theme) || THEME_MOODS[0];
   return <div className={`relative overflow-hidden rounded-[28px] border border-white p-5 shadow-sm sm:p-7 ${palette.pageBg}`}>

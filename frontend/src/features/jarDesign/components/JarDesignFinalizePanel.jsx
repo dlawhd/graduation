@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { readDesignResume, writeDesignResume } from "../designResume.mjs";
 import CreationExperience from "./CreationExperience";
-import ThemeMoodPicker, { ThemePreviewStage } from "./ThemeMoodPicker";
+import { ThemePreviewStage } from "./ThemeMoodPicker";
+// import ThemeMoodPicker from "./ThemeMoodPicker";
+import { DEFAULT_JAR_SCENERY, findJarScenery } from "../../jarDetail/scenery/jarScenery";
 import { presentCreation } from "../creationTiming.mjs";
 import { isFutureJarOpenTime, jarOpenTimeAfterDays } from "../../jarDetail/utils/jarOpenTime.mjs";
 import { getThemeIcon } from "../../jarDetail/theme/jarDetailTheme";
@@ -21,6 +23,7 @@ import {
 import { toCutoutMaskStyle } from "../cutoutGeometry.mjs";
 import JarDesignImage from "./JarDesignImage";
 import JarSceneryPicker from "./JarSceneryPicker";
+import JarSceneryPreview from "./JarSceneryPreview";
 
 const INITIAL_JAR_FORM = {
   name: "",
@@ -30,7 +33,7 @@ const INITIAL_JAR_FORM = {
   openAt: "",
   openMode: "ALL_AT_ONCE",
   lockLevel: "HIDDEN",
-  scenery: "",
+  scenery: DEFAULT_JAR_SCENERY,
 };
 
 const THEME_LABELS = {
@@ -66,7 +69,7 @@ export default function JarDesignFinalizePanel({
     // 보관함에서 재개한 서버 초안과 같은 계정·번호의 입력값만 복구한다.
     if (!saved || typeof saved !== "object") return INITIAL_JAR_FORM;
     return Object.fromEntries(Object.entries(INITIAL_JAR_FORM).map(([key, fallback]) =>
-      [key, key === "maxMembers" && Number.isInteger(Number(saved[key])) && Number(saved[key]) >= 2 && Number(saved[key]) <= 50 ? Number(saved[key]) : typeof saved[key] === typeof fallback ? saved[key] : fallback]));
+      [key, key === "scenery" ? findJarScenery(saved.scenery)?.id ?? fallback : key === "maxMembers" && Number.isInteger(Number(saved[key])) && Number(saved[key]) >= 2 && Number(saved[key]) <= 50 ? Number(saved[key]) : typeof saved[key] === typeof fallback ? saved[key] : fallback]));
   });
   const [resumeError, setResumeError] = useState("");
   useEffect(() => {
@@ -198,19 +201,20 @@ export default function JarDesignFinalizePanel({
 
   return (
     <section className="mt-8 border-t border-violet-100 pt-8" aria-label="최종 미리보기와 저금통 만들기">
-      {finalizing && <CreationExperience theme={form.theme} name={form.name}>
+      {finalizing && <CreationExperience theme={form.theme} name={form.name} sceneryId={form.scenery}>
         {(bodyOnly || (isCustom && imageUrl)) && <div className="relative h-full w-full"><JarDesignImage bodyStyle={draft.bodyStyle} customBody={draft.customBody} photoFrame={draft.photoFrame} imageUrl={imageUrl} fillEmptyBody={bodyOnly} alt="만드는 중인 저금통" imageStyle={cutoutMaskStyle} imageRendering={draftImageRendering(draft)} slot={slot}/></div>}
       </CreationExperience>}
       <div>
         <div className="inline-flex rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-700">마지막 단계</div>
         <h3 className="mt-3 text-2xl font-black text-slate-800">이제, 우리의 추억에 이름을 붙여요</h3>
-        <p className="mt-2 text-sm leading-6 text-slate-500">좋아하는 계절과 함께 열어볼 날을 골라주세요. 완성 후에는 디자인과 투입구를 바꿀 수 없어요.</p>
+        <p className="mt-2 text-sm leading-6 text-slate-500">저금통을 열 날짜와 함께 볼 풍경을 골라주세요. 완성 후에는 디자인과 투입구를 바꿀 수 없어요.</p>
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
         <div className="self-start xl:sticky xl:top-24">
-          <ThemePreviewStage theme={form.theme} name={form.name}>
-          <div className="relative aspect-square overflow-hidden rounded-[24px] bg-white/40">
+          <ThemePreviewStage theme={form.theme} name={form.name} sceneryId={form.scenery}>
+          <JarSceneryPreview sceneryId={form.scenery}>
+          <div className={`relative aspect-square overflow-hidden rounded-[24px] ${form.scenery ? "" : "bg-white/40"}`}>
             {isCustom && imageUrl && (
               <JarDesignImage key={imageKey} bodyStyle={draft.bodyStyle} customBody={draft.customBody} photoFrame={draft.photoFrame} imageUrl={imageUrl} alt="최종 저금통 디자인 미리보기"
                 imageStyle={cutoutMaskStyle} imageRendering={draftImageRendering(draft)}
@@ -235,13 +239,14 @@ export default function JarDesignFinalizePanel({
                 allow3D slot={slot} viewDisabled={formLocked} />
             )}
             {!isCustom && !bodyOnly && (
-              <div className="flex h-full flex-col items-center justify-center bg-gradient-to-br from-violet-100 via-white to-pink-100 p-8 text-center">
+              <div className={`flex h-full flex-col items-center justify-center p-8 text-center ${form.scenery ? "" : "bg-gradient-to-br from-violet-100 via-white to-pink-100"}`}>
                 {getThemeIcon(form.theme, 112)}
                 <p className="mt-4 text-lg font-black text-slate-800">기본 {THEME_LABELS[form.theme]} 저금통</p>
                 <p className="mt-2 text-sm leading-6 text-slate-500">커스텀 이미지 없이 기존 테마 저금통으로 만들어요.</p>
               </div>
             )}
           </div>
+          </JarSceneryPreview>
           </ThemePreviewStage>
           {isCustom && <button type="button" onClick={() => void retryPreview()} disabled={retryingPreview || formLocked}
             className="mt-3 min-h-11 text-sm font-bold text-violet-700 disabled:opacity-50">{retryingPreview ? "이미지 불러오는 중..." : "이미지 다시 불러오기"}</button>}
@@ -263,7 +268,9 @@ export default function JarDesignFinalizePanel({
                 maxLength="200" rows="3" disabled={formLocked} placeholder="함께 담을 추억을 짧게 적어 주세요."
                 className="mt-2 w-full resize-none rounded-xl border border-slate-200 px-3 py-3 text-slate-800 outline-none focus:border-violet-400 disabled:bg-slate-50" />
             </label>
+            {/* 기존 테마 분위기 선택은 이후 복구할 수 있도록 남겨둔다.
             <ThemeMoodPicker value={form.theme} onChange={(theme) => setForm((current) => ({ ...current, theme }))} disabled={formLocked} />
+            */}
             <label className="block text-sm font-bold text-slate-700">최대 인원
               <input type="number" min="2" max="50" value={form.maxMembers} onChange={(event) => setForm((current) => ({ ...current, maxMembers: event.target.value }))}
                 required disabled={formLocked} className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 px-3 text-slate-800 outline-none focus:border-violet-400 disabled:bg-slate-50" />

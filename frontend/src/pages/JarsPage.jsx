@@ -1,3 +1,4 @@
+import { findJarScenery } from "../features/jarDetail/scenery/jarScenery";
 import DesignDraftResumePrompt from "../features/jarDesign/components/DesignDraftResumePrompt";
 import {
   useCallback,
@@ -1057,6 +1058,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
             {items.map((jar) => {
               const palette = getThemePalette(jar.theme);
               const ddayText = getDdayText(jar.openAt, jar.isOpen);
+              const scenery = findJarScenery(jar.scenery);
 
               return (
                 <div key={jar.jarId} className="relative min-w-0">
@@ -1072,7 +1074,16 @@ export default function JarsPage({ me, checkingAuth = false }) {
 
                     <div className="jar-shelf-layout">
                       {/* 왼쪽: 썸네일 */}
-                      <div className={`jar-shelf-cover ${palette.previewBody}`}>
+                      <div className={`jar-shelf-cover isolate ${scenery ? "" : palette.previewBody}`}>
+                        {scenery && (
+                          <img
+                            className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover"
+                            src={scenery.preview}
+                            style={{ objectPosition: `${scenery.phone * 100}% 66%` }}
+                            alt=""
+                            loading="lazy"
+                          />
+                        )}
                         <JarListVisual jar={jar} />
                         <span className={`jar-shelf-status ${jar.isOpen ? "is-open" : ""}`}>{ddayText}</span>
                       </div>
@@ -1121,7 +1132,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
                         {/* 기존 맨 위 배지들은 보조 정보로 내려 화면 읽기 순서도 날짜·인원 뒤에 둔다. */}
                         <div className="jar-shelf-meta">
                           <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${palette.soft}`}>
-                            {THEME_LABEL[jar.theme] || jar.theme}
+                            {scenery?.label ?? (THEME_LABEL[jar.theme] || jar.theme)}
                           </span>
                           <span className="rounded-full bg-white/85 px-3 py-1 text-[11px] font-bold text-slate-600 shadow-sm">
                             내 역할: {ROLE_LABEL[jar.myRole] || jar.myRole}

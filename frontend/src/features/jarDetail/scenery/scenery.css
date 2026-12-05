@@ -1,0 +1,168 @@
+.jar-scenery-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(505px, calc(100svh - 146px), 800px);
+  background: #9caec3;
+}
+.jar-scenery-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 72% 69% at 5% 18%, #172e498c, transparent 88%);
+  pointer-events: none;
+}
+.jar-scenery-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.jar-scenery-image {
+  object-fit: cover;
+  object-position: var(--scenery-desktop-x) 66%;
+}
+.jar-scenery-navigation {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 20px clamp(16px, 5vw, 76px) 0;
+}
+.jar-scenery-control {
+  display: inline-grid;
+  min-height: 44px;
+  place-items: center;
+  padding: 0 13px;
+  border: 1px solid color-mix(in srgb, var(--scenery-ink) 20%, var(--scenery-surface));
+  border-radius: 999px;
+  background: var(--scenery-surface);
+  color: var(--scenery-ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.jar-scenery-control:hover { background: color-mix(in srgb, var(--scenery-primary) 12%, var(--scenery-surface)); }
+.jar-scenery-playback { margin-left: auto; order: 1; }
+.jar-scenery-management { position: relative; order: 2; }
+.jar-scenery-management summary {
+  width: 44px;
+  padding: 0;
+  cursor: pointer;
+  list-style: none;
+  font-size: 22px;
+}
+.jar-scenery-management summary::-webkit-details-marker { display: none; }
+.jar-scenery-management-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  width: max-content;
+  min-width: 158px;
+  padding: 5px;
+  border: 1px solid color-mix(in srgb, var(--scenery-ink) 20%, var(--scenery-surface));
+  border-radius: 14px;
+  background: var(--scenery-surface);
+  color: var(--scenery-ink);
+  box-shadow: 0 8px 25px #24333d33;
+}
+.jar-scenery-management-panel button {
+  min-height: 42px;
+  padding: 0 11px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+}
+.jar-scenery-management-panel button:enabled:hover { background: color-mix(in srgb, var(--scenery-primary) 12%, var(--scenery-surface)); }
+.jar-scenery-management-panel button:disabled { opacity: .55; }
+.jar-scenery-heading {
+  position: relative;
+  z-index: 1;
+  max-width: min(58vw, 640px);
+  margin: clamp(22px, 6vh, 76px) clamp(16px, 5vw, 76px) 0;
+  color: #fff9ed;
+  text-shadow: 0 1px 14px #102133c9;
+  overflow-wrap: anywhere;
+}
+.jar-scenery-jar {
+  position: absolute;
+  z-index: 2;
+  top: var(--bench-y, 72%);
+  left: var(--bench-x, 63%);
+  width: clamp(148px, 20vw, 282px);
+  transform: translate(-50%, -89%);
+}
+.jar-scenery-jar::before {
+  position: absolute;
+  inset: auto 21% 7%;
+  height: 10%;
+  background: radial-gradient(ellipse, #302b2659, transparent 69%);
+  content: "";
+}
+.jar-scenery-jar > [data-scenery-jar="default"] {
+  height: 270px;
+  max-width: 100%;
+}
+.jar-scenery-dock {
+  padding: 14px clamp(14px, 4vw, 40px);
+  border-top: 1px solid color-mix(in srgb, var(--scenery-ink) 20%, var(--scenery-surface));
+  background: color-mix(in srgb, var(--scenery-surface) 94%, var(--scenery-primary));
+}
+.jar-scenery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 860px;
+  margin: auto;
+}
+.jar-scenery-actions button {
+  flex: 1 1 120px;
+  max-width: 210px;
+  border: 1px solid color-mix(in srgb, var(--scenery-ink) 20%, var(--scenery-surface));
+  border-radius: 11px;
+  background: var(--scenery-surface);
+  color: var(--scenery-ink);
+  box-shadow: none;
+}
+.jar-scenery-actions button:first-child {
+  border-color: var(--scenery-primary);
+  background: var(--scenery-primary);
+  color: var(--scenery-primary-ink);
+}
+.jar-scenery-actions button:hover { filter: brightness(.96); }
+
+@media (max-width: 620px) {
+  .jar-scenery-stage { min-height: clamp(465px, calc(100svh - 219px), 660px); }
+  .jar-scenery-image { object-position: var(--scenery-phone-x) 66%; }
+  .jar-scenery-navigation { padding-top: 12px; }
+  .jar-scenery-control { padding-inline: 9px; font-size: 12px; }
+  .jar-scenery-heading { max-width: none; margin-right: 16px; }
+  .jar-scenery-jar { width: clamp(148px, 51vw, 211px); }
+  .jar-scenery-jar > [data-scenery-jar="default"] { transform: scale(.76); transform-origin: bottom center; }
+  .jar-scenery-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .jar-scenery-actions button { max-width: none; }
+  .jar-scenery-actions button:first-child,
+  .jar-scenery-actions button[data-memory-draw] { grid-column: 1 / -1; }
+}
+
+.jar-scenery-page { background: var(--scenery-surface); }
+.jar-scenery-management-panel .text-rose-700 {
+  color: color-mix(in srgb, #e55b63 70%, var(--scenery-ink));
+}
+
+/* 공통 2D·3D 전환 버튼은 풍경 장면 안에서만 해당 풍경의 색을 쓴다. */
+.jar-scenery-jar [data-view-controls],
+.jar-scenery-jar [data-view-controls] button {
+  color: var(--scenery-ink);
+  border-color: color-mix(in srgb, var(--scenery-ink) 20%, var(--scenery-surface));
+  background: var(--scenery-surface);
+}
+.jar-scenery-jar [data-view-controls] button:enabled:hover {
+  background: color-mix(in srgb, var(--scenery-primary) 16%, var(--scenery-surface));
+}
