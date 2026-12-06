@@ -2877,7 +2877,7 @@ async function handleViewOpenedJarNotes() {
           </div>
         )}
 
-        <div className={`relative z-10 ${scenery ? "" : "mx-auto max-w-6xl"}`}>
+        <div className={`relative z-10 ${scenery ? "jar-scenery-layout" : "mx-auto max-w-6xl"}`}>
         {scenery ? (
           <>
             <JarSceneryStage key={scenery.id} scenery={scenery} navigation={

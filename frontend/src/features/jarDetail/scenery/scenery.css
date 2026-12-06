@@ -139,7 +139,15 @@
 .jar-scenery-actions button:hover { filter: brightness(.96); }
 
 @media (max-width: 620px) {
-  .jar-scenery-stage { min-height: clamp(465px, calc(100svh - 219px), 660px); }
+  /* 64px 헤더와 1px 경계선 아래에서 버튼 높이를 뺀 공간을 풍경이 채운다. */
+  .jar-scenery-page { min-height: 0; }
+  .jar-scenery-layout {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 65px);
+  }
+  .jar-scenery-stage { flex: 1 0 auto; min-height: 465px; }
+  .jar-scenery-dock { flex: 0 0 auto; }
   .jar-scenery-image { object-position: var(--scenery-phone-x) 66%; }
   .jar-scenery-navigation { padding-top: 12px; }
   .jar-scenery-control { padding-inline: 9px; font-size: 12px; }
