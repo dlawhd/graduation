@@ -239,9 +239,11 @@ export function useJarInvites({ jarId, jar }) {
    * 초대코드를 폐기하는 함수야.
    */
   const handleRevokeInvite = useCallback(
-    async (inviteId) => {
+    async (inviteId, permanently = false) => {
       if (mutationPending.current) return;
-      const ok = window.confirm("이 초대코드를 폐기할까요? 폐기하면 목록에서 사라지고 링크를 사용할 수 없어요.");
+      const ok = window.confirm(permanently
+        ? "사용 완료된 초대코드를 영구 삭제할까요? 삭제한 코드는 복구할 수 없어요."
+        : "이 초대코드를 폐기할까요? 폐기하면 목록에서 사라지고 링크를 사용할 수 없어요.");
 
       if (!ok) return;
 
@@ -253,20 +255,22 @@ export function useJarInvites({ jarId, jar }) {
       try {
         await fetchCsrf();
         if (!current()) return;
-        await apiClient.post(`/api/v1/jars/${jarId}/invites/${inviteId}/revoke`);
+        const inviteUrl = `/api/v1/jars/${jarId}/invites/${inviteId}`;
+        if (permanently) await apiClient.delete(inviteUrl);
+        else await apiClient.post(`${inviteUrl}/revoke`);
 
         if (!current()) return;
         setInvites((previous) => previous.filter((invite) => Number(invite.inviteId) !== Number(inviteId)));
         await loadInvites();
         if (!current()) return;
-        window.alert("초대코드를 폐기했어요.");
+        window.alert(permanently ? "초대코드를 삭제했어요." : "초대코드를 폐기했어요.");
       } catch (e) {
         if (!current()) return;
         const serverMessage =
           e?.response?.data?.error?.message ||
           e?.response?.data?.message ||
           e?.message ||
-          "초대코드 폐기에 실패했어요.";
+          (permanently ? "초대코드 삭제에 실패했어요." : "초대코드 폐기에 실패했어요.");
 
         window.alert(serverMessage);
       } finally {

@@ -669,6 +669,23 @@ public class JarService {
         );
     }
 
+    /** 사용 횟수를 모두 채운 초대코드만 DB에서 삭제한다. */
+    @Transactional
+    public void deleteUsedInvite(Long currentUserId, Long jarId, Long inviteId) {
+        // 폐기와 같은 순서로 잠가 같은 카드의 관리 요청을 직렬화한다.
+        JarMember member = requireLockedMember(lockActiveMembers(jarId, currentUserId), currentUserId);
+        if (!member.isAdminOrOwner()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "방장 또는 관리자만 초대코드를 삭제할 수 있어요.");
+        }
+        JarInvite invite = jarInviteRepository.findByIdAndJarIdForUpdate(inviteId, jarId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "초대코드를 찾을 수 없어요."));
+        if (!invite.isExhausted()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "사용이 완료된 초대코드만 삭제할 수 있어요.");
+        }
+        jarInviteRepository.delete(invite);
+        userState.invitesChanged(jarId);
+    }
+
     // 저금통 멤버 역할을 바꾸는 기능
     // OWNER만 가능, 대상은 현재 active 멤버여야 함
     // OWNER로 바꾸는 건 지금 단계에서는 막음(owner_id 와 OWNER 멤버 정합성 문제가 생길 수 있음)

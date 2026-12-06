@@ -261,6 +261,8 @@ export default function App() {
 
     // 안 읽은 알림 개수
     const [unreadCount, setUnreadCount] = useState(0);
+    const [supportCounts, setSupportCounts] = useState({ customer: 0, operator: 0 });
+    const supportUnreadCount = isSupportOperator ? supportCounts.operator : supportCounts.customer;
 
     // 헤더 드롭다운에 보여줄 알림 목록
     const [notifications, setNotifications] = useState([]);
@@ -376,6 +378,7 @@ useEffect(() => {
 
     // 이전 사용자의 알림 정보 제거
     setUnreadCount(0);
+    setSupportCounts({ customer: 0, operator: 0 });
     setNotifications([]);
     setNotificationsError("");
 
@@ -544,6 +547,7 @@ useEffect(() => {
       const loadUnreadCount = useCallback(async () => {
         if (!me) {
           setUnreadCount(0);
+          setSupportCounts({ customer: 0, operator: 0 });
           return;
         }
 
@@ -552,6 +556,10 @@ useEffect(() => {
           const data = await getUnreadCount();
           if (!isCurrent()) return;
           setUnreadCount(Number(data?.unreadCount || 0));
+          setSupportCounts({
+            customer: Number(data?.supportUnreadCount || 0),
+            operator: Number(data?.operatorSupportUnreadCount || 0),
+          });
         } catch (e) {
           if (!isCurrent()) return;
           // 통신 실패만으로 이미 확인한 숫자를 0으로 바꾸지 않는다.
@@ -628,6 +636,7 @@ useEffect(() => {
       useLayoutEffect(() => {
         setNotifications([]);
         setUnreadCount(0);
+        setSupportCounts({ customer: 0, operator: 0 });
         setNotificationOpen(false);
         setNotificationsLoading(false);
         setNotificationsError("");
@@ -641,6 +650,7 @@ useEffect(() => {
       useEffect(() => {
         if (!me) {
           setUnreadCount(0);
+          setSupportCounts({ customer: 0, operator: 0 });
           setNotifications([]);
           setNotificationOpen(false);
           return;
@@ -677,9 +687,7 @@ useEffect(() => {
                 if (!isCurrent()) return;
                 invalidateNotificationReads();
                 refresh.request();
-                if (
-                  !newNotification?.notificationId
-                ) {
+                if (!newNotification?.notificationId || newNotification.type?.startsWith("SUPPORT_")) {
                   return;
                 }
 
@@ -923,6 +931,7 @@ useEffect(() => {
         setNotificationOpen(false);
         setMobileMenuOpen(false);
         setUnreadCount(0);
+        setSupportCounts({ customer: 0, operator: 0 });
         setNotifications([]);
         setNotificationsError("");
 
@@ -1022,6 +1031,7 @@ useEffect(() => {
           <div className="flex items-center gap-2">
             <HeaderSupportLink
               isSupportOperator={isSupportOperator}
+          supportUnreadCount={supportUnreadCount}
               aria-current={activeHeaderItem === "support" ? "page" : undefined}
               className={`${me ? "hidden sm:inline-flex" : "inline-flex"} min-h-11 shrink-0 items-center rounded-xl px-3 text-xs font-bold transition sm:text-sm ${activeHeaderItem === "support" ? activeNavClass : "bg-white/85 text-black ring-1 ring-slate-200 hover:bg-slate-50"}`}
             />
@@ -1368,7 +1378,7 @@ useEffect(() => {
                                className={[
                                  navButtonClass,
                                  inactiveNavClass,
-                                 "inline-flex items-center justify-center px-3 sm:hidden",
+                                 "relative inline-flex items-center justify-center px-3 sm:hidden",
                                ].join(" ")}
                                aria-label="모바일 메뉴 열기"
                                aria-expanded={mobileMenuOpen}
@@ -1387,6 +1397,12 @@ useEffect(() => {
                                  <path d="M4 12h16" />
                                  <path d="M4 17h16" />
                                </svg>
+                               {supportUnreadCount > 0 && (
+                                 <span aria-label={`읽지 않은 문의 알림 ${supportUnreadCount}개`}
+                                   className="absolute -right-1 -top-1 rounded-full bg-rose-600 px-1.5 text-xs font-bold leading-5 text-white">
+                                   {formatNotificationBadge(supportUnreadCount)}
+                                 </span>
+                               )}
                              </button>
 
                            </div>
@@ -1413,6 +1429,7 @@ useEffect(() => {
           me={me}
 
           isSupportOperator={isSupportOperator}
+          supportUnreadCount={supportUnreadCount}
 
           // 로그아웃 요청 중인지 전달
           loggingOut={loggingOut}

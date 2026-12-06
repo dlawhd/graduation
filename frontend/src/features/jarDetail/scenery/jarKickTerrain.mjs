@@ -9,7 +9,7 @@ export const KICK_TERRAIN = {
     ],
   },
   MAPLE_HANOK: {
-    far: .633, near: .99, small: .58, large: 1.12, ground: "leaves",
+    far: .54, near: .99, small: .58, large: 1.12, ground: "leaves",
     zones: [["earth", [[.28,.622],[.83,.625],[.817,.749],[.257,.749]]]],
   },
   TEA_FIELDS: {
@@ -38,8 +38,8 @@ export const KICK_TERRAIN = {
                [.998,.109],[.973,.302],[.956,.498],[.943,.709],[.925,.83],[.885,.882]],
   },
   HYDRANGEA_GREENHOUSE: {
-    far: .733, near: .909, sides: [.25,.969], small: .65, large: 1.08, ground: "wetStone", top: "glass",
-    zones: [],
+    far: .61, near: .986, small: .65, large: 1.08, ground: "wetStone",
+    zones: [["glass", [[.518,.598],[.834,.598],[.917,.627],[.926,.733],[.511,.733]]]],
   },
   AURORA_SNOWFIELD: {
     far: .621, near: .992, small: .45, large: 1.12, ground: "snow",

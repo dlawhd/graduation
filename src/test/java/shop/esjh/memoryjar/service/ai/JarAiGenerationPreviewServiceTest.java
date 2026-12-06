@@ -12,10 +12,15 @@ import shop.esjh.memoryjar.entity.ai.JarDesignDraft;
 import shop.esjh.memoryjar.enums.ai.AiDraftErrorCode;
 import shop.esjh.memoryjar.repository.ai.JarAiGenerationRepository;
 import shop.esjh.memoryjar.repository.ai.JarDesignDraftRepository;
+import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
+import java.io.ByteArrayInputStream;
 import java.net.URL;
 import java.util.Optional;
 
@@ -31,6 +36,7 @@ class JarAiGenerationPreviewServiceTest {
     @Mock private JarAiGenerationRepository generationRepository;
     @Mock private S3Presigner s3Presigner;
     @Mock private S3Properties s3Properties;
+    @Mock private S3Client s3Client;
 
     @Test void ownerGetsOriginalAndBorderReadUrlsWithSameExpiryWithoutAdditionalDraftQuery() throws Exception {
         var draft=mock(JarDesignDraft.class);var signed=mock(PresignedGetObjectRequest.class);
@@ -112,7 +118,36 @@ class JarAiGenerationPreviewServiceTest {
         verifyNoInteractions(generationRepository);
     }
 
+    @Test
+    void readEditableImageUsesOriginalEvenWhenAiWasSelected() {
+        JarDesignDraft draft = mock(JarDesignDraft.class);
+        when(draftRepository.findById(10L)).thenReturn(Optional.of(draft));
+        when(draft.isOwner(1L)).thenReturn(true);
+        when(draft.isActiveAndNotExpired(any())).thenReturn(true);
+        when(draft.getOriginalS3Key()).thenReturn("original.png");
+        when(s3Properties.getBucket()).thenReturn("private-bucket");
+        byte[] png = {(byte) 0x89, 80, 78, 71, 13, 10, 26, 10};
+        when(s3Client.getObject(any(GetObjectRequest.class))).thenReturn(new ResponseInputStream<>(
+                GetObjectResponse.builder().contentLength((long) png.length).build(), new ByteArrayInputStream(png)));
+
+        assertThat(service().readEditableImage(1L, 10L, JarAiGenerationPreviewService.EditablePart.ORIGINAL)).isEqualTo(png);
+        verify(s3Client).getObject(GetObjectRequest.builder().bucket("private-bucket").key("original.png").build());
+        verifyNoInteractions(s3Presigner, generationRepository);
+    }
+
+    @Test
+    void readEditableImageDoesNotReadStorageForNonOwner() {
+        JarDesignDraft draft = mock(JarDesignDraft.class);
+        when(draftRepository.findById(10L)).thenReturn(Optional.of(draft));
+
+        assertThatThrownBy(() -> service().readEditableImage(2L, 10L, JarAiGenerationPreviewService.EditablePart.BODY))
+                .isInstanceOf(ApiException.class)
+                .extracting(error -> ((ApiException) error).getErrorCode())
+                .isEqualTo(AiDraftErrorCode.DRAFT_NOT_OWNER);
+        verifyNoInteractions(s3Client);
+    }
+
     private JarAiGenerationPreviewService service() {
-        return new JarAiGenerationPreviewService(draftRepository, generationRepository, s3Presigner, s3Properties);
+        return new JarAiGenerationPreviewService(draftRepository, generationRepository, s3Presigner, s3Properties, s3Client);
     }
 }

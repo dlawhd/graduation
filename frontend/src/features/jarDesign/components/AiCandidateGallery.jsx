@@ -25,6 +25,7 @@ import {
   createJarDesignGeneration,
   getJarDesignDraft,
   getJarDesignDraftError,
+  getJarDesignEditableImage,
   getJarDesignGenerationPreview,
   getJarDesignOriginalPreview,
   selectJarDesign,
@@ -422,27 +423,16 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
         return;
       }
       const work = crypto.randomUUID();
-      const needsArtworkUrl = draft.customBody && bodyArtworkAvailable && !draft.customBody.artworkUrl;
-      const restoredPreview = ((!bodyOnly && !originalPreviewUrl) || needsArtworkUrl)
-        ? await getJarDesignOriginalPreview(draftId) : null;
-      let sourceImage = null;
-      if (!bodyOnly) {
-        const previewUrl = originalPreviewUrl || restoredPreview?.previewUrl;
-        if (!previewUrl) throw new Error("저장된 그림을 불러오지 못했어요.");
-        const response = await fetch(previewUrl);
-        if (!response.ok) throw new Error("저장된 그림을 불러오지 못했어요.");
-        const image = await response.blob();
-        const extension = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[image.type];
-        if (!extension) throw new Error("저장된 그림 형식을 확인해 주세요.");
-        sourceImage = new File([image], `memory-jar.${extension}`, { type: image.type });
-      }
       let customBody = draft.customBody;
-      const storedArtwork = customBody?.artworkUrl || restoredPreview?.bodyArtworkUrl;
-      if (needsArtworkUrl && !storedArtwork) throw new Error("저장된 틀 그림을 불러오지 못했어요.");
-      if (storedArtwork && !storedArtwork.startsWith("data:")) {
-        const response = await fetch(storedArtwork);
-        if (!response.ok) throw new Error("저장된 틀 그림을 불러오지 못했어요.");
-        const artwork = await response.blob();
+      const needsArtwork = customBody && (bodyArtworkAvailable || customBody.artworkUrl) &&
+        !customBody.artworkUrl?.startsWith("data:");
+      // 서명된 미리보기 주소의 만료나 스토리지 CORS 설정에 편집 복귀가 의존하지 않게 한다.
+      const [image, artwork] = await Promise.all([
+        bodyOnly ? null : getJarDesignEditableImage(draftId),
+        needsArtwork ? getJarDesignEditableImage(draftId, "BODY") : null,
+      ]);
+      const sourceImage = image ? new File([image], "memory-jar.png", { type: "image/png" }) : null;
+      if (artwork) {
         const artworkUrl = await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(reader.result);
@@ -463,7 +453,9 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
         state: { previousDesignDraftId: draftId, returnDraftBodyOnly: bodyOnly },
       });
     } catch (failure) {
-      if (window.location.href === startedUrl) setError(failure.message || "이전 단계를 열지 못했어요.");
+      if (window.location.href === startedUrl) setError(failure.response || failure.code
+        ? "저장한 그림을 불러오지 못했어요. 잠시 뒤 이전 단계를 다시 눌러 주세요."
+        : failure.message || "이전 단계를 열지 못했어요.");
     } finally {
       actionInFlight.current = false;
       if (window.location.href === startedUrl) onReturningChange?.(false);

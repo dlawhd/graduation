@@ -1,5 +1,6 @@
 package shop.esjh.memoryjar.controller.ai;
 
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -105,6 +106,15 @@ public class JarDesignDraftController {
                                                                             @PathVariable Long draftId) {
         return ApiResponse.of(generationPreviewService.createOriginalPreviewUrl(
                 extractCurrentUserId(authentication), draftId));
+    }
+
+    /** 편집기로 복귀할 때 쓸 원본 또는 틀 그림을 로그인 API로 전달한다. */
+    @GetMapping("/{draftId}/original/content")
+    public ResponseEntity<byte[]> getEditableImage(Authentication authentication, @PathVariable Long draftId,
+            @RequestParam(defaultValue = "ORIGINAL") JarAiGenerationPreviewService.EditablePart part) {
+        byte[] bytes = generationPreviewService.readEditableImage(extractCurrentUserId(authentication), draftId, part);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG)
+                .header("X-Content-Type-Options", "nosniff").body(bytes);
     }
 
     /** 현재 최종 후보를 ORIGINAL·AI·DEFAULT 중 하나로 선택한다. */

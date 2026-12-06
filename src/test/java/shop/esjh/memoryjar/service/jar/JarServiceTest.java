@@ -693,6 +693,37 @@ class JarServiceTest {
     }
 
     @Test
+    void deleteUsedInviteDeletesOnlyAnExhaustedCode() {
+        JarMember owner = mock(JarMember.class);
+        JarInvite invite = mock(JarInvite.class);
+        when(owner.isAdminOrOwner()).thenReturn(true);
+        when(jarMemberRepository.findActiveMemberForUpdateByJarIdAndUserId(10L, 1L))
+                .thenReturn(Optional.of(owner));
+        when(jarInviteRepository.findByIdAndJarIdForUpdate(100L, 10L)).thenReturn(Optional.of(invite));
+        when(invite.isExhausted()).thenReturn(false, true);
+
+        assertThatThrownBy(() -> jarService.deleteUsedInvite(1L, 10L, 100L))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        verify(jarInviteRepository, never()).delete(any(JarInvite.class));
+
+        jarService.deleteUsedInvite(1L, 10L, 100L);
+        verify(jarInviteRepository).delete(invite);
+    }
+
+    @Test
+    void deleteUsedInviteRejectsMembersWithoutManagementPermission() {
+        JarMember member = mock(JarMember.class);
+        when(jarMemberRepository.findActiveMemberForUpdateByJarIdAndUserId(10L, 1L))
+                .thenReturn(Optional.of(member));
+
+        assertThatThrownBy(() -> jarService.deleteUsedInvite(1L, 10L, 100L))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        verifyNoInteractions(jarInviteRepository);
+    }
+
+    @Test
     void revokeInvite는_OWNER가_초대코드를_폐기할수있다() {
         // given
         User currentUser = User.builder()

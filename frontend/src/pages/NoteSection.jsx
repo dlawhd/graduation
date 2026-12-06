@@ -1611,19 +1611,7 @@ async function handleCreateNote() {
     * → 사진 9개 정상 추가
     * → 영상 1개만 제외
     */
-   async function handleAttachFiles(event) {
-     /*
-      * React 이벤트 객체를 오래 들고 있지 않고
-      * 실제 file input DOM을 먼저 저장해 둔다.
-      */
-     const input =
-       event.currentTarget;
-
-     // FileList를 일반 JavaScript 배열로 바꾼다.
-     const files = Array.from(
-       input.files || []
-     );
-
+   async function handleAttachFiles(files) {
      // 아무 파일도 선택하지 않았다면 끝낸다.
      if (files.length === 0) {
        return;
@@ -1650,8 +1638,6 @@ async function handleCreateNote() {
            "기존 파일을 삭제한 뒤 다시 선택해 주세요."
        );
 
-       // 같은 파일을 다시 선택할 수 있도록 input을 초기화한다.
-       input.value = "";
        return;
      }
 
@@ -1672,7 +1658,6 @@ async function handleCreateNote() {
            `${files.length}개를 선택해서 이번 업로드는 시작하지 않았어요.`
        );
 
-       input.value = "";
        return;
      }
 
@@ -1788,8 +1773,6 @@ async function handleCreateNote() {
          `파일 ${failedFiles.length}개를 추가하지 못했어요.`
        );
 
-       // 같은 파일을 다시 선택할 수 있도록 input을 초기화한다.
-       input.value = "";
 
        return;
      }
@@ -2179,7 +2162,6 @@ async function handleCreateNote() {
         * 같은 파일을 다시 선택해도
         * onChange 이벤트가 발생하도록 input을 비운다.
         */
-       input.value = "";
      }
    }
 

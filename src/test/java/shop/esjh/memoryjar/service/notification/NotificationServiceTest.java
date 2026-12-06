@@ -36,6 +36,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -94,7 +96,7 @@ class NotificationServiceTest {
                 5
         );
 
-        when(notificationRepository.findByUser_IdAndDeletedAtIsNull(eq(currentUserId), any(Pageable.class)))
+        when(notificationRepository.findByUser_IdAndDeletedAtIsNullAndTypeNotIn(eq(currentUserId), anyList(), any(Pageable.class)))
                 .thenReturn(notificationPage);
 
         // when
@@ -121,7 +123,7 @@ class NotificationServiceTest {
         assertThat(response.items().get(1).commentId()).isEqualTo(1000L);
 
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(notificationRepository).findByUser_IdAndDeletedAtIsNull(eq(currentUserId), pageableCaptor.capture());
+        verify(notificationRepository).findByUser_IdAndDeletedAtIsNullAndTypeNotIn(eq(currentUserId), anyList(), pageableCaptor.capture());
 
         Pageable pageable = pageableCaptor.getValue();
         assertThat(pageable.getPageNumber()).isEqualTo(1);
@@ -134,13 +136,24 @@ class NotificationServiceTest {
     @DisplayName("getUnreadCount는 현재 사용자의 읽지 않은 알림 수를 반환한다")
     void getUnreadCount_returnsUnreadCount() {
         // given
-        when(notificationRepository.countByUser_IdAndIsReadFalseAndDeletedAtIsNull(1L)).thenReturn(3L);
+        var bell = mock(NotificationRepository.UnreadByType.class);
+        when(bell.getType()).thenReturn(NotificationType.NOTE_REACTED);
+        when(bell.getTotal()).thenReturn(3L);
+        var customer = mock(NotificationRepository.UnreadByType.class);
+        when(customer.getType()).thenReturn(NotificationType.SUPPORT_REPLIED);
+        when(customer.getTotal()).thenReturn(2L);
+        var operator = mock(NotificationRepository.UnreadByType.class);
+        when(operator.getType()).thenReturn(NotificationType.SUPPORT_FOLLOWED_UP);
+        when(operator.getTotal()).thenReturn(1L);
+        when(notificationRepository.countUnreadByType(1L)).thenReturn(List.of(bell, customer, operator));
 
         // when
         NotificationUnreadCountResponse response = notificationService.getUnreadCount(1L);
 
         // then
         assertThat(response.unreadCount()).isEqualTo(3L);
+        assertThat(response.supportUnreadCount()).isEqualTo(2L);
+        assertThat(response.operatorSupportUnreadCount()).isEqualTo(1L);
     }
 
     @Test
@@ -195,7 +208,7 @@ class NotificationServiceTest {
     @DisplayName("markAllAsRead는 읽음 처리된 개수와 처리 시간을 반환한다")
     void markAllAsRead_returnsUpdatedCountAndReadAt() {
         // given
-        when(notificationRepository.markAllAsRead(eq(1L), any(LocalDateTime.class))).thenReturn(4);
+        when(notificationRepository.markBellAsRead(eq(1L), any(LocalDateTime.class), anyList())).thenReturn(4);
 
         // when
         NotificationReadAllResponse response = notificationService.markAllAsRead(1L);
@@ -203,7 +216,7 @@ class NotificationServiceTest {
         // then
         assertThat(response.updatedCount()).isEqualTo(4);
         assertThat(response.readAt()).isNotNull();
-        verify(notificationRepository).markAllAsRead(eq(1L), eq(response.readAt()));
+        verify(notificationRepository).markBellAsRead(eq(1L), eq(response.readAt()), anyList());
     }
 
     @Test

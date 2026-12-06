@@ -15,6 +15,7 @@ export default function JarCustomDesignVisual({
   onReload = null,
   allow3D = false,
   viewControlsTarget = null,
+  uprightRequest = null,
   frontViewRequest = 0,
   onImageLoad = null,
   onImageError = null,
@@ -107,6 +108,7 @@ export default function JarCustomDesignVisual({
         onImageError={() => { setImageFailed(true); onImageError?.(); }}
         allow3D={allow3D}
         viewControlsTarget={viewControlsTarget}
+        uprightRequest={uprightRequest}
         slot={slot}
         frontViewRequest={frontViewRequest}
       />

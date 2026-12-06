@@ -12,9 +12,6 @@ export function createJarKickPath(stage, jar, direction, random = Math.random, l
   const groundY = centerY - stage.top + groundOffset;
   const map = (x, y) => groundPoint(frame, groundX + x, groundY + y);
   const anchorY = terrain ? map(0, 0)[1] : 0;
-  const [siteLeft, siteRight] = terrain?.sides
-    ? terrain.sides.map(x => scenePoint(frame, x, 0)[0])
-    : [-Infinity, Infinity];
   const top = Math.min(0, terrain ? Math.max(groundOffset + half * .66 - groundY,
     scenePoint(frame, 0, terrain.far)[1] - groundY) : stage.top + half - centerY);
   const bottom = Math.max(0, terrain ? Math.min(stage.bottom - stage.top - jar.height * .08,
@@ -22,8 +19,8 @@ export function createJarKickPath(stage, jar, direction, random = Math.random, l
   // 잘린 화면에서도 실제로 도달하는 가장 가까운 지점에 해당 풍경의 최대 크기를 부여한다.
   const depth = terrain ? { ...terrain, far: map(0, top)[1], near: map(0, bottom)[1] } : null;
   const scaleAt = (x, y) => depth ? groundScale(depth, anchorY, map(x, y)[1]) : 1;
-  const leftAt = (scale) => Math.min(0, Math.max(half * scale, siteLeft) - groundX);
-  const rightAt = (scale) => Math.max(0, Math.min(stage.right - stage.left - half * scale, siteRight) - groundX);
+  const leftAt = (scale) => Math.min(0, half * scale - groundX);
+  const rightAt = (scale) => Math.max(0, stage.right - stage.left - half * scale - groundX);
   const duration = 3.9 + random() * .7;
   const steps = Math.ceil(duration * 40);
   const step = duration / steps;
@@ -37,14 +34,19 @@ export function createJarKickPath(stage, jar, direction, random = Math.random, l
   const points = [];
   const effects = [];
   const walkPoints = [];
+  const footsteps = [];
   let lastImpact = -.32;
   let lastSplash = -.5;
   let previousGround = terrain ? groundAt(terrain, ...map(0, 0)) : null;
 
-  function capture(frames, samples, x, y, rotation, time, lift = 0, offset) {
+  function capture(frames, samples, x, y, rotation, time, lift = 0, offset, sway = 0) {
     const scale = scaleAt(x,y);
     const transformY = y + (terrain ? groundOffset * (1 - scale) : 0) - lift;
-    frames.push({ transform: pose(x, transformY, rotation, scale), ...(offset === undefined ? {} : { offset }) });
+    // 작은 좌우 기울기는 몸통 중앙 대신 밑면을 축으로 삼아 발 위치를 고정한다.
+    const radians = sway * Math.PI / 180;
+    const pivot = terrain ? groundOffset * scale : 0;
+    frames.push({ transform: pose(x + pivot * Math.sin(radians),
+      transformY + pivot * (1 - Math.cos(radians)), rotation, scale), ...(offset === undefined ? {} : { offset }) });
     samples.push({ x: groundX + x, y: groundY + y, scale, time });
   }
 
@@ -76,7 +78,7 @@ export function createJarKickPath(stage, jar, direction, random = Math.random, l
     const time = i * step;
     if (terrain) {
       const ground = groundAt(terrain, ...map(x, y));
-      const effect = impact === "top" && terrain.top ? terrain.top : ground;
+      const effect = ground;
       const entered = ground !== previousGround;
       const skim = (ground === "wetRock" || ground === "wetStone") && time - lastImpact > .8;
       const splash = effect === "water" || effect === "foam" || effect === "puddle";
@@ -119,9 +121,17 @@ export function createJarKickPath(stage, jar, direction, random = Math.random, l
     const sway = swayByStep[i % swayByStep.length];
     const offset = .11 + .89 * fraction;
     capture(walk, walkPoints, x * remaining, terrain ? y * remaining : Math.max(top, y * remaining - bounce),
-      upright + sway, offset * walkMs / 1000, terrain ? bounce : 0, offset);
+      upright + sway, offset * walkMs / 1000, terrain ? bounce : 0, offset, sway);
+    // 홀수 프레임에서 발을 들고, 짝수 프레임에서 실제 지면을 밟는다.
+    if (terrain && !bounce) {
+      const step = walkPoints.at(-1);
+      const side = i % 4 ? -1 : 1;
+      const stepX = Math.min(stage.right-stage.left, Math.max(0, step.x + side*jar.width*step.scale*.075));
+      const type = groundAt(terrain, ...groundPoint(frame, stepX, step.y));
+      footsteps.push({ ...step, x: stepX, type, direction: Math.sign(-x) || direction, step: true });
+    }
   }
-  return { keyframes, rollMs: duration * 1000, walk, walkMs, points, walkPoints, effects };
+  return { keyframes, rollMs: duration * 1000, walk, walkMs, points, walkPoints, effects, footsteps };
 }
 
 function pose(x, y, angle, scale) {

@@ -211,6 +211,12 @@ export function mountScenery({ stage, backdrop, canvas, leafCanvas, scenery, onA
     if (!renderer || !framing) return;
     const { gl, time } = renderer;
     gl.uniform1f(time, elapsed);
+    if (scenery.id === "AURORA_SNOWFIELD") {
+      // 셰이더의 오로라 밝기 주기에서 밝은 구간만 저금통에도 번지게 한다.
+      const swell = .55 + .45 * Math.sin(elapsed * .61 - .85);
+      const pulse = Math.max(0, (swell - .62) / .38);
+      stage.style.setProperty("--jar-aurora-light", pulse * pulse * .65);
+    }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (leafContext) {
       if (scenery.id === "REED_LAKE") {
@@ -313,6 +319,7 @@ export function mountScenery({ stage, backdrop, canvas, leafCanvas, scenery, onA
     dispose() {
       cancelAnimationFrame(animationFrame);
       scenesByStage.delete(stage);
+      stage.style.removeProperty("--jar-aurora-light");
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       document.removeEventListener("visibilitychange", syncPlayback);

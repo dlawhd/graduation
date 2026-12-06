@@ -45,6 +45,20 @@ test("열 가지 풍경에서 크롭과 원근이 맞고 지형 효과가 발생
       for (const seed of [.13,.56,.91]) {
         const route = createJarKickPath(stage,jar,x < width*.58 ? 1 : -1,() => seed,{frame,terrain});
         assert.equal(route.points[0].scale, 1, id);
+        assert.equal(route.footsteps.length, (route.walk.length - 2) / 2, id);
+        route.footsteps.forEach((step, index) => {
+          const landing = route.walkPoints[index * 2 + 3];
+          assert.equal(step.time, landing.time, id);
+          assert.equal(step.y, landing.y, id);
+          assert.equal(step.type, groundAt(terrain, ...groundPoint(frame, step.x, step.y)), id);
+          const foot = Math.sign(step.x - landing.x);
+          if (index > 0 && foot !== 0) assert.notEqual(foot,
+            Math.sign(route.footsteps[index - 1].x - route.walkPoints[index * 2 + 1].x), id);
+        });
+        if (id === "HYDRANGEA_GREENHOUSE" || id === "MAPLE_HANOK") {
+          assert.ok(Math.min(...route.points.map(point => point.x)) < width*.3, id);
+          assert.ok(Math.max(...route.points.map(point => point.x)) > width*.7, id);
+        }
         assert.deepEqual(route.walkPoints.at(-1), { ...route.points[0], time:route.walkMs/1000 }, id);
         assert.ok(route.points.some(point => point.scale <= terrain.small + .00001), id);
         assert.ok(route.points.some(point => point.scale >= terrain.large - .00001), id);

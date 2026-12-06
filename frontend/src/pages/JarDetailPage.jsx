@@ -2630,7 +2630,7 @@ async function handleViewOpenedJarNotes() {
     outlineButton: "scenery-modal-outline",
     outlineBtn: "scenery-modal-outline",
   } : palette;
-  const renderJarVisual = (viewControlsTarget = null) => (
+  const renderJarVisual = (viewControlsTarget = null, uprightRequest = null) => (
     <JarVisual
       jar={jar}
       jarRef={jarVisualRef}
@@ -2644,6 +2644,7 @@ async function handleViewOpenedJarNotes() {
       showNotesButton={false}
       onScenery={Boolean(scenery)}
       viewControlsTarget={viewControlsTarget}
+      uprightRequest={uprightRequest}
     />
   );
 
@@ -3708,6 +3709,15 @@ async function handleViewOpenedJarNotes() {
                                 >
                                   {status.label}
                                 </span>
+                                {canManageInvites && !invite.isActive && invite.usedCount >= invite.maxUses && (
+                                  <button type="button" aria-label="사용 완료된 초대코드 영구 삭제"
+                                    title="사용 완료된 초대코드 영구 삭제"
+                                    disabled={revokeLoadingId === invite.inviteId}
+                                    onClick={() => handleRevokeInvite(invite.inviteId, true)}
+                                    className="inline-grid size-10 shrink-0 place-items-center rounded-full border border-current/20 text-xl leading-none hover:bg-rose-100 hover:text-rose-800 focus-visible:outline-2 disabled:opacity-50">
+                                    ×
+                                  </button>
+                                )}
 
                               </div>
                             </div>

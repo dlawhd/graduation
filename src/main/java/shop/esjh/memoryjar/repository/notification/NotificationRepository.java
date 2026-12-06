@@ -1,6 +1,8 @@
 package shop.esjh.memoryjar.repository.notification;
 
 import shop.esjh.memoryjar.entity.notification.Notification;
+import shop.esjh.memoryjar.enums.notification.NotificationType;
+import java.util.Collection;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,6 +18,23 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     // 내 알림 목록을 페이지 형태로 조회하는 메서드
     Page<Notification> findByUser_IdAndDeletedAtIsNull(Long userId, Pageable pageable);
+
+    Page<Notification> findByUser_IdAndDeletedAtIsNullAndTypeNotIn(
+            Long userId, Collection<NotificationType> excludedTypes, Pageable pageable);
+
+    interface UnreadByType {
+        NotificationType getType();
+        long getTotal();
+    }
+
+    /** 헤더의 알림과 문의 배지를 같은 DB 스냅샷에서 집계한다. */
+    @Query("""
+            select n.type as type, count(n) as total
+            from Notification n
+            where n.user.id = :userId and n.isRead = false and n.deletedAt is null
+            group by n.type
+            """)
+    List<UnreadByType> countUnreadByType(Long userId);
 
     // 안 읽은 알림 개수를 세는 메서드
     long countByUser_IdAndIsReadFalseAndDeletedAtIsNull(Long userId);
@@ -48,6 +67,15 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
                            and json_value(payload_json, '$.commentId') in (:commentIds)))))
             """, nativeQuery = true)
     int markJarTargetAsRead(Long userId, long jarId, long noteId, List<Long> commentIds, LocalDateTime now);
+
+    /** 종 모양의 전체 읽음은 문의 배지에 영향을 주지 않는다. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update Notification n set n.isRead = true, n.readAt = :now
+            where n.user.id = :userId and n.isRead = false and n.deletedAt is null
+              and n.type not in :excludedTypes
+            """)
+    int markBellAsRead(Long userId, LocalDateTime now, Collection<NotificationType> excludedTypes);
 
     // 내 안 읽은 알림을 한 번에 전부 읽음 처리하는 메서드
     @Modifying(clearAutomatically = true, flushAutomatically = true)

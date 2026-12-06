@@ -33,7 +33,7 @@ export default function JarSceneryStage({ scenery, navigation, children }) {
   }, [scenery]);
 
   return (
-    <section ref={stage} className="jar-scenery-stage" aria-label={`${scenery.label} 저금통`}
+    <section ref={stage} className="jar-scenery-stage" data-scenery={scenery.id} aria-label={`${scenery.label} 저금통`}
       style={{ "--scenery-desktop-x": `${scenery.desktop * 100}%`, "--scenery-phone-x": `${scenery.phone * 100}%` }}>
       <img ref={backdrop} className="jar-scenery-layer jar-scenery-image" src={scenery.image} alt="" />
       <canvas ref={canvas} className="jar-scenery-layer" hidden={!available} aria-hidden="true" />

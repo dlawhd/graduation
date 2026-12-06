@@ -17,6 +17,7 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
   const panelId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
   const [controlsTarget, setControlsTarget] = useState(null);
+  const [uprightRequest, setUprightRequest] = useState(null);
   const [moving, setMoving] = useState(false);
   const [status, setStatus] = useState("");
 
@@ -107,10 +108,16 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
       await roll.finished;
       // 잠깐 멈춰서 방향을 잡은 뒤, 회전을 풀고 걸어서 되돌아온다.
       await play(element, [route.keyframes.at(-1), route.keyframes.at(-1)], { duration: 330, fill: "forwards" }).finished;
+      setUprightRequest({ duration: route.walkMs * .11 });
       element.dataset.walking = "true";
+      element.style.setProperty("--kick-stand-ms", (route.walkMs * .11) + "ms");
+      element.style.setProperty("--kick-step-ms", (route.walkMs * .89 / ((route.walk.length - 2) / 2)) + "ms");
       const walk = play(element, route.walk, { duration: route.walkMs, fill: "forwards" });
       terrainPlayback?.walk(walk);
       await walk.finished;
+      delete element.dataset.walking;
+      // 마지막 발자국의 지형 효과가 보일 시간을 확보한다.
+      await play(element, [route.walk.at(-1), route.walk.at(-1)], { duration: 430, fill: "forwards" }).finished;
       setStatus("저금통이 제자리로 돌아왔어요.");
     } catch (error) {
       if (error.name !== "AbortError") setStatus("발로 차기 연출을 끝내고 저금통을 제자리로 돌려놓았어요.");
@@ -118,9 +125,12 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
       terrainPlayback?.stop();
       cancel();
       delete element.dataset.walking;
+      element.style.removeProperty("--kick-step-ms");
+      element.style.removeProperty("--kick-stand-ms");
       delete bareFoot.dataset.visible;
       pending.current = null;
       if (shell.current) {
+        setUprightRequest(null);
         setMoving(false);
         if (attempt.signal.aborted) setStatus("");
         const focusWasLost = document.activeElement === document.body;
@@ -133,7 +143,7 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
     <>
       <div className="jar-scenery-jar" ref={shell} data-kicking={moving}>
         <div className="jar-scenery-moving-body" ref={body} inert={moving}>
-          {renderJar(controlsTarget)}
+          {renderJar(controlsTarget, uprightRequest)}
           <span className="jar-scenery-walking-feet" aria-hidden="true" />
         </div>
         <img className="jar-scenery-kick-foot" ref={foot} src={kickFootImage} alt="" aria-hidden="true" draggable={false} />

@@ -146,9 +146,15 @@
   .jar-scenery-heading { max-width: none; margin-right: 16px; }
   .jar-scenery-jar { width: clamp(148px, 51vw, 211px); }
   .jar-scenery-moving-body > [data-scenery-jar="default"] { transform: scale(.76); transform-origin: bottom center; }
-  .jar-scenery-actions { display: grid; grid-template-columns: 1fr 1fr; }
-  .jar-scenery-actions button { max-width: none; }
-  .jar-scenery-actions button:first-child,
+  .jar-scenery-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .jar-scenery-actions > button {
+    min-width: 0;
+    max-width: none;
+    min-height: 44px;
+    padding: 8px 3px;
+    font-size: clamp(11px, 3.3vw, 14px);
+    white-space: nowrap;
+  }
   .jar-scenery-actions button[data-memory-draw] { grid-column: 1 / -1; }
 }
 
@@ -314,9 +320,17 @@
   border-radius: 55%;
   background: #49362c;
   box-shadow: 0 1px 3px #1e191880;
-  animation: scenery-jar-footstep 310ms ease-in-out infinite alternate;
+  animation: scenery-jar-footstep calc(2 * var(--kick-step-ms, 155ms)) ease-in-out infinite;
+  animation-delay: calc(var(--kick-stand-ms, 0ms) + var(--kick-step-ms, 155ms));
 }
-.jar-scenery-walking-feet::after { animation-delay: -155ms; }
+.jar-scenery-walking-feet::after { animation-delay: var(--kick-stand-ms, 0ms); }
 @keyframes scenery-jar-footstep {
-  50% { transform: translateY(7px) rotate(15deg); }
+  25% { transform: translateY(7px) rotate(15deg); }
+  50%, 100% { transform: none; }
+}
+
+.jar-scenery-stage[data-scenery="AURORA_SNOWFIELD"] .jar-scenery-moving-body {
+  filter: drop-shadow(0 0 5px rgb(123 254 214 / var(--jar-aurora-light, 0)))
+          sepia(var(--jar-aurora-light, 0)) hue-rotate(calc(103deg * var(--jar-aurora-light, 0)))
+          brightness(calc(1 + var(--jar-aurora-light, 0) * .28));
 }

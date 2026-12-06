@@ -208,6 +208,14 @@ public class JarController {
         return ApiResponse.of(response);
     }
 
+    /** 사용 완료된 초대코드를 영구 삭제한다. */
+    @DeleteMapping("/{jarId}/invites/{inviteId}")
+    public ResponseEntity<Void> deleteUsedInvite(Authentication authentication, @PathVariable Long jarId,
+            @PathVariable Long inviteId) {
+        jarService.deleteUsedInvite(extractCurrentUserId(authentication), jarId, inviteId);
+        return ResponseEntity.noContent().build();
+    }
+
     // PATCH /api/v1/jars/{jarId}/members/{userId}/role
     // 멤버 역할 변경
     @PatchMapping("/{jarId}/members/{userId}/role")

@@ -3,13 +3,13 @@ import { groundAt, groundPoint, scenePoint } from "./jarKickTerrain.mjs";
 
 const SURFACES = {
   leaves: { color: "#dca05b", shape: "leaf", count: 9, lifetime: .85 },
-  earth: { color: "#ceb198", shape: "dust", count: 8, lifetime: .52 },
-  tea: { color: "#b8e3ad", shape: "leaf", count: 7, lifetime: .68 },
-  lavender: { color: "#cfafe5", shape: "leaf", count: 11, lifetime: .8 },
+  earth: { color: "#ddb495", shape: "earth", count: 12, lifetime: .75 },
+  tea: { color: "#a1c45d", shape: "leaf", count: 10, lifetime: .76 },
+  lavender: { color: "#e8bfff", shape: "petal", count: 15, lifetime: .91 },
   grass: { color: "#a9c479", shape: "leaf", count: 8, lifetime: .66 },
   rock: { color: "#d3a98d", shape: "dust", count: 5, lifetime: .36 },
-  sand: { color: "#ea995f", shape: "dust", count: 15, lifetime: .79 },
-  snow: { color: "#e5edff", shape: "dust", count: 15, lifetime: .75 },
+  sand: { color: "#ed935b", shape: "sand", count: 17, lifetime: .94 },
+  snow: { color: "#f2f8ff", shape: "snow", count: 19, lifetime: .82 },
   wetRock: { color: "#b5e1e4", shape: "drop", count: 6, lifetime: .54 },
   wetStone: { color: "#b8dcea", shape: "drop", count: 6, lifetime: .59 },
   water: { color: "#d7efff", shape: "drop", count: 19, lifetime: .93 },
@@ -73,10 +73,22 @@ function shadow(ctx, point, size, scenery, time) {
   const t = clamp((cycle - 28) / 10);
   const dusk = Math.min(cycle / 20, 1) * (1 - t*t*(3 - 2*t));
   const desert = scenery.id === "RED_DUNES";
-  const aurora = scenery.id === "AURORA_SNOWFIELD";
   ctx.save();
   ctx.translate(point.x, point.y);
-  const radius = size * (desert ? .19 + dusk * .18 : .20);
+  if (desert) {
+    // 노을이 질수록 광원 반대쪽으로 드리우는 그림자가 길어지고 색이 차갑게 변한다.
+    const length = size * (.34 + dusk*.85);
+    ctx.rotate(.21);
+    const cast = ctx.createLinearGradient(0,0,length,0);
+    cast.addColorStop(0, dusk > .54 ? "#2b1e42b9" : "#4a2119b8");
+    cast.addColorStop(.68, dusk > .54 ? "#30224277" : "#50262077");
+    cast.addColorStop(1, "#39223100");
+    ctx.fillStyle = cast;
+    ellipse(ctx,length*.46,0,length*.55,size*(.10 - dusk*.025));
+    ctx.fill();
+    ctx.rotate(-.21);
+  }
+  const radius = size * .20;
   const gradient = ctx.createRadialGradient(0,0,0,0,0,radius);
   gradient.addColorStop(0, desert ? (dusk > .54 ? "#20203c85" : "#48271988") : "#141a2268");
   gradient.addColorStop(1, "#10162100");
@@ -85,7 +97,7 @@ function shadow(ctx, point, size, scenery, time) {
   ellipse(ctx, 0, 0, radius, radius);
   ctx.fill();
   ctx.restore();
-  return { dusk: desert ? dusk : 0, glow: aurora ? .55 + .45*Math.sin(time*.61-.85) : 0 };
+  return desert ? dusk : 0;
 }
 
 function drawTerrainContact(ctx, type, x, y, size, progress, frame, terrain, backdrop) {
@@ -94,13 +106,14 @@ function drawTerrainContact(ctx, type, x, y, size, progress, frame, terrain, bac
     clipSurface(ctx,frame,terrain,type);
     // 파문을 물 영역에 잘라서 판자나 바위 쪽으로 넘어가지 않게 한다.
     ctx.strokeStyle = SURFACES[type].color;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = type === "foam" ? 2.6 : 1.8;
+    if (type === "foam") ctx.setLineDash([5, 3, 2, 4]);
     for (let i = 0; i < 3; i++) {
       const wave = progress - i * .12;
       if (wave <= 0) continue;
       ctx.globalAlpha = (1 - progress) * (.68 - i*.13);
-      const radius = (wave * .26 + .028) * size;
-      ellipse(ctx,x,y,radius,radius * .37);
+      const radius = (wave * (type === "puddle" ? .22 : .34) + .031) * size;
+      ellipse(ctx,x,y,radius,radius * (type === "puddle" ? .29 : .41));
       ctx.stroke();
     }
     if (type === "puddle") {
@@ -169,53 +182,70 @@ function drawBurst(ctx, event, time, size, frame, terrain, backdrop) {
   drawTerrainContact(ctx, event.type, x, y, size, progress, frame, terrain, backdrop);
   ctx.fillStyle = style.color;
   ctx.strokeStyle = style.color;
-  const count = event.strong ? style.count : Math.ceil(style.count*.6);
+  const count = event.step ? Math.ceil(style.count*.38) : event.strong ? style.count : Math.ceil(style.count*.74);
+  const force = event.step ? .65 : event.strong ? 1.18 : 1;
   for (let i = 0; i < count; i++) {
     const noise = ((i * 13) % 19) / 19;
     const side = i % 2 ? -1 : 1;
-    const reach = (.12 + noise*.38) * size;
-    const lift = (.10 + noise*.20) * size;
-    const drift = style.shape === "drop" ? 0 : event.direction * progress*size*.19;
     const fly = Math.sin(progress*Math.PI);
-    const px = x + side*progress*reach + drift;
-    const py = y - fly*lift + (style.shape === "dust" ? 0 : side*progress*size*.04);
     const radius = Math.max(1, size*(.008 + noise*.018));
-    ctx.globalAlpha = (1-progress) * (style.shape === "dust" ? .34 : .84);
-    if (style.shape === "drop") {
-      ellipse(ctx,px,py,radius*.42,radius*1.24,side*progress);
-      if (event.type === "foam") ctx.stroke();
-      else ctx.fill();
-    } else if (style.shape === "leaf") {
-      ellipse(ctx,px,py,radius*1.3,radius*.52,progress*10*side + noise);
+    if (style.shape === "earth" || style.shape === "sand" || style.shape === "snow") {
+      const sand = style.shape === "sand";
+      const snow = style.shape === "snow";
+      const spread = (snow ? .39 : .30) * side + (sand ? -event.direction*.66 : -event.direction*.08);
+      const px = x + spread * noise * progress * size * force;
+      const py = y - (snow ? .065 : sand ? .13 : .21) * size * force * fly * (.35 + noise);
+      const puff = radius * (1.4 + progress * (snow ? 3 : 4.7));
+      const haze = ctx.createRadialGradient(px,py,0,px,py,puff);
+      haze.addColorStop(0,style.color);
+      haze.addColorStop(1,style.color + "00");
+      ctx.fillStyle = haze;
+      ctx.globalAlpha = (1-progress) * (snow ? .72 : .61);
+      ellipse(ctx,px,py,puff,puff*(snow ? .42 : .63));
       ctx.fill();
-      if (event.type === "tea" && i % 2 === 0) {
-        ctx.fillStyle = "#e7f9fc";
-        ellipse(ctx,px - side*radius,py - radius,radius*.37,radius*.57);
-        ctx.fill();
+      if (i % 3 === 0) {
         ctx.fillStyle = style.color;
+        ellipse(ctx,px,py - puff*.42,Math.max(1,radius*.28),Math.max(1,radius*.21));
+        ctx.fill();
       }
+    } else if (style.shape === "drop") {
+      const lake = event.type === "water";
+      const coast = event.type === "foam";
+      const fan = event.type === "wetStone" ? -.28*event.direction + side*.13 : side*(.11 + noise*.28);
+      const lift = lake ? .34 : coast ? .22 : event.type === "puddle" ? .19 : .105;
+      const f = event.type === "wetStone" ? progress*.7 : progress;
+      const px = x + f*fan*size*force;
+      const py = y - fly*(.40 + noise*.64)*lift*size*force;
+      ctx.globalAlpha = (1-progress) * .93;
+      ellipse(ctx,px,py,radius*(coast ? .64 : .44),radius*(lake ? 1.45 : .84),side*progress);
+      if (coast && i % 2 === 0) ctx.stroke();
+      else ctx.fill();
+      if (lake && i % 4 === 0 && progress < .46) {
+        ctx.lineWidth = radius*.43;
+        ctx.beginPath();
+        ctx.moveTo(px,py);
+        ctx.quadraticCurveTo(px-side*radius*2,py+radius,px-side*radius*3.5,py+radius*2.7);
+        ctx.stroke();
+      }
+    } else if (style.shape === "leaf" || style.shape === "petal") {
+      const petal = style.shape === "petal";
+      const px = x + (side*noise*.29 + event.direction*.17) * progress * size * force;
+      const py = y - fly * (petal ? .25 : .17) * (.35+noise) * size * force;
+      ctx.fillStyle = petal && i % 3 === 0 ? "#9267bd" : style.color;
+      ctx.globalAlpha = (1-progress) * .94;
+      ellipse(ctx,px,py,radius*(petal ? 1.08 : 1.55),radius*(petal ? .69 : .42),progress*9*side + noise);
+      ctx.fill();
     } else {
-      const puff = radius*(1 + progress*2.3);
-      ellipse(ctx,px,py,puff,puff*.64);
+      ctx.fillStyle = style.color;
+      ctx.globalAlpha = (1-progress) * .43;
+      ellipse(ctx,x + side*progress*noise*size*.23,y - fly*size*.10,radius,radius*.68);
       ctx.fill();
     }
   }
   ctx.restore();
 }
 
-function paintForeground(ctx, backdrop, frame, terrain, sceneId, point, size, surface, imageY) {
-  if (sceneId === "TEA_FIELDS" && imageY < .67) {
-    const opacity = clamp((.67-imageY)*9);
-    const mist = ctx.createRadialGradient(point.x,point.y,0,point.x,point.y,size*.51);
-    mist.addColorStop(0, "#dce6e998");
-    mist.addColorStop(1, "#dce6e900");
-    ctx.save();
-    ctx.globalAlpha = opacity;
-    ctx.fillStyle = mist;
-    ellipse(ctx,point.x,point.y,size*.51,size*.15);
-    ctx.fill();
-    ctx.restore();
-  }
+function paintForeground(ctx, backdrop, frame, terrain, point, size, surface, imageY) {
   if (!backdrop.naturalWidth) return;
   if (terrain.occluder && imageY < .78) {
     ctx.save();
@@ -253,6 +283,7 @@ export function playKickTerrain({ canvas, stage, element, jarWidth, route, scene
   let rollEndedAt;
   let request;
   let eventIndex = 0;
+  let stepIndex = 0;
   let active = [];
 
   function draw(now) {
@@ -263,19 +294,21 @@ export function playKickTerrain({ canvas, stage, element, jarWidth, route, scene
     const scene = projection();
     if (!scene) return;
     const { backdrop, elapsed } = scene;
-    const ambient = shadow(ctx, point, size, scenery, elapsed);
+    const dusk = shadow(ctx, point, size, scenery, elapsed);
     const [imageX, imageY] = groundPoint(frame, point.x, point.y);
     const surface = groundAt(terrain,imageX,imageY);
-    paintForeground(ctx, backdrop, frame, terrain, scenery.id, point, size, surface, imageY);
-    if (scenery.id === "AURORA_SNOWFIELD") {
-      element.style.filter = "sepia(.24) hue-rotate(104deg) brightness(" + (1 + ambient.glow*.16) + ")";
-    } else if (scenery.id === "RED_DUNES") {
-      element.style.filter = "brightness(" + (1 - ambient.dusk*.27) + ") sepia(" + ((1-ambient.dusk)*.16) + ")";
+    paintForeground(ctx, backdrop, frame, terrain, point, size, surface, imageY);
+    if (scenery.id === "RED_DUNES") {
+      element.style.filter = "brightness(" + (1 - dusk*.27) + ") sepia(" + ((1-dusk)*.16) + ")";
     }
     if (roll.playState === "finished") rollEndedAt ??= now;
     const effectTime = time + (rollEndedAt === undefined ? 0 : (now - rollEndedAt)/1000);
     while (eventIndex < route.effects.length && route.effects[eventIndex].time <= time) {
       active.push(route.effects[eventIndex++]);
+    }
+    while (walking && stepIndex < route.footsteps.length && route.footsteps[stepIndex].time <= walkTime) {
+      const hit = route.footsteps[stepIndex++];
+      active.push({ ...hit, time: effectTime - (walkTime - hit.time) });
     }
     active = active.filter(event => effectTime - event.time < SURFACES[event.type].lifetime);
     for (const event of active) drawBurst(ctx,event,effectTime,jarWidth,frame,terrain,backdrop);

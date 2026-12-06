@@ -1,5 +1,6 @@
 import { PrivateImage, PrivateVideo } from "../../../components/PrivateMedia";
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import AttachmentOrderDialog from "../../../components/AttachmentOrderDialog";
 /*
  * dnd-kit 역할
  *
@@ -436,6 +437,8 @@ export default function NoteAttachmentPicker({
   // 사진/영상마다 적는 추억 설명을 부모인 NoteSection에 전달한다.
   onChangeAttachmentCaption,
 }) {
+  const [candidates, setCandidates] = useState([]);
+
   // 현재 들어 있는 첨부파일 개수
   const attachmentCount = attachments.length;
 
@@ -551,6 +554,12 @@ export default function NoteAttachmentPicker({
       className={`note-attachments space-y-3 ${compact ? "is-compact" : ""}`}
       aria-labelledby="note-attachment-title"
     >
+      {candidates.length > 0 && <AttachmentOrderDialog candidates={candidates} remaining={remainingCount}
+        title="쪽지에 첨부할 사진·영상 고르기" onCancel={() => setCandidates([])}
+        onConfirm={(ordered) => {
+          setCandidates([]);
+          if (!isDisabled) void onSelectFiles(ordered.map(({ file }) => file));
+        }} />}
       {/* 첨부파일 제목, 현재 개수, 남은 개수 */}
       <div className={compact ? "sr-only" : "flex flex-wrap items-center justify-between gap-2"}>
         <div>
@@ -606,7 +615,7 @@ export default function NoteAttachmentPicker({
              * 아래의 커스텀 버튼을 눌렀을 때만 실행한다.
              *
              * 중요:
-             * onChange={onSelectFiles}는 기존 그대로 유지하기 때문에
+             * 순서를 확정한 파일 배열을 부모에게 전달하므로
              * NoteSection의 S3 업로드 로직은 전혀 바뀌지 않는다.
              */}
             <input
@@ -614,7 +623,12 @@ export default function NoteAttachmentPicker({
               type="file"
               multiple
               accept={NOTE_ATTACHMENT_ACCEPT}
-              onChange={onSelectFiles}
+              onChange={(event) => {
+                const files = Array.from(event.currentTarget.files || []);
+                event.currentTarget.value = "";
+                if (files.length === 1) void onSelectFiles(files);
+                else if (files.length > 1) setCandidates(files.map((file, id) => ({ file, id })));
+              }}
               disabled={isDisabled || isLimitReached}
               className="hidden"
             />

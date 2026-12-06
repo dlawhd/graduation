@@ -18,7 +18,7 @@ import {IMAGE_ONLY_PROFILE,IMAGE_ONLY_DEPTH,drawImageOnlyPhoto,imageOnlyGeometry
 
 /** 외곽선과 사진 면을 둥근 몸통으로 만들고 입구도 같은 카메라로 투영한다. 사진 속 인물을 3D로 바꾸지는 않는다. */
 export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imageStyle, imageRendering,
-  outlineOnly, slot, resetKey, onFailure, preparedBody = null, imageTextureUrl, bodyArtworkTextureUrl, imageOnly=false, timing:devTiming=null }) {
+  outlineOnly, slot, resetKey, uprightRequest, onFailure, preparedBody = null, imageTextureUrl, bodyArtworkTextureUrl, imageOnly=false, timing:devTiming=null }) {
   const timing=import.meta.env.DEV?devTiming:null;
   const stageRef=useRef(null), surfaceRef=useRef(null), slotRef=useRef(null), controllerRef=useRef(null);
   const slotValueRef=useRef(slot);
@@ -45,6 +45,7 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
     let borderReady=!customBody?.artworkUrl,photoReady=!imageUrl;
     const refreshReady=()=>{if(!disposed){if(borderReady&&photoReady)effectTiming?.mark("texturesReady");setReady(borderReady&&photoReady);}};
     let gesture=null, yaw=.35, pitch=-.12;
+    let uprightMotion;
     const cleanup = () => {
       if (disposed) return;
       disposed=true;
@@ -100,10 +101,17 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
     }
     let scene, camera, group;
     /** 고정 타이머 대신 조작/크기 변경 때만 한 프레임을 그린다. */
-    function draw() {
+    function draw(now) {
       frame=0;
       if (disposed) return;
       try {
+        if (uprightMotion) {
+          const progress=Math.min(1,(now-uprightMotion.start)/uprightMotion.duration);
+          const remaining=(1-Math.max(0,progress)) ** 2;
+          pitch=uprightMotion.pitch*remaining;
+          if (progress === 1) uprightMotion=null;
+          else schedule();
+        }
         group.rotation.set(pitch,yaw,0);
         group.updateMatrixWorld(true);
         const aspect=stage.clientWidth/Math.max(stage.clientHeight,1);
@@ -142,6 +150,7 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
     }
     function schedule() { if (!disposed && !frame) frame=requestAnimationFrame(draw); }
     function rotate(nextYaw,nextPitch) {
+      uprightMotion=null;
       ({yaw,pitch}=bodyRotation(nextYaw,nextPitch));
       schedule();
     }
@@ -255,7 +264,11 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
         },
         onError:()=>fail("3D 사진을 불러오지 못했어요. 기존 2D로 보여드려요."),
       });
-      controllerRef.current={reset:()=>rotate(0,0),turn:delta=>rotate(yaw+delta,pitch),refresh:schedule,updatePhoto};
+      controllerRef.current={reset:()=>rotate(0,0),stand:duration=>{
+        // 회전 방향은 그대로 두고 앞뒤 기울기만 펴서 밑면을 지면에 맞춘다.
+        uprightMotion={pitch,start:performance.now(),duration};
+        schedule();
+      },turn:delta=>rotate(yaw+delta,pitch),refresh:schedule,updatePhoto};
       if(customBody?.artworkUrl) {
         // 권한 확인 뒤 발급한 PNG만 읽는다. 읽기/CORS 실패 시 단색으로 속이지 않고 원본을 보존한 2D로 복구한다.
         textureImage=new Image();textureImage.crossOrigin="anonymous";
@@ -312,6 +325,7 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
   },[customBody,renderProfile,Boolean(imageUrl),outlineOnly,onFailure,preparedBody,imageTextureUrl,bodyArtworkTextureUrl,imageOnly,timing]);
   useEffect(()=>{controllerRef.current?.updatePhoto(imageUrl,photoFrame,imageStyle,imageRendering);},[imageUrl,photoFrame,imageStyle,imageRendering,renderProfile,outlineOnly,imageTextureUrl,bodyArtworkTextureUrl]);
   useEffect(()=>{if(resetKey)controllerRef.current?.reset();},[resetKey]);
+  useEffect(()=>{if(uprightRequest)controllerRef.current?.stand(uprightRequest.duration);},[uprightRequest]);
   // 회전 중 입구 prop이 바뀌어도 새 DOM의 앞/뒤 표시를 한 프레임 안에 맞춘다.
   useEffect(()=>{slotValueRef.current=slot;controllerRef.current?.refresh();},[slot]);
   return <div ref={stageRef} role="group" aria-label="저금통 3D 회전 보기" tabIndex={0}

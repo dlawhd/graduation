@@ -17,7 +17,7 @@ class ViewerBoundary extends Component {
 
 /** 기본 2D는 계속 유지하고 요청한 경우에만 3D 코드와 GPU를 사용한다. DB/API/원본을 변경하지 않는다. */
 export default function CustomJarBodyViewer({ customBody,imageUrl,photoFrame,imageStyle,imageRendering,
-  outlineOnly,slot,children,className="h-full w-full",frontViewRequest=0,disabled=false,preparedBody=null,controlsOutside=false,viewerStageStyle,viewControlsTarget=null,imageTextureUrl,bodyArtworkTextureUrl,imageOnly=false }) {
+  outlineOnly,slot,children,className="h-full w-full",frontViewRequest=0,disabled=false,preparedBody=null,controlsOutside=false,viewerStageStyle,viewControlsTarget=null,uprightRequest=null,imageTextureUrl,bodyArtworkTextureUrl,imageOnly=false }) {
   const [mode,setMode]=useState("2D"),[failure,setFailure]=useState(""),[resetKey,setResetKey]=useState(0);
   const timingRef=useRef(null);
   const viewerRef=useRef(null);
@@ -55,7 +55,7 @@ export default function CustomJarBodyViewer({ customBody,imageUrl,photoFrame,ima
     <div className="h-full w-full" hidden={mode==="3D"}>{children}</div>
     {mode==="3D" && <div className="pointer-events-auto absolute inset-0">
       <ViewerBoundary onFailure={onFailure}><Suspense fallback={<div role="status" className="flex h-full items-center justify-center bg-white/80 text-xs text-stone-500">3D를 불러오고 있어요…</div>}>
-        <CustomJarBody3D {...{customBody,imageUrl,photoFrame,imageStyle,imageRendering,outlineOnly,slot,resetKey,onFailure,preparedBody,imageTextureUrl,bodyArtworkTextureUrl,imageOnly}} timing={timingRef.current}/>
+        <CustomJarBody3D {...{customBody,imageUrl,photoFrame,imageStyle,imageRendering,outlineOnly,slot,resetKey,uprightRequest,onFailure,preparedBody,imageTextureUrl,bodyArtworkTextureUrl,imageOnly}} timing={timingRef.current}/>
       </Suspense></ViewerBoundary>
     </div>}
     {!viewControlsTarget && !controlsOutside && controls}

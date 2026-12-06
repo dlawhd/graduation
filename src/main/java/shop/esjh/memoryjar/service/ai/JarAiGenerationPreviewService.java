@@ -11,11 +11,14 @@ import shop.esjh.memoryjar.entity.ai.JarDesignDraft;
 import shop.esjh.memoryjar.enums.ai.AiDraftErrorCode;
 import shop.esjh.memoryjar.repository.ai.JarAiGenerationRepository;
 import shop.esjh.memoryjar.repository.ai.JarDesignDraftRepository;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -28,10 +31,15 @@ import java.time.ZoneOffset;
 @RequiredArgsConstructor
 public class JarAiGenerationPreviewService {
 
+    public enum EditablePart { ORIGINAL, BODY }
+
+    private static final int MAX_EDITABLE_IMAGE_BYTES = 16 * 1024 * 1024;
+
     private final JarDesignDraftRepository draftRepository;
     private final JarAiGenerationRepository generationRepository;
     private final S3Presigner s3Presigner;
     private final S3Properties s3Properties;
+    private final S3Client s3Client;
 
     /** OWNER·ACTIVE·성공 후보를 모두 확인한 다음에만 브라우저용 읽기 URL을 만든다. */
     @Transactional(readOnly = true)
@@ -61,6 +69,35 @@ public class JarAiGenerationPreviewService {
         var original=presignPreviewUrl(draft.getOriginalS3Key());
         return new JarAiGenerationPreviewResponse(original.previewUrl(),original.expiresAt(),
                 draft.getBodyArtworkS3Key()==null?null:presignPreviewUrl(draft.getBodyArtworkS3Key()).previewUrl());
+    }
+
+    /** 이전 단계로 돌아갈 때만 소유자가 편집용 PNG를 API로 읽는다. S3 I/O 동안 DB 트랜잭션을 열지 않는다. */
+    public byte[] readEditableImage(Long userId, Long draftId, EditablePart part) {
+        JarDesignDraft draft = findOwnedActiveDraft(userId, draftId);
+        String key = part == EditablePart.BODY ? draft.getBodyArtworkS3Key() : draft.getOriginalS3Key();
+        if (key == null || key.isBlank()) {
+            throw new ApiException(AiDraftErrorCode.AI_GENERATION_PREVIEW_UNAVAILABLE);
+        }
+        var request = GetObjectRequest.builder().bucket(s3Properties.getBucket()).key(key).build();
+        try (var image = s3Client.getObject(request)) {
+            Long length = image.response().contentLength();
+            if (length != null && length > MAX_EDITABLE_IMAGE_BYTES) {
+                image.abort();
+                throw new ApiException(AiDraftErrorCode.AI_GENERATION_PREVIEW_UNAVAILABLE);
+            }
+            byte[] bytes = image.readNBytes(MAX_EDITABLE_IMAGE_BYTES + 1);
+            if (bytes.length > MAX_EDITABLE_IMAGE_BYTES) {
+                image.abort();
+                throw new ApiException(AiDraftErrorCode.AI_GENERATION_PREVIEW_UNAVAILABLE);
+            }
+            if (bytes.length < 8 || bytes[0] != (byte) 0x89 || bytes[1] != 'P' || bytes[2] != 'N'
+                    || bytes[3] != 'G' || bytes[4] != 13 || bytes[5] != 10 || bytes[6] != 26 || bytes[7] != 10) {
+                throw new ApiException(AiDraftErrorCode.AI_GENERATION_PREVIEW_UNAVAILABLE);
+            }
+            return bytes;
+        } catch (IOException | SdkException exception) {
+            throw new ApiException(AiDraftErrorCode.AI_GENERATION_PREVIEW_UNAVAILABLE);
+        }
     }
 
     private JarDesignDraft findOwnedActiveDraft(Long userId, Long draftId) {

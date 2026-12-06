@@ -5,10 +5,12 @@ import apiClient, { fetchCsrf } from "../api/apiClient";
 import { useOAuthRedirectState } from "../components/auth/useOAuthRedirectState";
 import MemoryJarLogoIcon from "../components/icons/MemoryJarLogoIcon";
 import InviteLetterIcon from "../components/icons/InviteLetterIcon";
+import JarVisual from "../features/jarDetail/components/JarVisual";
+import { findJarScenery } from "../features/jarDetail/scenery/jarScenery";
+import { getThemePalette } from "../features/jarDetail/theme/jarDetailTheme";
 
 /*
  * 초대 참여 성공 화면을 보여준 뒤 저금통 상세로 이동하기까지의 시간
- * 1200ms는 1.2초야.
  */
 const JOIN_SUCCESS_DELAY_MS = 5000;
 
@@ -162,26 +164,14 @@ function KakaoLogo() {
  * InviteLetterVisual 역할
  *
  * 초대 페이지에서 메인 비주얼을 담당해.
- * 준비 상태에서는 닫힌 초대 봉투를,
- * 성공 상태에서는 펼쳐진 초대 편지를 보여줘.
+ * 참여 전에는 닫힌 초대 봉투를 보여준다.
  *
  * 이번 버전에서는 반짝이 장식, 동그란 체크/느낌표 배지를 모두 제거해서
  * 초대장 자체의 분위기에 더 집중하도록 구성했어.
  */
 function InviteLetterVisual({ state }) {
-  const isSuccess = state === "success";
   const isError = state === "error";
   const isJoining = state === "joining";
-
-  /*
-   * 상태에 따라 편지 크기를 조금 다르게 준다.
-   *
-   * - 초대 도착(닫힌 봉투): 크게
-   * - 초대 수락 완료(열린 편지): 더 크게
-   */
-  const letterSizeClass = isSuccess
-    ? "h-52 w-52 sm:h-64 sm:w-64"    // 열림
-    : "h-52 w-52 sm:h-64 sm:w-64";   // 닫힘
 
   return (
     <div className="relative mx-auto mt-3 flex h-64 w-64 items-center justify-center sm:h-80 sm:w-80">
@@ -191,9 +181,7 @@ function InviteLetterVisual({ state }) {
           "absolute inset-6 rounded-full blur-3xl motion-safe:animate-pulse",
           isError
             ? "bg-rose-200/60"
-            : isSuccess
-              ? "bg-emerald-200/70"
-              : "bg-cyan-200/60",
+            : "bg-cyan-200/60",
         ].join(" ")}
       />
 
@@ -205,10 +193,47 @@ function InviteLetterVisual({ state }) {
         ].join(" ")}
       >
         <InviteLetterIcon
-          opened={isSuccess}
-          className={letterSizeClass}
+          className="h-52 w-52 sm:h-64 sm:w-64"
         />
       </div>
+    </div>
+  );
+}
+
+/** 참여한 뒤에만 멤버용 상세 API에서 저금통 디자인과 풍경을 읽어 보여준다. */
+function JoinedJarPreview({ jarId }) {
+  const [jar, setJar] = useState(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    apiClient.get(`/api/v1/jars/${jarId}`, { signal: controller.signal }).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      if (data?.data?.jarId) setJar(data.data);
+      else setFailed(true);
+    }).catch(() => {
+      if (!controller.signal.aborted) setFailed(true);
+    });
+    return () => controller.abort();
+  }, [jarId]);
+
+  const scenery = findJarScenery(jar?.scenery);
+  const theme = jar ? getThemePalette(jar.theme) : null;
+  return (
+    <div data-invite-jar-preview aria-busy={!jar && !failed}
+      className={`relative isolate mx-auto my-6 grid h-56 w-full max-w-sm place-items-center overflow-hidden rounded-[30px] border border-white/90 shadow-lg sm:h-64 ${!scenery && theme ? theme.jarBody : "bg-emerald-50"}`}>
+      {scenery && <img src={scenery.image} alt={scenery.label}
+        className="absolute inset-0 -z-10 h-full w-full object-cover"
+        style={{ objectPosition: `${scenery.phone * 100}% 66%` }} />}
+      {jar ? (
+        <div className={jar.design ? "w-48 sm:w-56" : "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 scale-[.62] sm:scale-75"}>
+          <JarVisual jar={jar} onScenery={Boolean(scenery)} showNotesButton={false} />
+        </div>
+      ) : (
+        <p role="status" className="px-4 text-sm font-semibold text-emerald-800">
+          {failed ? "저금통 안에서 모습을 확인할 수 있어요." : "저금통 모습을 불러오는 중이에요."}
+        </p>
+      )}
     </div>
   );
 }
@@ -454,13 +479,7 @@ export default function InvitePage({ me, checkingAuth }) {
   const returnedFromLogin =
     sessionStorage.getItem(INVITE_AUTO_JOIN_KEY) === inviteCode && Boolean(me);
 
-  const visualState = joined
-    ? "success"
-    : error
-      ? "error"
-      : joining
-        ? "joining"
-        : "ready";
+  const visualState = error ? "error" : joining ? "joining" : "ready";
 
   return (
     <div className="relative min-h-[calc(100vh-92px)] overflow-hidden bg-gradient-to-br from-emerald-50 via-cyan-50 to-violet-50 px-4 py-10 sm:px-6 sm:py-14">
@@ -481,7 +500,7 @@ export default function InvitePage({ me, checkingAuth }) {
           </span>
         </div>
 
-        <InviteLetterVisual state={visualState} />
+        {joined ? <JoinedJarPreview key={joined.jarId} jarId={joined.jarId} /> : <InviteLetterVisual state={visualState} />}
 
         {joined ? (
           /* 참여 성공 화면 */

@@ -35,6 +35,9 @@ import java.util.Set;
 public class NotificationService {
 
     // 알림 DB 작업을 담당하는 Repository
+    private static final List<NotificationType> SUPPORT_TYPES = List.of(
+            NotificationType.SUPPORT_REPLIED, NotificationType.SUPPORT_INQUIRY_RECEIVED, NotificationType.SUPPORT_FOLLOWED_UP);
+
     private final NotificationRepository notificationRepository;
 
     // WebSocket으로 프론트에게 메시지를 보내는 도구
@@ -60,7 +63,7 @@ public class NotificationService {
         );
 
         Page<Notification> notificationPage =
-                notificationRepository.findByUser_IdAndDeletedAtIsNull(currentUserId, pageRequest);
+                notificationRepository.findByUser_IdAndDeletedAtIsNullAndTypeNotIn(currentUserId, SUPPORT_TYPES, pageRequest);
 
         List<NotificationItemResponse> items = notificationPage.getContent()
                 .stream()
@@ -82,10 +85,17 @@ public class NotificationService {
      * 헤더의 빨간 숫자 뱃지에 사용하는 값
      */
     public NotificationUnreadCountResponse getUnreadCount(Long currentUserId) {
-        long unreadCount =
-                notificationRepository.countByUser_IdAndIsReadFalseAndDeletedAtIsNull(currentUserId);
-
-        return new NotificationUnreadCountResponse(unreadCount);
+        long bell = 0;
+        long customer = 0;
+        long operator = 0;
+        for (var entry : notificationRepository.countUnreadByType(currentUserId)) {
+            switch (entry.getType()) {
+                case SUPPORT_REPLIED -> customer += entry.getTotal();
+                case SUPPORT_INQUIRY_RECEIVED, SUPPORT_FOLLOWED_UP -> operator += entry.getTotal();
+                default -> bell += entry.getTotal();
+            }
+        }
+        return new NotificationUnreadCountResponse(bell, customer, operator);
     }
 
     // 알림 1개를 읽음 처리하는 메서드
@@ -131,7 +141,7 @@ public class NotificationService {
     public NotificationReadAllResponse markAllAsRead(Long currentUserId) {
         LocalDateTime now = LocalDateTime.now();
 
-        int updatedCount = notificationRepository.markAllAsRead(currentUserId, now);
+        int updatedCount = notificationRepository.markBellAsRead(currentUserId, now, SUPPORT_TYPES);
 
         return new NotificationReadAllResponse(updatedCount, now);
     }
