@@ -171,11 +171,16 @@ export const SCENERY_FRAGMENTS = {
     color += vec3(-.022,.067,.052)*snow*snowLight;
   `),
   RED_DUNES: fragment(`
-    // 40초 동안 저물고 8초간 밤을 유지한 뒤, 28초에 걸쳐 노을빛이 다시 돌아온다.
-    float cycle = mod(time,76.0);
-    float lightTime = min(cycle,40.0) * (1.0-smoothstep(48.0,76.0,cycle));
-    float dusk = smoothstep(0.0,23.0,lightTime);
-    float evening = smoothstep(15.0,40.0,lightTime);
+    // 해가 진 뒤 밤에 잠시 머물고, 다시 해가 올라오는 주기를 반복한다.
+    const float sunsetSeconds = 20.0;
+    const float nightSeconds = 8.0;
+    const float sunriseSeconds = 10.0;
+    float sunriseStart = sunsetSeconds + nightSeconds;
+    float cycleLength = sunriseStart + sunriseSeconds;
+    float cycle = mod(time, cycleLength);
+    float lightTime = min(cycle, sunsetSeconds) * (1.0-smoothstep(sunriseStart, cycleLength, cycle));
+    float dusk = smoothstep(0.0,11.5,lightTime);
+    float evening = smoothstep(7.5,sunsetSeconds,lightTime);
     float ridge = .542 - smoothstep(.28,1.04,p.x)*.45;
     float sky = (1.0-smoothstep(ridge-.055,ridge+.035,p.y));
     sky *= 1.0-smoothstep(.05,.27,color.r-color.b)*smoothstep(.57,.82,p.x);

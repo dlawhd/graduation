@@ -1,0 +1,155 @@
+import { useEffect, useId, useRef, useState } from "react";
+import kickFootImage from "./kick-foot.webp";
+import { playKickTerrain } from "./jarKickEffects";
+import { createJarKickPath } from "./jarKickMotion.mjs";
+import { KICK_TERRAIN } from "./jarKickTerrain.mjs";
+import { getSceneryProjection } from "./sceneryMotion";
+
+/** 풍경 위 저금통의 조작 메뉴와 화면 안에서만 재생되는 발차기 연출을 관리한다. */
+export default function JarSceneryInteraction({ scenery, renderJar, frontViewRequest }) {
+  const shell = useRef(null);
+  const body = useRef(null);
+  const foot = useRef(null);
+  const effects = useRef(null);
+  const menu = useRef(null);
+  const trigger = useRef(null);
+  const pending = useRef(null);
+  const panelId = useId();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [controlsTarget, setControlsTarget] = useState(null);
+  const [moving, setMoving] = useState(false);
+  const [status, setStatus] = useState("");
+
+  useEffect(() => {
+    function stop() {
+      pending.current?.abort();
+    }
+    window.addEventListener("resize", stop);
+    return () => {
+      window.removeEventListener("resize", stop);
+      stop();
+    };
+  }, [frontViewRequest]);
+
+  useEffect(() => {
+    const menuElement = menu.current;
+    // 뷰어에서 옮긴 버튼도 실제 메뉴 안에 있으므로 DOM에서 키보드와 포커스를 받는다.
+    function closeOnEscape(event) {
+      if (event.key !== "Escape" || trigger.current.getAttribute("aria-expanded") !== "true") return;
+      event.stopPropagation();
+      setMenuOpen(false);
+      trigger.current.focus({ preventScroll: true });
+    }
+    function closeOnBlur(event) {
+      if (!menuElement.contains(event.relatedTarget)) setMenuOpen(false);
+    }
+    menuElement.addEventListener("keydown", closeOnEscape);
+    menuElement.addEventListener("focusout", closeOnBlur);
+    return () => {
+      menuElement.removeEventListener("keydown", closeOnEscape);
+      menuElement.removeEventListener("focusout", closeOnBlur);
+    };
+  }, []);
+
+  async function kick() {
+    if (pending.current) return;
+    setMenuOpen(false);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setStatus("동작 줄이기 설정에 따라 발로 차기 연출을 생략했어요.");
+      trigger.current.focus({ preventScroll: true });
+      return;
+    }
+    const stageElement = shell.current.closest(".jar-scenery-stage");
+    const stage = stageElement.getBoundingClientRect();
+    const projection = () => getSceneryProjection(stageElement);
+    const frame = projection()?.frame;
+    const terrain = KICK_TERRAIN[scenery.id];
+    const jar = body.current.getBoundingClientRect();
+    const direction = jar.left + jar.width / 2 < stage.left + stage.width * .58 ? 1 : -1;
+    const route = createJarKickPath(stage, jar, direction, Math.random, frame && terrain ? { frame, terrain } : undefined);
+    const attempt = new AbortController();
+    const element = body.current;
+    const bareFoot = foot.current;
+    const contactX = -direction * jar.width * .26;
+    const footX = contactX - (direction === 1 ? bareFoot.offsetWidth * .92 : bareFoot.offsetWidth * .08);
+    const footFrame = (distance, tilt, opacity) => ({
+      translate: `${footX - direction * distance}px -50%`,
+      rotate: `${direction * tilt}deg`,
+      opacity,
+    });
+    const animations = [];
+    pending.current = attempt;
+    setMoving(true);
+    setStatus("저금통을 찼어요. 잠시 뒤 제자리로 돌아와요.");
+    bareFoot.style.setProperty("--kick-direction", direction);
+    bareFoot.dataset.visible = "true";
+    const play = (target, frames, timing) => {
+      const animation = target.animate(frames, timing);
+      animations.push(animation);
+      return animation;
+    };
+    const cancel = () => animations.forEach(animation => animation.cancel());
+    attempt.signal.addEventListener("abort", cancel, { once: true });
+
+    let terrainPlayback;
+    try {
+      const contact = footFrame(0, 4, 1);
+      await play(bareFoot, [
+        footFrame(70, -34, 0),
+        { ...footFrame(38, -16, 1), offset: .52 },
+        contact,
+      ], { duration: 310, easing: "ease-in", fill: "forwards" }).finished;
+      play(bareFoot, [contact, footFrame(55, -30, 0)], { duration: 240, fill: "forwards" });
+      const roll = play(element, route.keyframes, { duration: route.rollMs, fill: "forwards" });
+      if (frame && terrain) terrainPlayback = playKickTerrain({
+        canvas: effects.current, stage, element, jarWidth: jar.width, route, scenery, terrain, frame, projection, roll,
+      });
+      await roll.finished;
+      // 잠깐 멈춰서 방향을 잡은 뒤, 회전을 풀고 걸어서 되돌아온다.
+      await play(element, [route.keyframes.at(-1), route.keyframes.at(-1)], { duration: 330, fill: "forwards" }).finished;
+      element.dataset.walking = "true";
+      const walk = play(element, route.walk, { duration: route.walkMs, fill: "forwards" });
+      terrainPlayback?.walk(walk);
+      await walk.finished;
+      setStatus("저금통이 제자리로 돌아왔어요.");
+    } catch (error) {
+      if (error.name !== "AbortError") setStatus("발로 차기 연출을 끝내고 저금통을 제자리로 돌려놓았어요.");
+    } finally {
+      terrainPlayback?.stop();
+      cancel();
+      delete element.dataset.walking;
+      delete bareFoot.dataset.visible;
+      pending.current = null;
+      if (shell.current) {
+        setMoving(false);
+        if (attempt.signal.aborted) setStatus("");
+        const focusWasLost = document.activeElement === document.body;
+        if (focusWasLost) requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+      }
+    }
+  }
+
+  return (
+    <>
+      <div className="jar-scenery-jar" ref={shell} data-kicking={moving}>
+        <div className="jar-scenery-moving-body" ref={body} inert={moving}>
+          {renderJar(controlsTarget)}
+          <span className="jar-scenery-walking-feet" aria-hidden="true" />
+        </div>
+        <img className="jar-scenery-kick-foot" ref={foot} src={kickFootImage} alt="" aria-hidden="true" draggable={false} />
+        <div className="jar-scenery-functions" ref={menu} data-moving={moving} inert={moving} data-open={menuOpen}>
+          <button type="button" ref={trigger} className="jar-scenery-control"
+            aria-controls={panelId} aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>
+            기능 보기
+          </button>
+          <div className="jar-scenery-function-panel" id={panelId} inert={!menuOpen}>
+            <div className="jar-scenery-view-options" ref={setControlsTarget} />
+            <button type="button" className="jar-scenery-control" onClick={kick}>발로 차기</button>
+          </div>
+        </div>
+        <span className="sr-only" role="status">{status}</span>
+      </div>
+      <canvas ref={effects} className="jar-scenery-layer jar-scenery-kick-effects" hidden aria-hidden="true" />
+    </>
+  );
+}

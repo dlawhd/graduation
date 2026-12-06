@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
 /*
@@ -18,16 +19,24 @@ export default function JarMenuModal({
   description,
   badge,
   palette,
+  sceneryStyle,
   onClose,
+  centered = false,
+  closeLabel = "닫기",
   children,
   maxWidthClass = "max-w-4xl",
 }) {
+  const closeButton = useRef(null);
+  useEffect(() => {
+    if (open && centered) closeButton.current?.focus();
+  }, [open, centered, closeLabel]);
+
   // open이 false면 화면에 아무것도 만들지 않는다.
   if (!open) return null;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9995] flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-900/55 px-4 py-4 sm:py-6"
+      className={`fixed inset-0 z-[9995] flex justify-center overflow-y-auto overscroll-contain bg-slate-900/55 px-4 py-4 sm:py-6 ${centered ? "items-center" : "items-start"}`}
       onMouseDown={onClose}
     >
       <style>
@@ -55,10 +64,20 @@ export default function JarMenuModal({
       </style>
 
       <div
-        className={`relative z-10 flex max-h-[calc(100dvh-2rem)] w-full ${maxWidthClass} flex-col overflow-hidden rounded-[34px] border border-white/70 bg-white/95 shadow-[0_30px_90px_rgba(15,23,42,0.28)] backdrop-blur-sm sm:max-h-[calc(100dvh-3rem)]`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        style={sceneryStyle}
+        className={`relative z-10 flex max-h-[calc(100dvh-2rem)] w-full ${maxWidthClass} flex-col overflow-hidden rounded-[34px] border border-white/70 bg-white/95 shadow-[0_30px_90px_rgba(15,23,42,0.28)] backdrop-blur-sm sm:max-h-[calc(100dvh-3rem)] ${sceneryStyle ? "scenery-dialog" : ""}`}
         onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={centered ? (event) => {
+          if (event.key === "Escape" && !event.defaultPrevented) {
+            event.stopPropagation();
+            onClose();
+          }
+        } : undefined}
       >
-        <div className="shrink-0 border-b border-slate-100/80 bg-white/95 px-6 pb-4 pt-6">
+        <div className="scenery-dialog-header shrink-0 border-b border-slate-100/80 bg-white/95 px-6 pb-4 pt-6">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -82,10 +101,11 @@ export default function JarMenuModal({
 
             <button
               type="button"
+              ref={closeButton}
               onClick={onClose}
-              className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-sm font-bold text-slate-500 transition hover:bg-slate-50"
+              className="scenery-dialog-close shrink-0 rounded-full border border-slate-200 px-3 py-1 text-sm font-bold text-slate-500 transition hover:bg-slate-50"
             >
-              닫기
+              {closeLabel}
             </button>
           </div>
         </div>

@@ -38,18 +38,20 @@ export default function CustomJarBodyViewer({ customBody,imageUrl,photoFrame,ima
   useEffect(()=>{setMode("2D");setFailure("");},[frontViewRequest,imageUrl]);
   useEffect(()=>{if(disabled)setMode("2D");},[disabled]);
   // 상세 화면의 장식 레이어는 pointer-events:none이다. 실제 조작 영역만 다시 활성화한다.
+  const sceneryControls=viewControlsTarget?.classList.contains("jar-scenery-view-options");
+  const controlsInFlow=controlsOutside && !sceneryControls;
   const controls=body && <div data-view-controls className={`pointer-events-auto ${viewControlsTarget?"flex min-h-8 flex-wrap items-center justify-end gap-1":controlsOutside?"flex min-h-8 shrink-0 flex-wrap items-center justify-end gap-1 pb-2":"absolute right-2 top-2 z-20 flex flex-wrap justify-end gap-1 rounded-full border border-stone-200 bg-white/95 p-0.5 shadow-sm"}`}>
     <button type="button" disabled={disabled} aria-pressed={mode==="3D"} onClick={toggleMode}
       className="min-h-8 min-w-8 rounded-full border border-stone-200 bg-white px-2.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50 disabled:opacity-40">{mode==="3D"?"2D로 보기":"3D로 보기"}</button>
-    {mode==="3D" && <button type="button" onClick={()=>setResetKey(k=>k+1)} className="min-h-8 min-w-8 rounded-full bg-stone-100 px-2.5 text-[11px] font-bold text-stone-600 hover:bg-stone-200">정면으로</button>}
+    {(mode==="3D" || sceneryControls) && <button type="button" disabled={mode!=="3D"} onClick={()=>setResetKey(k=>k+1)} className="min-h-8 min-w-8 rounded-full bg-stone-100 px-2.5 text-[11px] font-bold text-stone-600 hover:bg-stone-200">정면으로</button>}
   </div>;
-  return <div ref={viewerRef} data-custom-body-viewer data-view-mode={mode} data-controls-outside={controlsOutside} className={`relative isolate ${controlsOutside?"flex flex-col":"aspect-square"} ${className}`}>
+  return <div ref={viewerRef} data-custom-body-viewer data-view-mode={mode} data-controls-outside={controlsOutside} className={`relative isolate ${controlsInFlow?"flex flex-col":"aspect-square"} ${className}`}>
     {import.meta.env.DEV&&localTiming&&createPortal(<LocalBody3DTimingPanel rootRef={viewerRef}/>,document.body)}
     {/* 회전 상태는 이 뷰어에 유지하고 버튼 DOM만 카드 제목줄로 옮긴다. */}
     {viewControlsTarget ? createPortal(controls,viewControlsTarget) : controlsOutside && controls}
     {/* 고정 높이 편집 미리보기에서도 버튼 높이만큼 사진 창을 찌그러뜨리지 않는다. 남은 공간 안에 정사각형을 맞춘다. */}
-    <div className={controlsOutside?"relative grid min-h-0 flex-1 aspect-square place-items-center":"h-full w-full"} style={controlsOutside?{containerType:"size"}:undefined}>
-    <div data-view-stage className="relative h-full w-full" style={controlsOutside?{...viewerStageStyle,width:"min(100cqw, 100cqh)",height:"min(100cqw, 100cqh)"}:viewerStageStyle}>
+    <div className={controlsInFlow?"relative grid min-h-0 flex-1 aspect-square place-items-center":"h-full w-full"} style={controlsInFlow?{containerType:"size"}:undefined}>
+    <div data-view-stage className="relative h-full w-full" style={controlsInFlow?{...viewerStageStyle,width:"min(100cqw, 100cqh)",height:"min(100cqw, 100cqh)"}:viewerStageStyle}>
     <div className="h-full w-full" hidden={mode==="3D"}>{children}</div>
     {mode==="3D" && <div className="pointer-events-auto absolute inset-0">
       <ViewerBoundary onFailure={onFailure}><Suspense fallback={<div role="status" className="flex h-full items-center justify-center bg-white/80 text-xs text-stone-500">3D를 불러오고 있어요…</div>}>

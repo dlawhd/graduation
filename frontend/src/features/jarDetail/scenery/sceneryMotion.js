@@ -1,3 +1,4 @@
+import { sceneryFraming } from "./jarKickTerrain.mjs";
 import { SCENERY_FRAGMENTS } from "./sceneryShaders";
 import { drawSceneryForeground } from "./sceneryForeground";
 
@@ -187,11 +188,19 @@ function drawLeaves(leafCanvas, leafContext, framing, elapsed) {
 const FOREGROUND_SCENES = new Set(["REED_LAKE", "MAPLE_HANOK", "LAVENDER_HILL", "HYDRANGEA_GREENHOUSE", "RAINY_ALLEY"]);
 
 /** 상세 화면의 풍경을 재생하고 화면을 떠나면 애니메이션과 그래픽 자원을 정리한다. */
+const scenesByStage = new WeakMap();
+
+export function getSceneryProjection(stage) {
+  return scenesByStage.get(stage)?.();
+}
+
 export function mountScenery({ stage, backdrop, canvas, leafCanvas, scenery, onAvailable }) {
   const leafContext = FOREGROUND_SCENES.has(scenery.id) ? leafCanvas.getContext("2d") : null;
   const source = SCENERY_FRAGMENTS[scenery.id] ?? reedLakeFragment;
   let renderer = null;
   let framing;
+  let projection;
+  scenesByStage.set(stage, () => ({ frame: projection, elapsed, backdrop }));
   let animationFrame = 0;
   let previousTime;
   let elapsed = 0;
@@ -220,11 +229,8 @@ export function mountScenery({ stage, backdrop, canvas, leafCanvas, scenery, onA
     // 벤치와 애니메이션에 같은 이미지 좌표를 적용해 화면을 잘라도 위치가 맞는다.
     const sourceWidth = backdrop.naturalWidth || 1440;
     const sourceHeight = backdrop.naturalHeight || 960;
-    const ratio = Math.max(width / sourceWidth, height / sourceHeight);
-    const imageWidth = sourceWidth * ratio;
-    const imageHeight = sourceHeight * ratio;
-    const offsetX = (imageWidth - width) * alignX;
-    const offsetY = (imageHeight - height) * alignY;
+    projection = sceneryFraming(width, height, sourceWidth, sourceHeight, alignX, alignY);
+    const { imageWidth, imageHeight, offsetX, offsetY } = projection;
     const [anchorX, anchorY] = scenery.anchor;
     stage.style.setProperty("--bench-x", (imageWidth * anchorX - offsetX) + "px");
     stage.style.setProperty("--bench-y", (imageHeight * anchorY - offsetY) + "px");
@@ -306,6 +312,7 @@ export function mountScenery({ stage, backdrop, canvas, leafCanvas, scenery, onA
     },
     dispose() {
       cancelAnimationFrame(animationFrame);
+      scenesByStage.delete(stage);
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       document.removeEventListener("visibilitychange", syncPlayback);

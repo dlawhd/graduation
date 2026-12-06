@@ -595,6 +595,13 @@ class JarServiceTest {
                 .thenReturn(Optional.of(member));
 
         // when
+        member.changeFavorite(true);
+        assertThatThrownBy(() -> jarService.leaveJar(1L, 10L))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        assertThat(member.isDeleted()).isFalse();
+
+        member.changeFavorite(false);
         JarLeaveResponse response = jarService.leaveJar(1L, 10L);
 
         // then
@@ -1223,6 +1230,15 @@ class JarServiceTest {
         when(jarRepository.existsByJarIdAndOwner_Id(10L, 1L)).thenReturn(true);
 
         // when
+        ownerMember.changeFavorite(true);
+        assertThatThrownBy(() -> jarService.deleteJar(1L, 10L))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        verify(jarRepository, never()).delete(jar);
+        assertThat(ownerMember.isDeleted()).isFalse();
+
+        ownerMember.changeFavorite(false);
+        member.changeFavorite(true);
         jarService.deleteJar(1L, 10L);
 
         // then

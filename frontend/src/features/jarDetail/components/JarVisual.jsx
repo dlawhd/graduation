@@ -25,6 +25,7 @@ export default function JarVisual({
   onClick,
   interactive = false,
   onScenery = false,
+  viewControlsTarget = null,
   showNotesButton = true,
   notesButtonLabel = "쪽지 확인",
   frontViewRequest = 0,
@@ -221,6 +222,7 @@ export default function JarVisual({
             className="relative z-10 h-full w-full"
             onReload={onReloadDesignImage}
             allow3D={interactive}
+            viewControlsTarget={viewControlsTarget}
             frontViewRequest={frontViewRequest}
           />
         ) : (

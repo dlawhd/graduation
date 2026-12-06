@@ -25,6 +25,7 @@ public record JarDetailResponse(
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt,
         JarDesignResponse design,
-        JarScenery scenery
+        JarScenery scenery,
+        boolean favorite
 ) {
 }

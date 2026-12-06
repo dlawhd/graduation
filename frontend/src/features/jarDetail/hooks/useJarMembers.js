@@ -111,6 +111,11 @@ export function useJarMembers({ jarId, jar, navigate, loadJarDetail }) {
       return;
     }
 
+    if (jar?.favorite) {
+      window.alert("즐겨찾기에 추가한 저금통이에요. 즐겨찾기를 해제한 뒤 나갈 수 있어요.");
+      return;
+    }
+
     const ok = window.confirm(
       "정말 이 저금통에서 나갈까요?\n나가면 다시 초대를 받아야 들어올 수 있어요."
     );
@@ -142,7 +147,7 @@ export function useJarMembers({ jarId, jar, navigate, loadJarDetail }) {
     } finally {
       if (current()) { mutationPending.current = false; setLeaveLoading(false); }
     }
-  }, [canLeaveJar, jarId, navigate, requests]);
+  }, [canLeaveJar, jar?.favorite, jarId, navigate, requests]);
 
   /*
    * 멤버 역할을 OWNER가 변경하는 함수야.

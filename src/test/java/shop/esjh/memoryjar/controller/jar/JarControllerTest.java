@@ -181,7 +181,8 @@ class JarControllerTest {
                         new BigDecimal("0.30000"),
                         new BigDecimal("0.60000"), null
                 ),
-                JarScenery.REED_LAKE
+                JarScenery.REED_LAKE,
+                true
         );
 
         given(jarService.getJarDetail(1L, 10L)).willReturn(response);
@@ -199,6 +200,7 @@ class JarControllerTest {
                 .andExpect(jsonPath("$.data.jarId").value(10))
                 .andExpect(jsonPath("$.data.name").value("우리 저금통"))
                 .andExpect(jsonPath("$.data.ownerId").value(1))
+                .andExpect(jsonPath("$.data.favorite").value(true))
                 .andExpect(jsonPath("$.data.scenery").value("REED_LAKE"))
                 .andExpect(jsonPath("$.data.design.designType").value("AI"))
                 .andExpect(jsonPath("$.data.design.imageUrl").value("https://signed.example.test/final"))

@@ -300,7 +300,8 @@ public class JarService {
                 toKstOffsetDateTime(jar.getCreatedAt()),
                 toKstOffsetDateTime(jar.getUpdatedAt()),
                 jarDesignViewService.findByJarId(jarId),
-                jar.getScenery()
+                jar.getScenery(),
+                myMember.isFavorite()
         );
     }
 
@@ -551,6 +552,12 @@ public class JarService {
                     HttpStatus.BAD_REQUEST,
                     "OWNER는 저금통을 바로 나갈 수 없어. 먼저 소유권을 넘기거나 저금통을 종료해야 해."
             );
+        }
+
+        // 즐겨찾기 변경과 같은 멤버 잠금으로 요청자 본인의 설정을 확인한다.
+        if (myMember.isFavorite()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "즐겨찾기에 추가한 저금통이에요. 즐겨찾기를 해제한 뒤 나갈 수 있어요.");
         }
 
         // 3. WebSocket 이벤트에 사용할 정보를 먼저 꺼내둔다.
@@ -985,6 +992,12 @@ public class JarService {
                     HttpStatus.FORBIDDEN,
                     "저금통 삭제는 OWNER만 할 수 있어."
             );
+        }
+
+        // 즐겨찾기 변경과 같은 멤버 잠금으로 삭제를 요청한 방장 본인만 확인한다.
+        if (myMember.isFavorite()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "즐겨찾기에 추가한 저금통이에요. 즐겨찾기를 해제한 뒤 삭제할 수 있어요.");
         }
 
         // 3. 저금통 찾기

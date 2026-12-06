@@ -15,11 +15,12 @@ import NoteSection from "./NoteSection";
 import FeedbackToast from "../components/feedback/FeedbackToast";
 import useFeedback from "../components/feedback/useFeedback";
 import InfoItem from "../features/jarDetail/components/InfoItem";
-import JarRoleGuide from "../features/jarDetail/components/JarRoleGuide";
+import JarRoleGuide, { JarRoleCards } from "../features/jarDetail/components/JarRoleGuide";
 import JarMenuModal from "../features/jarDetail/components/JarMenuModal";
 import JarChatModal from "../features/jarDetail/components/JarChatModal";
 import JarVisual from "../features/jarDetail/components/JarVisual";
 import JarSceneryStage from "../features/jarDetail/scenery/JarSceneryStage";
+import JarSceneryInteraction from "../features/jarDetail/scenery/JarSceneryInteraction";
 import { findJarScenery } from "../features/jarDetail/scenery/jarScenery";
 import JarOpenCelebrationModal from "../features/jarDetail/components/JarOpenCelebrationModal";
 import JarZoomNoteDetailModal from "../features/jarDetail/components/JarZoomNoteDetailModal";
@@ -327,6 +328,7 @@ export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
 
   // 멤버 목록 모달 상태
   const [memberListOpen, setMemberListOpen] = useState(false);
+  const [memberRoleGuideOpen, setMemberRoleGuideOpen] = useState(false);
 
   // 초대 관리 모달 상태
   const [inviteManageOpen, setInviteManageOpen] = useState(false);
@@ -1532,6 +1534,11 @@ useEffect(() => {
 
   // 삭제 버튼 클릭
   async function handleDelete() {
+    if (jar?.favorite) {
+      notify("즐겨찾기에 추가한 저금통이에요. 즐겨찾기를 해제한 뒤 삭제할 수 있어요.");
+      return;
+    }
+
     const ok = window.confirm(
       "이 저금통을 삭제하면 되돌리기 어려울 수 있어요.\n정말 삭제할까요?"
     );
@@ -2599,7 +2606,31 @@ async function handleViewOpenedJarNotes() {
   }
 
   const scenery = findJarScenery(jar.scenery);
-  const jarVisual = (
+  // 포털로 열리는 창은 상세 화면 밖에 있으므로 같은 풍경 색을 직접 전달한다.
+  const sceneryStyle = scenery ? {
+    "--scenery-primary": scenery.primary,
+    "--scenery-primary-ink": scenery.night ? scenery.surface : "#fff",
+    "--scenery-surface": scenery.surface,
+    "--scenery-ink": scenery.night ? "#f9f4ea" : "#283f36",
+    "--scenery-modal-accent": scenery.night ? scenery.surface : scenery.primary,
+  } : undefined;
+  const modalPalette = scenery ? {
+    ...palette,
+    infoBox: "scenery-modal-card",
+    softCard: "scenery-modal-card",
+    section: "scenery-modal-section",
+    inviteCard: "scenery-modal-card",
+    inviteInfoBox: "scenery-modal-card",
+    countChip: "scenery-modal-chip",
+    activeChip: "scenery-modal-chip",
+    emptyBox: "scenery-modal-card",
+    avatar: "scenery-modal-chip",
+    input: "scenery-modal-input",
+    primaryButton: "scenery-modal-primary",
+    outlineButton: "scenery-modal-outline",
+    outlineBtn: "scenery-modal-outline",
+  } : palette;
+  const renderJarVisual = (viewControlsTarget = null) => (
     <JarVisual
       jar={jar}
       jarRef={jarVisualRef}
@@ -2612,6 +2643,7 @@ async function handleViewOpenedJarNotes() {
       interactive
       showNotesButton={false}
       onScenery={Boolean(scenery)}
+      viewControlsTarget={viewControlsTarget}
     />
   );
 
@@ -2787,12 +2819,7 @@ async function handleViewOpenedJarNotes() {
 
       <div
         className={`relative min-h-[calc(100vh-80px)] overflow-hidden ${scenery ? "jar-scenery-page" : `px-6 py-10 ${pageBackgroundClass}`}`}
-        style={scenery ? {
-          "--scenery-primary": scenery.primary,
-          "--scenery-primary-ink": scenery.night ? scenery.surface : "#fff",
-          "--scenery-surface": scenery.surface,
-          "--scenery-ink": scenery.night ? "#f9f4ea" : "#283f36",
-        } : undefined}
+        style={sceneryStyle}
       >
         {/* 달빛 테마일 때만 보이는 페이지 외곽 장식 */}
         {!scenery && hasThemePageDecoration && (
@@ -2895,7 +2922,7 @@ async function handleViewOpenedJarNotes() {
                 </p>
                 {jar.description && <p className="mt-2 line-clamp-3 text-sm leading-6">{jar.description}</p>}
               </div>
-              <div className="jar-scenery-jar">{jarVisual}</div>
+              <JarSceneryInteraction scenery={scenery} renderJar={renderJarVisual} frontViewRequest={noteCreateRequestId} />
             </JarSceneryStage>
             <nav className="jar-scenery-dock" aria-label="저금통 주요 동작">
               <div className="jar-scenery-actions">
@@ -2976,7 +3003,7 @@ async function handleViewOpenedJarNotes() {
 
 
               <div className="relative mb-6 flex flex-col items-center">
-                {jarVisual}
+                {renderJarVisual()}
 
                 {/* 오픈 여부와 관계없이 같은 창에서 쪽지를 확인한다. 비공개 범위는 서버가 강제한다. */}
                 <div className="mt-6 flex w-full max-w-xl flex-wrap justify-center gap-2 sm:gap-3">
@@ -3193,11 +3220,12 @@ async function handleViewOpenedJarNotes() {
           onReloadDesignImage={reloadJarDesignImage}
         />
         <JarMenuModal
+          sceneryStyle={sceneryStyle}
           open={jarInfoOpen}
           title="한 눈에 보는 저금통 정보"
           description="저금통 기본 정보와 시간 정보를 한 번에 확인할 수 있어요."
           badge={jar?.isOpen ? "OPEN" : "LOCKED"}
-          palette={palette}
+          palette={modalPalette}
           onClose={() => setJarInfoOpen(false)}
           maxWidthClass="max-w-3xl"
         >
@@ -3207,44 +3235,44 @@ async function handleViewOpenedJarNotes() {
             <InfoItem
               label="내 역할"
               value={ROLE_LABEL[jar.myRole] || jar.myRole}
-              className={palette.infoBox}
+              className={modalPalette.infoBox}
             />
 
             <InfoItem
-              label="테마"
-              value={THEME_LABEL[jar.theme] || jar.theme}
-              className={palette.infoBox}
+              label={scenery ? "풍경" : "테마"}
+              value={scenery?.label ?? (THEME_LABEL[jar.theme] || jar.theme)}
+              className={modalPalette.infoBox}
             />
 
             <InfoItem
               label="상태"
               value={jar.isOpen ? "공개됨" : "잠겨 있음"}
-              className={palette.infoBox}
+              className={modalPalette.infoBox}
             />
 
             <InfoItem
               label="참여 인원"
               value={`${jar.memberCount} / ${jar.maxMembers}명`}
-              className={palette.infoBox}
+              className={modalPalette.infoBox}
             />
 
             <InfoItem
               label="생성일"
               value={formatDate(jar.createdAt)}
-              className={palette.infoBox}
+              className={modalPalette.infoBox}
             />
 
             <InfoItem
               label="최근 수정일"
               value={formatDate(jar.updatedAt)}
-              className={palette.infoBox}
+              className={modalPalette.infoBox}
             />
 
             <div className="sm:col-span-2">
               <InfoItem
                 label="오픈일 (KST)"
                 value={formatDate(jar.openAt, "Asia/Seoul")}
-                className={palette.infoBox}
+                className={modalPalette.infoBox}
               />
             </div>
           </div>
@@ -3256,7 +3284,7 @@ async function handleViewOpenedJarNotes() {
            */}
           <button
             type="button"
-            className={`mt-4 min-h-11 w-full rounded-xl border px-4 text-sm font-bold ${palette.outlineButton}`}
+            className={`mt-4 min-h-11 w-full rounded-xl border px-4 text-sm font-bold ${modalPalette.outlineButton}`}
             onClick={() => {
               setJarInfoOpen(false);
               setMemberListOpen(true);
@@ -3265,8 +3293,9 @@ async function handleViewOpenedJarNotes() {
             멤버 목록 보기
           </button>
           <JarRoleGuide
+            sceneryStyle={sceneryStyle}
             currentRole={jar.myRole}
-            palette={palette}
+            palette={modalPalette}
             className="mt-4"
           />
         </JarMenuModal>
@@ -3314,26 +3343,39 @@ async function handleViewOpenedJarNotes() {
 
         {/* 멤버 목록 모달 */}
         <JarMenuModal
+          sceneryStyle={sceneryStyle}
           open={memberListOpen}
-          title="멤버 목록"
-          description="지금 이 저금통에 함께 들어와 있는 사람들을 확인하고 관리할 수 있어요."
-          badge={`${members.length}명`}
-          palette={palette}
+          centered
+          closeLabel={memberRoleGuideOpen ? "멤버 목록으로" : "닫기"}
+          title={memberRoleGuideOpen ? "역할 안내" : "멤버 목록"}
+          description={memberRoleGuideOpen ? "방장, 관리자, 멤버가 할 수 있는 일을 확인해보세요." : "지금 이 저금통에 함께 들어와 있는 사람들을 확인하고 관리할 수 있어요."}
+          badge={memberRoleGuideOpen ? undefined : `${members.length}명`}
+          palette={modalPalette}
           onClose={() => {
+            if (memberRoleGuideOpen) {
+              setMemberRoleGuideOpen(false);
+              return;
+            }
             setMemberListOpen(false);
             setJarInfoOpen(true);
           }}
           maxWidthClass="max-w-4xl"
         >
+        {memberRoleGuideOpen ? (
+          <JarRoleCards currentRole={jar.myRole} />
+        ) : (
+        <>
         {/*
          * 멤버 목록에서 OWNER / ADMIN / MEMBER 이름을 봤을 때
          * 각각 무엇을 의미하는지 바로 확인할 수 있도록 한다.
          */}
         <JarRoleGuide
+          onOpen={() => setMemberRoleGuideOpen(true)}
+          className="mb-4"
           currentRole={jar.myRole}
-          palette={palette}
+          palette={modalPalette}
         />
-        <section className={`rounded-[32px] border p-6 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur-sm ${palette.section}`}>
+        <section className={`rounded-[32px] border p-6 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur-sm ${modalPalette.section}`}>
           <div className="mb-5 flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-extrabold text-slate-800">
@@ -3342,7 +3384,7 @@ async function handleViewOpenedJarNotes() {
 
             </div>
 
-            <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette.countChip}`}>
+            <span className={`rounded-full px-3 py-1 text-xs font-bold ${modalPalette.countChip}`}>
               {members.length}명
             </span>
           </div>
@@ -3352,7 +3394,7 @@ async function handleViewOpenedJarNotes() {
               {[1, 2, 3].map((item) => (
                 <div
                   key={item}
-                  className={`animate-pulse rounded-2xl border p-4 ${palette.softCard}`}
+                  className={`animate-pulse rounded-2xl border p-4 ${modalPalette.softCard}`}
                 >
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
@@ -3370,13 +3412,13 @@ async function handleViewOpenedJarNotes() {
           )}
 
           {!membersLoading && membersError && (
-            <div className={`rounded-2xl border border-dashed px-4 py-4 text-sm ${palette.emptyBox}`}>
+            <div className={`rounded-2xl border border-dashed px-4 py-4 text-sm ${modalPalette.emptyBox}`}>
               {membersError}
             </div>
           )}
 
           {!membersLoading && !membersError && sortedMembers.length === 0 && (
-            <div className={`rounded-2xl border border-dashed px-4 py-6 text-center text-sm ${palette.emptyBox}`}>
+            <div className={`rounded-2xl border border-dashed px-4 py-6 text-center text-sm ${modalPalette.emptyBox}`}>
               아직 멤버 정보가 없어요.
             </div>
           )}
@@ -3394,7 +3436,7 @@ async function handleViewOpenedJarNotes() {
                 return (
                   <div
                     key={member.userId}
-                    className={`flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between ${palette.softCard}`}
+                    className={`flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between ${modalPalette.softCard}`}
                   >
                     <div className="flex items-center gap-4">
                       {member.profileImageUrl ? (
@@ -3404,7 +3446,7 @@ async function handleViewOpenedJarNotes() {
                           className="h-12 w-12 rounded-full object-cover"
                         />
                       ) : (
-                        <div className={`flex h-12 w-12 items-center justify-center rounded-full text-lg font-black ${palette.avatar}`}>
+                        <div className={`flex h-12 w-12 items-center justify-center rounded-full text-lg font-black ${modalPalette.avatar}`}>
                           {(member.name || "?").slice(0, 1)}
                         </div>
                       )}
@@ -3440,7 +3482,7 @@ async function handleViewOpenedJarNotes() {
 
                             handleChangeMemberRole(member.userId, nextRole);
                           }}
-                          className={`rounded-full border px-3 py-2 text-xs font-bold outline-none transition disabled:cursor-not-allowed disabled:opacity-60 ${palette.input}`}
+                          className={`rounded-full border px-3 py-2 text-xs font-bold outline-none transition disabled:cursor-not-allowed disabled:opacity-60 ${modalPalette.input}`}
                         >
                           <option value="ADMIN">관리자</option>
                           <option value="MEMBER">멤버</option>
@@ -3460,7 +3502,7 @@ async function handleViewOpenedJarNotes() {
                           onClick={() =>
                             handleKickMember(member.userId, member.name, member.role)
                           }
-                          className={`rounded-full px-3 py-2 text-xs font-bold transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 ${palette.dangerBtn}`}
+                          className={`rounded-full px-3 py-2 text-xs font-bold transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 ${modalPalette.dangerBtn}`}
                         >
                           {kickLoadingId === member.userId ? "강퇴 중..." : "강퇴"}
                         </button>
@@ -3478,28 +3520,31 @@ async function handleViewOpenedJarNotes() {
             </div>
           )}
         </section>
+        </>
+        )}
         </JarMenuModal>
 
         {/* 초대 관리 모달 */}
         <JarMenuModal
+          sceneryStyle={sceneryStyle}
           open={inviteManageOpen}
           title="초대 관리"
           description="초대코드를 만들고 보고 필요하면 바로 폐기할 수 있어요."
           badge={`활성 ${activeInviteCount}개`}
-          palette={palette}
+          palette={modalPalette}
           onClose={handleCloseInviteManage}
           maxWidthClass="max-w-5xl"
         >
-        <section className={`rounded-[32px] border p-6 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur-sm ${palette.section}`}>
+        <section className={`rounded-[32px] border p-6 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur-sm ${modalPalette.section}`}>
           <div ref={inviteListTutorialRef} className="mb-5 flex items-center justify-between gap-3">
             <h2 className="text-sm font-extrabold">초대코드 목록</h2>
-            <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette.activeChip}`}>
+            <span className={`rounded-full px-3 py-1 text-xs font-bold ${modalPalette.activeChip}`}>
               활성 {activeInviteCount}개
             </span>
           </div>
 
           {!canManageInvites && (
-            <div className={`rounded-2xl border border-dashed px-4 py-6 text-sm leading-7 ${palette.emptyBox}`}>
+            <div className={`rounded-2xl border border-dashed px-4 py-6 text-sm leading-7 ${modalPalette.emptyBox}`}>
               초대 관리는 방장(OWNER) 또는 관리자(ADMIN)만 볼 수 있어요.
             </div>
           )}
@@ -3508,7 +3553,7 @@ async function handleViewOpenedJarNotes() {
             <>
               <form
                 onSubmit={handleInviteTutorialCreateSubmit}
-                className={`mb-5 rounded-2xl border p-4 ${palette.inviteCard}`}
+                className={`mb-5 rounded-2xl border p-4 ${modalPalette.inviteCard}`}
               >
                 <p className="mb-4 text-sm font-bold text-slate-800">
                   새 초대코드 만들기
@@ -3535,7 +3580,7 @@ async function handleViewOpenedJarNotes() {
                           expiresInHours: e.target.value,
                         }))
                       }
-                      className={`w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${palette.input}`}
+                      className={`w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${modalPalette.input}`}
                     />
                   </label>
 
@@ -3555,7 +3600,7 @@ async function handleViewOpenedJarNotes() {
                           maxUses: e.target.value,
                         }))
                       }
-                      className={`w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${palette.input}`}
+                      className={`w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${modalPalette.input}`}
                     />
                   </label>
                 </div>
@@ -3568,7 +3613,7 @@ async function handleViewOpenedJarNotes() {
                   ref={inviteCreateTutorialRef}
                   type="submit"
                   disabled={createInviteLoading}
-                  className={`mt-4 w-full rounded-2xl px-4 py-3 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 ${palette.primaryButton}`}
+                  className={`mt-4 w-full rounded-2xl px-4 py-3 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 ${modalPalette.primaryButton}`}
                 >
                   {createInviteLoading
                     ? "초대코드 만드는 중..."
@@ -3581,7 +3626,7 @@ async function handleViewOpenedJarNotes() {
                   {[1, 2].map((item) => (
                     <div
                       key={item}
-                      className={`animate-pulse rounded-2xl border p-4 ${palette.inviteCard}`}
+                      className={`animate-pulse rounded-2xl border p-4 ${modalPalette.inviteCard}`}
                     >
                       <div className="mb-4 flex items-center justify-between gap-4">
                         <div className="space-y-2">
@@ -3600,7 +3645,7 @@ async function handleViewOpenedJarNotes() {
               )}
 
               {!invitesLoading && invitesError && (
-                <div className={`rounded-2xl border border-dashed px-4 py-4 text-sm ${palette.emptyBox}`}>
+                <div className={`rounded-2xl border border-dashed px-4 py-4 text-sm ${modalPalette.emptyBox}`}>
                   {invitesError}
                 </div>
               )}
@@ -3609,7 +3654,7 @@ async function handleViewOpenedJarNotes() {
                 !invitesError &&
                 invites.length === 0 && (
                   <div
-                    className={`rounded-2xl border border-dashed px-4 py-6 text-center text-sm ${palette.emptyBox}`}
+                    className={`rounded-2xl border border-dashed px-4 py-6 text-center text-sm ${modalPalette.emptyBox}`}
                   >
                     초대코드가 없어요.
                   </div>
@@ -3635,7 +3680,7 @@ async function handleViewOpenedJarNotes() {
                         return (
                           <div
                             key={invite.inviteId}
-                            className={`rounded-2xl border p-4 ${palette.inviteCard}`}
+                            className={`rounded-2xl border p-4 ${modalPalette.inviteCard}`}
                           >
                             <div className="flex flex-wrap items-start justify-between gap-3">
                               <div>
@@ -3646,7 +3691,7 @@ async function handleViewOpenedJarNotes() {
 
                                 <div
                                   ref={isInviteTutorialTarget ? inviteResultTutorialRef : null}
-                                  className={`mt-3 rounded-2xl border px-4 py-3 ${palette.inviteInfoBox}`}
+                                  className={`mt-3 rounded-2xl border px-4 py-3 ${modalPalette.inviteInfoBox}`}
                                 >
                                   <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                                     초대 링크
@@ -3674,14 +3719,14 @@ async function handleViewOpenedJarNotes() {
                                   invite.expiresAt
                                 )}
                                 className={
-                                  palette.inviteInfoBox
+                                  modalPalette.inviteInfoBox
                                 }
                               />
                               <InfoItem
                                 label="사용 횟수"
                                 value={`${invite.usedCount} / ${invite.maxUses}`}
                                 className={
-                                  palette.inviteInfoBox
+                                  modalPalette.inviteInfoBox
                                 }
                               />
                               <InfoItem
@@ -3690,7 +3735,7 @@ async function handleViewOpenedJarNotes() {
                                   invite.createdAt
                                 )}
                                 className={
-                                  palette.inviteInfoBox
+                                  modalPalette.inviteInfoBox
                                 }
                               />
                             </div>
@@ -3711,7 +3756,7 @@ async function handleViewOpenedJarNotes() {
                                 onClick={() =>
                                   handleCopyInviteUrl(invite.code)
                                 }
-                                className={`rounded-2xl border px-4 py-2 text-sm font-bold transition ${palette.outlineButton}`}
+                                className={`rounded-2xl border px-4 py-2 text-sm font-bold transition ${modalPalette.outlineButton}`}
                               >
                                 링크 복사
                               </button>
@@ -3736,7 +3781,7 @@ async function handleViewOpenedJarNotes() {
                                 disabled={!invite.isActive || revokeLoadingId === invite.inviteId}
                                 className={`rounded-2xl px-4 py-2 text-sm font-bold transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-50 ${
                                   invite.isActive
-                                    ? palette.dangerBtn
+                                    ? modalPalette.dangerBtn
                                     : "bg-slate-200 text-slate-500"
                                 }`}
                               >
@@ -3766,7 +3811,7 @@ async function handleViewOpenedJarNotes() {
                             )
                           }
                           disabled={invitePage === 1}
-                          className={`rounded-2xl border px-4 py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${palette.outlineButton}`}
+                          className={`rounded-2xl border px-4 py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${modalPalette.outlineButton}`}
                         >
                           이전
                         </button>
@@ -3783,8 +3828,8 @@ async function handleViewOpenedJarNotes() {
                             }
                             className={`rounded-2xl px-3 py-2 text-sm font-bold transition ${
                               pageNumber === invitePage
-                                ? palette.primaryButton
-                                : palette.outlineButton
+                                ? modalPalette.primaryButton
+                                : modalPalette.outlineButton
                             }`}
                           >
                             {pageNumber}
@@ -3804,7 +3849,7 @@ async function handleViewOpenedJarNotes() {
                           disabled={
                             invitePage === invitePageCount
                           }
-                          className={`rounded-2xl border px-4 py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${palette.outlineButton}`}
+                          className={`rounded-2xl border px-4 py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${modalPalette.outlineButton}`}
                         >
                           다음
                         </button>
@@ -3820,7 +3865,7 @@ async function handleViewOpenedJarNotes() {
       </div>
       {editOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 px-4 py-6">
-          <div role="dialog" aria-modal="true" aria-label="저금통 설정 수정" className="max-h-[calc(100dvh-3rem)] w-full max-w-2xl overflow-y-auto rounded-[32px] border border-white/70 bg-white p-6 shadow-2xl">
+          <div role="dialog" aria-modal="true" aria-label="저금통 설정 수정" style={sceneryStyle} className={`max-h-[calc(100dvh-3rem)] w-full max-w-2xl overflow-y-auto rounded-[32px] border border-white/70 bg-white p-6 shadow-2xl ${sceneryStyle ? "scenery-dialog" : ""}`}>
             <div className="mb-5 flex items-center justify-between">
               <div>
                 <p className="text-lg font-black text-slate-800">저금통 설정 수정</p>
@@ -3829,7 +3874,7 @@ async function handleViewOpenedJarNotes() {
               <button
                 type="button"
                 onClick={() => setEditOpen(false)}
-                className="rounded-full border border-slate-200 px-3 py-1 text-sm font-bold text-slate-500 transition hover:bg-slate-50"
+                className="scenery-dialog-close rounded-full border border-slate-200 px-3 py-1 text-sm font-bold text-slate-500 transition hover:bg-slate-50"
               >
                 닫기
               </button>
@@ -3850,7 +3895,7 @@ async function handleViewOpenedJarNotes() {
                     onChange={(e) =>
                       setEditForm((prev) => ({ ...prev, name: e.target.value }))
                     }
-                    className={`w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${palette.input}`}
+                    className={`w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${modalPalette.input}`}
                   />
                   {editErrors.name && <span id="jar-name-error" role="alert" className="mt-2 block text-sm text-rose-700">{editErrors.name}</span>}
                 </label>
@@ -3869,7 +3914,7 @@ async function handleViewOpenedJarNotes() {
                     onChange={(e) =>
                       setEditForm((prev) => ({ ...prev, maxMembers: e.target.value }))
                     }
-                    className={`w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${palette.input}`}
+                    className={`w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${modalPalette.input}`}
                   />
                   {editErrors.maxMembers && <span id="jar-members-error" role="alert" className="mt-2 block text-sm text-rose-700">{editErrors.maxMembers}</span>}
                 </label>
@@ -3885,7 +3930,7 @@ async function handleViewOpenedJarNotes() {
                   onChange={(e) =>
                     setEditForm((prev) => ({ ...prev, description: e.target.value }))
                   }
-                  className={`w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${palette.input}`}
+                  className={`w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${modalPalette.input}`}
                 />
               </label>
 
@@ -3902,7 +3947,7 @@ async function handleViewOpenedJarNotes() {
                         theme: e.target.value,
                       }))
                     }
-                    className={`w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${palette.input}`}
+                    className={`w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${modalPalette.input}`}
                   >
                     {/*
                      * 현재 백엔드에서 지원하는 8개 테마만 보여준다.
@@ -3933,7 +3978,7 @@ async function handleViewOpenedJarNotes() {
                     onChange={(e) =>
                       setEditForm((prev) => ({ ...prev, openAt: e.target.value }))
                     }
-                    className={`w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${palette.input}`}
+                    className={`w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${modalPalette.input}`}
                   />
                   {editErrors.openAt && <span id="jar-open-error" role="alert" className="mt-2 block text-sm text-rose-700">{editErrors.openAt}</span>}
                 </label>
@@ -3943,7 +3988,7 @@ async function handleViewOpenedJarNotes() {
                 <button
                   type="button"
                   onClick={() => setEditOpen(false)}
-                  className={`rounded-2xl border px-4 py-3 text-sm font-bold transition ${palette.outlineBtn}`}
+                  className={`rounded-2xl border px-4 py-3 text-sm font-bold transition ${modalPalette.outlineBtn}`}
                 >
                   취소
                 </button>
@@ -3951,7 +3996,7 @@ async function handleViewOpenedJarNotes() {
                 <button
                   type="submit"
                   disabled={editLoading}
-                  className={`rounded-2xl px-4 py-3 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 ${palette.primaryButton}`}
+                  className={`rounded-2xl px-4 py-3 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 ${modalPalette.primaryButton}`}
                 >
                   {editLoading ? "수정하는 중..." : "설정 저장하기"}
                 </button>
