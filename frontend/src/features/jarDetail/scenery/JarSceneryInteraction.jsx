@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import kickFootImage from "./kick-foot.webp";
 import { playKickTerrain } from "./jarKickEffects";
 import { createJarKickPath } from "./jarKickMotion.mjs";
@@ -31,6 +31,54 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
       stop();
     };
   }, [frontViewRequest]);
+
+  useLayoutEffect(() => {
+    const jar = shell.current;
+    const stage = jar.closest(".jar-scenery-stage");
+    const image = stage.querySelector(".jar-scenery-image");
+    const element = menu.current;
+    let frame;
+
+    function place() {
+      const gap = 8;
+      const scene = stage.getBoundingClientRect();
+      const body = jar.getBoundingClientRect();
+      delete element.dataset.placement;
+      const width = element.offsetWidth;
+      const right = scene.right - body.right;
+      const left = body.left - scene.left;
+      let x = body.width + gap;
+      let y = Math.max(gap, Math.min(body.top - scene.top + 12, scene.height - 194)) - (body.top - scene.top);
+
+      if (right < width + 2*gap && left >= width + 2*gap) {
+        x = -width - gap;
+      } else if (right < width + 2*gap) {
+        const below = scene.bottom - body.bottom >= body.top - scene.top;
+        element.dataset.placement = below ? "below" : "above";
+        const centered = body.left + (body.width - element.offsetWidth) / 2;
+        x = Math.max(scene.left + gap, Math.min(centered, scene.right - element.offsetWidth - gap)) - body.left;
+        const panel = element.querySelector(".jar-scenery-function-panel");
+        y = below ? body.height + gap : -element.offsetHeight - panel.offsetHeight - 2*gap;
+      }
+      element.style.setProperty("--jar-functions-x", x + "px");
+      element.style.setProperty("--jar-functions-y", y + "px");
+    }
+
+    function schedule() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(place);
+    }
+    const observer = new ResizeObserver(schedule);
+    observer.observe(stage);
+    observer.observe(jar);
+    image?.addEventListener("load", schedule);
+    place();
+    return () => {
+      observer.disconnect();
+      image?.removeEventListener("load", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, [controlsTarget]);
 
   useEffect(() => {
     const menuElement = menu.current;

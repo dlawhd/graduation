@@ -230,8 +230,8 @@
 .jar-scenery-functions {
   position: absolute;
   z-index: 4;
-  top: clamp(8px, 2vw, 20px);
-  right: max(-62px, calc(var(--bench-x, 63cqw) + 50% - 100cqw + 8px));
+  top: var(--jar-functions-y, 12px);
+  left: var(--jar-functions-x, calc(100% + 8px));
   width: clamp(84px, 13cqw, 106px);
 }
 .jar-scenery-functions > button { width: 100%; }
@@ -247,6 +247,18 @@
 .jar-scenery-functions[data-open="true"] .jar-scenery-function-panel {
   visibility: visible;
   transition-delay: 0s;
+}
+.jar-scenery-functions:is([data-placement="above"], [data-placement="below"]) {
+  width: min(calc(100cqw - 16px), 288px);
+}
+.jar-scenery-functions:is([data-placement="above"], [data-placement="below"]) .jar-scenery-function-panel {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.jar-scenery-functions:is([data-placement="above"], [data-placement="below"]) :is(.jar-scenery-view-options, [data-view-controls]) {
+  display: contents;
+}
+.jar-scenery-functions:is([data-placement="above"], [data-placement="below"]) .jar-scenery-view-options:empty + button {
+  grid-column: 1 / -1;
 }
 .jar-scenery-view-options:empty { display: none; }
 .jar-scenery-view-options [data-view-controls] {

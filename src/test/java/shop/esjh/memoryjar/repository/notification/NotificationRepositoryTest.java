@@ -19,6 +19,7 @@ import org.springframework.data.domain.Sort;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -237,6 +238,30 @@ class NotificationRepositoryTest extends AbstractMariaDbRepositoryTest {
         assertThat(unchangedRead.getReadAt()).isEqualTo(oldReadAt);
         assertThat(unchangedOtherUser.isRead()).isFalse();
         assertThat(unchangedOtherUser.getReadAt()).isNull();
+    }
+
+    @Test
+    void readingBellDoesNotClearUnreadSupportBadges() {
+        User receiver = saveUser("notification-badge-user", "notification-badge@example.com", "receiver");
+        Jar jar = saveJar(receiver, "notification-badge-jar", LocalDateTime.now().plusDays(1));
+        saveNotification(receiver, jar, NotificationType.NOTE_REACTED,
+                payload(jar.getJarId(), 2L, null, receiver, "SMILE"));
+        saveNotification(receiver, null, NotificationType.SUPPORT_REPLIED,
+                new NotificationPayload(null, null, null, receiver.getId(), receiver.getName(), null));
+        flushAndClear();
+
+        var supportTypes = List.of(NotificationType.SUPPORT_REPLIED, NotificationType.SUPPORT_FOLLOWED_UP,
+                NotificationType.SUPPORT_INQUIRY_RECEIVED);
+        var bell = notificationRepository.findByUser_IdAndDeletedAtIsNullAndTypeNotIn(
+                receiver.getId(), supportTypes, PageRequest.of(0, 10));
+        assertThat(bell.getContent()).extracting(Notification::getType).containsExactly(NotificationType.NOTE_REACTED);
+
+        assertThat(notificationRepository.markBellAsRead(receiver.getId(), LocalDateTime.now(), supportTypes))
+                .isEqualTo(1);
+        assertThat(notificationRepository.countUnreadByType(receiver.getId())).singleElement().satisfies(row -> {
+            assertThat(row.getType()).isEqualTo(NotificationType.SUPPORT_REPLIED);
+            assertThat(row.getTotal()).isEqualTo(1);
+        });
     }
 
     private Notification saveNotification(
