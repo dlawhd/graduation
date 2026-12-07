@@ -1,6 +1,6 @@
 import { useModalFocus } from "../hooks/useModalFocus";
 import { PrivateImage } from "../../../components/PrivateMedia";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import ReactionBar from "./ReactionBar";
 import CommentSection from "./CommentSection";
@@ -9,7 +9,6 @@ import {
   formatNoteDateOnly,
 } from "../utils/jarDetailDateUtils";
 import {
-  getTotalCommentCount,
   normalizeJarZoomTags,
   toSafeNoteText,
 } from "../utils/jarDetailUtils";
@@ -18,8 +17,48 @@ import {
  * 공통 첨부 컴포넌트야.
  */
 import NoteAttachmentCarousel from "../../note/components/NoteAttachmentCarousel";
+import { scrapbookPalette } from "./NoteScrapbookCard";
 import NoteImageNavigation from "../../note/components/NoteImageNavigation";
 import { getNoteImages, nextImageIndex } from "../../note/imageGallery.mjs";
+
+/** 태그는 사진 위의 일반 흐름에 놓여 펼쳐진 줄 수만큼 읽기 영역을 민다. */
+function ScrapbookTags({ tags }) {
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
+  if (!tags.length) return null;
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="태그">
+      <ul id={listId} className="contents">
+        {tags.map((tag, index) => (
+          <li
+            className={"scrapbook-tag" + (!expanded && index >= 2 ? index === 2 ? " hidden sm:inline-block" : " hidden" : "")}
+            key={index + ":" + tag}
+          >
+            #{tag}
+          </li>
+        ))}
+      </ul>
+      {tags.length > 2 && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={listId}
+          onClick={() => setExpanded(value => !value)}
+          className={"scrapbook-tag-toggle" + (!expanded && tags.length === 3 ? " sm:hidden" : "")}
+        >
+          {expanded ? "접기" : (
+            <>
+              <span className="sm:hidden">+{tags.length - 2}개</span>
+              <span className="hidden sm:inline">+{tags.length - 3}개</span>
+              <span className="sr-only"> 태그 더 보기</span>
+            </>
+          )}
+        </button>
+      )}
+    </div>
+  );
+}
 
 /*
  * JarZoomNoteDetailModal 역할
@@ -39,8 +78,8 @@ export default function JarZoomNoteDetailModal({
   loading,
   error,
   jar,
-  palette,
   onClose,
+  onBackToList,
   onRetry,
   onReact,
   reacting,
@@ -71,13 +110,15 @@ export default function JarZoomNoteDetailModal({
   onToggleReplies,
   focusedCommentId,
 }) {
+  const palette = scrapbookPalette;
   const tags = normalizeJarZoomTags(note?.tags);
+  const location = toSafeNoteText(note?.location);
   const hasContent = toSafeNoteText(note?.content).length > 0;
 
   // 첨부 이미지 확대 보기 상태
   const [gallery, setGallery] = useState(null);
   const noteDialogRef = useRef(null);
-  useModalFocus(open, Boolean(gallery), noteDialogRef, onClose);
+  useModalFocus(open, Boolean(gallery), noteDialogRef, onBackToList || onClose);
   const selectedIndex = gallery?.index ?? null;
   const imageStatus = gallery?.status || "loading";
   const [zoom, setZoom] = useState(1);
@@ -431,29 +472,23 @@ export default function JarZoomNoteDetailModal({
         `}
       </style>
 
-      <div ref={noteDialogRef} tabIndex={-1} role="dialog" aria-label="쪽지 상세 보기" aria-modal="true" inert={currentImage ? true : undefined} aria-hidden={currentImage ? true : undefined} className="relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-[32px] border border-white/70 bg-white shadow-[0_30px_90px_rgba(15,23,42,0.28)] sm:max-h-[calc(100dvh-3rem)]">
-        <div className="shrink-0 border-b border-slate-100/80 bg-white/95 px-6 pb-4 pt-6">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-lg font-black text-slate-800">
-                쪽지 상세 보기
-              </p>
-              <p className="mt-1 text-sm text-slate-500">
-                저금통 상태에 맞는 정보만 보여줘요.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-full border border-slate-200 px-3 py-1 text-sm font-bold text-slate-500 transition hover:bg-slate-50"
-            >
-              닫기
+      <div ref={noteDialogRef} tabIndex={-1} role="dialog" aria-label="쪽지 상세 보기" aria-modal="true" inert={currentImage ? true : undefined} aria-hidden={currentImage ? true : undefined} className="note-scrapbook relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-[32px] border border-white/70 bg-white shadow-[0_30px_90px_rgba(15,23,42,0.28)] sm:max-h-[calc(100dvh-3rem)]">
+        <div className="scrapbook-header flex shrink-0 items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          {onBackToList ? (
+            <button type="button" onClick={onBackToList}
+              className="scrapbook-outline min-h-11 rounded-xl px-3 text-sm font-bold">
+              ← 목록으로
             </button>
-          </div>
+          ) : (
+            <h2 className="scrapbook-title text-lg">쪽지 상세 보기</h2>
+          )}
+          <button type="button" onClick={onClose}
+            className="scrapbook-outline min-h-11 shrink-0 rounded-xl px-3 text-sm font-bold">
+            닫기
+          </button>
         </div>
 
-        <div className="jar-note-detail-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6 pt-5">
+        <div className="jar-note-detail-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-5 sm:px-6">
           {loading && (
             <div className="space-y-3">
               <div className="h-6 w-48 animate-pulse rounded-full bg-slate-200" />
@@ -482,186 +517,102 @@ export default function JarZoomNoteDetailModal({
           )}
 
           {!loading && !error && note && (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center gap-2">
-                {note.noteDate && (
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-bold ${palette.countChip}`}
-                  >
-                    {formatNoteDateOnly(note.noteDate)}
-                  </span>
-                )}
-
-                {toSafeNoteText(note.location) && (
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-bold ${palette.activeChip}`}
-                  >
-                    {note.location}
-                  </span>
-                )}
-
-                {jar?.isOpen && <span
-                  className={`rounded-full px-3 py-1 text-xs font-bold ${palette.countChip}`}
-                >
-                  댓글 {note?.commentCount ?? getTotalCommentCount(comments)}개
-                </span>}
-              </div>
-
-              <div>
-                <h3 className="text-2xl font-black text-slate-800">
+            <div>
+              <header>
+                <h3 className="scrapbook-title text-2xl [overflow-wrap:anywhere]">
                   {toSafeNoteText(note.title) || "제목 없는 추억"}
                 </h3>
-
-                <p className="mt-2 text-sm text-slate-500">
-                  작성 시간: {formatDate(note.createdAt)}
-                </p>
-              </div>
-
-              <div className={`rounded-[28px] border p-5 ${palette.panel}`}>
-                {Array.isArray(note?.attachments) &&
-                  note.attachments.length > 0 && (
-                    <div className="mt-5">
-                      <div className="mb-3 flex items-center justify-between gap-3">
-                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">
-                          첨부 파일
-                        </p>
-
-                        {note.attachments.length >
-                          1 && (
-                          <span className="text-[11px] font-medium text-slate-400">
-                            좌우로 넘겨보세요
-                          </span>
-                        )}
-                      </div>
-
-                      <NoteAttachmentCarousel
-                        attachments={
-                          note.attachments
-                        }
-                        /*
-                         * 슬라이드 안의 사진을 누르면
-                         * 기존 확대 화면을 그대로 사용한다.
-                         */
-                        onImageClick={(
-                          attachment,
-                          index
-                        ) => {
-                          const photos = getNoteImages(note.attachments);
-                          const photoIndex = photos.indexOf(attachment);
-                          if (photoIndex < 0) return;
-                          imageReturnFocusRef.current = document.activeElement;
-                          document.activeElement?.blur?.();
-                          setGallery({ noteId: note.noteId, items: photos, index: photoIndex, status: "loading" });
-
-                          // 다른 사진에서 사용했던 확대 배율을 초기화
-                          setZoom(1);
-
-                          // 이전 사진의 이동 위치도 초기화
-                          setPosition({
-                            x: 0,
-                            y: 0,
-                          });
-                        }}
-                      />
-                    </div>
+                <div className="scrapbook-metadata mt-3 text-sm">
+                  {note.noteDate && (
+                    <p><span className="font-semibold">추억 날짜</span>{" "}
+                      <time dateTime={note.noteDate}>{formatNoteDateOnly(note.noteDate)}</time>
+                    </p>
                   )}
+                  {location && (
+                    <p className="min-w-0 [overflow-wrap:anywhere]">
+                      <span className="font-semibold">장소</span> {location}
+                    </p>
+                  )}
+                </div>
+                {note.createdAt && <p className="mt-1 text-xs text-slate-600">작성 {formatDate(note.createdAt)}</p>}
+                <ScrapbookTags key={note.noteId} tags={tags} />
+              </header>
 
-                <p className="mb-2 mt-5 text-xs font-bold uppercase tracking-[0.18em] text-slate-400">
-                  내용
-                </p>
+              <div className="scrapbook-reading mt-4 text-sm sm:text-base">
+                {Array.isArray(note.attachments) && note.attachments.length > 0 && (
+                  <div className="scrapbook-media scrapbook-print">
+                    <NoteAttachmentCarousel
+                      key={note.noteId}
+                      scrapbook
+                      attachments={note.attachments}
+                      /* 슬라이드 안의 사진을 누르면 기존 확대 화면을 그대로 사용한다. */
+                      onImageClick={attachment => {
+                        const photos = getNoteImages(note.attachments);
+                        const photoIndex = photos.indexOf(attachment);
+                        if (photoIndex < 0) return;
+                        imageReturnFocusRef.current = document.activeElement;
+                        document.activeElement?.blur?.();
+                        setGallery({ noteId: note.noteId, items: photos, index: photoIndex, status: "loading" });
 
-                <div
-                  className={`rounded-2xl border px-4 py-4 text-sm leading-7 text-slate-700 ${palette.infoBox}`}
-                >
+                        // 다른 사진에서 사용했던 확대 배율과 이동 위치를 초기화한다.
+                        setZoom(1);
+                        setPosition({ x: 0, y: 0 });
+                      }}
+                    />
+                  </div>
+                )}
+                <p className="whitespace-pre-wrap">
                   {hasContent
                     ? note.content
                     : "오픈 전이라 내용이 잠겨 있거나, 아직 공개되지 않은 정보예요."}
-                </div>
+                </p>
               </div>
 
-              {jar?.isOpen && <>
-              <ReactionBar
-                note={note}
-                palette={palette}
-                disabled={!jar?.isOpen}
-                loading={reacting}
-                onReact={onReact}
-              />
+              {jar?.isOpen && (
+                <>
+                  <ReactionBar
+                    note={note}
+                    palette={palette}
+                    disabled={!jar?.isOpen}
+                    loading={reacting}
+                    onReact={onReact}
+                  />
 
-              <CommentSection
-                palette={palette}
-                comments={comments}
-                pageInfo={commentPageInfo}
-                onLoadMore={onLoadMoreComments}
-                loading={commentsLoading}
-                error={commentsError}
-                currentUserId={currentUserId}
-                draft={commentDraft}
-                onDraftChange={onCommentDraftChange}
-                onCreate={onCreateComment}
-                submitting={commentSubmitting}
-                editingCommentId={editingCommentId}
-                editingContent={editingContent}
-                onStartEdit={onStartEditComment}
-                onEditChange={onEditCommentChange}
-                onCancelEdit={onCancelEditComment}
-                onUpdate={onUpdateComment}
-                deletingCommentId={deletingCommentId}
-                onDelete={onDeleteComment}
-                replyTargetCommentId={replyTargetCommentId}
-                replyDraftMap={replyDraftMap}
-                onToggleReply={onToggleReply}
-                onReplyDraftChange={onReplyDraftChange}
-                onCreateReply={onCreateReply}
-                replyExpandedMap={replyExpandedMap}
-                onToggleReplies={onToggleReplies}
-                focusedCommentId={focusedCommentId}
-              />
-
-              </>}
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div
-                  className={`rounded-2xl border px-4 py-4 ${palette.infoBox}`}
-                >
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-                    추억 날짜
-                  </p>
-                  <p className="text-sm font-semibold text-slate-700">
-                    {formatNoteDateOnly(note.noteDate)}
-                  </p>
-                </div>
-
-                <div
-                  className={`rounded-2xl border px-4 py-4 ${palette.infoBox}`}
-                >
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-                    장소
-                  </p>
-                  <p className="text-sm font-semibold text-slate-700">
-                    {toSafeNoteText(note.location) || "-"}
-                  </p>
-                </div>
-              </div>
-
-              {tags.length > 0 && (
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-                    태그
-                  </p>
-
-                  <div className="flex flex-wrap gap-2">
-                    {tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className={`rounded-full px-3 py-1 text-xs font-bold ${palette.outlineButton}`}
-                      >
-                        #{tag}
-                      </span>
-                    ))}
+                  <div className="mt-4 border-t border-[#e7e6df] pt-4">
+                    <CommentSection
+                      palette={palette}
+                      comments={comments}
+                      pageInfo={commentPageInfo}
+                      onLoadMore={onLoadMoreComments}
+                      loading={commentsLoading}
+                      error={commentsError}
+                      currentUserId={currentUserId}
+                      draft={commentDraft}
+                      onDraftChange={onCommentDraftChange}
+                      onCreate={onCreateComment}
+                      submitting={commentSubmitting}
+                      editingCommentId={editingCommentId}
+                      editingContent={editingContent}
+                      onStartEdit={onStartEditComment}
+                      onEditChange={onEditCommentChange}
+                      onCancelEdit={onCancelEditComment}
+                      onUpdate={onUpdateComment}
+                      deletingCommentId={deletingCommentId}
+                      onDelete={onDeleteComment}
+                      replyTargetCommentId={replyTargetCommentId}
+                      replyDraftMap={replyDraftMap}
+                      onToggleReply={onToggleReply}
+                      onReplyDraftChange={onReplyDraftChange}
+                      onCreateReply={onCreateReply}
+                      replyExpandedMap={replyExpandedMap}
+                      onToggleReplies={onToggleReplies}
+                      focusedCommentId={focusedCommentId}
+                    />
                   </div>
-                </div>
+                </>
               )}
+
+
             </div>
           )}
         </div>

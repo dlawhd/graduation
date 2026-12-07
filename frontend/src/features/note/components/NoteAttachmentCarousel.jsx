@@ -46,6 +46,7 @@ export default function NoteAttachmentCarousel({
    * 저장된 쪽지 상세에서는 false를 추천한다.
    */
   showEmptyCaption = false,
+  scrapbook = false,
 }) {
   // 현재 화면에 가장 가까운 첨부 번호
   const [currentIndex, setCurrentIndex] =
@@ -187,7 +188,7 @@ export default function NoteAttachmentCarousel({
   return (
     <div className="w-full">
       {/* 상단 현재 위치 + 모바일 안내 */}
-      <div className="mb-3 flex items-center justify-between gap-3">
+      {!scrapbook && <div className="mb-3 flex items-center justify-between gap-3">
         {attachmentCount > 1 ? (
           <p className="text-xs font-medium text-slate-400">
             좌우로 넘겨서 추억을 확인해 보세요.
@@ -200,7 +201,7 @@ export default function NoteAttachmentCarousel({
           {currentIndex + 1} /{" "}
           {attachmentCount}
         </span>
-      </div>
+      </div>}
 
       {/* 슬라이드 전체 영역 */}
       <div className="relative">
@@ -304,7 +305,7 @@ export default function NoteAttachmentCarousel({
                   "
                 >
                   {/* 사진/영상 영역 */}
-                  <div className="relative flex h-60 items-center justify-center bg-slate-100 sm:h-80">
+                  <div className="scrapbook-slide-media relative flex h-60 items-center justify-center bg-slate-100 sm:h-80">
                     {isImage ? (
                       onImageClick ? (
                         /*
@@ -394,7 +395,7 @@ export default function NoteAttachmentCarousel({
          * 모바일에서는 굳이 누르지 않아도
          * 손가락 스와이프가 가능하다.
          */}
-        {attachmentCount > 1 &&
+        {!scrapbook && attachmentCount > 1 &&
           currentIndex > 0 && (
             <button
               type="button"
@@ -421,7 +422,7 @@ export default function NoteAttachmentCarousel({
             </button>
           )}
 
-        {attachmentCount > 1 &&
+        {!scrapbook && attachmentCount > 1 &&
           currentIndex <
             attachmentCount - 1 && (
             <button
@@ -451,7 +452,16 @@ export default function NoteAttachmentCarousel({
       </div>
 
       {/* 하단 위치 점 */}
-      {attachmentCount > 1 && (
+      {scrapbook && attachmentCount > 1 && (
+        <nav aria-label="쪽지 첨부" className="mt-1 flex items-center justify-center gap-2">
+          <button type="button" aria-label="이전 첨부 보기" disabled={currentIndex === 0}
+            className="scrapbook-outline size-11 rounded-full disabled:opacity-40" onClick={() => moveToIndex(currentIndex - 1)}>‹</button>
+          <span className="min-w-14 text-center text-sm tabular-nums" aria-live="polite">{currentIndex + 1} / {attachmentCount}</span>
+          <button type="button" aria-label="다음 첨부 보기" disabled={currentIndex >= attachmentCount - 1}
+            className="scrapbook-outline size-11 rounded-full disabled:opacity-40" onClick={() => moveToIndex(currentIndex + 1)}>›</button>
+        </nav>
+      )}
+      {!scrapbook && attachmentCount > 1 && (
         <div className="mt-3 flex justify-center gap-2">
           {attachments.map(
             (attachment, index) => {

@@ -28,7 +28,7 @@ export function createJarKickPath(stage, jar, direction, random = Math.random, l
   const height = bottom - top;
   let x = 0, y = 0, angle = 0;
   let vx = direction * width * (2.55 + random() * .7);
-  let vy = -height * (1.65 + random() * .75);
+  let vy = -height * (1.15 + random() * .75);
   let spin = direction * (500 + random() * 150);
   const keyframes = [];
   const points = [];
@@ -63,7 +63,7 @@ export function createJarKickPath(stage, jar, direction, random = Math.random, l
     if (x < left || x > right) {
       x = Math.max(left, Math.min(right, x));
       impact = "side";
-      vx *= -.90;
+      vx *= -.77;
       // 벽에 닿을 때 진행 각도도 조금 달라져 같은 대각선을 반복하지 않는다.
       vy *= .9 + random() * .25;
       spin *= -.88;
@@ -71,7 +71,7 @@ export function createJarKickPath(stage, jar, direction, random = Math.random, l
     if (y < top || y > bottom) {
       impact = y < top ? "top" : "front";
       y = Math.max(top, Math.min(bottom, y));
-      vy *= -.89;
+      vy *= -.77;
       vx *= .9 + random() * .25;
       spin *= .91;
     }

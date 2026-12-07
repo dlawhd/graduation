@@ -9,7 +9,8 @@ import {
   ONBOARDING_TUTORIAL_KEY,
 } from "../api/onboardingApi";
 import { getChatUnreadCount } from "../api/chatApi";
-import { getCommentPage } from "../api/noteApi";
+import { getCommentPage, getNoteDetail, getNotes } from "../api/noteApi";
+import { getOwnNotes } from "../api/ownNoteApi";
 import { mergeCommentPages } from "../features/jarDetail/utils/commentPaging.mjs";
 import NoteSection from "./NoteSection";
 import FeedbackToast from "../components/feedback/FeedbackToast";
@@ -21,7 +22,7 @@ import JarChatModal from "../features/jarDetail/components/JarChatModal";
 import JarVisual from "../features/jarDetail/components/JarVisual";
 import JarSceneryStage from "../features/jarDetail/scenery/JarSceneryStage";
 import JarSceneryInteraction from "../features/jarDetail/scenery/JarSceneryInteraction";
-import { findJarScenery } from "../features/jarDetail/scenery/jarScenery";
+import { findJarScenery, JAR_SCENERY } from "../features/jarDetail/scenery/jarScenery";
 import JarOpenCelebrationModal from "../features/jarDetail/components/JarOpenCelebrationModal";
 import JarZoomNoteDetailModal from "../features/jarDetail/components/JarZoomNoteDetailModal";
 import JarZoomModal from "../features/jarDetail/components/JarZoomModal";
@@ -36,8 +37,6 @@ import SessionExpiredPage from "../components/auth/SessionExpiredPage";
 import {
   ROLE_LABEL,
   THEME_LABEL,
-  EDITABLE_THEME_OPTIONS,
-  normalizeJarTheme,
 } from "../features/jarDetail/constants/jarDetailLabels";
 import {
   formatDate,
@@ -387,8 +386,7 @@ export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
   const [editForm, setEditForm] = useState({
     name: "",
     description: "",
-    // 새 기본값은 라벤더로 둔다.
-    theme: "LAVENDER",
+    scenery: "",
     maxMembers: "2",
     openMode: "ALL_AT_ONCE",
     lockLevel: "HIDDEN",
@@ -1519,7 +1517,7 @@ useEffect(() => {
          * 오래된 저금통이 COUPLE 같은 예전 테마를 가지고 있어도
          * 현재 서버가 지원하는 SPRING 같은 값으로 바꿔서 폼에 넣는다.
          */
-        theme: normalizeJarTheme(jar.theme),
+        scenery: findJarScenery(jar.scenery)?.id ?? "",
 
         maxMembers: String(jar.maxMembers ?? 2),
         openMode: jar.openMode ?? "ALL_AT_ONCE",
@@ -1611,19 +1609,19 @@ async function handleUpdateJar(e) {
     /*
      * 저금통 수정 요청 데이터 만들기
      *
-     * 이름, 설명, 테마, 최대 인원은 기본 수정 정보이므로 항상 보낸다.
+     * 이름, 설명, 최대 인원은 기본 수정 정보이므로 항상 보낸다.
      *
      * openAt, openMode, lockLevel은
      * 기존 값과 달라졌을 때만 요청에 넣는다.
      *
-     * 이렇게 하면 테마만 수정했는데도 서버가
+     * 이렇게 하면 풍경만 수정했는데도 서버가
      * 오픈 정책 변경으로 잘못 판단하는 일을 막을 수 있다.
      */
     const updatePayload = {
       name: trimmedName,
       description: trimmedDescription,
-      theme: editForm.theme,
       maxMembers,
+      ...(editForm.scenery && editForm.scenery !== jar.scenery ? { scenery: editForm.scenery } : {}),
     };
 
     /*
@@ -1695,24 +1693,23 @@ async function loadJarZoomNotes(options = {}) {
   setJarZoomError("");
 
   try {
-    const res = await apiClient.get(`/api/v1/jars/${jarId}/notes${query.scope === "MINE" ? "/mine" : ""}`, {
-      params: {
-        page: query.page,
-        size: 3,
-        q: query.q,
-        tag: query.tag,
-      },
-    });
+    const params = {
+      page: query.page,
+      size: jar?.isOpen ? 4 : 3,
+      q: query.q,
+      tag: query.tag,
+    };
+    const data = await (query.scope === "MINE" ? getOwnNotes : getNotes)(jarId, params);
 
-    const items = normalizeJarZoomNotes(res.data?.data);
+    const items = normalizeJarZoomNotes(data);
     if (requestId !== jarZoomRequestRef.current) return;
-    const totalPages = res.data?.data?.totalPages || 0;
+    const totalPages = data?.totalPages || 0;
     if (query.page > 0 && query.page >= Math.max(1, totalPages)) {
       // 마지막 페이지의 쪽지가 삭제되면 빈 페이지에 머물지 않고 남은 마지막 페이지를 조회한다.
       return loadJarZoomNotes({ ...query, page: Math.max(0, totalPages - 1) });
     }
     setJarZoomNotes(items);
-    setJarZoomPagination(res.data?.data || { page: 0, totalPages: 0, totalElements: 0 });
+    setJarZoomPagination(data || { page: 0, totalPages: 0, totalElements: 0 });
   } catch (e) {
     if (requestId !== jarZoomRequestRef.current) return;
     const serverMessage =
@@ -1813,13 +1810,13 @@ async function handleOpenJarZoomNoteDetail(noteId, options = {}) {
   setReplyExpandedMap({});
 
   try {
-    const [noteRes] = await Promise.all([
-      apiClient.get(`/api/v1/jars/${jarId}/notes/${noteId}`),
+    const [note] = await Promise.all([
+      getNoteDetail(jarId, noteId),
       jar?.isOpen ? loadJarZoomComments(noteId, { focusId: focusCommentId }) : Promise.resolve(),
     ]);
 
     if (!isCurrent()) return;
-    setJarZoomDetailNote(noteRes.data?.data || null);
+    setJarZoomDetailNote(note || null);
     // 댓글은 독립적인 로딩/오류 상태와 페이지 정보를 loadJarZoomComments에서 반영한다.
   } catch (e) {
     if (!isCurrent()) return;
@@ -2918,9 +2915,6 @@ async function handleViewOpenedJarNotes() {
             }>
               <div className="jar-scenery-heading">
                 <h1 className="text-3xl font-black leading-tight sm:text-5xl">{jar.name}</h1>
-                <p className="mt-2 text-sm font-bold">
-                  {jar.isOpen ? "열림" : "잠김"} · {formatDate(jar.openAt, "Asia/Seoul")}
-                </p>
                 {jar.description && <p className="mt-2 line-clamp-3 text-sm leading-6">{jar.description}</p>}
               </div>
               <JarSceneryInteraction scenery={scenery} renderJar={renderJarVisual} frontViewRequest={noteCreateRequestId} />
@@ -3269,36 +3263,22 @@ async function handleViewOpenedJarNotes() {
               className={modalPalette.infoBox}
             />
 
-            <div className="sm:col-span-2">
-              <InfoItem
-                label="오픈일 (KST)"
-                value={formatDate(jar.openAt, "Asia/Seoul")}
-                className={modalPalette.infoBox}
-              />
-            </div>
+            <InfoItem
+              label="추억이 열리는 날"
+              value={formatDate(jar.openAt, "Asia/Seoul")}
+              className={modalPalette.infoBox}
+            />
+            <button
+              type="button"
+              className={`min-h-11 self-center justify-self-start rounded-xl border px-4 text-sm font-bold ${modalPalette.outlineButton}`}
+              onClick={() => {
+                setJarInfoOpen(false);
+                setMemberListOpen(true);
+              }}
+            >
+              멤버 목록 보기
+            </button>
           </div>
-
-          {/*
-           * 현재 "내 역할"이 무엇인지 보여주는 것에서 끝나지 않고
-           * 방장 / 관리자 / 멤버가 각각 어떤 일을 할 수 있는지도
-           * 사용자가 바로 확인할 수 있게 한다.
-           */}
-          <button
-            type="button"
-            className={`mt-4 min-h-11 w-full rounded-xl border px-4 text-sm font-bold ${modalPalette.outlineButton}`}
-            onClick={() => {
-              setJarInfoOpen(false);
-              setMemberListOpen(true);
-            }}
-          >
-            멤버 목록 보기
-          </button>
-          <JarRoleGuide
-            sceneryStyle={sceneryStyle}
-            currentRole={jar.myRole}
-            palette={modalPalette}
-            className="mt-4"
-          />
         </JarMenuModal>
 
         <JarZoomNoteDetailModal
@@ -3307,8 +3287,11 @@ async function handleViewOpenedJarNotes() {
           loading={jarZoomDetailLoading}
           error={jarZoomDetailError}
           jar={jar}
-          palette={palette}
-          onClose={handleCloseJarZoomNoteDetail}
+          onBackToList={jarZoomOpen ? handleCloseJarZoomNoteDetail : undefined}
+          onClose={() => {
+            handleCloseJarZoomNoteDetail();
+            if (jarZoomOpen) handleCloseJarZoom();
+          }}
           onRetry={() => handleOpenJarZoomNoteDetail(jarZoomDetailNoteId)}
           reacting={jarZoomReactingNoteId === jarZoomDetailNoteId}
           onReact={(emoji) => handleReactInJarZoomDetail(jarZoomDetailNoteId, emoji)}
@@ -3947,31 +3930,16 @@ async function handleViewOpenedJarNotes() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block">
                   <span className="mb-2 block text-xs font-semibold text-slate-500">
-                    테마
+                    풍경
                   </span>
                   <select
-                    value={editForm.theme}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({
-                        ...prev,
-                        theme: e.target.value,
-                      }))
-                    }
+                    value={editForm.scenery}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, scenery: e.target.value }))}
                     className={`w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${modalPalette.input}`}
                   >
-                    {/*
-                     * 현재 백엔드에서 지원하는 8개 테마만 보여준다.
-                     *
-                     * 예전 값인 COUPLE, FAMILY, FRIEND, CUSTOM은
-                     * 서버가 받지 못하므로 선택 목록에 넣지 않는다.
-                     */}
-                    {EDITABLE_THEME_OPTIONS.map((themeOption) => (
-                      <option
-                        key={themeOption.value}
-                        value={themeOption.value}
-                      >
-                        {themeOption.label}
-                      </option>
+                    {!jar.scenery && <option value="" disabled>현재 풍경 없음</option>}
+                    {JAR_SCENERY.map(({ id, label }) => (
+                      <option key={id} value={id}>{label}</option>
                     ))}
                   </select>
                 </label>

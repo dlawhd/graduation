@@ -975,6 +975,10 @@ public class JarService {
                 newLockLevel
         );
 
+        if (request.scenery() != null) {
+            jar.changeScenery(request.scenery());
+        }
+
         // 6. updatedAt 값을 응답에 안정적으로 쓰기 위해 save
         Jar savedJar = jarRepository.save(jar);
         userState.jarChanged(jarId,"JAR_CHANGED");

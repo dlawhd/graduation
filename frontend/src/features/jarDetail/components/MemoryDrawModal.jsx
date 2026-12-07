@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import apiClient from "../../../api/apiClient";
+import { getNoteDetail } from "../../../api/noteApi";
 import MemoryDrawNoteIcon from "../../../components/icons/MemoryDrawNoteIcon";
 import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
 
@@ -156,11 +156,8 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
      setSelectedHistoryLoading(true);
 
      try {
-       const res = await apiClient.get(
-         `/api/v1/jars/${currentJarId}/notes/${item.noteId}`
-       );
-
-       setSelectedHistoryNote(res.data?.data || null);
+       const detail = await getNoteDetail(currentJarId, item.noteId);
+       setSelectedHistoryNote(detail || null);
      } catch (e) {
        // 상세 조회가 실패해도 화면이 깨지지 않게 요약 정보라도 보여준다.
        setSelectedHistoryNote({

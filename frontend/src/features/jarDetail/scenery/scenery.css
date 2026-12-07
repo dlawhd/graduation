@@ -4,7 +4,8 @@
   isolation: isolate;
   overflow: hidden;
   overflow: clip;
-  min-height: clamp(505px, calc(100svh - 146px), 800px);
+  min-height: 505px;
+  flex: 1 0 auto;
   background: #9caec3;
 }
 .jar-scenery-stage::after {
@@ -139,15 +140,7 @@
 .jar-scenery-actions button:hover { filter: brightness(.96); }
 
 @media (max-width: 620px) {
-  /* 64px 헤더와 1px 경계선 아래에서 버튼 높이를 뺀 공간을 풍경이 채운다. */
-  .jar-scenery-page { min-height: 0; }
-  .jar-scenery-layout {
-    display: flex;
-    flex-direction: column;
-    min-height: calc(100dvh - 65px);
-  }
-  .jar-scenery-stage { flex: 1 0 auto; min-height: 465px; }
-  .jar-scenery-dock { flex: 0 0 auto; }
+  .jar-scenery-stage { min-height: 465px; }
   .jar-scenery-image { object-position: var(--scenery-phone-x) 66%; }
   .jar-scenery-navigation { padding-top: 12px; }
   .jar-scenery-control { padding-inline: 9px; font-size: 12px; }
@@ -166,7 +159,22 @@
   .jar-scenery-actions button[data-memory-draw] { grid-column: 1 / -1; }
 }
 
-.jar-scenery-page { background: var(--scenery-surface); }
+/* 풍경 상세만 헤더와 동작 버튼 사이의 실제 높이를 사용한다. */
+.jar-scenery-page {
+  min-height: 0;
+  background: var(--scenery-surface);
+}
+.jar-scenery-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 65px);
+}
+.jar-scenery-dock { flex: 0 0 auto; }
+@media (min-width: 640px) {
+  .jar-scenery-layout { min-height: calc(100dvh - 81px); }
+}
+/* 높이가 낮은 창에서는 휠과 키보드 스크롤을 유지한다. */
+html:has(.jar-scenery-layout) { scrollbar-width: none; }
 .jar-scenery-management-panel .text-rose-700 {
   color: color-mix(in srgb, #e55b63 70%, var(--scenery-ink));
 }

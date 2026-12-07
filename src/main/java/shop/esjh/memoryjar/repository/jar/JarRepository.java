@@ -39,6 +39,10 @@ public interface JarRepository extends JpaRepository<Jar, Long> {
             """)
     Optional<Jar> findDetailByJarId(@Param("jarId") Long jarId);
 
+    // 페이지를 나누기 전에 개인 즐겨찾기를 최신순으로 올리고, 나머지는 기존 저금통 수정순을 따른다.
+    String SHELF_ORDER = " order by case when jm.favorite = true then 0 else 1 end,"
+            + " jm.favoritedAt desc nulls last, j.updatedAt desc, j.jarId desc";
+
     // 내가 속한 저금통 목록 조회
     @Query(
             value = """
@@ -47,8 +51,7 @@ public interface JarRepository extends JpaRepository<Jar, Long> {
                     join jm.jar j
                     where jm.user.id = :userId
                       and jm.deletedAt is null
-                    order by j.updatedAt desc, j.jarId desc
-                    """,
+                    """ + SHELF_ORDER,
             countQuery = """
                     select count(j)
                     from JarMember jm
@@ -69,7 +72,7 @@ public interface JarRepository extends JpaRepository<Jar, Long> {
                 or (:state = 'OPEN' and (j.openAt <= :now or exists (select e from JarOpenEvent e where e.jar = j)))
                 or (:state = 'LOCKED' and j.openAt > :now and not exists (select e from JarOpenEvent e where e.jar = j)))
             """;
-    @Query(value = "select j " + SHELF_FILTER + " order by j.updatedAt desc, j.jarId desc",
+    @Query(value = "select j " + SHELF_FILTER + SHELF_ORDER,
            countQuery = "select count(j) " + SHELF_FILTER)
     Page<Jar> searchMyJars(@Param("userId") Long userId, @Param("q") String q,
             @Param("state") String state, @Param("favoritesOnly") boolean favoritesOnly,

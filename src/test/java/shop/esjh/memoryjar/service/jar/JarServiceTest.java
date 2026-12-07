@@ -951,7 +951,8 @@ class JarServiceTest {
                 5,
                 LocalDateTime.parse("2027-02-27T00:00:00"),
                 JarOpenMode.ALL_AT_ONCE,
-                JarLockLevel.META_ONLY
+                JarLockLevel.META_ONLY,
+                JarScenery.COAST
         );
 
         when(jarMemberRepository.findActiveMemberForUpdateByJarIdAndUserId(10L, 1L))
@@ -972,6 +973,7 @@ class JarServiceTest {
         var lockOrder = org.mockito.Mockito.inOrder(jarOpenService, jarRepository);
         lockOrder.verify(jarOpenService).ensureOpenedIfDue(10L);
         lockOrder.verify(jarRepository).findByJarIdForUpdate(10L);
+        assertThat(jar.getScenery()).isEqualTo(JarScenery.COAST);
         assertThat(jar.getName()).isEqualTo("우리 저금통(수정)");
         assertThat(jar.getDescription()).isEqualTo("설명 바꿈");
         assertThat(jar.getTheme()).isEqualTo(JarTheme.WINTER);

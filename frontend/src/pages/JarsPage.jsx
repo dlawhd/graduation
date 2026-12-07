@@ -73,6 +73,16 @@ const THEME_LABEL = {
 const PAGE_SIZES = [1, 3, 9];
 const DEFAULT_PAGE_SIZE = 9;
 
+function readShelfPageSize(key) {
+  if (!key) return DEFAULT_PAGE_SIZE;
+  try {
+    const size = Number(window.localStorage.getItem(key));
+    return PAGE_SIZES.includes(size) ? size : DEFAULT_PAGE_SIZE;
+  } catch {
+    return DEFAULT_PAGE_SIZE;
+  }
+}
+
 // 날짜를 보기 좋게 바꿔주는 함수
 function formatDate(dateTime) {
   if (!dateTime) return "-";
@@ -567,7 +577,8 @@ export default function JarsPage({ me, checkingAuth = false }) {
   const [search, setSearch] = useState("");
   const [shelfState, setShelfState] = useState("ALL");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const pageSizeKey = userId ? "memoryjar:shelf:page-size:" + userId : null;
+  const [pageSize, setPageSize] = useState(() => readShelfPageSize(pageSizeKey));
   const [favoriteBusy, setFavoriteBusy] = useState({});
   const favoritePending = useRef(new Set());
   const currentFilters = useRef("");
@@ -668,6 +679,11 @@ export default function JarsPage({ me, checkingAuth = false }) {
     setLoading(true);
     setPage(0);
     setPageSize(size);
+    try {
+      if (pageSizeKey) window.localStorage.setItem(pageSizeKey, String(size));
+    } catch {
+      // 저장소가 차단되어도 현재 목록의 개수는 바꿀 수 있다.
+    }
   }
 
   async function changeFavorite(jar) {
@@ -678,7 +694,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
     setFavoriteBusy(previous => ({ ...previous, [jar.jarId]: true }));
     try {
       await setJarFavorite(jar.jarId, !jar.favorite);
-      if (current() && filters === currentFilters.current) await loadJars(page, { silent: true });
+      if (current() && filters === currentFilters.current) await loadJars(jar.favorite ? page : 0, { silent: true });
     } catch {
       if (current()) setError("즐겨찾기를 저장하지 못했어요. 다시 시도해 주세요.");
     } finally {

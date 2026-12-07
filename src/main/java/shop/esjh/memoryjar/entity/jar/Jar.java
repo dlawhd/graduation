@@ -115,6 +115,11 @@ public class Jar extends BaseEntity {
         this.maxMembers = maxMembers;
     }
 
+    /** 저금통에 표시할 풍경을 바꾼다. 기존 테마는 저금통 자체의 장식에 사용한다. */
+    public void changeScenery(JarScenery scenery) {
+        this.scenery = scenery;
+    }
+
     public boolean isOwner(Long userId) {
         return owner != null && owner.getId().equals(userId);
     }

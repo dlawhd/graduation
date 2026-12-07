@@ -1,0 +1,83 @@
+/* 목록과 상세에 작성 화면의 아이보리·편지지·녹색을 공통으로 사용한다. */
+.note-scrapbook {
+  --scrapbook-surface: #fffefa;
+  --scrapbook-paper: #f7f3e9;
+  --scrapbook-border: #e7e6df;
+  --scrapbook-green: #32624b;
+  --scrapbook-ink: #24372e;
+  background: var(--scrapbook-surface);
+  border-color: var(--scrapbook-border);
+  color: var(--scrapbook-ink);
+}
+.note-scrapbook :focus-visible { outline: 2px solid var(--scrapbook-green); outline-offset: 2px; }
+.scrapbook-header { border-bottom: 1px solid var(--scrapbook-border); }
+.scrapbook-title { font-family: "Nanum Myeongjo", "Batang", "AppleMyungjo", serif; font-weight: 800; }
+.scrapbook-primary { background: var(--scrapbook-green); border-color: var(--scrapbook-green); color: white; }
+.scrapbook-primary:hover:not(:disabled) { background: #254f3c; }
+.scrapbook-outline, .scrapbook-input {
+  min-width: 0;
+  border: 1px solid #d7dbd2;
+  background: var(--scrapbook-surface);
+  color: var(--scrapbook-ink);
+}
+.scrapbook-input::placeholder { color: #5e6d63; }
+.scrapbook-outline:hover:not(:disabled) { background: #eef3eb; }
+.scrapbook-paper { background: var(--scrapbook-paper); border-color: var(--scrapbook-border); }
+.scrapbook-tag {
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e9f0e4;
+  color: #28513c;
+  font-size: .8125rem;
+  overflow-wrap: anywhere;
+}
+.scrapbook-tag-toggle { min-height: 36px; padding-inline: 8px; color: var(--scrapbook-green); font-weight: 700; font-size: .8125rem; }
+.scrapbook-message { padding: 1rem; border: 1px solid var(--scrapbook-border); border-radius: .75rem; text-align: center; font-size: .875rem; }
+.scrapbook-grid { display: grid; gap: .875rem; grid-template-columns: minmax(0, 1fr); }
+.scrapbook-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border: 1px solid var(--scrapbook-border);
+  border-radius: .875rem;
+  box-shadow: 0 2px 4px #43331a0b;
+}
+.scrapbook-card:is(:hover, [data-selected]) { border-color: var(--scrapbook-green); }
+.scrapbook-card-open { text-align: left; width: 100%; min-width: 0; flex: 1; padding: .875rem; border-radius: inherit; }
+.scrapbook-date { display: inline-block; margin-bottom: .5rem; padding: .125rem .5rem; background: #f2dfad; color: #543e1e; font-size: .75rem; font-weight: 650; }
+.scrapbook-excerpt { display: block; margin-top: .625rem; font-size: .875rem; line-height: 1.5; }
+.scrapbook-excerpt.with-photo { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: .75rem; }
+.scrapbook-print { position: relative; display: block; }
+.scrapbook-print::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  top: -3px;
+  left: 12%;
+  width: 26%;
+  max-width: 64px;
+  height: 11px;
+  transform: rotate(-6deg);
+  background: #ecd39cdb;
+}
+.scrapbook-excerpt img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 3px solid var(--scrapbook-surface); border-radius: .375rem; }
+.scrapbook-card-reactions { padding: 0 .875rem .25rem; }
+.scrapbook-card-reactions > summary { width: fit-content; color: var(--scrapbook-green); }
+.scrapbook-card-reactions[open] { padding-bottom: .875rem; }
+.scrapbook-metadata { display: grid; gap: .375rem 1rem; }
+.scrapbook-media { margin-bottom: .875rem; }
+.scrapbook-reading { display: flow-root; overflow-wrap: anywhere; line-height: 1.85; }
+.scrapbook-media .scrapbook-slide-media { height: auto; aspect-ratio: 4 / 3; }
+.scrapbook-media .scrapbook-slide-media img { object-fit: contain; }
+@media (min-width: 640px) {
+  .scrapbook-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 768px) {
+  .scrapbook-metadata { grid-template-columns: auto minmax(0, 1fr); }
+  /* 사진 옆에서 읽기 시작하고 긴 문단은 사진 아래의 전체 폭을 사용한다. */
+  .scrapbook-media { float: left; width: 46%; margin-right: 1.125rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .note-scrapbook.jar-zoom-pop { animation: none; }
+}

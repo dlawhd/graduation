@@ -3,6 +3,7 @@ package shop.esjh.memoryjar.dto.jar.request;
 import shop.esjh.memoryjar.enums.jar.JarLockLevel;
 import shop.esjh.memoryjar.enums.jar.JarOpenMode;
 import shop.esjh.memoryjar.enums.jar.JarTheme;
+import shop.esjh.memoryjar.enums.jar.JarScenery;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -36,6 +37,12 @@ public record JarUpdateRequest(
         JarOpenMode openMode,
 
         // 잠금 레벨
-        JarLockLevel lockLevel
+        JarLockLevel lockLevel,
+
+        JarScenery scenery
 ) {
+    public JarUpdateRequest(String name, String description, JarTheme theme, Integer maxMembers,
+                            LocalDateTime openAt, JarOpenMode openMode, JarLockLevel lockLevel) {
+        this(name, description, theme, maxMembers, openAt, openMode, lockLevel, null);
+    }
 }

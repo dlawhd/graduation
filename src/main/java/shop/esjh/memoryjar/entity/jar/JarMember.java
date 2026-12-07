@@ -60,7 +60,14 @@ public class JarMember extends BaseEntity {
     @Column(name = "favorite", nullable = false)
     private boolean favorite;
 
-    public void changeFavorite(boolean favorite) { this.favorite = favorite; }
+    @Column(name = "favorited_at")
+    private LocalDateTime favoritedAt;
+
+    public void changeFavorite(boolean favorite) {
+        if (this.favorite == favorite) return;
+        this.favorite = favorite;
+        this.favoritedAt = favorite ? LocalDateTime.now(KST) : null;
+    }
 
     @Builder
     private JarMember(

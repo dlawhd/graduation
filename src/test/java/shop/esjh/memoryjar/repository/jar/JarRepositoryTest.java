@@ -8,6 +8,7 @@ import shop.esjh.memoryjar.enums.jar.JarRole;
 import shop.esjh.memoryjar.repository.support.AbstractMariaDbRepositoryTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -63,6 +64,31 @@ class JarRepositoryTest extends AbstractMariaDbRepositoryTest {
         assertThat(settings).hasSize(2);
         assertThat(settings.stream().filter(row -> row.getJarId().equals(first.getJarId())).findFirst().orElseThrow().getFavorite()).isTrue();
         assertThat(settings.stream().filter(row -> row.getJarId().equals(second.getJarId())).findFirst().orElseThrow().getFavorite()).isFalse();
+    }
+
+    @Test
+    void favoritesAreSortedBeforePagingAndNewestFavoriteComesFirst() {
+        var now = LocalDateTime.now();
+        var owner = saveUser("favorite-order", "favorite-order@example.invalid", "나");
+        var recent = saveJar(owner, "정렬 최근", now.plusDays(1));
+        var older = saveJar(owner, "정렬 이전", now.plusDays(1));
+        var ordinary = saveJar(owner, "정렬 일반", now.plusDays(1));
+        var recentMember = saveJarMember(recent, owner, JarRole.OWNER, now);
+        var olderMember = saveJarMember(older, owner, JarRole.OWNER, now);
+        saveJarMember(ordinary, owner, JarRole.OWNER, now);
+        recentMember.changeFavorite(true);
+        olderMember.changeFavorite(true);
+        ReflectionTestUtils.setField(recentMember, "favoritedAt", now);
+        ReflectionTestUtils.setField(olderMember, "favoritedAt", now.minusDays(1));
+        flushAndClear();
+
+        for (int page = 0; page < 3; page++) {
+            var expected = List.of(recent, older, ordinary).get(page).getJarId();
+            assertThat(jarRepository.findMyJarsByUserId(owner.getId(), PageRequest.of(page, 1)).getContent())
+                    .extracting(Jar::getJarId).containsExactly(expected);
+            assertThat(jarRepository.searchMyJars(owner.getId(), "%정렬%", "ALL", false, now,
+                    PageRequest.of(page, 1)).getContent()).extracting(Jar::getJarId).containsExactly(expected);
+        }
     }
 
     @Test

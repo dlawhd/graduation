@@ -2,33 +2,33 @@
 /** 발차기의 이동 범위와 지면을 원본 풍경의 0~1 좌표로 기록한다. 앞에 놓인 영역부터 판정한다. */
 export const KICK_TERRAIN = {
   REED_LAKE: {
-    far: .51, near: .99, small: .48, large: 1.12, ground: "leaves",
+    far: .11, near: .99, small: .1, large: 1.4, ground: "leaves",
     zones: [
       ["leaves", [[.51,.684],[.767,.684],[.783,.81],[.83,.89],[.91,1],[.207,1],[.34,.825],[.50,.79]]],
       ["water", [[.023,.526],[.489,.516],[.57,.496],[.832,.534],[.898,.615],[.806,.785],[.27,.855],[.11,.782]]],
     ],
   },
   MAPLE_HANOK: {
-    far: .54, near: .99, small: .58, large: 1.12, ground: "leaves",
+    far: .54, near: .99, small: .1, large: 1.4, ground: "leaves",
     zones: [["earth", [[.28,.622],[.83,.625],[.817,.749],[.257,.749]]]],
   },
   TEA_FIELDS: {
-    far: .509, near: .949, small: .52, large: 1.10, ground: "tea",
+    far: .1, near: .949, small: .1, large: 1.4, ground: "tea",
     zones: [["earth", [[.38,.72],[.53,.682],[.797,.704],[.875,.763],[.799,.823],[.48,.822],[.338,.776]]]],
   },
   LAVENDER_HILL: {
-    far: .555, near: .931, small: .50, large: 1.10, ground: "lavender",
+    far: .555, near: .931, small: .1, large: 1.4, ground: "lavender",
     zones: [["earth", [[.373,.757],[.47,.713],[.768,.71],[.866,.775],[.855,.911],[.38,.916]]]],
   },
   COAST: {
-    far: .494, near: .984, small: .42, large: 1.15, ground: "wetRock",
+    far: .494, near: .984, small: .1, large: 1.4, ground: "wetRock",
     zones: [
       ["earth", [[.35,.715],[.48,.655],[.665,.658],[.825,.72],[.826,.99],[.295,.99],[.304,.838]]],
       ["foam", [[0,.506],[.404,.494],[.637,.501],[.804,.55],[.804,.651],[.535,.646],[.357,.71],[.245,.739],[.295,.88],[.137,1],[0,1]]],
     ],
   },
   BAMBOO_GROVE: {
-    far: .564, near: .988, small: .55, large: 1.12, ground: "earth",
+    far: .564, near: .988, small: .1, large: 1.4, ground: "earth",
     zones: [
       ["grass", [[0,.56],[.245,.635],[.42,.682],[.37,.765],[.413,.895],[.341,.983],[0,1]]],
       ["grass", [[.789,.56],[1,.548],[1,1],[.72,.964],[.781,.79]]],
@@ -38,20 +38,20 @@ export const KICK_TERRAIN = {
                [.998,.109],[.973,.302],[.956,.498],[.943,.709],[.925,.83],[.885,.882]],
   },
   HYDRANGEA_GREENHOUSE: {
-    far: .61, near: .986, small: .65, large: 1.08, ground: "wetStone",
+    far: .61, near: .986, small: .1, large: 1.4, ground: "wetStone",
     zones: [["glass", [[.518,.598],[.834,.598],[.917,.627],[.926,.733],[.511,.733]]]],
   },
   AURORA_SNOWFIELD: {
-    far: .621, near: .992, small: .45, large: 1.12, ground: "snow",
+    far: .621, near: .992, small: .1, large: 1.4, ground: "snow",
     zones: [["earth", [[.412,.747],[.474,.709],[.695,.711],[.742,.779],[.728,.872],[.418,.872]]]],
   },
   RED_DUNES: {
-    far: .53, near: .99, small: .40, large: 1.15, ground: "sand",
+    far: .53, near: .99, small: .1, large: 1.4, ground: "sand",
     zones: [["rock", [[.213,.764],[.319,.716],[.377,.674],[.837,.662],[.997,.722],[.993,.808],
                       [.821,.857],[.385,.87],[.255,.851]]]],
   },
   RAINY_ALLEY: {
-    far: .601, near: .955, small: .50, large: 1.12, ground: "wetStone",
+    far: .601, near: .955, small: .1, large: 1.4, ground: "wetStone",
     zones: [
       ["puddle", [[.297,.652],[.333,.62],[.386,.635],[.422,.654],[.389,.68],[.326,.684]]],
       ["rock", [[.267,.799],[.334,.72],[.824,.739],[.956,.781],[.943,.917],[.265,.915]]],
