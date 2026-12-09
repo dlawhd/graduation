@@ -5,7 +5,6 @@ import { createPortal } from "react-dom";
 import ReactionBar from "./ReactionBar";
 import CommentSection from "./CommentSection";
 import {
-  formatDate,
   formatNoteDateOnly,
 } from "../utils/jarDetailDateUtils";
 import {
@@ -534,7 +533,6 @@ export default function JarZoomNoteDetailModal({
                     </p>
                   )}
                 </div>
-                {note.createdAt && <p className="mt-1 text-xs text-slate-600">작성 {formatDate(note.createdAt)}</p>}
                 <ScrapbookTags key={note.noteId} tags={tags} />
               </header>
 

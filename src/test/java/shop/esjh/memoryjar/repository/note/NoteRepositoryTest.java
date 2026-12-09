@@ -139,6 +139,11 @@ class NoteRepositoryTest extends AbstractMariaDbRepositoryTest {
             assertThat(rows.getTotalElements()).isEqualTo(3).isEqualTo(old.getTotalElements());
             assertThat(rows.map(NoteListRow::noteId).getContent()).isEqualTo(old.map(Note::getNoteId).getContent());
         }
+        var firstPage = PageRequest.of(0, 2);
+        assertThat(noteRepository.searchListRowsByJarId(jar.getJarId(), "%100!%%", "", firstPage)
+                .getTotalElements()).isEqualTo(3);
+        assertThat(noteRepository.searchOwnListRows(jar.getJarId(), owner.getId(), "%100!%%", "", firstPage)
+                .getTotalElements()).isEqualTo(3);
         assertThat(noteRepository.searchListRowsByJarId(jar.getJarId(), "%없음%", "", PageRequest.of(0, 2)))
                 .isEmpty();
     }

@@ -1,5 +1,5 @@
 import { useModalFocus } from "../hooks/useModalFocus";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import ReactionBar from "./ReactionBar";
 import { NoteScrapbookCard, scrapbookPalette } from "./NoteScrapbookCard";
@@ -29,7 +29,6 @@ export default function JarZoomModal({
   onQueryChange,
   loading,
   error,
-  palette: jarPalette,
   onClose,
   onRetry,
   onOpenNoteDetail,
@@ -52,15 +51,13 @@ export default function JarZoomModal({
   const visibleNotes = safeNotes;
 
   // 오른쪽 검색창 상태
-  const [searchForm, setSearchForm] = useState({
-    q: "",
-    tag: "",
-  });
+  const [searchForm, setSearchForm] = useState("");
+  const [composingSearch, setComposingSearch] = useState(false);
 
   // 오른쪽 목록 페이지
-  const [notePage, setNotePage] = useState(1);
+  const notePage = (pagination?.page ?? 0) + 1;
   const [selectedNoteId, setSelectedNoteId] = useState(null);
-  const [appliedSearch, setAppliedSearch] = useState({ q: "", tag: "" });
+  const [appliedSearch, setAppliedSearch] = useState("");
 
   // 검색어/태그 기준으로 필터링
   // 서버가 전체 본문·태그를 검색하므로 짧은 previewContent로 다시 필터링하지 않는다.
@@ -103,54 +100,65 @@ export default function JarZoomModal({
   useEffect(() => {
     if (!open) return;
 
-    setSearchForm({
-      q: "",
-      tag: "",
-    });
+    setSearchForm("");
+    setComposingSearch(false);
 
-    setNotePage(1);
     setSelectedNoteId(null);
-    setAppliedSearch({ q: "", tag: "" });
+    setAppliedSearch("");
     onQueryChange?.({ page: 0, q: "", tag: "", scope: isJarOpen ? "ALL" : "MINE" });
   }, [open, isJarOpen]);
 
-  // 검색 결과 바뀌면 1페이지로 이동한다.
-  useEffect(() => {
-    setNotePage(1);
-  }, [appliedSearch.q, appliedSearch.tag]);
-
-  // 페이지가 범위 밖으로 벗어나면 자동으로 마지막 페이지로 보정한다.
-  useEffect(() => {
-    if (pagination) setNotePage((pagination.page || 0) + 1);
-  }, [pagination]);
-
   function changeScope(nextScope) {
-    setSearchForm({ q: "", tag: "" }); setAppliedSearch({ q: "", tag: "" }); setNotePage(1);
+    setSearchForm("");
+    setComposingSearch(false);
+    setAppliedSearch("");
     onQueryChange?.({ page: 0, q: "", tag: "", scope: isJarOpen ? nextScope : "MINE" });
   }
 
   function changePage(page) {
-    onQueryChange?.({ page: page - 1, ...appliedSearch });
+    onQueryChange?.({ page: page - 1, q: appliedSearch, tag: "" });
   }
+
+  function runSearch(query) {
+    setAppliedSearch(query);
+    onQueryChange?.({ page: 0, q: query, tag: "" });
+  }
+
+  // 한글 조합이 끝나고 입력이 멈췄을 때만 조회한다. 범위 변경과 닫기 때 예약도 정리된다.
+  const runScheduledSearch = useEffectEvent(runSearch);
+  useEffect(() => {
+    const query = searchForm.trim();
+    if (!open || composingSearch || query === appliedSearch) return;
+    const timer = window.setTimeout(() => runScheduledSearch(query), 300);
+    return () => window.clearTimeout(timer);
+  }, [open, scope, composingSearch, searchForm, appliedSearch]);
 
   function applySearch(event) {
-    event?.preventDefault();
-    const query = { q: searchForm.q.trim(), tag: searchForm.tag.trim() };
-    setAppliedSearch(query);
-    onQueryChange?.({ page: 0, ...query });
-  }
-
-  function handleResetSearch() {
-    setSearchForm({
-      q: "",
-      tag: "",
-    });
-    setAppliedSearch({ q: "", tag: "" });
-    onQueryChange?.({ page: 0, q: "", tag: "" });
+    event.preventDefault();
+    const query = searchForm.trim();
+    if (!composingSearch && query !== appliedSearch) runSearch(query);
   }
 
   // Hook과 함수 선언이 끝난 뒤에 return null 처리해야 한다.
   if (!open) return null;
+
+  const pageNavigation = (
+    <nav aria-label="쪽지 목록 페이지" className="scrapbook-pages">
+      <span className="sr-only" aria-live="polite">{notePage} / {notePageCount} 페이지</span>
+      <button type="button" aria-label="이전 페이지"
+        onClick={() => changePage(notePage - 1)} disabled={loading || notePage <= 1}>‹</button>
+      {Array.from({ length: Math.min(5, notePageCount) }, (_, index) =>
+        Math.max(1, Math.min(notePage - 2, notePageCount - 4)) + index
+      ).map(page => (
+        <button key={page} type="button" aria-current={page === notePage ? "page" : undefined}
+          onClick={() => changePage(page)} disabled={loading || page === notePage}>
+          {page}
+        </button>
+      ))}
+      <button type="button" aria-label="다음 페이지"
+        onClick={() => changePage(notePage + 1)} disabled={loading || notePage >= notePageCount}>›</button>
+    </nav>
+  );
 
   return createPortal(
     <div aria-hidden={suspended || undefined} style={suspended ? { visibility: "hidden" } : undefined} className="fixed inset-0 z-[9991] flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-900/55 px-4 py-4 sm:py-6">
@@ -252,42 +260,67 @@ export default function JarZoomModal({
         `}
       </style>
 
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="쪽지 확인" tabIndex={-1} inert={suspended ? true : undefined} className="note-scrapbook jar-zoom-pop relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-[34px] border border-white/70 bg-white/95 shadow-[0_30px_90px_rgba(15,23,42,0.28)] backdrop-blur-sm sm:max-h-[calc(100dvh-3rem)]">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="쪽지 확인" tabIndex={-1} inert={suspended ? true : undefined} data-opened={isJarOpen || undefined} className="note-scrapbook scrapbook-list jar-zoom-pop relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-[34px] border border-white/70 bg-white/95 shadow-[0_30px_90px_rgba(15,23,42,0.28)] backdrop-blur-sm sm:max-h-[calc(100dvh-3rem)]">
         {/* 상단 제목/닫기 영역 */}
-        <div className="scrapbook-header flex-none px-4 py-4 sm:px-6">
-          <div className="flex items-start justify-between gap-3">
+        <div className="scrapbook-header scrapbook-list-header flex-none px-4 py-4 sm:px-6">
+          <div className="scrapbook-title-row flex items-center justify-between gap-3">
             <div>
-              <h2 className="scrapbook-title text-xl">저금통 안 들여다보기</h2>
+              <h2 className="scrapbook-title text-xl">쪽지 목록</h2>
+              {isJarOpen && (
+                <div role="group" aria-label="쪽지 보기 범위" className="scrapbook-tabs">
+                  <button type="button" aria-pressed={scope === "ALL"} disabled={loading}
+                    onClick={() => scope !== "ALL" && changeScope("ALL")}>전체 쪽지</button>
+                  <button type="button" aria-pressed={scope === "MINE"} disabled={loading}
+                    onClick={() => scope !== "MINE" && changeScope("MINE")}>내가 넣은 쪽지</button>
+                </div>
+              )}
             </div>
 
-            <button
+            {isJarOpen && (
+              <div className="scrapbook-jar-art" aria-label="저금통 미리보기">
+                {jar?.design ? (
+                  <JarCustomDesignVisual
+                    design={jar.design}
+                    alt={(jar.name || "저금통") + " 디자인"}
+                    className="w-full"
+                    compact
+                  />
+                ) : (
+                  <div className="scrapbook-legacy-jar" role="img" aria-label={(jar?.name || "저금통") + " 디자인"}>
+                    <span aria-hidden="true">{getThemeIcon(jar?.theme, 36)}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {!isJarOpen && <button
               type="button"
               onClick={onClose}
               className="min-h-11 shrink-0 whitespace-nowrap rounded-full border border-slate-200 px-3 py-1 text-sm font-bold text-slate-500 transition hover:bg-slate-50"
             >
               닫기
-            </button>
+            </button>}
           </div>
         </div>
 
         {/* 모달 본문 영역 */}
-        <div className="jar-zoom-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-4 sm:px-6">
+        <div className="jar-zoom-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain scrapbook-list-scroll px-4 pb-6 pt-4 sm:px-6">
           <div
             className={isJarOpen ? "min-w-0" : "grid min-w-0 gap-5 lg:grid-cols-2"}
           >
             {/* 왼쪽: 확대 저금통 */}
             {!isJarOpen && <section
-              className={`flex self-stretch flex-col rounded-[30px] border p-6 shadow-sm lg:h-full ${jarPalette.panel}`}
+              className={`flex self-stretch flex-col rounded-[30px] border p-6 shadow-sm lg:h-full scrapbook-paper`}
             >
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <span
-                  className={`rounded-full px-3 py-1 text-xs font-bold ${jarPalette.countChip}`}
+                  className={`rounded-full px-3 py-1 text-xs font-bold ${palette.countChip}`}
                 >
                   {isJarOpen ? "OPEN" : "LOCKED"}
                 </span>
 
                 <span
-                  className={`rounded-full px-3 py-1 text-xs font-bold ${jarPalette.activeChip}`}
+                  className={`rounded-full px-3 py-1 text-xs font-bold ${palette.countChip}`}
                 >
                   {scope === "MINE" ? `내 쪽지 ${pagination?.totalElements ?? safeNotes.length}개` : `쪽지 ${pagination?.totalElements ?? safeNotes.length}개`}
                 </span>
@@ -295,7 +328,7 @@ export default function JarZoomModal({
 
               <div className="relative mx-auto flex h-[520px] w-full max-w-[430px] items-center justify-center">
                 <div
-                  className={`absolute inset-8 rounded-full blur-3xl ${jarPalette.floating}`}
+                  className={`absolute inset-8 rounded-full blur-3xl bg-[#e5ecdf]`}
                 />
 
                 {jar?.design ? (
@@ -315,12 +348,12 @@ export default function JarZoomModal({
                   <>
                     {/* 디자인이 없는 기존 Jar만 Theme 기반 뚜껑과 몸통을 표시한다. */}
                     <div
-                      className={`absolute top-[86px] z-20 h-14 w-52 rounded-full ${jarPalette.lid} shadow-lg`}
+                      className={`absolute top-[86px] z-20 h-14 w-52 rounded-full bg-[#32624b] shadow-lg`}
                     />
                     <div className="absolute top-[103px] z-30 h-3 w-20 rounded-full bg-slate-700/80" />
 
                     <div
-                      className={`relative z-10 mt-14 h-[320px] w-full max-w-[280px] overflow-hidden sm:h-[360px] rounded-[42%_42%_28%_28%] border-[5px] ${jarPalette.jarBody} shadow-[0_24px_60px_rgba(15,23,42,0.16)]`}
+                      className={`relative z-10 mt-14 h-[320px] w-full max-w-[280px] overflow-hidden sm:h-[360px] rounded-[42%_42%_28%_28%] border-[5px] border-[#c6d7c9] bg-white/45 shadow-[0_24px_60px_rgba(15,23,42,0.16)]`}
                     >
                   <div className="absolute left-8 top-10 h-40 w-10 rounded-full bg-white/55 blur-sm" />
                   <div className="absolute right-10 top-16 h-24 w-5 rounded-full bg-white/38 blur-sm" />
@@ -365,7 +398,7 @@ export default function JarZoomModal({
                       </div>
 
                       <div className="rounded-full bg-white/80 px-4 py-2 text-sm font-bold text-slate-700 shadow">
-                        {appliedSearch.q || appliedSearch.tag ? "검색 조건에 맞는 쪽지가 없어요" : scope === "MINE" ? "아직 내가 넣은 쪽지가 없어요" : "아직 쪽지가 없어요"}
+                        {appliedSearch ? "검색 조건에 맞는 쪽지가 없어요" : scope === "MINE" ? "아직 내가 넣은 쪽지가 없어요" : "아직 쪽지가 없어요"}
                       </div>
                     </div>
                   )}
@@ -392,7 +425,7 @@ export default function JarZoomModal({
                       <button
                         type="button"
                         onClick={onRetry}
-                        className={`rounded-2xl border px-4 py-2 text-sm font-bold transition ${jarPalette.outlineBtn}`}
+                        className={`rounded-2xl border px-4 py-2 text-sm font-bold transition ${palette.outlineBtn}`}
                       >
                         다시 불러오기
                       </button>
@@ -409,74 +442,36 @@ export default function JarZoomModal({
               <aside className="min-w-0">
                 {/* 검색창 위쪽 영역 */}
                 <div className="shrink-0">
-                  <div role="group" aria-label="쪽지 보기 범위" className="mb-4 flex flex-wrap gap-2">
-                    {isJarOpen && <button type="button" aria-pressed={scope === "ALL"} onClick={() => changeScope("ALL")} disabled={scope === "ALL" || loading} className={`min-h-11 rounded-xl border px-4 text-sm font-bold ${scope === "ALL" ? palette.primaryButton : palette.outlineBtn}`}>전체 쪽지</button>}
-                    <button type="button" aria-pressed={scope === "MINE"} onClick={() => changeScope("MINE")} disabled={scope === "MINE" || loading} className={`min-h-11 rounded-xl border px-4 text-sm font-bold ${scope === "MINE" ? palette.primaryButton : palette.outlineBtn}`}>내가 넣은 쪽지</button>
-                  </div>
+                  {!isJarOpen && <span className="scrapbook-primary mb-4 inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-bold">내가 넣은 쪽지</span>}
                   {!isJarOpen && <p className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm leading-6 text-emerald-900">내가 넣은 쪽지만 확인할 수 있어요. 다른 멤버의 쪽지와 작성 여부는 저금통이 열린 뒤에 공개돼요.</p>}
 
                   <form
                     onSubmit={applySearch}
-                    className="mb-4"
+                    className="scrapbook-search"
                   >
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      <input
-                        type="text"
-                        value={searchForm.q}
-                        maxLength={200}
-                        onChange={(e) =>
-                          setSearchForm((prev) => ({
-                            ...prev,
-                            q: e.target.value,
-                          }))
-                        }
-                        placeholder="제목·내용 검색"
-                        aria-label="제목·내용 검색"
-                        className={`rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${palette.input}`}
-                      />
-
-                      <input
-                        type="text"
-                        value={searchForm.tag}
-                        maxLength={100}
-                        onChange={(e) =>
-                          setSearchForm((prev) => ({
-                            ...prev,
-                            tag: e.target.value,
-                          }))
-                        }
-                        placeholder="태그 검색"
-                        aria-label="태그 검색"
-                        className={`rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition ${palette.input}`}
-                      />
-
-                      <div className="flex flex-wrap justify-end gap-2 sm:col-span-2">
-                        <button
-                          type="submit"
-                          disabled={loading}
-                          className={`min-h-11 rounded-xl px-4 text-sm font-bold transition ${palette.primaryButton}`}
-                        >
-                          검색
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={handleResetSearch}
-                          disabled={loading}
-                          className={`min-h-11 rounded-xl border px-4 text-sm font-bold transition ${palette.outlineBtn}`}
-                        >
-                          초기화
-                        </button>
-                      </div>
-                    </div>
+                    <span className="scrapbook-search-icon" aria-hidden="true" />
+                    <input
+                      type="search"
+                      value={searchForm}
+                      maxLength={200}
+                      onChange={event => setSearchForm(event.target.value)}
+                      onCompositionStart={() => setComposingSearch(true)}
+                      onCompositionEnd={event => {
+                        setSearchForm(event.currentTarget.value);
+                        setComposingSearch(false);
+                      }}
+                      placeholder="제목, 내용, 태그 검색"
+                      aria-label="제목, 내용, 태그 검색"
+                      className="scrapbook-input min-h-11 w-full rounded-xl px-4 text-sm font-semibold"
+                    />
                   </form>
 
-                  <div className="mb-4 flex items-center justify-between">
+                  <div className={isJarOpen && !appliedSearch ? "sr-only" : "mb-4 flex items-center justify-between"}>
                     <p className="text-xs font-semibold text-slate-500">
                       검색 결과 {pagination?.totalElements ?? filteredNotes.length}개
                     </p>
 
-                    {(appliedSearch.q || appliedSearch.tag) && (
+                    {appliedSearch && (
                       <span
                         className={`rounded-full px-3 py-1 text-[11px] font-bold ${palette.countChip}`}
                       >
@@ -500,7 +495,7 @@ export default function JarZoomModal({
 
                   {!loading && !error && filteredNotes.length === 0 && (
                     <p className="scrapbook-message">
-                      {appliedSearch.q || appliedSearch.tag ? "검색 조건에 맞는 쪽지가 없어요." : scope === "MINE" ? "아직 내가 넣은 쪽지가 없어요." : "아직 들어간 쪽지가 없어요."}
+                      {appliedSearch ? "검색 조건에 맞는 쪽지가 없어요." : scope === "MINE" ? "아직 내가 넣은 쪽지가 없어요." : "아직 들어간 쪽지가 없어요."}
                     </p>
                   )}
 
@@ -539,64 +534,18 @@ export default function JarZoomModal({
                   )}
                 </div>
 
-                {!loading &&
-                  !error &&
-                  notePageCount > 1 && (
-                    <div className="mt-4 shrink-0 border-t border-white/60 pt-4">
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <p className="text-xs font-semibold text-slate-500">
-                          {notePage} / {notePageCount} 페이지
-                        </p>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              changePage(Math.max(1, notePage - 1))
-                            }
-                            disabled={loading || notePage === 1}
-                            className={`rounded-2xl border px-4 py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${palette.outlineBtn}`}
-                          >
-                            이전
-                          </button>
-
-                          {Array.from(
-                            { length: Math.min(5, notePageCount) },
-                            (_, index) => Math.max(1, Math.min(notePage - 2, notePageCount - 4)) + index
-                          ).map((pageNumber) => (
-                            <button
-                              key={pageNumber}
-                              type="button"
-                              onClick={() => changePage(pageNumber)}
-                              disabled={loading}
-                              className={`rounded-2xl px-3 py-2 text-sm font-bold transition ${
-                                pageNumber === notePage
-                                  ? palette.primaryButton
-                                  : palette.outlineButton
-                              }`}
-                            >
-                              {pageNumber}
-                            </button>
-                          ))}
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              changePage(Math.min(notePageCount, notePage + 1))
-                            }
-                            disabled={loading || notePage === notePageCount}
-                            className={`rounded-2xl border px-4 py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${palette.outlineBtn}`}
-                          >
-                            다음
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                {!isJarOpen && !error && notePageCount > 1 && pageNavigation}
               </aside>
             )}
           </div>
         </div>
+        {isJarOpen && (
+          <footer className="scrapbook-list-footer">
+            {!error && pageNavigation}
+            <button className="scrapbook-outline min-h-11 rounded-xl px-5 text-sm font-bold"
+              type="button" onClick={onClose}>닫기</button>
+          </footer>
+        )}
       </div>
     </div>,
     document.body

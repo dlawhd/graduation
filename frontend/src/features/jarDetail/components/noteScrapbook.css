@@ -11,7 +11,7 @@
 }
 .note-scrapbook :focus-visible { outline: 2px solid var(--scrapbook-green); outline-offset: 2px; }
 .scrapbook-header { border-bottom: 1px solid var(--scrapbook-border); }
-.scrapbook-title { font-family: "Nanum Myeongjo", "Batang", "AppleMyungjo", serif; font-weight: 800; }
+.scrapbook-title { font-weight: 800; }
 .scrapbook-primary { background: var(--scrapbook-green); border-color: var(--scrapbook-green); color: white; }
 .scrapbook-primary:hover:not(:disabled) { background: #254f3c; }
 .scrapbook-outline, .scrapbook-input {
@@ -32,7 +32,10 @@
   font-size: .8125rem;
   overflow-wrap: anywhere;
 }
-.scrapbook-tag-toggle { min-height: 36px; padding-inline: 8px; color: var(--scrapbook-green); font-weight: 700; font-size: .8125rem; }
+.scrapbook-tag-toggle { min-height: 36px; padding-inline: 10px; border-radius: 999px; color: var(--scrapbook-green); font-weight: 700; font-size: .8125rem; }
+.scrapbook-tag-toggle:hover { background: #e9f0e4; }
+.note-scrapbook .scrapbook-tag-toggle:focus-visible { outline-offset: 1px; }
+.scrapbook-compose-body { border-color: var(--scrapbook-border); background: var(--scrapbook-surface); overflow-wrap: anywhere; }
 .scrapbook-message { padding: 1rem; border: 1px solid var(--scrapbook-border); border-radius: .75rem; text-align: center; font-size: .875rem; }
 .scrapbook-grid { display: grid; gap: .875rem; grid-template-columns: minmax(0, 1fr); }
 .scrapbook-card {
@@ -70,6 +73,29 @@
 .scrapbook-reading { display: flow-root; overflow-wrap: anywhere; line-height: 1.85; }
 .scrapbook-media .scrapbook-slide-media { height: auto; aspect-ratio: 4 / 3; }
 .scrapbook-media .scrapbook-slide-media img { object-fit: contain; }
+.scrapbook-jar-art { flex: none; width: clamp(3.75rem, 8vw, 6rem); }
+.scrapbook-legacy-jar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 68%;
+  aspect-ratio: 4 / 5;
+  margin: .75rem auto .25rem;
+  border: 2px solid #abc1ae;
+  border-radius: 40% 40% 26% 26%;
+  background: var(--scrapbook-surface);
+}
+.scrapbook-legacy-jar::before {
+  content: "";
+  position: absolute;
+  left: 9%;
+  top: -9%;
+  width: 82%;
+  height: 16%;
+  border-radius: 999px;
+  background: var(--scrapbook-green);
+}
+.scrapbook-legacy-jar span { display: grid; place-items: center; }
 @media (min-width: 640px) {
   .scrapbook-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -80,4 +106,94 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .note-scrapbook.jar-zoom-pop { animation: none; }
+}
+
+/* 열린 쪽지 목록은 메모 영역만 스크롤하고 페이지 이동과 닫기는 아래에 둔다. */
+.scrapbook-list[data-opened] { max-width: 46rem; }
+.scrapbook-list[data-opened] .scrapbook-list-header { border-bottom: 0; padding-bottom: .5rem; }
+.scrapbook-list[data-opened] .scrapbook-list-header h2 { font-size: clamp(1.5rem, 4vw, 2.25rem); color: #244d38; }
+.scrapbook-list[data-opened] .scrapbook-list-scroll { padding-top: .5rem; padding-bottom: 1rem; }
+.scrapbook-list[data-opened] .scrapbook-title-row > :first-child { flex: 1; min-width: 0; }
+.scrapbook-list[data-opened] .scrapbook-jar-art { width: clamp(4rem, 16vw, 9rem); margin-inline-end: clamp(.25rem, 1.4vw, 1rem); }
+.scrapbook-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: clamp(.625rem, 2vw, 1.125rem);
+  border: 1px solid #789584;
+  border-radius: .625rem;
+}
+.scrapbook-tabs button {
+  display: grid;
+  place-items: center;
+  padding: .375rem .25rem;
+  min-height: 44px;
+  border-radius: .5rem;
+  text-align: center;
+  font-weight: 750;
+  font-size: clamp(.75rem, 2.5vw, .9375rem);
+  color: var(--scrapbook-green);
+}
+.scrapbook-tabs button[aria-pressed="true"] { background: var(--scrapbook-green); color: white; }
+.scrapbook-tabs button[aria-pressed="false"]:hover { background: #eef3eb; }
+.scrapbook-search { position: relative; margin-bottom: 1rem; }
+.scrapbook-search .scrapbook-input { padding-inline-start: 2.625rem; border-color: #9ab09e; }
+.scrapbook-search-icon {
+  position: absolute;
+  inset-inline-start: 1rem;
+  top: 50%;
+  width: .8125rem;
+  height: .8125rem;
+  border: 2px solid var(--scrapbook-green);
+  border-radius: 50%;
+  transform: translateY(-60%);
+  pointer-events: none;
+}
+.scrapbook-search-icon::after {
+  content: "";
+  position: absolute;
+  width: .375rem;
+  height: 2px;
+  background: var(--scrapbook-green);
+  top: 100%;
+  left: 85%;
+  transform: rotate(45deg);
+  transform-origin: left;
+}
+.scrapbook-card-body { display: block; }
+.scrapbook-card-body.with-photo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .72fr); align-items: center; gap: .75rem; }
+.scrapbook-list[data-opened] .scrapbook-card {
+  background: radial-gradient(ellipse at top left, #fffdfa 12%, transparent 70%), #f6efe1;
+  border-color: #e5dccb;
+  border-radius: 12px 10px 13px 9px / 10px 14px 9px 13px;
+  box-shadow: 0 2px 3px #523b231c, 0 6px 13px #523b230b;
+}
+.scrapbook-list[data-opened] .scrapbook-card:is(:hover, [data-selected]) { border-color: #789d83; }
+.scrapbook-list[data-opened] .scrapbook-date { background: #e7dfad; transform: rotate(-2deg); }
+.scrapbook-list[data-opened] .scrapbook-card .scrapbook-print {
+  transform: rotate(3deg);
+  padding: 4px;
+  background: #fffefa;
+  box-shadow: 0 2px 5px #43331a33;
+}
+.scrapbook-list[data-opened] .scrapbook-card .scrapbook-print::after { left: 34%; width: 48%; }
+.scrapbook-list[data-opened] .scrapbook-card .scrapbook-print img { border: 0; border-radius: 0; }
+.scrapbook-list-footer {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: .375rem;
+  border-top: 1px solid var(--scrapbook-border);
+  padding: .5rem 1rem max(.625rem, env(safe-area-inset-bottom));
+}
+.scrapbook-list-footer > .scrapbook-outline { justify-self: end; }
+.scrapbook-pages { display: flex; justify-content: center; align-items: center; gap: .2rem; }
+.scrapbook-pages button { min-width: 32px; min-height: 40px; border-radius: .5rem; font-weight: 750; color: var(--scrapbook-green); }
+.scrapbook-pages button:hover:not(:disabled) { background: #e9f0e4; }
+.scrapbook-pages button:disabled { opacity: .45; }
+.scrapbook-pages button[aria-current="page"] { opacity: 1; background: var(--scrapbook-green); color: white; }
+@media (min-width: 640px) {
+  .scrapbook-list-footer { grid-template-columns: 5rem minmax(0, 1fr) 5rem; padding-inline: 1.5rem; }
+  .scrapbook-list-footer > nav { grid-column: 2; }
+  .scrapbook-list-footer > .scrapbook-outline { grid-column: 3; }
 }

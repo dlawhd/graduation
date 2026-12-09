@@ -3168,7 +3168,6 @@ async function handleViewOpenedJarNotes() {
           onQueryChange={loadJarZoomNotes}
           loading={jarZoomLoading}
           error={jarZoomError}
-          palette={palette}
           onClose={handleCloseJarZoom}
           onRetry={() => loadJarZoomNotes()}
           onOpenNoteDetail={handleOpenJarZoomNoteDetail}

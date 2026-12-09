@@ -1,3 +1,4 @@
+import "../features/jarDetail/components/noteScrapbook.css";
 // src/pages/NoteSection.jsx
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -705,21 +706,21 @@ function PaperComposeModal({
 
             {/* 2단계: 미리보기 */}
             {isPreviewStep && (
-              <div>
-                <div className={`rounded-[28px] border p-5 ${palette.panel}`}>
+              <div className="note-scrapbook">
+                <div className="rounded-[28px] border p-5 scrapbook-paper">
                   <div className="mb-3 flex flex-wrap items-center gap-2">
-                    <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette.countChip}`}>
+                    <span className="scrapbook-tag font-semibold">
                       제출 전 미리보기
                     </span>
 
                     {form.noteDate && (
-                      <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette.activeChip}`}>
+                      <span className="scrapbook-tag font-semibold">
                         {formatDateOnly(form.noteDate)}
                       </span>
                     )}
 
                     {toSafeText(form.location) && (
-                      <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette.countChip}`}>
+                      <span className="scrapbook-tag font-semibold">
                         {form.location}
                       </span>
                     )}
@@ -761,7 +762,7 @@ function PaperComposeModal({
                     {toSafeText(form.title) || "제목 없는 추억"}
                   </h3>
 
-                  <div className={`rounded-2xl border px-4 py-4 text-sm leading-7 text-slate-700 ${palette.infoBox}`}>
+                  <div className="rounded-2xl border px-4 py-4 whitespace-pre-wrap text-sm leading-7 text-slate-700 scrapbook-compose-body">
                     {toSafeText(form.content) || "내용이 비어 있어요."}
                   </div>
 
@@ -770,7 +771,7 @@ function PaperComposeModal({
                       {tags.map((tag) => (
                         <span
                           key={tag}
-                          className={`rounded-full px-3 py-1 text-xs font-bold ${palette.outlineButton}`}
+                          className="scrapbook-tag font-semibold"
                         >
                           #{tag}
                         </span>

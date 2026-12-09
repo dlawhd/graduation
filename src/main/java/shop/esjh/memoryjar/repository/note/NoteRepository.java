@@ -27,7 +27,8 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
     String SEARCH_FILTER = """
             where n.jar.jarId = :jarId
               and (:q = '' or lower(n.title) like :q escape '!'
-                or lower(n.content) like :q escape '!' or lower(n.location) like :q escape '!')
+                or lower(n.content) like :q escape '!' or lower(n.location) like :q escape '!'
+                or function('json_search', lower(cast(n.tags as string)), 'one', :q, '!') is not null)
               and (:tag = '' or function('json_search', lower(cast(n.tags as string)), 'one', :tag, '!') is not null)
             """;
 

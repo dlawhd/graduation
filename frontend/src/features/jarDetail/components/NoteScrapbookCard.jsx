@@ -32,25 +32,27 @@ export function NoteScrapbookCard({ note, selected, onOpen, children }) {
   return (
     <article className="scrapbook-card scrapbook-paper" data-selected={selected || undefined}>
       <button type="button" className="scrapbook-card-open" onClick={onOpen} aria-label={title + " 상세 보기"}>
-        {note.noteDate && <time className="scrapbook-date" dateTime={note.noteDate}>{note.noteDate.replaceAll("-", ".")}</time>}
-        <span className="scrapbook-title block truncate text-lg">{title}</span>
-        <span className={showPhoto ? "scrapbook-excerpt with-photo" : "scrapbook-excerpt"}>
+        <span className={showPhoto ? "scrapbook-card-body with-photo" : "scrapbook-card-body"}>
+          <span className="min-w-0">
+            {note.noteDate && <time className="scrapbook-date" dateTime={note.noteDate}>{note.noteDate.replaceAll("-", ".")}</time>}
+            <span className="scrapbook-title block truncate text-lg">{title}</span>
+            <span className="scrapbook-excerpt">
+                {note.previewContent && <span className="line-clamp-3 [overflow-wrap:anywhere]">{note.previewContent}</span>}
+                {!showPhoto && attachments.length > 0 && <span className="text-xs">첨부 {attachments.length}개</span>}
+                {tags.length > 0 && (
+                  <span className="mt-2 flex min-w-0 items-center gap-2 text-xs">
+                    <span className="scrapbook-tag min-w-0 truncate">#{tags[0]}</span>
+                    {tags.length > 1 && <span className="shrink-0">+{tags.length - 1}개</span>}
+                  </span>
+                )}
+            </span>
+          </span>
           {showPhoto && (
             <span className="scrapbook-print">
               <PrivateImage src={photoUrl} alt="" loading="lazy" decoding="async"
                 referrerPolicy="no-referrer" onError={() => setFailedPhotoUrl(photoUrl)} />
             </span>
           )}
-          <span className="min-w-0">
-            {note.previewContent && <span className="line-clamp-3 [overflow-wrap:anywhere]">{note.previewContent}</span>}
-            {!showPhoto && attachments.length > 0 && <span className="text-xs">첨부 {attachments.length}개</span>}
-            {tags.length > 0 && (
-              <span className="mt-2 flex min-w-0 items-center gap-2 text-xs">
-                <span className="scrapbook-tag min-w-0 truncate">#{tags[0]}</span>
-                {tags.length > 1 && <span className="shrink-0">+{tags.length - 1}개</span>}
-              </span>
-            )}
-          </span>
         </span>
       </button>
       {children}

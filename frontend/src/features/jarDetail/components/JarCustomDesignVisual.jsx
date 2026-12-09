@@ -14,6 +14,7 @@ export default function JarCustomDesignVisual({
   imageClassName = "h-full w-full object-contain",
   onReload = null,
   allow3D = false,
+  compact = false,
   viewControlsTarget = null,
   uprightRequest = null,
   frontViewRequest = 0,
@@ -63,6 +64,10 @@ export default function JarCustomDesignVisual({
   }
 
   if ((!design?.imageUrl && !bodyOnly) || imageFailed) {
+    if (compact) {
+      return <span className="grid aspect-square place-items-center text-center text-xs text-slate-600">미리보기 없음</span>;
+    }
+
     return (
       <div className={`flex aspect-square flex-col items-center justify-center rounded-[28px] border border-dashed border-slate-300 bg-white/75 px-4 text-center text-xs font-bold leading-5 text-slate-500 ${className}`}>
         <p>
