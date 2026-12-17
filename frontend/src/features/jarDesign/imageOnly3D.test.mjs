@@ -87,7 +87,9 @@ test("공통 뷰어가 이미지 단독·저장된 입구를 연결하고 확대
   const image=source("./components/JarDesignImage.jsx"),viewer=source("./components/CustomJarBodyViewer.jsx");
   const page=source("../../pages/JarDesignNewPage.jsx"),css=source("./bodyWorkshop.css");
   assert.ok(image.includes("if(allow3D && imageUrl)return <CustomJarBodyViewer imageOnly"));
-  assert.ok(image.includes("viewControlsTarget,slot}"));
+  // 이미지 전용 뷰어의 속성 순서나 추가된 회전 옵션에 의존하지 않는다.
+  const props = image.match(/<CustomJarBodyViewer imageOnly\s+\{\.\.\.\{([^}]+)\}\}/)?.[1].split(",").map(key => key.trim());
+  assert.ok(props?.includes("viewControlsTarget") && props.includes("slot"));
   assert.ok(page.includes("viewControlsTarget={previewControlsTarget}"));
   assert.ok(viewer.includes("min-h-8 min-w-8"));
   assert.ok(css.includes("clamp(340px, 28vw, 400px)"));

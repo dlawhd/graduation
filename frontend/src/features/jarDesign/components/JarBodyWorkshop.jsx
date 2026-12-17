@@ -25,9 +25,9 @@ export default function JarBodyWorkshop({ value, onChange, onAddImage, onUseBody
         <JarDesignCanvas purpose="BODY" initialCanvas={initialCanvas} onSnapshot={onSnapshot} workshopLayout bodyValue={value}
           bodyStatus={bodyStatus} onBodyChange={onChange} onWorkingChange={setWorking} disabled={disabled} onConfirm={() => setChoosingFinish(true)}/>
       </div>
-      <aside className="studio-preview rounded-2xl border border-slate-200 bg-white p-5">
+      <aside className="studio-preview flex flex-col rounded-2xl border border-slate-200 bg-white p-5">
         <h3 className="text-base font-black text-slate-800">틀 미리보기</h3>
-        <div className="mt-4 aspect-square rounded-2xl bg-[#f3f7f5]">
+        <div className="mt-4 aspect-square rounded-2xl bg-white">
           {body ? (
             <CustomJarBodyViewer customBody={outline} imageUrl={previewUrl} outlineOnly disabled={locked}>
               <CustomJarBodyArtwork customBody={outline} imageUrl={previewUrl} outlineOnly alt="직접 만든 틀 미리보기" />
@@ -37,18 +37,19 @@ export default function JarBodyWorkshop({ value, onChange, onAddImage, onUseBody
           )}
         </div>
         <p className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs leading-6 text-slate-600">
-          {previewUrl ? "틀 안에 담긴 사진을 미리 보여드려요. 다음 단계에서 사진 위치와 확대를 조절할 수 있어요." : "틀을 완성하면 틀만 사용하거나 사진·그림을 추가할 수 있어요."}
+          {previewUrl ? "다음 화면에서 사진을 담거나 틀만 사용할 수 있어요." : "틀에 색을 입히거나 사진과 그림을 담아 보세요."}
         </p>
         <details className="mt-3 text-xs leading-6 text-slate-500">
           <summary className="cursor-pointer font-bold">3D 미리보기 안내</summary>
           <p>틀에 두께를 붙여 돌려볼 수 있어요. 사진 속 인물을 입체로 만드는 기능은 아니에요.</p>
         </details>
-        <button type="button" disabled={locked || !body} onClick={() => setChoosingFinish(true)} className="mt-4 min-h-12 w-full rounded-xl bg-emerald-800 px-4 text-sm font-black text-white disabled:opacity-40">
-          이 틀 사용하기 →
-        </button>
+        <div className="mt-auto pt-4">
+          <button type="button" disabled={locked || !body} onClick={() => setChoosingFinish(true)} className="min-h-12 w-full rounded-2xl bg-[#315e49] px-3 font-bold text-white transition enabled:hover:bg-[#234b38] disabled:opacity-40">
+            틀 선택하기
+          </button>
+        </div>
       </aside>
     </div>
     </div>
-    <p className="mt-5 text-center text-xs leading-6 text-slate-500">내가 그린 색과 테두리는 그대로.. 소중한 추억은 그 안에..</p>
   </section>;
 }

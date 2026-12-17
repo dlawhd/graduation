@@ -132,7 +132,7 @@ test("점 편집 UI 없이 원본 틀 위에 사진을 표시한다",()=>{
   assert.ok(workshop.includes('className="studio-editor min-w-0"'));
   assert.ok(artwork.indexOf('pointer-events-none absolute inset-0 h-full w-full')>artwork.indexOf('const contours='));
   assert.ok(artwork.indexOf('pointer-events-none absolute inset-0 h-full w-full') < artwork.indexOf('{imageUrl &&'));
-  assert.ok(css.includes('.body-workshop > .studio-workspace { align-items: stretch; }'));
+  assert.ok(css.includes('.body-workshop .studio-workspace { align-items: stretch; }'));
 });
 
 test("1px 대각선 테두리도 연결된 닫힌 외곽선으로 읽고 원본 내부는 비워둔다", () => {

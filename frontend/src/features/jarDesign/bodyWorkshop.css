@@ -61,7 +61,7 @@ dialog[data-character-tone="mint"] button[aria-pressed="true"] { border-color: #
   .studio-workspace { grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 400px); }
   .studio-preview { position: sticky; top: 96px; }
   /* 틀 공방의 세 카드만 같은 행 높이를 공유한다. 사진 편집/모바일 배치는 유지한다. */
-  .body-workshop > .studio-workspace { align-items: stretch; }
+  .body-workshop .studio-workspace { align-items: stretch; }
   .body-workshop .studio-editor { display: flex; }
   .body-workshop .body-studio-canvas { flex: 1; grid-template-rows: auto auto 1fr auto auto; align-items: stretch; }
   .body-workshop .studio-tools { align-self: stretch; }
