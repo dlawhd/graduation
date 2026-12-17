@@ -332,11 +332,12 @@ export default function JarZoomModal({
                 />
 
                 {jar?.design ? (
-                  <div className="relative z-10 flex flex-col items-center gap-4">
+                  <div className="relative z-10 flex w-full min-w-0 flex-col items-center gap-4">
                     <JarCustomDesignVisual
                       design={jar.design}
                       alt={`${jar?.name || "저금통"} 확대 디자인`}
-                      className="h-[280px] w-[280px] max-w-full sm:h-[360px] sm:w-[360px]"
+                      centerCustomBody
+                      className="w-full max-w-[280px] sm:max-w-[360px]"
                       onReload={onReloadDesignImage}
                       allow3D
                     />

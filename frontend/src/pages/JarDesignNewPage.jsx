@@ -185,24 +185,25 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
   }
 
   /** Draft가 성공적으로 저장된 뒤에만 URL에 ID를 남겨 새로고침 후에도 후보 보관함을 복원한다. */
-  async function handleCreateDraft(bodyOnly = false) {
+  async function handleCreateDraft(bodyOnly = false, selectedBody = body, selectedArtwork = customBody) {
     if (readingSource || saving || creatingDraft.current) return;
-    if (bodyOnly ? !body : ((!body && !imageOnly) || !sourceImage || !previewReady || (inputMode === "DRAW" && sourceDirty))) return;
+    if (bodyOnly ? !selectedBody : ((!body && !imageOnly) || !sourceImage || !previewReady || (inputMode === "DRAW" && sourceDirty))) return;
     creatingDraft.current = true;
     const isCurrent = beginPageRequest("create");
     setSaving(true);
     setError("");
     try {
-      const artwork = body?.id === "CUSTOM" ? customBody : undefined;
+      const bodyStyle = selectedBody?.id;
+      const artwork = bodyStyle === "CUSTOM" ? selectedArtwork : undefined;
       const source = bodyOnly ? null : sourceImage;
       const previous = createdServerDraft.current;
       // 업로드 방식이나 선택한 틀이 바뀌었다면 이전 요청의 서버 초안을 재사용하지 않는다.
-      const draft = previous && previous.bodyStyle === body?.id && previous.artwork === artwork && previous.source === source
+      const draft = previous && previous.bodyStyle === bodyStyle && previous.artwork === artwork && previous.source === source
         ? previous.draft
         : await (bodyOnly
-          ? createBodyOnlyDesignDraft(body.id, artwork)
-          : createJarDesignDraft(source, body?.id, artwork));
-      createdServerDraft.current = { draft, bodyStyle: body?.id, artwork, source };
+          ? createBodyOnlyDesignDraft(bodyStyle, artwork)
+          : createJarDesignDraft(source, bodyStyle, artwork));
+      createdServerDraft.current = { draft, bodyStyle, artwork, source };
       // 이미 생성된 서버 작업을 다시 만들지 않는다. 전환 실패 시 다음 시도도 같은 번호를 사용한다.
       await early.finish(draft.draftId);
       if (!isCurrent()) return;
@@ -274,11 +275,14 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
         )}
         {/* 선택 목록이나 그림 담기로 이동해도 틀 그림판을 유지해 미완성 획과 실행 취소 이력을 보존한다. */}
         {!draftId && <div hidden={imageStep || catalogOpen}><JarBodyWorkshop value={customBody} onChange={value => { setCustomBody(value); early.patch({ customBody: value }); }} initialCanvas={initialBodyCanvas} onSnapshot={value => early.patch({ bodyCanvas: value })} previewUrl={previewUrl} disabled={saving || imageStep || catalogOpen}
-          onContinue={() => {
-            if (!getJarBody("CUSTOM", customBody)) return;
-            if (location.state?.returnDraftBodyOnly && body?.id === "CUSTOM") void handleCreateDraft(true);
-            else setSearchParams({ body: "CUSTOM", step: "image" });
-          }}/></div>}
+          onAddImage={() => {
+            const { fill, ...photoBody } = customBody;
+            setCustomBody(photoBody);
+            early.patch({ customBody: photoBody });
+            setError("");
+            setSearchParams({ body: "CUSTOM", step: "image" });
+          }}
+          onUseBody={value => void handleCreateDraft(true, getJarBody("CUSTOM", value), value)}/></div>}
         {catalogSelection && <>
           <div role="group" aria-label="사진 또는 그림 사용 방식" className="mt-6 grid gap-4 sm:grid-cols-2 sm:gap-5">
             {[

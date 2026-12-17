@@ -8,10 +8,23 @@ export function earlyDesignScope(userId, id) {
   return /^[1-9]\d*$/.test(String(userId)) && earlyDesignId(id) ? `${userId}:${id}` : null;
 }
 
+/** 서버에 저장한 마감을 틀 편집으로 돌아온 경우에도 복원한다. */
+function snapshotBodyFill(fill) {
+  const hex = value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+  if (!fill) return null;
+  const { mode, color, endColor } = fill;
+  if (mode === "OUTLINE") return { mode };
+  if (!hex(color)) return null;
+  if (mode === "SOLID" || mode === "GLASS") return { mode, color };
+  if (mode === "GRADIENT" && hex(endColor)) return { mode, color, endColor };
+  return null;
+}
+
 /** 완성되지 않은 획도 보관한다. Blob URL·외부 주소 대신 제한된 PNG와 선택 원본만 저장한다. */
 export function earlyDesignSnapshot(value = {}) {
   const png = data => typeof data === "string" && data.length <= 1400000 && /^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(data) ? data : null;
   const body = value.customBody;
+  const fill = snapshotBodyFill(body?.fill);
   const file = value.sourceImage;
   if (file != null && (!(file instanceof Blob) || file.size > 10 * 1024 * 1024)) throw new Error("사진 원본의 크기를 확인해 주세요.");
   return {
@@ -20,6 +33,7 @@ export function earlyDesignSnapshot(value = {}) {
       points: Array.isArray(body.points) ? body.points.slice(0, 96).map(point => ({ x: point.x, y: point.y })) : [],
       color: /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : "#d7e9df",
       ...(Array.isArray(body.photoContours) ? { photoContours: body.photoContours.slice(0, 8).map(points => points.slice(0, 96).map(point => ({ x: point.x, y: point.y }))) } : {}),
+      ...(fill ? { fill } : {}),
       ...(png(body.artworkUrl) ? { artworkUrl: png(body.artworkUrl) } : {}),
     } : null,
     bodyCanvas: png(value.bodyCanvas), imageCanvas: png(value.imageCanvas), sourceImage: file || null,

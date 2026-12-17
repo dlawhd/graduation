@@ -45,8 +45,8 @@ function appendDraftBody(formData, bodyStyle, customBody) {
   if (bodyStyle) formData.append("bodyStyle", bodyStyle);
   if (bodyStyle === "CUSTOM" && customBody) {
     // 임시 URL/PNG 문자열은 JSON이나 DB에 넣지 않는다. 테두리는 검증 가능한 별도 multipart 파일이다.
-    const {points,color,photoContours}=customBody;
-    formData.append("customBody",new Blob([JSON.stringify({points,color,...(photoContours?{photoContours}: {})})],{type:"application/json"}));
+    const {points,color,photoContours,fill}=customBody;
+    formData.append("customBody",new Blob([JSON.stringify({points,color,...(photoContours ? {photoContours} : {}), ...(fill ? {fill} : {})})],{type:"application/json"}));
     if(customBody.artworkUrl) {
       if(!/^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(customBody.artworkUrl)||customBody.artworkUrl.length>1400000)
         throw new Error("테두리 그림을 다시 준비해 주세요.");

@@ -1,6 +1,7 @@
 package shop.esjh.memoryjar.dto.ai;
 
 import jakarta.validation.Valid;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -13,7 +14,8 @@ import java.util.Collections;
 public record CustomJarBodyValue(@NotNull @Size(min=3, max=96) List<@NotNull @Valid Point> points,
                                 @NotNull @Pattern(regexp="#[0-9a-fA-F]{6}") String color,
                                 @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-                                @Size(max=8) List<@NotNull @Size(min=3,max=96) List<@NotNull @Valid Point>> photoContours) {
+                                @Size(max=8) List<@NotNull @Size(min=3,max=96) List<@NotNull @Valid Point>> photoContours,
+                                @JsonInclude(JsonInclude.Include.NON_NULL) @Valid Fill fill) {
     // 최종 저장 전후 비교에 쓰는 좌표가 외부 List 변경으로 뒤늦게 달라지지 않도록 복사한다.
     public CustomJarBodyValue {
         if (points != null) points = Collections.unmodifiableList(new ArrayList<>(points));
@@ -21,7 +23,23 @@ public record CustomJarBodyValue(@NotNull @Size(min=3, max=96) List<@NotNull @Va
                 .map(p -> p == null ? null : Collections.unmodifiableList(new ArrayList<>(p))).toList());
     }
     /** 과거 단색 틀은 기존 두 필드만으로 계속 읽는다. */
-    public CustomJarBodyValue(List<Point> points, String color) { this(points,color,null); }
+    public CustomJarBodyValue(List<Point> points, String color) { this(points,color,null,null); }
+    public CustomJarBodyValue(List<Point> points, String color, List<List<Point>> photoContours) {
+        this(points, color, photoContours, null);
+    }
+
+    public enum FillMode { OUTLINE, SOLID, GRADIENT, GLASS }
+
+    /** 사진 없이 사용할 때 본체 안쪽에 적용하는 색과 재질이다. */
+    public record Fill(@NotNull FillMode mode, @Pattern(regexp="#[0-9a-fA-F]{6}") String color,
+                       @Pattern(regexp="#[0-9a-fA-F]{6}") String endColor) {
+        private boolean valid() {
+            if (mode == null) return false;
+            if (mode == FillMode.OUTLINE) return color == null && endColor == null;
+            if (color == null || !color.matches("#[0-9a-fA-F]{6}")) return false;
+            return mode == FillMode.GRADIENT ? endColor != null && endColor.matches("#[0-9a-fA-F]{6}") : endColor == null;
+        }
+    }
     public record Point(@NotNull @DecimalMin("0.01") @DecimalMax("0.99") Double x,
                         @NotNull @DecimalMin("0.01") @DecimalMax("0.99") Double y) { }
 
@@ -105,7 +123,7 @@ public record CustomJarBodyValue(@NotNull @Size(min=3, max=96) List<@NotNull @Va
     /** CUSTOM 코드와 틀을 반드시 함께 받는다. 구 요청의 고정 본체/이미지 단독 계약은 유지한다. */
     public static void validateFor(JarBodyStyle style, CustomJarBodyValue value) {
         if ((style==JarBodyStyle.CUSTOM)!=(value!=null) || (value!=null &&
-                (!value.isUsableOutline() || value.color==null || !value.color.matches("#[0-9a-fA-F]{6}"))))
+                (!value.isUsableOutline() || (value.fill != null && !value.fill.valid()) || value.color==null || !value.color.matches("#[0-9a-fA-F]{6}"))))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "직접 만든 틀을 확인해 주세요.");
     }
 }

@@ -5,6 +5,7 @@ import { BufferGeometry, DirectionalLight, Group, HemisphereLight, Mesh,
 import { bodyWorldPoint, body3DProfile, bodyRotation, bodyPhotoSurface, bodyViewExtent, projectedSurfaceMatrix,
   canExtrudeHollowBody, BODY_3D_VIEW } from "../body3DGeometry.mjs";
 import { roundedBodyGeometry } from "../body3DMesh.mjs";
+import { customJarBody } from "../customJarBody.mjs";
 import { bodyArtworkPixels } from "../bodyArtworkPixels.mjs";
 import {drawBody3DPhoto} from "../body3DPhoto.mjs";
 import JarSlotOverlay from "./JarSlotOverlay";
@@ -16,9 +17,31 @@ import {thickenPreparedBody} from "../preparedBodyVolume.mjs";
 import {addPreparedBodyDecorations} from "../preparedBodyDecorations.mjs";
 import {IMAGE_ONLY_PROFILE,IMAGE_ONLY_DEPTH,drawImageOnlyPhoto,imageOnlyGeometry} from "../imageOnly3D.mjs";
 
+/** 그림판과 같은 좌표에서 내부 색을 만들고 기존 손그림 획을 앞에 놓는다. */
+function paintBodyFinish(context, customBody) {
+  const { fill, points } = customBody;
+  const top = Math.min(...points.map(point => point.y)) * 480;
+  const bottom = Math.max(...points.map(point => point.y)) * 480;
+  if (fill.mode === "SOLID") {
+    context.fillStyle = fill.color;
+  } else {
+    const gradient = context.createLinearGradient(0, top, fill.mode === "GLASS" ? 220 : 0, bottom);
+    if (fill.mode === "GLASS") {
+      gradient.addColorStop(0, "#ffffffb3");
+      gradient.addColorStop(.4, fill.color + "45");
+      gradient.addColorStop(1, fill.color + "9e");
+    } else {
+      gradient.addColorStop(0, fill.color);
+      gradient.addColorStop(1, fill.endColor);
+    }
+    context.fillStyle = gradient;
+  }
+  context.fillRect(0, 0, 480, 480);
+}
+
 /** 외곽선과 사진 면을 둥근 몸통으로 만들고 입구도 같은 카메라로 투영한다. 사진 속 인물을 3D로 바꾸지는 않는다. */
 export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imageStyle, imageRendering,
-  outlineOnly, slot, resetKey, uprightRequest, onFailure, preparedBody = null, imageTextureUrl, bodyArtworkTextureUrl, imageOnly=false, timing:devTiming=null }) {
+  outlineOnly, slot, resetKey, uprightRequest, onFailure, preparedBody = null, imageTextureUrl, bodyArtworkTextureUrl, imageOnly=false, offsetX=0, timing:devTiming=null }) {
   const timing=import.meta.env.DEV?devTiming:null;
   const stageRef=useRef(null), surfaceRef=useRef(null), slotRef=useRef(null), controllerRef=useRef(null);
   const slotValueRef=useRef(slot);
@@ -36,7 +59,10 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
     const measure=(name,task)=>effectTiming?effectTiming.measure(name,task):task();
     effectTiming?.mark("effectStart");
     const body=renderProfile, points=body?.renderOutline.map(bodyWorldPoint);
+    // 그림판 너비 1은 3D 공간에서 2다. 회전 중심과 카메라 범위를 같은 만큼 보정한다.
+    if (offsetX && points) for (const point of points) point.x += 2 * offsetX;
     const rasterHollow=!imageOnly&&!preparedBody&&outlineOnly&&!imageUrl&&Boolean(customBody?.artworkUrl);
+    const filledBody = !imageOnly && !preparedBody && !outlineOnly && !imageUrl && customBody?.fill;
     let renderer, geometry, faceMaterial, photoMaterial, backMaterial, reliefCleanup, bodyMesh, observer, texture, textureImage, photoTexture, photoImage, photoVersion=0, frame=0, disposed=false;
     let photoLoader;
     let borderSource;
@@ -113,6 +139,7 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
           else schedule();
         }
         group.rotation.set(pitch,yaw,0);
+        if (offsetX) group.position.set(2 * offsetX, 0, 0).applyQuaternion(group.quaternion);
         group.updateMatrixWorld(true);
         const aspect=stage.clientWidth/Math.max(stage.clientHeight,1);
         const view=bodyViewExtent(points,yaw,pitch,aspect,imageOnly?IMAGE_ONLY_DEPTH/2+.007:preparedBody?geometry.boundingBox.max.z+.007:undefined);
@@ -185,7 +212,22 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
         measure("materialGroups",()=>preparedMaterialGroups(geometry,preparedBody.bodyOnly));
         backMaterial=new MeshStandardMaterial({color:preparedBody.colors.base,roughness:.48});
       }
-      bodyMesh=new Mesh(geometry,imageOnly?[photoMaterial,faceMaterial]:preparedBody?[faceMaterial,photoMaterial,backMaterial]:[faceMaterial,photoMaterial]);
+      function applyBodyFinish(artwork) {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 480;
+        const context = canvas.getContext("2d");
+        paintBodyFinish(context, customBody);
+        if (artwork) context.drawImage(artwork, 0, 0);
+        texture = new CanvasTexture(canvas);
+        texture.colorSpace = SRGBColorSpace;
+        faceMaterial.color.set(0xffffff);
+        faceMaterial.map = texture;
+        faceMaterial.transparent = filledBody.mode === "GLASS";
+        faceMaterial.roughness = faceMaterial.transparent ? .22 : .55;
+        faceMaterial.needsUpdate = true;
+      }
+      if (filledBody && !customBody.artworkUrl) applyBodyFinish();
+      bodyMesh=new Mesh(geometry,filledBody ? [faceMaterial, faceMaterial] : imageOnly?[photoMaterial,faceMaterial]:preparedBody?[faceMaterial,photoMaterial,backMaterial]:[faceMaterial,photoMaterial]);
       group.add(bodyMesh);
       // 따뜻한 반사광으로 밝은 틀도 아래쪽이 검게 변하지 않게 하면서 곡면의 명암은 남긴다.
       scene.add(new HemisphereLight(0xffffff,0xd8ccc8,2));
@@ -281,6 +323,27 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
             const canvas=document.createElement("canvas");canvas.width=canvas.height=480;
             if(textureImage.naturalWidth!==480||textureImage.naturalHeight!==480) throw new Error("Invalid body artwork");
             const context=canvas.getContext("2d");context.drawImage(textureImage,0,0);
+            if (!preparedBody && !imageUrl && customBody.fill) {
+              // 그림판에 이미 칠한 안쪽 색을 걷고, 마감 색과 기존 테두리 획을 합성한다.
+              const contours = customJarBody(customBody).photoContours;
+              context.save();
+              context.globalCompositeOperation = "destination-out";
+              for (const polygon of contours) {
+                context.beginPath();
+                context.moveTo(polygon[0].x, polygon[0].y);
+                for (const point of polygon.slice(1)) context.lineTo(point.x, point.y);
+                context.closePath();
+                context.fill();
+              }
+              context.restore();
+            }
+            if (filledBody) {
+              applyBodyFinish(canvas);
+              borderReady = true;
+              refreshReady();
+              schedule();
+              return;
+            }
             if(!preparedBody) {
               const pixels=context.getImageData(0,0,480,480);
               if(rasterHollow){
@@ -322,7 +385,7 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
     } catch { fail(); }
     finally { endEffectSetup?.(); }
     return cleanup;
-  },[customBody,renderProfile,Boolean(imageUrl),outlineOnly,onFailure,preparedBody,imageTextureUrl,bodyArtworkTextureUrl,imageOnly,timing]);
+  },[customBody,renderProfile,Boolean(imageUrl),outlineOnly,onFailure,preparedBody,imageTextureUrl,bodyArtworkTextureUrl,imageOnly,offsetX,timing]);
   useEffect(()=>{controllerRef.current?.updatePhoto(imageUrl,photoFrame,imageStyle,imageRendering);},[imageUrl,photoFrame,imageStyle,imageRendering,renderProfile,outlineOnly,imageTextureUrl,bodyArtworkTextureUrl]);
   useEffect(()=>{if(resetKey)controllerRef.current?.reset();},[resetKey]);
   useEffect(()=>{if(uprightRequest)controllerRef.current?.stand(uprightRequest.duration);},[uprightRequest]);

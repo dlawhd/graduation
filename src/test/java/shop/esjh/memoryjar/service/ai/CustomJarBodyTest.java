@@ -44,6 +44,21 @@ class CustomJarBodyTest {
         assertThat(new CustomJarBodyValue(outline().points(),outline().color(),List.of(outline().points())).isUsableOutline()).isFalse();
         assertThat(new CustomJarBodyValue(outline().points(),outline().color(),List.of(value.photoContours().get(0),value.photoContours().get(0))).isUsableOutline()).isFalse();
     }
+    @Test
+    void bodyFinishRoundTripsAndRejectsInvalidGradient() {
+        var shape = outline();
+        var finish = new CustomJarBodyValue.Fill(CustomJarBodyValue.FillMode.GRADIENT, "#aabbcc", "#ffeedd");
+        var body = new CustomJarBodyValue(shape.points(), shape.color(), null, finish);
+        var converter = new shop.esjh.memoryjar.entity.ai.CustomJarBodyConverter();
+        assertThat(converter.convertToEntityAttribute(converter.convertToDatabaseColumn(body))).isEqualTo(body);
+        assertThat(converter.convertToEntityAttribute(converter.convertToDatabaseColumn(shape))).isEqualTo(shape);
+        var incomplete = new CustomJarBodyValue.Fill(CustomJarBodyValue.FillMode.GRADIENT, "#aabbcc", null);
+        var invalid = new CustomJarBodyValue(shape.points(), shape.color(), null, incomplete);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+            CustomJarBodyValue.validateFor(shop.esjh.memoryjar.enums.ai.JarBodyStyle.CUSTOM, invalid))
+            .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+    }
+
     static CustomJarBodyValue outline() { return new CustomJarBodyValue(List.of(new Point(.15,.15),new Point(.85,.15),new Point(.85,.85),new Point(.15,.85)),"#d7e9df"); }
     @Test void validOutlinePassesBeanValidationAndConverterRoundTrip() {
         var value=outline();
