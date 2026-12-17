@@ -89,6 +89,11 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # 주가 바뀐 뒤 첫 빌드에서는 FFmpeg 설치 시 패키지 목록을 다시 조회한다.
+      - name: Select weekly runtime package refresh
+        id: runtime
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
       # 테스트가 통과한 경우에만 Docker 이미지를 빌드하고 GHCR에 push한다.
       - name: Build & Push
         id: image
@@ -96,6 +101,12 @@ jobs:
         with:
           context: .
           push: true
+          pull: true
+          build-args: |
+            RUNTIME_PACKAGE_WEEK=${{ steps.runtime.outputs.week }}
+          # 최종 이미지 레이어만 공유한다. 캐시 저장 장애로 게시가 실패하지 않도록 한다.
+          cache-from: type=gha,scope=memoryjar-api
+          cache-to: type=gha,scope=memoryjar-api,mode=min,ignore-error=true
           tags: |
             ghcr.io/${{ github.repository }}:latest
             ghcr.io/${{ github.repository }}:sha-${{ github.sha }}

@@ -176,7 +176,8 @@ class Deployer:
             # 새 플래그를 모르는 구버전 이미지로 원복해야 하는 상태에서는 활성 배포를 시작하지 않는다.
             require(self.private('resources').get('loginDiagnostics', {}).get('reads', {}).get('enabled') is True,
                     'READ_DIAGNOSTICS_BASELINE_UNSUPPORTED')
-        require(shutil.disk_usage(self.root).free >= 1024**3, 'INSUFFICIENT_DISK_SPACE')
+        self.free_before_pull = shutil.disk_usage(self.root).free
+        require(self.free_before_pull >= 1024**3, 'INSUFFICIENT_DISK_SPACE')
         self.record = pathlib.Path(tempfile.mkdtemp(prefix='api-deploy-' + self.expected_sha[:8] + '-', dir=str(self.root)))
         self.save('baseline.json', {'api': self.identity(self.api), 'db': self.identity(self.db), 'cache': self.before_cache,
             'sha': self.expected_sha, 'targetImage': self.target})
@@ -213,6 +214,61 @@ class Deployer:
                 self.pause(2)
         raise DeployError('READINESS_FAILED')
 
+    def recorded_targets(self):
+        """과거 배포가 요청한 저장소 digest와 커밋의 조합만 삭제 후보로 인정한다."""
+        targets = set()
+        prefix = 'ghcr.io/' + self.repository + '@'
+        for path in self.root.glob('api-deploy-*/baseline.json'):
+            if path.parent == self.record or path.parent.is_symlink() or path.is_symlink():
+                continue
+            try:
+                entry = json.loads(path.read_text(encoding='utf-8'))
+                digest, sha = entry['targetImage'], entry['sha']
+                if (re.fullmatch(re.escape(prefix) + r'sha256:[0-9a-f]{64}', digest)
+                        and re.fullmatch(r'[0-9a-f]{40}', sha)):
+                    targets.add((digest, sha))
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+        return targets
+
+    def cleanup_images(self, api):
+        """배포 잠금 안에서 확인된 API 이미지만 정리한다. 정리 장애는 원복 사유가 아니다."""
+        report = {'removed': []}
+        try:
+            report['freeBeforeBytes'] = shutil.disk_usage(self.root).free
+            protected = {api['Image'], self.api['Image'], self.db['Image']}
+            # 동일 이미지 재배포에서는 직전의 서로 다른 정상 버전을 잃지 않도록 건너뛴다.
+            if api['Image'] == self.api['Image']:
+                report['skipped'] = 'SAME_IMAGE'
+            else:
+                targets = self.recorded_targets()
+                ids = self.run(['docker', 'image', 'ls', '-aq', '--no-trunc']).splitlines()
+                for image_id in sorted(set(ids) - protected):
+                    if not re.fullmatch(r'sha256:[0-9a-f]{64}', image_id):
+                        continue
+                    image = json.loads(self.run(['docker', 'image', 'inspect', image_id]))[0]
+                    digests = image.get('RepoDigests') or []
+                    revision = (image['Config'].get('Labels') or {}).get('org.opencontainers.image.revision')
+                    if (image['Id'] != image_id or image['RepoTags'] or len(digests) != 1
+                            or (digests[0], revision) not in targets):
+                        continue
+                    # -a는 중지된 컨테이너도 포함한다. 검사 직후 참조가 생겨도 강제 삭제하지 않는다.
+                    if self.run(['docker', 'ps', '-aq', '--filter', 'ancestor=' + image_id]).strip():
+                        continue
+                    self.unchanged()
+                    require(self.identity(self.inspect('spring-api')) == self.identity(api), 'API_CHANGED')
+                    self.run(['docker', 'image', 'rm', '--no-prune', image_id])
+                    report['removed'].append(image_id)
+        except Exception:
+            report['warning'] = 'IMAGE_CLEANUP_INCOMPLETE'
+        try:
+            report['freeAfterBytes'] = shutil.disk_usage(self.root).free
+            if 'freeBeforeBytes' in report:
+                report['freeDeltaBytes'] = report['freeAfterBytes'] - report['freeBeforeBytes']
+        except OSError:
+            report['warning'] = 'DISK_USAGE_UNAVAILABLE'
+        return report
+
     def execute(self):
         """pull 실패는 교체 전에 멈춘다. 교체 후 실패하면 이 실행이 만든 API만 이전 이미지로 복귀한다."""
         result = {'status': 'FAILED', 'rollbackAttempted': False}
@@ -247,6 +303,10 @@ class Deployer:
                         result['rollbackHealthy'] = True
                 except Exception:
                     result['manualRecoveryRequired'] = True
+        if hasattr(self, 'free_before_pull'):
+            result['freeBeforePullBytes'] = self.free_before_pull
+        if result['status'] == 'DEPLOYED':
+            result['cleanup'] = self.cleanup_images(api)
         if hasattr(self, 'record'):
             self.save('result.json', result)
         return result
@@ -269,6 +329,15 @@ def main():
     except Exception:
         result = {'status': 'FAILED', 'error': 'INVALID_INPUT_OR_LOCK_REDACTED'}
     print(json.dumps(result))
+    if 'cleanup' in result:
+        report = result['cleanup']
+        for key in ('freeBeforeBytes', 'freeAfterBytes', 'freeDeltaBytes'):
+            if key in report:
+                print(f"API image cleanup {key[:-5]} = {report[key] / 1024**2:.1f} MiB")
+        if 'warning' in report:
+            print('::warning::' + report['warning'])
+        if report.get('freeAfterBytes', 2 * 1024**3) < 2 * 1024**3:
+            print('::warning::Less than 2 GiB free after deployment')
     return 0 if result['status'] == 'DEPLOYED' else 1
 
 

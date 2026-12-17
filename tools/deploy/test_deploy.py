@@ -5,6 +5,7 @@ import os
 import pathlib
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 def load(name, file):
@@ -19,6 +20,8 @@ manifest = load('manifest', 'image-manifest.py')
 SHA = 'a' * 40
 DIGEST = 'sha256:' + 'b' * 64
 OLD, NEW = 'sha256:' + 'c' * 64, 'sha256:' + 'd' * 64
+STALE = 'sha256:' + '1' * 64
+PAST_TARGET = 'ghcr.io/dlawhd/graduation@sha256:' + '2' * 64
 
 
 class FakeDocker:
@@ -28,6 +31,9 @@ class FakeDocker:
         self.read_diagnostics = read_diagnostics
         self.calls = []
         self.current = self.api(OLD)
+        archive = root / 'api-deploy-aaaaaaaa-test'
+        archive.mkdir()
+        (archive / 'baseline.json').write_text(json.dumps({'targetImage': PAST_TARGET, 'sha': SHA}))
         self.db = {'Id': 'db-original', 'Image': 'db-image', 'State': {'Running': True, 'OOMKilled': False, 'StartedAt': 'db-start'}, 'RestartCount': 0}
 
     def api(self, image):
@@ -43,6 +49,23 @@ class FakeDocker:
         self.calls.append(args)
         if args[:2] == ['docker', 'inspect']:
             return json.dumps([self.current if args[2] == 'spring-api' else self.db])
+        if args == ['docker', 'image', 'ls', '-aq', '--no-trunc']:
+            return '\n'.join([NEW, OLD, STALE, STALE])
+        if args == ['docker', 'image', 'inspect', STALE]:
+            image = {'Id': STALE, 'RepoTags': [], 'RepoDigests': [PAST_TARGET],
+                     'Config': {'Labels': {'org.opencontainers.image.revision': SHA}}}
+            if self.fail == 'tagged': image['RepoTags'] = ['ghcr.io/dlawhd/graduation:latest']
+            if self.fail == 'foreign': image['RepoDigests'] = [PAST_TARGET.replace('graduation', 'other')]
+            if self.fail == 'multiple': image['RepoDigests'].append('other@' + DIGEST)
+            if self.fail == 'unknown': image['Config']['Labels'] = {}
+            if self.fail == 'unrecorded': image['RepoDigests'] = ['ghcr.io/dlawhd/graduation@' + DIGEST]
+            return json.dumps([image])
+        if args == ['docker', 'ps', '-aq', '--filter', 'ancestor=' + STALE]:
+            if self.fail == 'concurrent': self.current['Id'] = 'replaced'
+            return 'stopped-container' if self.fail == 'referenced' else ''
+        if args == ['docker', 'image', 'rm', '--no-prune', STALE]:
+            if self.fail == 'cleanup': raise deploy.DeployError('must-not-appear')
+            return ''
         if args[:3] == ['docker', 'image', 'inspect']:
             return json.dumps([{'Id': NEW, 'Config': {'Labels': {'org.opencontainers.image.revision': 'e'*40 if self.fail == 'revision' else SHA}}}])
         if args[:2] == ['docker', 'exec']:
@@ -110,6 +133,10 @@ class DeploymentTest(unittest.TestCase):
 
     def test_success_only_updates_api_and_keeps_diagnostics(self):
         result, calls = self.run_case()
+        self.assertEqual(result['cleanup']['removed'], [STALE])
+        self.assertNotIn('warning', result['cleanup'])
+        self.assertIn('freeDeltaBytes', result['cleanup'])
+        self.assertEqual([c for c in calls if 'rm' in c], [['docker','image','rm','--no-prune',STALE]])
         self.assertEqual(result['status'], 'DEPLOYED')
         self.assertTrue(result['dbUnchanged'])
         self.assertTrue(result['diagnosticsEnabled'])
@@ -128,6 +155,39 @@ class DeploymentTest(unittest.TestCase):
         result, _ = self.run_case(fail='read-disabled', read_diagnostics=True)
         self.assertNotEqual(result['status'], 'DEPLOYED')
         self.assertTrue(result['rollbackAttempted'])
+
+    def test_cleanup_excludes_unverified_and_referenced_images(self):
+        for reason in ('tagged', 'foreign', 'multiple', 'unknown', 'unrecorded', 'referenced', 'concurrent'):
+            with self.subTest(reason=reason):
+                result, calls = self.run_case(fail=reason)
+                self.assertEqual(result['status'], 'DEPLOYED')
+                self.assertFalse(any('rm' in c for c in calls))
+                self.assertEqual('warning' in result['cleanup'], reason == 'concurrent')
+
+    def test_cleanup_failure_never_rolls_back(self):
+        result, calls = self.run_case(fail='cleanup')
+        self.assertEqual(result['status'], 'DEPLOYED')
+        self.assertFalse(result['rollbackAttempted'])
+        self.assertEqual(result['cleanup']['warning'], 'IMAGE_CLEANUP_INCOMPLETE')
+        self.assertEqual(sum('up' in c for c in calls), 1)
+
+    def test_same_image_retains_distinct_rollback(self):
+        with patch.object(deploy, 'command') as run:
+            obj = deploy.Deployer('.', {}, SHA, 'dlawhd/graduation', run)
+            obj.api, obj.db = {'Image': OLD}, {'Image': 'db'}
+            self.assertEqual(obj.cleanup_images(obj.api)['skipped'], 'SAME_IMAGE')
+            run.assert_not_called()
+
+    def test_low_disk_precheck_and_failed_deploy_skip_cleanup(self):
+        with patch.object(deploy.shutil, 'disk_usage') as disk:
+            disk.return_value.free = 1024**3 - 1
+            result, calls = self.run_case()
+            self.assertEqual(result['error'], 'INSUFFICIENT_DISK_SPACE')
+            self.assertFalse(any('pull' in c or 'rm' in c for c in calls))
+        for failure in ('pull', 'apply', 'health', 'rollback'):
+            result, calls = self.run_case(fail=failure)
+            self.assertNotIn('cleanup', result)
+            self.assertFalse(any('ls' in c or 'rm' in c for c in calls))
 
     def test_stale_before_pull_has_no_mutation(self):
         result, calls = self.run_case(heads=['e'*40])

@@ -12,7 +12,9 @@ RUN ./gradlew --no-daemon clean bootJar
 
 # 2) Run stage
 FROM eclipse-temurin:17-jre
-# 영상 컨테이너 검증에 필요한 검사기만 런타임에 설치한다. 실제 트랜스코딩은 하지 않는다.
+# 이 인자가 바뀌면 다음 RUN의 캐시가 만료된다. 앱 변경은 패키지 설치에 영향을 주지 않는다.
+ARG RUNTIME_PACKAGE_WEEK=local
+# 업로드 영상 검증에 사용하는 ffprobe는 ffmpeg 패키지에 포함된다.
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/build/libs/*.jar app.jar
