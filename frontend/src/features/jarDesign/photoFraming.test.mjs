@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JAR_BODIES } from "./jarBodies.mjs";
-import { WHOLE_PHOTO, coverPhotoFrame, containPhotoFrame, normalizePhotoFrame, photoFrameStyle, photoFrameControls, samePhotoFrame, validPhotoFrame } from "./photoFraming.mjs";
+import { WHOLE_PHOTO, coverPhotoFrame, containPhotoFrame, normalizePhotoFrame, resizePhotoFrame, photoFrameStyle, photoFrameControls, samePhotoFrame, validPhotoFrame } from "./photoFraming.mjs";
 
 test("모든 사진 창이 원본 안에서 빈틈없이 채워지고 원본 비율을 유지한다", () => {
   for (const body of JAR_BODIES) for (const source of [WHOLE_PHOTO, {x:0,y:.21875,width:1,height:.5625}, {x:.25,y:0,width:.5,height:1}]) {
@@ -65,4 +65,22 @@ test("같은 좌표라도 방식 변경은 실제 변경이며 V39 미지정은 
   assert.ok(!samePhotoFrame(WHOLE_PHOTO,containPhotoFrame()));
   assert.ok(samePhotoFrame(containPhotoFrame(), JSON.parse(JSON.stringify(containPhotoFrame()))));
   assert.deepEqual(photoFrameStyle(WHOLE_PHOTO),photoFrameStyle({...WHOLE_PHOTO,fit:"COVER"},{width:300,height:100}));
+});
+
+test("네 모서리를 당겨도 반대편 꼭짓점과 비율을 유지하며 원본과 최대 확대 범위를 벗어나지 않는다", () => {
+  const source = { x: .05, y: .2, width: .9, height: .6 };
+  for (const window of [{width:2,height:1},{width:1,height:2}]) {
+    const base = coverPhotoFrame(window, source);
+    for (const corner of ["nw","ne","sw","se"]) {
+      const east = corner.includes("e"), south = corner.includes("s");
+      const resize = (frame, delta) => resizePhotoFrame(frame, window, source, corner,
+        east ? delta : -delta, south ? delta : -delta);
+      const small = resize(base, -2);
+      assert.ok(Math.abs(small.width - base.width / 4) < .000002);
+      assert.ok(Math.abs(small.height - base.height / 4) < .000002);
+      assert.ok(Math.abs(small.x - base.x - (east ? 0 : base.width - small.width)) < .000002);
+      assert.ok(Math.abs(small.y - base.y - (south ? 0 : base.height - small.height)) < .000002);
+      assert.ok(samePhotoFrame(resize(small, 2), base));
+    }
+  }
 });

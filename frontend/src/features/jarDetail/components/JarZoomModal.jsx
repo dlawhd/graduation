@@ -1,6 +1,7 @@
 import { useModalFocus } from "../hooks/useModalFocus";
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { storedSlot, slotDimensions } from "../../jarDesign/slotGeometry.mjs";
 import ReactionBar from "./ReactionBar";
 import { NoteScrapbookCard, scrapbookPalette } from "./NoteScrapbookCard";
 import { getThemeIcon } from "../theme/jarDetailTheme";
@@ -279,12 +280,7 @@ export default function JarZoomModal({
             {isJarOpen && (
               <div className="scrapbook-jar-art" aria-label="저금통 미리보기">
                 {jar?.design ? (
-                  <JarCustomDesignVisual
-                    design={jar.design}
-                    alt={(jar.name || "저금통") + " 디자인"}
-                    className="w-full"
-                    compact
-                  />
+                  <NoteJarPreview design={jar.design} name={jar.name} />
                 ) : (
                   <div className="scrapbook-legacy-jar" role="img" aria-label={(jar?.name || "저금통") + " 디자인"}>
                     <span aria-hidden="true">{getThemeIcon(jar?.theme, 36)}</span>
@@ -551,4 +547,46 @@ export default function JarZoomModal({
     </div>,
     document.body
   );
+}
+
+/** 열린 쪽지 목록에서만 그림판의 빈 여백을 제외하고 저금통 전체를 맞춘다. */
+function NoteJarPreview({ design, name }) {
+  const preview = useRef(null);
+  useLayoutEffect(() => {
+    const node = preview.current;
+    node.style.transform = "";
+    const points = design.bodyStyle === "CUSTOM" ? design.customBody?.points : null;
+    const xs = [], ys = [];
+    if (points?.length) {
+      for (const { x, y } of points) {
+        xs.push(x);
+        ys.push(y);
+      }
+    } else {
+      // 기본 저금통은 귀와 꼬리 등 별도 SVG 장식도 포함한다.
+      for (const svg of node.querySelectorAll(".jar-artwork > svg")) {
+        const { x, y, width, height } = svg.getBBox();
+        if (!width || !height) continue;
+        xs.push(x / 480, (x + width) / 480);
+        ys.push(y / 480, (y + height) / 480);
+      }
+    }
+    if (!xs.length) return;
+    const slot = storedSlot(design);
+    if (slot) {
+      const { width, height } = slotDimensions(slot.sizeRatio, slot.slotStyle);
+      xs.push(slot.centerX - width / 2, slot.centerX + width / 2);
+      ys.push(slot.centerY - height / 2, slot.centerY + height / 2);
+    }
+    const left = Math.min(...xs), right = Math.max(...xs);
+    const top = Math.min(...ys), bottom = Math.max(...ys);
+    const span = Math.max(right - left, bottom - top);
+    if (!(span > 0)) return;
+    // 가장자리에 테두리와 그림자 여유를 남기고 사진과 투입구도 함께 이동한다.
+    node.style.transform = `scale(${0.92 / span}) translate(${(1 - left - right) * 50}%, ${(1 - top - bottom) * 50}%)`;
+  }, [design]);
+
+  return <div ref={preview} className="aspect-square w-full">
+    <JarCustomDesignVisual design={design} alt={(name || "저금통") + " 디자인"} className="w-full" compact />
+  </div>;
 }

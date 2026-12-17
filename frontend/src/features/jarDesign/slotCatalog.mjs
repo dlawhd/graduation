@@ -1,7 +1,7 @@
 /** 입구의 이름·분류·재질·외곽선을 한 곳에서 관리한다. 좌표와 크기는 기존 슬롯 계약을 그대로 쓴다. */
 import { EXTRA_SLOT_CATALOG } from "./extraSlotCatalog.mjs";
 import { CUTE_SLOT_CATALOG } from "./cuteSlotCatalog.mjs";
-export const SLOT_COLLECTIONS = Object.freeze(["전체", "클래식 입구", "꽃과 자연", "상상의 문", "동물 친구들", "바다의 편지", "달과 우주", "달콤한 간식", "취미와 일상", "포근한 소품", "작은 정원", "꿈꾸는 장난감"]);
+export const SLOT_COLLECTIONS = Object.freeze(["전체", "펠트 친구들", "클래식 입구", "꽃과 자연", "상상의 문", "동물 친구들", "바다의 편지", "달과 우주", "달콤한 간식", "취미와 일상", "포근한 소품", "작은 정원", "꿈꾸는 장난감"]);
 
 const capsule = "M30 4H180A26 26 0 0 1 180 56H30A26 26 0 0 1 30 4Z";
 const bevel = "M19 4H191L206 19V41L191 56H19L4 41V19Z";
@@ -62,10 +62,30 @@ export const V43_FREEFORM_SLOT_CATALOG = Object.freeze(freeform.map(([id,name,co
   Object.freeze({id,name,collection,description,path,colors:Object.freeze(colors),aspectRatio:1,freeform:true,
     target:Object.freeze({x:target[0],y:target[1],width:.12,height:.12})})));
 export const FREEFORM_SLOT_CATALOG = Object.freeze([...V43_FREEFORM_SLOT_CATALOG, ...EXTRA_SLOT_CATALOG, ...CUTE_SLOT_CATALOG]);
+// 3열 2행 배지 원본에서 실제 입구 중심을 기록해 쪽지가 배지 중앙이 아닌 틈으로 들어가게 한다.
+export const FELT_SLOTS = Object.freeze([
+  // ID, 이름, 잘라낼 정사각형의 왼쪽과 위쪽, 한 변, 투입구 중심 (1536 x 1024 기준)
+  ["FELT_BEAR_GATE", "곰돌이", 63, 63, 448, 288, 344],
+  ["FELT_PAW_GATE", "고양이발", 541, 58, 448, 765, 346],
+  ["FELT_BUNNY_GATE", "토끼", 1023, 44, 448, 1247, 358],
+  ["FELT_CHICK_GATE", "병아리", 50, 512, 472, 287, 809],
+  ["FELT_CAT_GATE", "고양이", 535, 521, 448, 761, 818],
+  ["FELT_DOG_GATE", "강아지", 997, 512, 500, 1246, 812],
+].map(([id, name, left, top, side, x, y]) => Object.freeze({
+  id, name, collection: "펠트 친구들", description: "포근한 펠트 " + name,
+  aspectRatio: 1, freeform: true,
+  tile: Object.freeze({
+    backgroundSize: (1536 / side * 100) + "% " + (1024 / side * 100) + "%",
+    backgroundPosition: (left / (1536 - side) * 100) + "% " + (top / (1024 - side) * 100) + "%",
+  }),
+  target: Object.freeze({ x: (x - left) / side, y: (y - top) / side, width: .25, height: .055 }),
+})));
+
 export const SLOT_CATALOG = Object.freeze([
   ...LEGACY_SLOT_CATALOG.slice(0,12).map(entry=>Object.freeze({...entry,collection:"클래식 입구"})),
   // 기하와 보석은 새 선택지만 숨긴다. 이전 저금통의 ID·모양·좌표는 아래 조회 Map에 그대로 남긴다.
   ...FREEFORM_SLOT_CATALOG.filter(entry=>entry.collection !== "기하와 보석"),
+  ...FELT_SLOTS,
 ]);
 export const SLOT_STYLES = Object.freeze(SLOT_CATALOG.map(({ id, name }) => Object.freeze([id, name])));
 const byId = new Map([...LEGACY_SLOT_CATALOG, ...FREEFORM_SLOT_CATALOG, ...SLOT_CATALOG].map(entry => [entry.id, entry]));

@@ -32,8 +32,7 @@ class JarCuteSlotV45MigrationTest {
                     assertThat(row.getBigDecimal(3)).isEqualByComparingTo(".72");
                     assertThat(row.getBigDecimal(4)).isEqualByComparingTo("-.5");
                 }
-                assertThat(JarSlotStyle.values()).hasSize(156);
-                for (JarSlotStyle style : JarSlotStyle.values())
+                for (JarSlotStyle style : java.util.Arrays.copyOf(JarSlotStyle.values(), 156))
                     assertThat(sql.executeUpdate("UPDATE " + table + " SET slot_style='" + style.name() + "'")).isEqualTo(1);
                 assertThatThrownBy(() -> sql.executeUpdate("UPDATE " + table + " SET slot_style='INVALID'")).isInstanceOf(SQLException.class);
                 assertThatThrownBy(() -> sql.executeUpdate("UPDATE " + table + " SET slot_style=NULL")).isInstanceOf(SQLException.class);
@@ -42,6 +41,16 @@ class JarCuteSlotV45MigrationTest {
             try (var row = sql.executeQuery("SELECT photo_x,ai_input_x,ai_input_fit FROM jar_design_drafts")) {
                 assertThat(row.next()).isTrue(); assertThat(row.getBigDecimal(1)).isEqualByComparingTo(".2");
                 assertThat(row.getBigDecimal(2)).isEqualByComparingTo(".2"); assertThat(row.getString(3)).isEqualTo("COVER");
+            }
+        }
+
+        // 새 제약을 적용해도 기존 투입구와 펠트 배지를 모두 저장할 수 있어야 한다.
+        migrate("68");
+        try (var connection = database.createConnection(""); var sql = connection.createStatement()) {
+            for (String table : new String[]{"jar_design_drafts", "jar_designs"}) {
+                for (JarSlotStyle style : JarSlotStyle.values())
+                    assertThat(sql.executeUpdate("UPDATE " + table + " SET slot_style='" + style.name() + "'")).isEqualTo(1);
+                assertThatThrownBy(() -> sql.executeUpdate("UPDATE " + table + " SET slot_style='INVALID'")).isInstanceOf(SQLException.class);
             }
         }
     }

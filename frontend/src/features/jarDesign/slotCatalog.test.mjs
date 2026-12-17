@@ -1,18 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SLOT_CATALOG, LEGACY_SLOT_CATALOG, FREEFORM_SLOT_CATALOG, V43_FREEFORM_SLOT_CATALOG, SLOT_COLLECTIONS, filterSlotStyles, slotPage, getSlotAppearance } from "./slotCatalog.mjs";
+import { FELT_SLOTS, SLOT_CATALOG, LEGACY_SLOT_CATALOG, FREEFORM_SLOT_CATALOG, V43_FREEFORM_SLOT_CATALOG, SLOT_COLLECTIONS, filterSlotStyles, slotPage, getSlotAppearance } from "./slotCatalog.mjs";
 import { SLOT_STYLES, normalizeSlot, storedSlot, sameSlot, slotDimensions } from "./slotGeometry.mjs";
 import { measureJarDropTarget, createNoteFlight } from "../jarDetail/utils/noteFlightGeometry.mjs";
 import { CUTE_SLOT_CATALOG } from "./cuteSlotCatalog.mjs";
 
-test("화면 132종과 숨긴 ID를 포함한 프론트·Java·V45 허용값 156종이 일치한다", () => {
-  const ids = [...LEGACY_SLOT_CATALOG, ...FREEFORM_SLOT_CATALOG].map(entry => entry.id);
-  assert.equal(SLOT_CATALOG.length,132); assert.equal(FREEFORM_SLOT_CATALOG.length,132); assert.equal(ids.length, 156); assert.equal(new Set(ids).size, 156);
+test("화면 138종과 숨긴 ID를 포함한 프론트·Java·V68 허용값 162종이 일치한다", () => {
+  const ids = [...LEGACY_SLOT_CATALOG, ...FREEFORM_SLOT_CATALOG, ...FELT_SLOTS].map(entry => entry.id);
+  assert.equal(SLOT_CATALOG.length,138); assert.equal(FREEFORM_SLOT_CATALOG.length,132); assert.equal(ids.length, 162); assert.equal(new Set(ids).size, 162);
   assert.deepEqual(SLOT_STYLES.map(([id]) => id), SLOT_CATALOG.map(entry=>entry.id));
   const java = readFileSync(new URL("../../../../src/main/java/shop/esjh/memoryjar/enums/ai/JarSlotStyle.java", import.meta.url), "utf8");
   assert.deepEqual(java.split("public enum JarSlotStyle {")[1].split(";")[0].match(/\b[A-Z][A-Z_]+\b/g), ids);
-  const sql = readFileSync(new URL("../../../../src/main/resources/db/migration/V45__add_cute_jar_slots.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../../../../src/main/resources/db/migration/V68__add_felt_jar_slots.sql", import.meta.url), "utf8");
   const allowed = [...sql.matchAll(/'([A-Z_]+)'/g)].map(match=>match[1]).filter(id=>!["ORIGINAL","COVER","CONTAIN"].includes(id));
   assert.deepEqual(allowed, [...ids, ...ids]);
   assert.ok(ids.every(id=>id.length<=20));
@@ -21,14 +21,14 @@ test("화면 132종과 숨긴 ID를 포함한 프론트·Java·V45 허용값 156
 test("이전 입구 6종·NULL·미지원 모양의 기본 표시와 분류가 유지된다", () => {
   assert.deepEqual(SLOT_CATALOG.slice(0,6).map(entry=>entry.id), ["CAPSULE","RECTANGLE","OVAL","METAL","WOOD","PIXEL"]);
   for (const value of [null, undefined, "UNKNOWN", ""]) assert.equal(getSlotAppearance(value).id,"CAPSULE");
-  assert.equal(filterSlotStyles("전체").length,132);
-  for (const collection of SLOT_COLLECTIONS.slice(1)) assert.equal(filterSlotStyles(collection).length,12);
-  assert.equal(new Set(SLOT_CATALOG.map(entry=>entry.name)).size,132);
+  assert.equal(filterSlotStyles("전체").length,138);
+  for (const collection of SLOT_COLLECTIONS.slice(1)) assert.equal(filterSlotStyles(collection).length,collection === "펠트 친구들" ? 6 : 12);
+  assert.equal(new Set(SLOT_CATALOG.map(entry=>entry.name)).size,138);
   assert.ok(SLOT_CATALOG.every(entry=>entry.description && SLOT_COLLECTIONS.includes(entry.collection)));
 });
 
-test("156종의 저장 복원·변경 감지와 이전/자유형의 서로 다른 경계를 유지한다", () => {
-  for (const {id} of [...LEGACY_SLOT_CATALOG,...FREEFORM_SLOT_CATALOG]) {
+test("162종의 저장 복원·변경 감지와 이전/자유형의 서로 다른 경계를 유지한다", () => {
+  for (const {id} of [...LEGACY_SLOT_CATALOG,...FREEFORM_SLOT_CATALOG, ...FELT_SLOTS]) {
     const slot = normalizeSlot({slotStyle:id, centerX:0, centerY:1, sizeRatio:1});
     assert.equal(slot.slotStyle,id);
     assert.equal(slot.centerX,.14); assert.equal(slot.centerY,getSlotAppearance(id).freeform ? .86 : .96);
@@ -123,4 +123,16 @@ test("전체·분류에서 페이지당 최대 6개이며 탐색 중 선택 목�
     assert.equal(slotPage(collection,999).page,slotPage(collection).pages);
   }
   assert.equal(slotDimensions(-.5,"CAPSULE").width,.04);
+});
+
+test("펠트 배지 여섯 종은 정사각형 안에 쪽지 도착 영역을 포함하고 저장 후에도 같은 그림을 쓴다", () => {
+  assert.equal(FELT_SLOTS.length, 6);
+  for (const entry of FELT_SLOTS) {
+    const {x, y, width, height} = entry.target;
+    assert.ok(x - width / 2 > 0 && x + width / 2 < 1);
+    assert.ok(y - height / 2 > 0 && y + height / 2 < 1);
+    const saved = storedSlot({slotStyle:entry.id, slotCenterX:.5, slotCenterY:.5, slotSizeRatio:.6});
+    assert.equal(getSlotAppearance(saved.slotStyle).tile, entry.tile);
+    assert.deepEqual(slotDimensions(saved.sizeRatio, saved.slotStyle), {width:.216, height:.216});
+  }
 });

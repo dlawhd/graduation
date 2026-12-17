@@ -67,3 +67,19 @@ export function photoFrameControls(frame, window, source = WHOLE_PHOTO) {
     x: source.width-frame.width > .000001 ? clamp((frame.x-source.x)/(source.width-frame.width), 0, 1) : .5,
     y: source.height-frame.height > .000001 ? clamp((frame.y-source.y)/(source.height-frame.height), 0, 1) : .5 };
 }
+
+/** 반대 모서리를 고정하고 포인터 이동을 대각선에 투영해 길쭉한 틀에서도 비율을 유지한다. */
+export function resizePhotoFrame(frame, window, source, corner, dx, dy) {
+  const right = corner.includes("e"), bottom = corner.includes("s");
+  const anchorX = frame.x + (right ? 0 : frame.width);
+  const anchorY = frame.y + (bottom ? 0 : frame.height);
+  const ratio = window.width / window.height;
+  const base = Math.min(source.width, source.height * ratio);
+  const offset = ((right ? dx : -dx) + (bottom ? dy : -dy) / ratio) / (1 + 1 / (ratio * ratio));
+  const limitX = right ? source.x + source.width - anchorX : anchorX - source.x;
+  const limitY = bottom ? source.y + source.height - anchorY : anchorY - source.y;
+  const width = clamp(frame.width + offset, base / 4, Math.min(limitX, limitY * ratio));
+  const height = width / ratio;
+  return normalizePhotoFrame({ x: right ? anchorX : anchorX - width,
+    y: bottom ? anchorY : anchorY - height, width, height }, source);
+}

@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-test('사진 초기화는 조절 영역 제목 옆에 두고 비율 안내는 제거한다',()=>{
+test('사진 위에서 직접 배치하고 원래 위치로 복원할 수 있다',()=>{
   const editor=readFileSync(new URL('./components/PhotoFrameEditor.jsx',import.meta.url),'utf8');
-  const controls=editor.indexOf('data-photo-adjustments'),reset=editor.indexOf('>초기화</button>'),zoom=editor.indexOf('aria-label="사진 확대"');
-  assert.ok(controls<reset&&reset<zoom);
-  assert.ok(!editor.includes('사진 창 비율'));
+  assert.match(editor,/data-corner=\{corner\}/);
+  assert.match(editor,/처음 위치로/);
+  assert.doesNotMatch(editor,/data-photo-adjustments|type="range"|저금통 없이 이미지만 사용하기|이미지 전체 보기|잘라서 꽉 채우기/);
   assert.ok(editor.includes('setFrame(coverPhotoFrame(body.window, source))'));
 });
 

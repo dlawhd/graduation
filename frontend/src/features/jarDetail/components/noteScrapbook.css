@@ -73,14 +73,21 @@
 .scrapbook-reading { display: flow-root; overflow-wrap: anywhere; line-height: 1.85; }
 .scrapbook-media .scrapbook-slide-media { height: auto; aspect-ratio: 4 / 3; }
 .scrapbook-media .scrapbook-slide-media img { object-fit: contain; }
-.scrapbook-jar-art { flex: none; width: clamp(3.75rem, 8vw, 6rem); }
+.scrapbook-jar-art {
+  flex: none;
+  width: clamp(4.5rem, 24vw, 9rem);
+  margin-inline-end: clamp(0rem, 3vw - 12px, 1rem);
+  aspect-ratio: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
 .scrapbook-legacy-jar {
   position: relative;
   display: grid;
   place-items: center;
-  width: 68%;
+  width: 70%;
   aspect-ratio: 4 / 5;
-  margin: .75rem auto .25rem;
+  margin: 10% auto 0;
   border: 2px solid #abc1ae;
   border-radius: 40% 40% 26% 26%;
   background: var(--scrapbook-surface);
@@ -114,7 +121,6 @@
 .scrapbook-list[data-opened] .scrapbook-list-header h2 { font-size: clamp(1.5rem, 4vw, 2.25rem); color: #244d38; }
 .scrapbook-list[data-opened] .scrapbook-list-scroll { padding-top: .5rem; padding-bottom: 1rem; }
 .scrapbook-list[data-opened] .scrapbook-title-row > :first-child { flex: 1; min-width: 0; }
-.scrapbook-list[data-opened] .scrapbook-jar-art { width: clamp(4rem, 16vw, 9rem); margin-inline-end: clamp(.25rem, 1.4vw, 1rem); }
 .scrapbook-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

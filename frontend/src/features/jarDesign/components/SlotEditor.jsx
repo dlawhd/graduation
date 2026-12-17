@@ -2,27 +2,47 @@ import { useEffect, useRef, useState } from "react";
 import { draftImageRendering } from "../imageRendering.mjs";
 import { getJarDesignDraftError, getJarDesignOriginalPreview, getJarDesignGenerationPreview,
   updateJarDesignSlot } from "../../../api/jarDesignDraftApi";
-import { DEFAULT_SLOT, slotStyle, normalizeSlot, sameSlot, slotAtPointer, storedSlot } from "../slotGeometry.mjs";
-import { SLOT_CATALOG, SLOT_COLLECTIONS, slotPage, getSlotAppearance } from "../slotCatalog.mjs";
+import { DEFAULT_SLOT, SLOT_MIN_WIDTH, SLOT_WIDTH_RANGE, normalizeSlot, sameSlot, slotAtPointer, storedSlot } from "../slotGeometry.mjs";
+import { SLOT_CATALOG, FELT_SLOTS, getSlotAppearance } from "../slotCatalog.mjs";
 import JarSlotOverlay, { SlotSwatch } from "./JarSlotOverlay";
 import { toCutoutMaskStyle } from "../cutoutGeometry.mjs";
 import JarDesignImage from "./JarDesignImage";
 import { getJarBody } from "../jarBodies.mjs";
 import { hasSlotEdits } from "../designWorkflow.mjs";
 
+// 기존 분류의 저장 ID는 유지하고 편집기에서만 네 탭으로 모아 보여준다.
+const animals = ["펠트 친구들", "동물 친구들"];
+const nature = ["꽃과 자연", "작은 정원", "바다의 편지", "달과 우주"];
+const all = [...FELT_SLOTS, ...SLOT_CATALOG.filter(entry => entry.tile == null)];
+const groups = {
+  전체: all,
+  자연: all.filter(entry => nature.includes(entry.collection)),
+  동물: all.filter(entry => animals.includes(entry.collection)),
+  소품: all.filter(entry => !nature.includes(entry.collection) && !animals.includes(entry.collection)),
+};
+
 /** 선택한 원본/AI 이미지 위에 투입구를 배치하고 Draft에 위치·크기·모양을 저장하는 편집기다. */
 export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled, onSaved, onBusyChange, onDirtyChange }) {
   const [savedSlot, setSavedSlot] = useState(() => storedSlot(draft));
   const body = getJarBody(draft.bodyStyle, draft.customBody);
-  const [initialSlot] = useState(() => normalizeSlot(storedSlot(draft) || body?.slot || DEFAULT_SLOT));
-  const [slot, setSlot] = useState(initialSlot);
-  const [collection, setCollection] = useState(() => {
-    const storedCollection = storedSlot(draft) && getSlotAppearance(draft.slotStyle).collection;
-    return SLOT_COLLECTIONS.includes(storedCollection) ? storedCollection : "꽃과 자연";
+  const [initialSlot] = useState(() => {
+    if (savedSlot) return normalizeSlot(savedSlot);
+    const position = body?.slot || DEFAULT_SLOT;
+    // 작은 틀에서도 배지가 사진을 덮지 않도록 짧은 변에 맞춘다.
+    const span = body ? Math.min(body.window.width, body.window.height) / 480 : 1;
+    const sizeRatio = (Math.min(.248, span * .32) - SLOT_MIN_WIDTH) / SLOT_WIDTH_RANGE;
+    const centerY = draft.bodyStyle === "CUSTOM" && body
+      ? Math.max(position.centerY, (body.window.y + body.window.height * .24) / 480)
+      : position.centerY;
+    return normalizeSlot({ ...position, centerY, slotStyle: FELT_SLOTS[0].id, sizeRatio });
   });
-  const selectedAppearance = getSlotAppearance(slot.slotStyle);
-  const [page, setPage] = useState(1);
-  const shown = slotPage(collection, page);
+  const [slot, setSlot] = useState(initialSlot);
+  const selected = getSlotAppearance(slot.slotStyle);
+  const [collection, setCollection] = useState("전체");
+  const [page, setPage] = useState(() => Math.max(1, Math.floor(all.indexOf(selected) / 6) + 1));
+  const pages = Math.ceil(groups[collection].length / 6);
+  const entries = groups[collection].slice((page - 1) * 6, page * 6);
+  const resize = sizeRatio => setSlot(current => normalizeSlot({ ...current, sizeRatio }));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [blocked, setBlocked] = useState(false);
@@ -110,14 +130,14 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
   }
 
   return (
-    <section className="mt-8 border-t border-violet-100 pt-8" aria-label="동전 투입구 편집">
-      <span className="text-xs font-black tracking-widest text-violet-500">{body ? "04" : "02"} 투입구 꾸미기</span>
-      <h3 className="mt-2 text-xl font-black text-slate-800">추억이 들어갈 작은 입구</h3>
-      <p id="slot-editor-help" className="mt-2 text-sm leading-6 text-slate-500">그림을 누르거나 드래그해 위치를 정해 주세요. 방향키로도 움직일 수 있어요.</p>
-      <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)]">
+    <section aria-label="동전 투입구 편집" className="mt-6 rounded-[28px] border border-[#e7dece] bg-[#fffcf6] p-4 text-[#233b30] shadow-[0_12px_36px_#6b50300c] sm:p-7">
+      <div className="grid items-start gap-5 md:grid-cols-[.94fr_1fr] lg:gap-9">
         <div className="min-w-0">
+          <h3 className="text-2xl font-black tracking-tight sm:text-3xl">투입구 꾸미기</h3>
+          <div aria-hidden="true" className="my-3 w-28 border-t-[3px] border-dashed border-[#d5b996]"/>
+          <p id="slot-editor-help" className="mb-4 text-sm leading-6 text-[#645f51]">배지를 끌어 원하는 곳에 놓아 보세요.<span className="sr-only">방향키로도 움직일 수 있어요.</span></p>
           <div role="group" aria-label="투입구 위치 편집 영역" aria-describedby="slot-editor-help" tabIndex={locked ? -1 : 0}
-            className="relative aspect-square w-full touch-none overflow-hidden rounded-xl bg-slate-100 outline-offset-4 focus-visible:outline-violet-500"
+            className="relative mx-auto aspect-square w-full max-w-[min(35dvh,320px)] touch-none overflow-hidden rounded-3xl bg-[#f3eee5] outline-offset-4 focus-visible:outline-emerald-700 md:max-w-[480px] cursor-move"
             onKeyDown={moveWithKeyboard}
             onPointerDown={(event) => {
               if (locked || event.button !== 0 || pointerId.current !== null) return;
@@ -142,61 +162,58 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
               {failedUrl === url && url ? "이미지를 불러오지 못했어요. 아래에서 다시 불러와 주세요." : "이미지를 불러오는 중이에요."}
             </div>}
           </div>
-          {!bodyOnly && <button type="button" onClick={() => void retryPreview()} disabled={saving || retrying || disabled}
-            className="mt-3 min-h-11 text-sm font-bold text-violet-700 disabled:opacity-50">{retrying ? "불러오는 중..." : "이미지 다시 불러오기"}</button>}
+          {!bodyOnly && failedUrl && <button type="button" onClick={() => void retryPreview()} disabled={saving || retrying || disabled}
+            className="mt-3 min-h-11 text-sm font-bold text-emerald-800 disabled:opacity-50">{retrying ? "불러오는 중..." : "이미지 다시 불러오기"}</button>}
         </div>
-        <div className="min-w-0 space-y-5">
-          <fieldset disabled={locked} className="space-y-5 disabled:opacity-50">
-            <legend className="sr-only">투입구 모양과 위치</legend>
-            <div>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-bold text-slate-700">어떤 입구가 어울릴까요?</p></div>
-              <div className="mb-3 flex min-h-20 items-center gap-4 rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50 via-white to-rose-50 p-4">
-                <SlotSwatch value={selectedAppearance.id}/>
-                <div className="min-w-0"><p className="text-sm font-black text-slate-800">{selectedAppearance.name}</p><p className="mt-1 text-xs leading-5 text-slate-500">{selectedAppearance.description}</p></div>
-              </div>
-              <div role="group" aria-label="투입구 컬렉션" className="mb-3 flex flex-wrap gap-1.5">
-                {SLOT_COLLECTIONS.map(label => <button type="button" key={label} aria-pressed={collection === label} onClick={() => { setCollection(label); setPage(1); }}
-                  className={`min-h-11 rounded-full px-3 text-xs font-bold ${collection === label ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>{label}</button>)}
-              </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {shown.entries.map(({id: value, name: label, description}) => <button key={value} type="button" aria-label={label} aria-pressed={slotStyle(slot.slotStyle) === value}
-                  onClick={() => setSlot((current) => normalizeSlot({ ...current, slotStyle: value }))}
-                  className={`flex min-h-28 min-w-0 flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-xs font-bold ${slotStyle(slot.slotStyle) === value ? "border-violet-500 bg-violet-50 text-violet-800 ring-1 ring-violet-300" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
-                  <SlotSwatch value={value} size={56}/><span>{label}{slotStyle(slot.slotStyle) === value && <span aria-hidden="true"> ✓</span>}</span>
-                  <span className="text-[10px] font-normal leading-4 text-slate-500">{description}</span>
-                </button>)}
-              </div>
-              <nav aria-label="입구 페이지" className="mt-3 flex flex-wrap items-center justify-center gap-1">
-                <button type="button" aria-label="이전 입구 페이지" disabled={shown.page === 1} onClick={() => setPage(shown.page - 1)} className="min-h-11 min-w-11 rounded-xl bg-slate-100 disabled:opacity-30">←</button>
-                {Array.from({length: shown.pages}, (_,i) => i+1).filter(n => n === 1 || n === shown.pages || Math.abs(n-shown.page) <= 1).map((n,i,visible) => <span key={n} className="flex items-center gap-1">{i > 0 && n-visible[i-1] > 1 && <span aria-hidden="true" className="px-1">…</span>}<button type="button" aria-label={`${n}페이지`} aria-current={n === shown.page ? "page" : undefined} onClick={() => setPage(n)} className={`min-h-11 min-w-11 rounded-xl text-sm font-bold ${n === shown.page ? "bg-violet-600 text-white" : "bg-slate-100"}`}>{n}</button></span>)}
-                <button type="button" aria-label="다음 입구 페이지" disabled={shown.page === shown.pages} onClick={() => setPage(shown.page + 1)} className="min-h-11 min-w-11 rounded-xl bg-slate-100 disabled:opacity-30">→</button>
-                <span role="status" className="w-full text-center text-xs text-slate-500">{shown.page}/{shown.pages} 페이지 (총 {shown.total}개)</span>
-              </nav>
-              <p className="mt-3 text-xs leading-5 text-slate-500">종류를 둘러봐도 선택은 유지돼요. 모양을 바꿀 때 화면 밖으로 나가는 경우만 위치를 안쪽으로 맞춰요.</p>
-            </div>
-            <label className="block text-sm font-bold text-slate-700">투입구 크기
-              <input type="range" min="-50" max="100" step="1" value={slot.sizeRatio * 100}
-                onChange={(event) => setSlot((current) => normalizeSlot({ ...current, sizeRatio: Number(event.target.value) / 100 }))}
-                className="mt-2 block min-h-11 w-full accent-violet-600" />
-              <span className="flex justify-between text-xs font-normal text-slate-500"><span>작게</span><span>크게</span></span>
-            </label>
-            {[['centerX', '가로 위치'], ['centerY', '세로 위치']].map(([field, label]) => (
-              <label key={field} className="block text-sm font-bold text-slate-700">{label}
-                <input type="range" min="0" max="100" step="0.1" value={slot[field] * 100}
-                  onChange={(event) => setSlot((current) => normalizeSlot({ ...current, [field]: Number(event.target.value) / 100 }))}
-                  className="mt-2 block min-h-11 w-full accent-violet-600" />
-              </label>
+        <fieldset disabled={locked} className="min-w-0 self-center disabled:opacity-60">
+          <legend className="sr-only">투입구 배지 선택</legend>
+          <div role="group" aria-label="투입구 컬렉션" className="flex gap-2">
+            {Object.keys(groups).map(label => (
+              <button key={label} type="button" aria-pressed={collection === label}
+                onClick={() => { setCollection(label); setPage(1); }}
+                className="min-h-11 flex-1 rounded-xl bg-[#edf2e9] text-sm font-bold text-[#345442] transition-colors hover:bg-[#dfeadc] aria-pressed:bg-[#315e49] aria-pressed:text-white">
+                {label}
+              </button>
             ))}
-            <button type="button" onClick={() => setSlot((current) => body ? normalizeSlot({ ...body.slot, slotStyle: current.slotStyle }) : { ...current, centerX: .5, centerY: .5 })}
-              className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-bold">{body ? "저금통 추천 위치로" : "가운데로 초기화"}</button>
-          </fieldset>
-          {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-          <p role="status" className="text-sm text-slate-600">{saving ? "투입구 저장 중..." : needsSave ? "투입구의 모양, 위치, 크기를 정한 뒤 저장해 주세요." : "투입구 모양과 위치가 저장됐어요."}</p>
-          <button type="button" onClick={() => void saveSlot()} disabled={locked || !needsSave}
-            className="min-h-12 w-full rounded-xl bg-violet-600 px-4 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50">{saving ? "저장 중..." : "투입구 저장"}</button>
-          <p className="text-xs leading-5 text-slate-500">{bodyOnly ? "투입구를 저금통 위에서 원하는 위치로 옮길 수 있어요." : "투입구는 그림 위에 따로 표시돼요. 디자인을 바꾸면 투입구 위치도 다시 정해 주세요."}</p>
-        </div>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+            {entries.map(entry => (
+              <button key={entry.id} type="button" aria-label={entry.name} title={entry.description}
+                aria-pressed={entry.id === selected.id}
+                onClick={() => setSlot(current => normalizeSlot({ ...current, slotStyle: entry.id }))}
+                className="relative flex min-w-0 flex-col items-center justify-center rounded-2xl border-2 border-transparent bg-[#f0f3eb] px-1 pb-2 text-[#273e32] transition-colors hover:bg-[#e5eddf] aria-pressed:border-[#377654] aria-pressed:bg-[#f6f8f2]">
+                <span className="grid aspect-square w-full max-w-[126px] place-items-center">
+                  <SlotSwatch value={entry.id} size="100%"/>
+                </span>
+                <span className="flex min-h-8 items-center justify-center text-balance break-keep text-xs font-bold sm:text-sm">{entry.name}</span>
+                {entry.id === selected.id && <span aria-hidden="true" className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-[#388552] text-xs font-black text-white sm:right-2 sm:top-2 sm:size-6">✓</span>}
+              </button>
+            ))}
+          </div>
+          <nav aria-label="입구 페이지" className="mt-1 flex items-center justify-center gap-4 text-sm font-bold text-[#486551]">
+            <button type="button" aria-label="이전 입구 페이지" disabled={page === 1} onClick={() => setPage(page - 1)} className="size-11 rounded-full text-xl enabled:hover:bg-[#edf2e9] disabled:opacity-30">‹</button>
+            <span role="status">{page} / {pages}</span>
+            <button type="button" aria-label="다음 입구 페이지" disabled={page === pages} onClick={() => setPage(page + 1)} className="size-11 rounded-full text-xl enabled:hover:bg-[#edf2e9] disabled:opacity-30">›</button>
+          </nav>
+          <div className="flex items-center gap-2 font-bold sm:gap-4">
+            <span>크기</span>
+            <button type="button" aria-label="배지 작게" disabled={slot.sizeRatio <= -.5} onClick={() => resize(slot.sizeRatio - .05)} className="size-11 rounded-xl bg-[#edf2e9] text-xl disabled:opacity-40">−</button>
+            <input aria-label="투입구 크기" type="range" min="-50" max="100" step="1" value={slot.sizeRatio * 100}
+              onChange={event => resize(Number(event.target.value) / 100)}
+              className="min-h-11 min-w-0 flex-1 accent-[#46795b]" />
+            <button type="button" aria-label="배지 크게" disabled={slot.sizeRatio >= 1} onClick={() => resize(slot.sizeRatio + .05)} className="size-11 rounded-xl bg-[#edf2e9] text-xl disabled:opacity-40">+</button>
+          </div>
+          <div className="mt-5 flex flex-wrap justify-end gap-2 text-sm font-bold">
+            <button type="button" onClick={() => setSlot(current => normalizeSlot({ ...current, centerX: initialSlot.centerX, centerY: initialSlot.centerY }))}
+              className="min-h-12 flex-auto rounded-2xl border border-[#cdd8cb] px-2 sm:flex-none sm:px-6">처음 위치로</button>
+            <button type="button" onClick={saveSlot} disabled={!needsSave}
+              className="min-h-12 flex-auto rounded-2xl bg-[#315e49] px-3 text-white shadow-sm enabled:hover:bg-[#254d3b] disabled:opacity-60 sm:flex-none sm:px-7">
+              {saving ? "저장 중..." : needsSave ? "투입구 저장 →" : "저장 완료 ✓"}
+            </button>
+          </div>
+        </fieldset>
       </div>
+      {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
     </section>
   );
 }

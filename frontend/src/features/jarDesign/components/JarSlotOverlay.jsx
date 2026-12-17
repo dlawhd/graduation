@@ -6,6 +6,7 @@ import { getSlotAppearance } from "../slotCatalog.mjs";
 import { useEffect, useRef } from "react";
 import { observeJarMotion } from "../jarBodyMotion.mjs";
 import "../slotMotion.css";
+import feltBadges from "../feltBadges.webp";
 
 const APPEARANCE = {
   CAPSULE: { borderRadius: "999px", background: "#0f172a", border: "1px solid #ffffffb3" },
@@ -25,6 +26,10 @@ export function SlotAppearance({ value }) {
   const motion = ["METAL","BRASS","ROSE_GOLD","OBSIDIAN","PEARL","PORCELAIN"].includes(kind) ? "shine"
     : entry.collection === "바다의 편지" ? "tide" : ["달과 우주","기하와 보석","상상의 문"].includes(entry.collection) ? "orbit"
     : entry.collection === "동물 친구들" ? "pulse" : entry.collection === "달콤한 간식" ? "warm" : "breathe";
+  if (entry.tile != null) {
+    return <span aria-hidden="true" className="block h-full w-full" data-felt-badge={kind}
+      style={{ backgroundImage: "url(" + feltBadges + ")", backgroundRepeat: "no-repeat", ...entry.tile }} />;
+  }
   return <span ref={ref} data-slot-motion={motion} className="slot-artwork relative block h-full w-full">
     <StaticSlotAppearance kind={kind}/>
     <span aria-hidden="true" className="slot-ambient pointer-events-none absolute inset-0 rounded-full"/>
@@ -45,7 +50,7 @@ function StaticSlotAppearance({ kind }) {
 export function SlotSwatch({ value, size = 64 }) {
   const aspect = getSlotAppearance(value).aspectRatio;
   return <span aria-hidden="true" className="flex shrink-0 items-center justify-center" style={{width:size,height:size}}>
-    <span className="block" style={{width:size,height:size/aspect}}><SlotAppearance value={value}/></span>
+    <span className="block" style={{width:size,height:size === "100%" ? (100/aspect)+"%" : size/aspect}}><SlotAppearance value={value}/></span>
   </span>;
 }
 
