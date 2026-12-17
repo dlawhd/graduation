@@ -187,14 +187,14 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     await checkPageBackground();
     assert.equal(await page.locator('.design-progress li[data-status="complete"]').count(), 1);
     await page.goto(base + '/jars/design/new?draft=10');
-    await page.getByRole('button', { name: /네온 드로잉/ }).waitFor();
+    await page.locator('.ai-flowers').getByRole('button', { name: /네온 드로잉/ }).waitFor();
     assert.equal(await page.locator('button[aria-pressed]').filter({ has: page.locator('img[src*="ai-styles"]') }).count(), 9);
     for (const [id, label] of [['NEON_DRAWING', '네온 드로잉'], ['CHROME_MIRROR', '크롬 미러'], ['RISO_PRINT', '리소 프린트']]) {
       const choice = page.getByRole('button', { name: new RegExp(label) });
       await choice.click(); assert.equal(await choice.getAttribute('aria-pressed'), 'true');
-      await page.getByRole('button', { name: '선택한 스타일로 한 장 만들기 ✦', exact: true }).click();
+      await page.getByRole('button', { name: '✦ 한 장 만들기', exact: true }).click();
       await page.waitForFunction(count => document.querySelectorAll('select option').length >= count, 1);
-      await page.getByRole('button', { name: '선택한 스타일로 한 장 만들기 ✦', exact: true }).waitFor();
+      await page.getByRole('button', { name: '↻ 다시 만들기', exact: true }).waitFor();
       assert.equal(generated.at(-1), id);
     }
     assert.deepEqual(generated, ['NEON_DRAWING', 'CHROME_MIRROR', 'RISO_PRINT']);
@@ -205,7 +205,7 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     await page.locator('.design-progress [aria-current="step"]').filter({ hasText: '투입구와 배경' }).waitFor();
     await progress.getByRole('button', { name: /사진 배치와 AI 꾸미기/ }).click();
     await page.locator('.design-progress [aria-current="step"]').filter({ hasText: '사진 배치와 AI 꾸미기' }).waitFor();
-    await page.getByRole('button', { name: /크롬 미러/ }).scrollIntoViewIfNeeded();
+    await page.locator('.ai-flowers').getByRole('button', { name: /크롬 미러/ }).scrollIntoViewIfNeeded();
     await capture('styles-desktop');
     await page.getByRole('group', { name: 'AI 스타일 선택', exact: true }).screenshot({ path: path.join(output, 'style-picker-desktop.png') });
     await page.goto(base + '/jars');
@@ -247,7 +247,7 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
       await page.goto(base + '/jars/new'); await creationCards.first().waitFor();
       await checkCardGrid(width <= 640);
       await noOverflow(); await capture('choices-' + width);
-      await page.goto(base + '/jars/design/new?draft=10'); await page.getByRole('button', { name: /네온 드로잉/ }).waitFor();
+      await page.goto(base + '/jars/design/new?draft=10'); await page.locator('.ai-flowers').getByRole('button', { name: /네온 드로잉/ }).waitFor();
       await checkPageBackground();
       await noOverflow(); await capture('styles-' + width);
     }

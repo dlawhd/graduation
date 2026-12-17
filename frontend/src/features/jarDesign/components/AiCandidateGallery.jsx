@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { designImageRendering } from "../imageRendering.mjs";
 import { getGenerationFailureGuidance } from "../generationFailure.mjs";
 import { useStompClient } from "../../../realtime/StompClientProvider";
 import { subscribeJarDesignGenerationSocket } from "../../../api/jarDesignGenerationSocketApi";
@@ -10,12 +9,11 @@ import SlotEditor from "./SlotEditor";
 import CutoutEditor from "./CutoutEditor";
 import JarDesignFinalizePanel from "./JarDesignFinalizePanel";
 import CandidateComparison from "./CandidateComparison";
-import JarDesignImage from "./JarDesignImage";
 import { storedSlot } from "../slotGeometry.mjs";
 import PhotoFrameEditor from "./PhotoFrameEditor";
-import AiStylePicker from "./AiStylePicker";
+import AiStudio from "./AiStudio";
 import { AI_STYLE_PREVIEWS } from "../aiStylePreviews.mjs";
-import { coverPhotoFrame, WHOLE_PHOTO, samePhotoFrame } from "../photoFraming.mjs";
+import { samePhotoFrame } from "../photoFraming.mjs";
 import { getJarBody } from "../jarBodies.mjs";
 import { designSelectionKey, canEditDesignDetails } from "../designWorkflow.mjs";
 import { getDraftInquiries } from "../../../api/supportApi";
@@ -50,8 +48,6 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
   const [originalPreviewUrl, setOriginalPreviewUrl] = useState("");
   const bodyArtworkUrlRef=useRef("");
   const [error, setError] = useState("");
-  const [chosenStyle, setChosenStyle] = useState("CUTE_2D");
-  const [styleFilter, setStyleFilter] = useState("ALL");
   const [comparisonId, setComparisonId] = useState(null);
   const [inquiryGeneration, setInquiryGeneration] = useState(null);
   const [inquiries, setInquiries] = useState({});
@@ -391,6 +387,18 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
     scrollToEditorRef.current = false;
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [needsComposition, loading]);
+  function handleUsePreview(id) {
+    if (id == null) return void handleSelectOriginal();
+    // 다시 열어 본 후보를 그대로 사용할 때 저장된 입구와 배치를 초기화하지 않는다.
+    if (draft.selectedDesignType === "AI" && draft.selectedGenerationId === id) {
+      if (detailsReady) editorRef.current?.scrollIntoView({ block: "start" });
+      else {
+        setConfirmedSelectionKey(designSelectionKey(draft));
+        scrollToEditorRef.current = true;
+      }
+    } else void handleSelect(id);
+  }
+
   function compositionSaved(value) {
     setDraft((current) => samePhotoFrame(current.photoFrame ?? null, value.photoFrame) && current.bodyStyle === value.bodyStyle
       ? current : ({ ...current, ...value, aiInputPhotoFrame: value.bodyStyle == null ? null : current.selectedDesignType === "ORIGINAL" ? value.photoFrame : current.aiInputPhotoFrame,
@@ -476,7 +484,7 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
       const step = Number(event.target.closest("[data-design-step]")?.dataset.designStep || 3);
       onStepChange?.(step);
       try { writeDesignResume(userId, draftId, "step", step); } catch { /* 현재 단계 편집은 계속한다. */ }
-    }} className="mt-8 rounded-[28px] border border-violet-100 bg-white p-4 shadow-[0_12px_32px_rgba(76,29,149,0.08)] sm:p-8">
+    }} className="mt-3 rounded-[24px] border border-[#e4ddcc] bg-[#fffdf7] p-3 text-[#284735] shadow-[0_12px_32px_#4b392610] sm:p-5">
       {bodyOnly && draftStatus === "ACTIVE" && (
         <div className="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900">
           <p>고른 저금통의 색과 무늬를 살렸어요. 투입구를 정한 뒤 이름과 열리는 날짜를 골라요.</p>
@@ -492,124 +500,32 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
         generation={inquiryGeneration} existing={inquiries[inquiryGeneration.generationId]} originalUrl={originalPreviewUrl}
         onClose={() => setInquiryGeneration(null)}
         onSubmitted={(ticket) => setInquiries((current) => ({ ...current, [ticket.generationId]: ticket }))} />}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <div className="inline-flex rounded-full bg-violet-100 px-3 py-1.5 text-xs font-black text-violet-700">{body ? "03" : "01"} AI 꾸미기</div>
-          <h2 className="mt-3 text-2xl font-black text-slate-800">원본을 어떤 분위기로 바꿔볼까요?</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-500">마음에 드는 스타일을 고르고 한 장씩 만들어보세요. 원본과 비교하고 가장 마음에 드는 그림으로 계속할 수 있어요.</p>
-        </div>
-        <button type="button" onClick={() => void handleManualRefresh()} disabled={loading || Boolean(generatingStyle) || slotSaving || cutoutSaving || selectingGenerationId !== null}
-          className="shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-black text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
-          새로고침
-        </button>
-      </div>
-
-      {body && <p className="mt-5 rounded-2xl bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-900"><strong>{body.name}</strong> 안에 담을 그림을 골라요. AI는 원본에서 저장한 사진 선택 영역을 꾸미고 저금통 모양은 유지해요. AI 후보의 사진 배치는 선택하고 조절할 수 있어요.</p>}
-      <AiStylePicker value={chosenStyle} onChange={setChosenStyle}
-        processingStyle={generatingStyle || processingGeneration?.style || ""}
-        disabled={Boolean(generatingStyle) || hasProcessingGeneration || loading || slotSaving || cutoutSaving || selectingGenerationId !== null} />
-      <div className="mt-5 flex flex-col gap-3 rounded-2xl bg-violet-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-slate-600"><strong className="text-violet-800">{styleLabel(chosenStyle)}</strong>로 나만의 그림을 꾸며요.<br /><span className="text-xs text-slate-500">한 번에 한 장씩 생성해요. 완료되면 아래에 나타나요.</span></p>
-        <button type="button" disabled={Boolean(generatingStyle) || hasProcessingGeneration || loading || slotSaving || cutoutSaving || selectingGenerationId !== null || draft?.status !== "ACTIVE"}
-          onClick={() => void handleGenerate(chosenStyle)} className="min-h-12 shrink-0 rounded-xl bg-violet-600 px-5 py-3 text-sm font-black text-white shadow-sm disabled:opacity-50">{generatingStyle || hasProcessingGeneration ? "그림을 만드는 중…" : "선택한 스타일로 한 장 만들기 ✦"}</button>
-      </div>
-
-      {hasProcessingGeneration && (
-        <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
-          {connected
-            ? "디자인을 만들고 있어요~ 완료되면 이 화면이 자동으로 갱신됩니다."
-            : "AI 디자인은 계속 생성 중이에요. 실시간 연결을 복구하는 동안 상태를 자동으로 확인합니다."}
-        </p>
-      )}
-
-      {error && <p role="alert" className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600">{error}</p>}
-      <div className="mt-7 flex flex-wrap items-center justify-between gap-3"><h3 className="font-black text-slate-800">내 디자인 보관함 <span className="text-violet-500">{(draft?.generations || []).filter((g) => g.status === "SUCCEEDED").length + 1}</span></h3>
-        <label className="text-xs font-bold text-slate-500">후보 필터 <select value={styleFilter} onChange={(e) => setStyleFilter(e.target.value)} className="ml-2 rounded-xl border border-slate-200 bg-white px-3 py-2"><option value="ALL">모든 스타일</option>{AI_STYLES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-      </div>
-
-      {loading ? (
-        <p className="mt-6 text-sm font-semibold text-slate-500">후보 보관함을 불러오는 중이에요...</p>
-      ) : (
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          <article className={`overflow-hidden rounded-[22px] border bg-white ${draft?.selectedDesignType === "ORIGINAL" ? "border-violet-500 ring-2 ring-violet-100" : "border-slate-200"}`}>
-            <div className="aspect-square bg-slate-100">
-              {originalPreviewUrl ? (
-                <JarDesignImage bodyStyle={draft?.bodyStyle} customBody={draft?.customBody} photoFrame={body ? (draft.aiInputPhotoFrame || (draft.selectedDesignType === "ORIGINAL" ? draft.photoFrame : null) || coverPhotoFrame(body.window, draft.originalContentFrame || WHOLE_PHOTO)) : null} imageUrl={originalPreviewUrl} alt="정규화한 원본 디자인" slot={draft ? storedSlot(draft) : null}
-                  onImageError={() => handlePreviewError(originalPreviewUrl, refreshOriginalPreview)} />
-              ) : (
-                <div className="flex h-full items-center justify-center px-6 text-center text-sm font-semibold leading-6 text-slate-500">
-                  원본 미리보기를 준비하는 중이에요.
-                </div>
-              )}
-            </div>
-            <div className="p-4">
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-black text-slate-800">내 원본 그대로</p>
-                <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-black text-sky-700">ORIGINAL</span>
-              </div>
-              <p className="mt-2 text-xs leading-5 text-slate-500">서버에서 480×480 PNG로 정규화한 원본이에요.</p>
-              <button type="button" onClick={() => void handleSelectOriginal()}
-                disabled={selectingGenerationId !== null || slotSaving || cutoutSaving || Boolean(generatingStyle) || hasProcessingGeneration || (draft?.selectedDesignType === "ORIGINAL" && detailsReady)}
-                className="mt-4 w-full rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-black text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-45">
-                {draft?.selectedDesignType === "ORIGINAL" && detailsReady ? "선택됨" : selectingGenerationId === "original" ? "선택 저장 중..." : "원본 그대로 선택"}
-              </button>
-            </div>
-          </article>
-          {!(draft?.generations || []).some((generation) => styleFilter === "ALL" || generation.style === styleFilter) && <div className="flex min-h-48 flex-col items-center justify-center rounded-[22px] border border-dashed border-violet-200 bg-violet-50/40 p-6 text-center sm:col-span-1 xl:col-span-2"><span className="text-3xl text-violet-300" aria-hidden="true">✦</span><p className="mt-3 font-bold text-slate-700">{styleFilter === "ALL" ? "어떤 모습이 될지 궁금한가요?" : "이 스타일의 후보가 아직 없어요"}</p><p className="mt-2 max-w-xs text-sm leading-6 text-slate-500">위에서 스타일을 골라 첫 후보를 만들어보세요. AI 없이 원본을 그대로 선택해도 좋아요.</p></div>}
-          {(draft?.generations || []).filter((generation) => styleFilter === "ALL" || generation.style === styleFilter).map((generation) => {
-            const isSucceeded = generation.status === "SUCCEEDED";
-            const isFailed = generation.status === "FAILED";
-            const failure = isFailed ? getGenerationFailureGuidance(generation.errorCode) : null;
-            const isSelected = draft.selectedDesignType === "AI" && draft.selectedGenerationId === generation.generationId;
-            const previewUrl = previewUrls[generation.generationId];
-            return (
-              <article key={generation.generationId}
-                className={`overflow-hidden rounded-[22px] border bg-white ${isSelected ? "border-violet-500 ring-2 ring-violet-100" : "border-slate-200"}`}>
-                <div className="aspect-square bg-slate-100">
-                  {isSucceeded && previewUrl ? (
-                    <JarDesignImage bodyStyle={draft?.bodyStyle} customBody={draft?.customBody} photoFrame={body ? (isSelected && draft.photoFrame ? draft.photoFrame : coverPhotoFrame(body.window)) : null} imageUrl={previewUrl} alt={`${styleLabel(generation.style)} AI 후보`} slot={draft ? storedSlot(draft) : null}
-                      imageRendering={designImageRendering(generation.style)}
-                      onImageError={() => handlePreviewError(
-                        previewUrl,
-                        () => refreshCandidatePreview(generation.generationId),
-                      )} />
-                  ) : (
-                    <div className="flex h-full items-center justify-center px-6 text-center text-sm font-semibold leading-6 text-slate-500">
-                      {isSucceeded ? "미리보기를 준비하는 중이에요." : generation.status === "PROCESSING" ? "AI가 디자인을 만드는 중이에요." : failure?.title || "후보 상태를 확인하고 있어요."}
-                    </div>
-                  )}
-                </div>
-                <div className="p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-black text-slate-800">{styleLabel(generation.style)}</p>
-                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-black ${isSucceeded ? "bg-emerald-50 text-emerald-700" : generation.status === "FAILED" ? "bg-rose-50 text-rose-600" : "bg-amber-50 text-amber-700"}`}>
-                      {isSucceeded ? "완성" : generation.status === "PROCESSING" ? "만드는 중" : failure?.badge || "상태 확인"}
-                    </span>
-                  </div>
-                  {failure && <div className="mt-3 rounded-xl bg-rose-50 p-3" role="status">
-                    <p className="text-xs font-semibold leading-5 text-rose-700">{failure.message}</p>
-                    <p className="mt-2 break-words text-[11px] leading-4 text-slate-500">후보 #{generation.generationId}의 확인 코드<br />{failure.diagnosticCode}</p>
-                  </div>}
-                  {isFailed && <button type="button" onClick={() => setInquiryGeneration(generation)} className="mt-3 min-h-11 w-full rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-800">{inquiryButtonLabel(inquiries[generation.generationId])}</button>}
-                  {isSucceeded && previewUrl && originalPreviewUrl && <button type="button" onClick={() => setComparisonId(generation.generationId)} className="mt-3 w-full rounded-xl border border-violet-200 px-3 py-2.5 text-sm font-bold text-violet-700">확대해서 원본과 비교</button>}
-                  {failure?.canRetry ? <button type="button" onClick={() => void handleGenerate(generation.style)}
-                    disabled={loading || hasProcessingGeneration || selectingGenerationId !== null || slotSaving || cutoutSaving || Boolean(generatingStyle) || draft?.status !== "ACTIVE"}
-                    className="mt-4 min-h-11 w-full rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm font-black text-violet-700 disabled:cursor-not-allowed disabled:opacity-45">
-                    이 스타일로 다시 시도
-                  </button> : <button type="button" onClick={() => void handleSelect(generation.generationId)}
-                    disabled={!isSucceeded || selectingGenerationId !== null || slotSaving || cutoutSaving || Boolean(generatingStyle) || isSelected}
-                    className="mt-4 w-full rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-black text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-45">
-                    {isSelected ? "선택됨" : selectingGenerationId === generation.generationId ? "선택 저장 중..." : isFailed ? "선택할 수 없는 후보" : "이 후보 선택"}
-                  </button>}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 p-4"><p className="text-xs leading-5 text-slate-500">직접 그린 디자인 대신, 기본 테마 저금통을 써도 좋아요.</p><button type="button" onClick={() => void handleSelectDefault()} disabled={loading || selectingGenerationId !== null || slotSaving || cutoutSaving || Boolean(generatingStyle) || draft?.selectedDesignType === "DEFAULT"} className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-600 disabled:opacity-50">{draft?.selectedDesignType === "DEFAULT" ? "기본 저금통 선택됨 ✓" : "기본 저금통으로 계속하기 →"}</button></div>
+      {!draft && (loading ? <p role="status">그림을 불러오고 있어요.</p> : <p role="alert">{error} <button type="button" className="underline" onClick={handleManualRefresh}>다시 불러오기</button></p>)}
+      {draftStatus === "ACTIVE" && <AiStudio
+        draft={draft} body={body} originalUrl={originalPreviewUrl} urls={previewUrls}
+        busy={loading || slotSaving || cutoutSaving || selectingGenerationId !== null || Boolean(generatingStyle)}
+        processing={generatingStyle || processingGeneration?.style} connected={connected}
+        selecting={selectingGenerationId !== null} error={error}
+        onGenerate={handleGenerate} onCompare={setComparisonId} onRefresh={handleManualRefresh}
+        onPreviewError={(url, id) => handlePreviewError(url, id == null ? refreshOriginalPreview : () => refreshCandidatePreview(id))}
+        onUse={handleUsePreview}
+      />}
+      {draftStatus !== "ACTIVE" && draft && <p role="status">{error || (draftStatus === "FINALIZED" ? "완성한 디자인이에요." : "이 초안은 더 이상 편집할 수 없어요.")}</p>}
+      {draft?.generations?.filter(g => g.status === "FAILED").map(generation => {
+        const failure = getGenerationFailureGuidance(generation.errorCode);
+        return <details key={generation.generationId} className="mt-3 rounded-xl bg-[#fff1e8] p-3 text-sm text-[#794532]">
+          <summary className="cursor-pointer font-bold">{styleLabel(generation.style)} 생성 실패 — {failure.title}</summary>
+          <p className="mt-2">{failure.message}</p>
+          <p className="text-xs">후보 #{generation.generationId} 확인 코드 {failure.diagnosticCode}</p>
+          <button type="button" onClick={() => setInquiryGeneration(generation)} className="min-h-11 font-bold underline">{inquiryButtonLabel(inquiries[generation.generationId])}</button>
+          {failure.canRetry && <button type="button" onClick={() => void handleGenerate(generation.style)}
+            disabled={loading || hasProcessingGeneration || selectingGenerationId !== null || slotSaving || cutoutSaving || Boolean(generatingStyle) || draftStatus !== "ACTIVE"}
+            className="ml-3 min-h-11 font-bold underline disabled:opacity-50">이 스타일로 다시 시도</button>}
+        </details>;
+      })}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 p-4"><p className="text-xs leading-5 text-slate-500">직접 그린 디자인 대신, 기본 테마 저금통을 써도 좋아요.</p><button type="button" onClick={() => void handleSelectDefault()} disabled={loading || draftStatus !== "ACTIVE" || hasProcessingGeneration || selectingGenerationId !== null || slotSaving || cutoutSaving || Boolean(generatingStyle) || draft?.selectedDesignType === "DEFAULT"} className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-600 disabled:opacity-50">{draft?.selectedDesignType === "DEFAULT" ? "기본 저금통 선택됨 ✓" : "기본 저금통으로 계속하기 →"}</button></div>
       {comparisonId !== null && (() => { const candidate = draft?.generations?.find((g) => g.generationId === comparisonId); return candidate && <CandidateComparison slot={draft ? storedSlot(draft) : null} bodyStyle={draft?.bodyStyle} customBody={draft?.customBody} photoFit={draft?.photoFrame?.fit} originalContentFrame={draft?.originalContentFrame} originalPhotoFrame={draft?.aiInputPhotoFrame} originalUrl={originalPreviewUrl} candidateUrl={previewUrls[comparisonId]} title={styleLabel(candidate.style)} style={candidate.style} disabled={selectingGenerationId !== null || slotSaving || cutoutSaving || hasProcessingGeneration}
-        onClose={() => setComparisonId(null)} onSelect={() => { setComparisonId(null); void handleSelect(comparisonId); }} />; })()}
+        onClose={() => setComparisonId(null)} onSelect={() => { setComparisonId(null); handleUsePreview(comparisonId); }} />; })()}
       </>}
       <div ref={editorRef} className="scroll-mt-24" />
       {!loading && draft?.status === "ACTIVE" && customSelected && !detailsReady && <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">

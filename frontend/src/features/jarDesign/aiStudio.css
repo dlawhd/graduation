@@ -1,0 +1,95 @@
+.ai-heading { display:grid; grid-template-columns: 40px 1fr 40px; align-items:center; padding-bottom:10px; margin-bottom:14px; border-bottom:1px solid #e8e2d4; }
+.ai-heading h2 { grid-column:2; text-align:center; font-size:clamp(19px,2vw,26px); font-weight:900; letter-spacing:-.04em; }
+.ai-heading h2 span { color:#db946c; margin-inline:8px; font-size:.75em; }
+.ai-heading button, .ai-arrows button { width:36px; height:36px; border-radius:50%; font-size:22px; line-height:1; color:#386047; }
+.ai-heading button:hover, .ai-arrows button:hover { background:#f1eddf; }
+.ai-workbench {
+  display:grid;
+  grid-template-columns:minmax(290px,34%) minmax(0,1fr) minmax(158px,18%);
+  grid-template-areas:"picker view view" "picker history use" "make history use";
+  grid-template-rows:1fr auto auto;
+  gap:12px 22px;
+}
+.ai-workbench > * { min-width:0; }
+.ai-workbench button, .ai-heading button { cursor:pointer; }
+.ai-workbench button:disabled, .ai-heading button:disabled { opacity:.55; cursor:not-allowed; }
+.ai-workbench button:focus-visible { outline:3px solid #d79154; outline-offset:-3px; }
+.ai-picker { grid-area:picker; min-width:0; padding:12px; background:#fbf7ef; border:1px solid #e8ddca; border-radius:20px; }
+.ai-picker h3 { padding-left:4px; }
+.ai-arrows { display:none; }
+.ai-flowers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-top:8px; }
+.ai-flowers button { padding:3px 3px 5px; border:1px solid transparent; border-radius:14px; color:#443f32; font-size:clamp(11px,1vw,14px); font-weight:800; }
+.ai-flowers button > span { margin-bottom:4px; }
+.ai-flowers img { width:min(100%,clamp(54px,9.5svh,100px)); }
+.ai-flowers button:enabled:hover, .ai-thumbnails button:hover { border-color:#a8b797; }
+.ai-flowers button[aria-pressed=true], .ai-thumbnails button[aria-pressed=true] { border-color:#386047; background:#edf3e4; box-shadow:inset 0 0 0 1px #386047; color:#254b32; }
+.ai-tick { position:absolute; top:3px; right:3px; background:#356146; color:white; border-radius:50%; width:19px; line-height:19px; }
+.ai-description { min-height:2.9em; margin:8px 4px 0; font-size:12px; line-height:1.45; color:#645e51; }
+.ai-view { grid-area:view; display:flex; flex-direction:column; gap:10px; }
+.ai-switch { display:flex; align-self:center; padding:3px; border:1px solid #e6ddca; border-radius:30px; background:#f6f0e5; }
+.ai-switch button { min-width:100px; font-size:14px; height:36px; border-radius:24px; font-weight:800; }
+.ai-switch [aria-pressed=true], .ai-use { background:#315e45; color:white; box-shadow:0 3px 7px #24473319; }
+.ai-stage { flex:1; position:relative; display:grid; place-items:center; min-height:clamp(260px,38svh,430px); border:1px solid #eae2d3; border-radius:18px; overflow:hidden; background:radial-gradient(ellipse,#fff,#f4efdf); container-type:size; }
+.ai-stage .ai-artwork { height:min(100cqh,100cqw); }
+.ai-compare, .ai-progress { position:absolute; padding:8px 12px; font-size:12px; border-radius:24px; background:#fffdf5f5; font-weight:800; box-shadow:0 2px 8px #3e321125; }
+.ai-compare { top:10px; right:10px; }
+.ai-progress { bottom:12px; text-align:center; }
+.ai-history { grid-area:history; }
+.ai-history select { padding:4px; font-weight:600; max-width:56%; }
+.ai-thumbnails { display:flex; gap:8px; overflow-x:auto; align-items:center; height:70px; scrollbar-width:thin; scroll-snap-type:x proximity; }
+.ai-thumbnails p { font-size:12px; color:#756d60; }
+.ai-thumbnails button { flex:0 0 76px; height:60px; position:relative; overflow:hidden; border-radius:12px; border:1px solid #ded8cb; background:white; scroll-snap-align:start; }
+.ai-thumbnails span { position:absolute; bottom:0; inset-inline:0; background:#fffdf4e8; font-size:11px; font-weight:700; }
+.ai-make, .ai-use { border-radius:14px; font-weight:800; min-height:46px; font-size:15px; align-self:end; }
+.ai-make { grid-area:make; border:1px solid #47694d; }
+.ai-make:enabled:hover { background:#edf3e4; }
+.ai-use { grid-area:use; margin-bottom:6px; }
+.ai-use:enabled:hover { background:#214632; }
+.ai-intro .design-progress { margin-top:8px; padding:8px; }
+.ai-intro .design-progress li[aria-current=step] { background:#315e45; border-color:#315e45; }
+@media(min-width:701px) {
+  .ai-intro .design-progress-heading, .ai-intro .design-progress-state { display:none; }
+  .ai-intro .design-progress li { padding:5px; }
+}
+@media(max-width:900px) {
+  .ai-workbench {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:"view view" "picker picker" "make use" "history history";
+    grid-template-rows:auto;
+    gap:8px;
+  }
+  .ai-stage { min-height:0; flex:none; height:clamp(180px,32svh,365px); }
+  .ai-heading { padding:0; margin-bottom:6px; border:0; }
+  .ai-view { gap:6px; }
+  .ai-picker { background:transparent; padding:0; border:0; }
+  .ai-picker h3 { font-size:14px; }
+  .ai-arrows { display:flex; }
+  .ai-flowers { display:flex; margin:0; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; }
+  .ai-flowers button { flex:0 0 max(72px,calc((100% - 21px)/4)); scroll-snap-align:start; }
+  .ai-flowers img { width:min(100%,76px); }
+  .ai-description { margin:4px 0; }
+  .ai-make, .ai-use { margin:0; font-size:clamp(12px,3.5vw,15px); }
+  .ai-compare { top:auto; bottom:6px; right:6px; font-size:11px; }
+  .ai-history { margin-top:4px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .ai-flowers { scroll-behavior:smooth; }
+}
+@media(max-width:700px) {
+  .ai-intro .design-progress { display:grid; grid-template-columns:1fr auto; align-items:center; padding:2px 6px; }
+  .ai-intro .design-progress-heading { margin:0; }
+  .ai-intro .design-progress-current { background:none; color:#315e45; padding:4px; font-size:12px; }
+  .ai-intro .design-progress-toggle { color:#315e45; font-size:12px; }
+  .ai-intro .design-progress ol { grid-column:1/-1; }
+}
+@media(min-width:901px) and (max-height:805px) {
+  .ai-flowers img { width:clamp(42px,7.8svh,62px); }
+  .ai-picker { padding:8px; }
+  .ai-flowers { gap:3px; }
+  .ai-stage { min-height:230px; }
+  .ai-heading { margin-bottom:8px; padding-bottom:6px; }
+}
+@media(max-width:900px) and (max-height:790px) {
+  .ai-stage { height:clamp(160px,calc(100svh - 530px),260px); }
+  .ai-flowers img { width:54px; }
+}

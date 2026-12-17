@@ -243,6 +243,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
     if (step === 1) setSearchParams(body ? { body: body.id } : {});
   }
 
+  const aiPage = Boolean(draftId && !bodyOnlyDraft);
   const studioPage = !draftId && !catalogOpen;
   const catalogSelection = !draftId && !imageStep && catalogOpen;
   const stepIntro = draftId
@@ -255,16 +256,16 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
         : ["이 저금통에 어떤 추억을 담을까요?", "직접 그리거나 사진을 골라 저금통을 채워요."]
       : ["우리만의 저금통 틀 만들기", "기본 틀을 고르거나 테두리를 직접 그려보세요."];
   return (
-    <div style={{ overflowAnchor: "none" }} className="relative px-4 py-7 sm:px-6">
+    <div style={{ overflowAnchor: "none" }} className={aiPage ? "relative px-2 py-2 sm:px-6" : "relative px-4 py-7 sm:px-6"}>
       <main className={studioPage ? "mx-auto max-w-[1440px]" : catalogSelection && !catalogMode ? "mx-auto max-w-5xl" : "mx-auto max-w-6xl"}>
-        <Link to="/jars/new" className="text-sm font-bold text-violet-700 hover:text-violet-900">← 만들기 방식 다시 선택</Link>
+        <Link to="/jars/new" className="text-sm font-bold text-emerald-900 hover:underline">← 만들기 방식 다시 선택</Link>
         {!draftId && previousDraftId && (
           <Link to={`?draft=${previousDraftId}`} className="ml-4 text-sm font-bold text-emerald-800 underline">기존 초안으로 돌아가기</Link>
         )}
-        {!catalogSelection && <section className={studioPage ? "studio-intro mt-4 py-3" : "mt-4 rounded-[28px] border border-white bg-gradient-to-br from-[#e7f2ec] via-[#fffdf7] to-[#f8e9dc] p-6 shadow-[0_12px_36px_rgba(42,74,57,0.06)] sm:p-8"}>
-          <span className="inline-flex rounded-full bg-white/80 px-4 py-2 text-xs font-black tracking-wide text-emerald-800">Memory Jar의 작은 저금통 공방</span>
+        {!catalogSelection && <section className={aiPage ? "ai-intro" : studioPage ? "studio-intro mt-4 py-3" : "mt-4 rounded-[28px] border border-white bg-gradient-to-br from-[#e7f2ec] via-[#fffdf7] to-[#f8e9dc] p-6 shadow-[0_12px_36px_rgba(42,74,57,0.06)] sm:p-8"}>
+          {aiPage ? <h1 className="sr-only">저금통 디자인 편집</h1> : <><span className="inline-flex rounded-full bg-white/80 px-4 py-2 text-xs font-black tracking-wide text-emerald-800">Memory Jar의 작은 저금통 공방</span>
           <h1 className="mt-4 text-3xl font-black tracking-tight text-slate-800 sm:text-4xl">{stepIntro[0]}</h1>
-          <p className="mt-3 text-sm leading-6 text-slate-600">{stepIntro[1]}</p>
+          <p className="mt-3 text-sm leading-6 text-slate-600">{stepIntro[1]}</p></>}
           <DesignProgress activeStep={draftId ? galleryStep : imageStep ? 2 : 1} bodyOnly={bodyOnlyDraft} onStepSelect={selectEarlierStep} busy={saving || returningToStep} />
         </section>}
 
