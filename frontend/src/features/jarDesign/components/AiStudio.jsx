@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { AI_STYLE_PREVIEWS } from "../aiStylePreviews.mjs";
+import { AI_STYLE_PREVIEWS, AI_STYLE_LABELS, isSelectableStyle } from "../aiStylePreviews.mjs";
 import { designImageRendering } from "../imageRendering.mjs";
-import { coverPhotoFrame, WHOLE_PHOTO } from "../photoFraming.mjs";
+import { containPhotoFrame, WHOLE_PHOTO } from "../photoFraming.mjs";
 import { storedSlot } from "../slotGeometry.mjs";
 import AiStylePicker from "./AiStylePicker";
 import JarDesignImage from "./JarDesignImage";
 
-const title = id => AI_STYLE_PREVIEWS.find(style => style.id === id)?.title || id;
+const title = id => AI_STYLE_LABELS[id] || id;
 
 /** 미리보기 전환은 로컬에서만 처리한다. 사용 버튼을 눌러야 실제 편집 대상이 바뀐다. */
 export default function AiStudio({ draft, body, originalUrl, urls, busy, processing, connected, selecting,
@@ -15,7 +15,10 @@ export default function AiStudio({ draft, body, originalUrl, urls, busy, process
     .sort((a, b) => b.generationId - a.generationId);
   const newest = results[0]?.generationId;
   const latest = draft.generations?.reduce((last, item) => !last || item.generationId > last.generationId ? item : last, null);
-  const [style, setStyle] = useState(processing || results.find(g => g.generationId === draft?.selectedGenerationId)?.style || results[0]?.style || "CUTE_2D");
+  const [style, setStyle] = useState(() => {
+    const previous = processing || results.find(g => g.generationId === draft?.selectedGenerationId)?.style || results[0]?.style;
+    return isSelectableStyle(previous) ? previous : "CUTE_2D";
+  });
   const [view, setView] = useState({ newest, id: draft?.selectedGenerationId, original: draft?.selectedDesignType === "ORIGINAL", filter: "ALL" });
   // 새 결과가 도착하면 이전 필터에 가려지지 않게 한다. 단순 URL 갱신 때는 보고 있던 그림을 유지한다.
   if (newest !== view.newest) setView({ newest, id: newest, original: false, filter: "ALL" });
@@ -26,9 +29,9 @@ export default function AiStudio({ draft, body, originalUrl, urls, busy, process
   const isSelected = active && draft?.selectedGenerationId === active.generationId;
   const locked = busy || Boolean(processing) || draft?.status !== "ACTIVE";
   const photoFrame = !body ? null : active
-    ? (isSelected && draft.photoFrame ? draft.photoFrame : coverPhotoFrame(body.window))
+    ? (isSelected && draft.photoFrame ? draft.photoFrame : containPhotoFrame())
     : draft.aiInputPhotoFrame || (draft.selectedDesignType === "ORIGINAL" && draft.photoFrame)
-      || coverPhotoFrame(body.window, draft.originalContentFrame || WHOLE_PHOTO);
+      || containPhotoFrame(draft.originalContentFrame || WHOLE_PHOTO);
 
   return <>
     <header className="ai-heading">
@@ -90,7 +93,7 @@ export default function AiStudio({ draft, body, originalUrl, urls, busy, process
     {error && <p role="alert" className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
     <details className="mt-3 text-xs leading-6 text-[#606e61]">
       <summary className="cursor-pointer font-bold">AI 변환 안내</summary>
-      꽃은 스타일 예시예요. 원본의 배경도 함께 담아요. 부드러운 3D와 크롬 미러는 입체감 있는 그림으로 만들어져요.
+      꽃은 스타일 예시예요. 원본의 배경도 함께 담아요. 3D는 입체감 있는 그림으로 만들어져요.
       {body && <p>{body.name}의 모양은 유지하고 저장한 사진 영역을 꾸며요. 결과를 선택한 뒤 사진 배치를 조절할 수 있어요.</p>}
     </details>
   </>;

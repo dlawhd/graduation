@@ -7,6 +7,7 @@ import { DEFAULT_JAR_SCENERY, findJarScenery } from "../../jarDetail/scenery/jar
 import { presentCreation } from "../creationTiming.mjs";
 import { isFutureJarOpenTime, jarOpenTimeAfterDays } from "../../jarDetail/utils/jarOpenTime.mjs";
 import { getThemeIcon } from "../../jarDetail/theme/jarDetailTheme";
+import { draftTextureUrls } from "../textureSource.mjs";
 import { draftImageRendering } from "../imageRendering.mjs";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -218,7 +219,7 @@ export default function JarDesignFinalizePanel({
             {isCustom && imageUrl && (
               <JarDesignImage key={imageKey} bodyStyle={draft.bodyStyle} customBody={draft.customBody} photoFrame={draft.photoFrame} imageUrl={imageUrl} alt="최종 저금통 디자인 미리보기"
                 imageStyle={cutoutMaskStyle} imageRendering={draftImageRendering(draft)}
-                allow3D slot={previewState === "ready" ? slot : null} viewDisabled={previewState !== "ready" || formLocked}
+                allow3D {...draftTextureUrls(draft)} slot={previewState === "ready" ? slot : null} viewDisabled={previewState !== "ready" || formLocked}
                 onImageLoad={(event) => {
                   if (event.currentTarget.naturalWidth === event.currentTarget.naturalHeight) {
                     setLoadedImageKey(imageKey);
@@ -236,7 +237,7 @@ export default function JarDesignFinalizePanel({
             )}
             {bodyOnly && (
               <JarDesignImage bodyStyle={draft.bodyStyle} customBody={draft.customBody} fillEmptyBody alt="모양만 사용한 저금통 최종 미리보기"
-                allow3D slot={slot} viewDisabled={formLocked} />
+                allow3D {...draftTextureUrls(draft)} slot={slot} viewDisabled={formLocked} />
             )}
             {!isCustom && !bodyOnly && (
               <div className={`flex h-full flex-col items-center justify-center p-8 text-center ${form.scenery ? "" : "bg-gradient-to-br from-violet-100 via-white to-pink-100"}`}>

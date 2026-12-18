@@ -232,7 +232,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
   const sourceTabs = <div className="studio-basic-section image-source-options"><h2 className="mb-3 text-sm font-black text-slate-800">사진 또는 그림 추가</h2><div className="grid grid-cols-2 gap-2" role="tablist" aria-label="디자인 원본 입력 방식">
     <button type="button" disabled={saving} role="tab" aria-selected={inputMode === "DRAW"} onClick={() => { sourceSelection.current += 1; setReadingSource(false); setInputMode("DRAW"); }} className={`min-h-12 rounded-xl px-2 text-xs font-bold ${inputMode === "DRAW" ? "bg-emerald-700 text-white" : "border border-slate-200 bg-white text-slate-600"}`}>직접 그리기</button>
     <button type="button" disabled={saving} role="tab" aria-selected={inputMode === "UPLOAD"} onClick={() => setInputMode("UPLOAD")} className={`min-h-12 rounded-xl px-2 text-xs font-bold ${inputMode === "UPLOAD" ? "bg-emerald-700 text-white" : "border border-slate-200 bg-white text-slate-600"}`}>이미지 불러오기</button>
-  </div><p className="mt-3 text-xs leading-5 text-slate-500">직접 그리거나 사진을 골라주세요. 위치와 크기는 다음 단계에서 맞춰요.</p></div>;
+  </div><p className="mt-3 text-xs leading-5 text-slate-500">직접 그리거나 이미지를 골라주세요.</p></div>;
   const previousDraftId = parseDraftId(location.state?.previousDesignDraftId);
   function selectEarlierStep(step) {
     if (saving || returningToStep) return;
@@ -326,10 +326,6 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
         {/* 모양을 다시 고르는 동안에도 그림판을 숨겨 유지하여 작성 중인 그림을 잃지 않는다. */}
         {!draftId && (
           <section hidden={!imageStep} className="image-input-studio mt-6">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50/80 px-4 py-3">
-              <div><p className="text-xs font-bold text-emerald-700">선택한 제작 방식</p><p className="mt-1 font-black text-slate-800">{body?.name || "이미지만 사용하기"}</p></div>
-              <button type="button" disabled={saving} onClick={() => setSearchParams(body ? { body: body.id } : {})} className="min-h-11 rounded-xl bg-white px-4 text-sm font-bold text-emerald-800 disabled:opacity-50">모양 다시 고르기</button>
-            </div>
             <div className="studio-workspace">
               <div hidden={inputMode !== "DRAW"} className="studio-editor min-w-0"><JarDesignCanvas workshopLayout toolboxHeader={sourceTabs} transparentOutput={body?.id === "CUSTOM"} disabled={saving || !imageStep || inputMode !== "DRAW"} onConfirm={setDesignSource} initialCanvas={initialImageCanvas} onSnapshot={value => early.patch({ imageCanvas: value })} onDirtyChange={value => { setSourceDirty(value); early.patch({ sourceDirty: value }); }} /></div>
               {inputMode === "UPLOAD" && (

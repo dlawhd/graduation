@@ -45,8 +45,9 @@ test("채워진 틀을 먼저 그리고 사진을 그 위에 합성한다", () =
   const drawn = [], artwork = {}, photo = {};
   let fills = 0;
   const context = { clearRect(){}, fillRect(){fills++;}, save(){}, restore(){}, beginPath(){}, rect(){}, clip(){},
+    moveTo(){}, lineTo(){}, closePath(){}, fill(rule){ assert.equal(rule,"evenodd"); drawn.push(this.fillStyle); },
     drawImage(image) { drawn.push(image); } };
   drawBody3DPhoto(context, photo, body3DProfile(basicBodyOutline("ROUND")), { x:0, y:0, width:1, height:0.5, fit:"CONTAIN" }, false, artwork);
-  assert.deepEqual(drawn, [artwork, photo]);
+  assert.deepEqual(drawn, [artwork, "#fffdf8", photo]);
   assert.equal(fills, 1, "틀을 그린 뒤 흰색을 덧칠하지 않는다");
 });

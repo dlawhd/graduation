@@ -38,6 +38,30 @@ class JarAiGenerationPreviewServiceTest {
     @Mock private S3Properties s3Properties;
     @Mock private S3Client s3Client;
 
+    @Test
+    void readsOnlySuccessfulCandidateFromOwnedDraft() {
+        var draft = mock(JarDesignDraft.class);
+        var generation = mock(JarAiGeneration.class);
+        when(draftRepository.findById(10L)).thenReturn(Optional.of(draft));
+        when(draft.isOwner(2L)).thenReturn(false);
+        when(draft.isOwner(1L)).thenReturn(true);
+        when(draft.isActiveAndNotExpired(any())).thenReturn(true);
+        when(generationRepository.findByGenerationIdAndDraft_DraftId(100L, 10L)).thenReturn(Optional.of(generation));
+        when(generation.isSelectableSucceededCandidate()).thenReturn(false, true);
+        assertThatThrownBy(() -> service().readGenerationImage(2L, 10L, 100L)).isInstanceOf(ApiException.class);
+        verifyNoInteractions(generationRepository);
+        assertThatThrownBy(() -> service().readGenerationImage(1L, 10L, 100L)).isInstanceOf(ApiException.class);
+        verifyNoInteractions(s3Client);
+
+        when(generation.getGeneratedS3Key()).thenReturn("candidate.png");
+        when(s3Properties.getBucket()).thenReturn("private-bucket");
+        byte[] png = {(byte) 137, 80, 78, 71, 13, 10, 26, 10};
+        when(s3Client.getObject(any(GetObjectRequest.class))).thenReturn(new ResponseInputStream<>(
+                GetObjectResponse.builder().contentLength((long) png.length).build(), new ByteArrayInputStream(png)));
+        assertThat(service().readGenerationImage(1L, 10L, 100L)).isEqualTo(png);
+        verify(s3Client).getObject(argThat((GetObjectRequest request) -> "candidate.png".equals(request.key())));
+    }
+
     @Test void ownerGetsOriginalAndBorderReadUrlsWithSameExpiryWithoutAdditionalDraftQuery() throws Exception {
         var draft=mock(JarDesignDraft.class);var signed=mock(PresignedGetObjectRequest.class);
         when(draftRepository.findById(10L)).thenReturn(Optional.of(draft));when(draft.isOwner(1L)).thenReturn(true);

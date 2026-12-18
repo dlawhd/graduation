@@ -46,12 +46,7 @@ public class JarAiGenerationPreviewService {
     public JarAiGenerationPreviewResponse createPreviewUrl(Long userId, Long draftId, Long generationId) {
         JarDesignDraft draft=findOwnedActiveDraft(userId,draftId);
 
-        JarAiGeneration generation = generationRepository.findByGenerationIdAndDraft_DraftId(generationId, draftId)
-                .orElseThrow(() -> new ApiException(AiDraftErrorCode.AI_GENERATION_NOT_FOUND));
-        if (!generation.isSelectableSucceededCandidate()) {
-            throw new ApiException(AiDraftErrorCode.AI_GENERATION_NOT_SELECTABLE);
-        }
-
+        JarAiGeneration generation = requireCandidate(draftId, generationId);
         var candidate=presignPreviewUrl(generation.getGeneratedS3Key());
         return new JarAiGenerationPreviewResponse(candidate.previewUrl(),candidate.expiresAt(),
                 draft.getBodyArtworkS3Key()==null?null:presignPreviewUrl(draft.getBodyArtworkS3Key()).previewUrl());
@@ -71,10 +66,29 @@ public class JarAiGenerationPreviewService {
                 draft.getBodyArtworkS3Key()==null?null:presignPreviewUrl(draft.getBodyArtworkS3Key()).previewUrl());
     }
 
-    /** 이전 단계로 돌아갈 때만 소유자가 편집용 PNG를 API로 읽는다. S3 I/O 동안 DB 트랜잭션을 열지 않는다. */
+    /** 초안 소유자가 편집용 PNG를 API로 읽는다. S3 I/O 동안 DB 트랜잭션을 열지 않는다. */
     public byte[] readEditableImage(Long userId, Long draftId, EditablePart part) {
         JarDesignDraft draft = findOwnedActiveDraft(userId, draftId);
         String key = part == EditablePart.BODY ? draft.getBodyArtworkS3Key() : draft.getOriginalS3Key();
+        return readPng(key);
+    }
+
+    /** 3D에서 픽셀을 읽을 수 있도록 소유자의 유효한 AI 후보만 API로 전달한다. */
+    public byte[] readGenerationImage(Long userId, Long draftId, Long generationId) {
+        findOwnedActiveDraft(userId, draftId);
+        return readPng(requireCandidate(draftId, generationId).getGeneratedS3Key());
+    }
+
+    private JarAiGeneration requireCandidate(Long draftId, Long generationId) {
+        JarAiGeneration generation = generationRepository.findByGenerationIdAndDraft_DraftId(generationId, draftId)
+                .orElseThrow(() -> new ApiException(AiDraftErrorCode.AI_GENERATION_NOT_FOUND));
+        if (!generation.isSelectableSucceededCandidate()) {
+            throw new ApiException(AiDraftErrorCode.AI_GENERATION_NOT_SELECTABLE);
+        }
+        return generation;
+    }
+
+    private byte[] readPng(String key) {
         if (key == null || key.isBlank()) {
             throw new ApiException(AiDraftErrorCode.AI_GENERATION_PREVIEW_UNAVAILABLE);
         }

@@ -12,7 +12,7 @@ import CandidateComparison from "./CandidateComparison";
 import { storedSlot } from "../slotGeometry.mjs";
 import PhotoFrameEditor from "./PhotoFrameEditor";
 import AiStudio from "./AiStudio";
-import { AI_STYLE_PREVIEWS } from "../aiStylePreviews.mjs";
+import { AI_STYLE_LABELS, isSelectableStyle } from "../aiStylePreviews.mjs";
 import { samePhotoFrame } from "../photoFraming.mjs";
 import { getJarBody } from "../jarBodies.mjs";
 import { designSelectionKey, canEditDesignDetails } from "../designWorkflow.mjs";
@@ -29,7 +29,6 @@ import {
   selectJarDesign,
 } from "../../../api/jarDesignDraftApi";
 
-const AI_STYLES = AI_STYLE_PREVIEWS.map(({ id, title, description }) => [id, title, description]);
 const CONNECTED_SAFETY_REFRESH_MS = 30_000;
 const DISCONNECTED_FALLBACK_REFRESH_MS = 3_000;
 
@@ -344,24 +343,6 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
     }
   }
 
-  /** 직접 디자인 대신 기존 기본 테마 선택 페이지로 돌아간다. Draft는 TTL 정리 정책을 유지한다. */
-  async function handleSelectDefault() {
-    if (actionInFlight.current || finalizing || selectingGenerationId !== null || slotSaving || cutoutSaving || !confirmDiscardEdits()) return;
-    actionInFlight.current = true;
-    setSelectingGenerationId("default");
-    setError("");
-    try {
-      // 기본 테마의 8종 선택·미리보기·기존 생성 폼을 그대로 재사용한다. 임시 Draft는 기존 TTL로 정리된다.
-      navigate("/jars/new?mode=default");
-      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    } catch (requestError) {
-      setError(getJarDesignDraftError(requestError).message);
-    } finally {
-      setSelectingGenerationId(null);
-      actionInFlight.current = false;
-    }
-  }
-
   const customSelected = ["ORIGINAL", "AI"].includes(draft?.selectedDesignType);
   const detailsReady = canEditDesignDetails(draft, confirmedSelectionKey);
   const selectedPreview = draft?.selectedDesignType === "ORIGINAL" ? originalPreviewUrl : previewUrls[draft?.selectedGenerationId];
@@ -518,12 +499,11 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
           <p className="mt-2">{failure.message}</p>
           <p className="text-xs">후보 #{generation.generationId} 확인 코드 {failure.diagnosticCode}</p>
           <button type="button" onClick={() => setInquiryGeneration(generation)} className="min-h-11 font-bold underline">{inquiryButtonLabel(inquiries[generation.generationId])}</button>
-          {failure.canRetry && <button type="button" onClick={() => void handleGenerate(generation.style)}
+          {failure.canRetry && isSelectableStyle(generation.style) && <button type="button" onClick={() => void handleGenerate(generation.style)}
             disabled={loading || hasProcessingGeneration || selectingGenerationId !== null || slotSaving || cutoutSaving || Boolean(generatingStyle) || draftStatus !== "ACTIVE"}
             className="ml-3 min-h-11 font-bold underline disabled:opacity-50">이 스타일로 다시 시도</button>}
         </details>;
       })}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 p-4"><p className="text-xs leading-5 text-slate-500">직접 그린 디자인 대신, 기본 테마 저금통을 써도 좋아요.</p><button type="button" onClick={() => void handleSelectDefault()} disabled={loading || draftStatus !== "ACTIVE" || hasProcessingGeneration || selectingGenerationId !== null || slotSaving || cutoutSaving || Boolean(generatingStyle) || draft?.selectedDesignType === "DEFAULT"} className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-600 disabled:opacity-50">{draft?.selectedDesignType === "DEFAULT" ? "기본 저금통 선택됨 ✓" : "기본 저금통으로 계속하기 →"}</button></div>
       {comparisonId !== null && (() => { const candidate = draft?.generations?.find((g) => g.generationId === comparisonId); return candidate && <CandidateComparison slot={draft ? storedSlot(draft) : null} bodyStyle={draft?.bodyStyle} customBody={draft?.customBody} photoFit={draft?.photoFrame?.fit} originalContentFrame={draft?.originalContentFrame} originalPhotoFrame={draft?.aiInputPhotoFrame} originalUrl={originalPreviewUrl} candidateUrl={previewUrls[comparisonId]} title={styleLabel(candidate.style)} style={candidate.style} disabled={selectingGenerationId !== null || slotSaving || cutoutSaving || hasProcessingGeneration}
         onClose={() => setComparisonId(null)} onSelect={() => { setComparisonId(null); handleUsePreview(comparisonId); }} />; })()}
       </>}
@@ -533,11 +513,6 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
         {draft.selectedDesignType === "AI" && <button type="button" disabled={Boolean(generatingStyle) || hasProcessingGeneration || selectingGenerationId !== null}
           onClick={() => { setConfirmedSelectionKey(designSelectionKey(draft)); scrollToEditorRef.current = true; }}
           className="mt-3 block min-h-11 rounded-xl bg-violet-600 px-4 text-sm font-bold text-white disabled:opacity-50">선택한 후보로 입구 설정하기 →</button>}
-      </div>}
-      {!loading && draft?.status === "ACTIVE" && customSelected && <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
-        <p className="text-sm text-emerald-900">{body ? `${body.name}에 사진을 배치했어요. 투입구를 정하기 전에 사진 배치를 다시 조절할 수 있어요.` : "이미지만 사용하고 있어요. 아래에서 배경을 지우거나 외곽선을 잘라낼 수 있어요."}</p>
-        <button type="button" disabled={slotSaving || cutoutSaving || compositionSaving || Boolean(generatingStyle) || selectingGenerationId !== null || hasProcessingGeneration}
-          onClick={() => { if (confirmDiscardEdits()) setEditingComposition(true); }} className="min-h-11 rounded-xl border border-emerald-200 bg-white px-4 text-sm font-bold text-emerald-900 disabled:opacity-50">{body ? "사진 배치와 저금통 모양 조절" : "저금통 모양을 사용하기"}</button>
       </div>}
       {!loading && detailsReady && (
         <div data-design-step="4">
@@ -590,5 +565,5 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
 }
 
 function styleLabel(style) {
-  return AI_STYLES.find(([value]) => value === style)?.[1] || style;
+  return AI_STYLE_LABELS[style] || style;
 }

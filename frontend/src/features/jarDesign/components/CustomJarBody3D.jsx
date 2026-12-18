@@ -281,7 +281,15 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
               const context=canvas.getContext("2d"),r=preparedPhotoLayout(preparedBody.window,placement,photoImage);
               context.clearRect(0,0,480,480);context.fillStyle="#fffdf8";context.fillRect(0,0,480,480);
               context.imageSmoothingEnabled=pixelRendering!=="pixelated";
+              context.save();
+              if (placement?.fit === "CONTAIN") {
+                context.beginPath();
+                context.rect(r.x + placement.x*r.width, r.y + placement.y*r.height,
+                  placement.width*r.width, placement.height*r.height);
+                context.clip();
+              }
               context.drawImage(photoImage,r.x,r.y,r.width,r.height);
+              context.restore();
             } else {
               const context=canvas.getContext("2d");
               const artwork=textureImage?.complete&&textureImage.naturalWidth===480?textureImage:null;

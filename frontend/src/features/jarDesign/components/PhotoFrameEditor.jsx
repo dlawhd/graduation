@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { SELECTABLE_JAR_BODIES as JAR_BODIES, getJarBody } from "../jarBodies.mjs";
-import { WHOLE_PHOTO, coverPhotoFrame, normalizePhotoFrame, resizePhotoFrame, photoFrameControls, samePhotoFrame } from "../photoFraming.mjs";
+import { WHOLE_PHOTO, containPhotoFrame, coverPhotoFrame, normalizePhotoFrame, resizePhotoFrame, photoFrameControls, samePhotoFrame } from "../photoFraming.mjs";
 import { draftImageRendering } from "../imageRendering.mjs";
 import { createPreviewImageKey, resolvePreviewImageState } from "../previewImageState.mjs";
 import { updateJarDesignComposition, getJarDesignDraftError } from "../../../api/jarDesignDraftApi";
@@ -13,8 +13,8 @@ export default function PhotoFrameEditor({ draft, previewUrl, disabled, onSaved,
   const body = getJarBody(bodyId, draft.customBody);
   const source = draft.selectedDesignType === "ORIGINAL" ? draft.originalContentFrame || WHOLE_PHOTO : WHOLE_PHOTO;
 
-  // 예전 전체 보기 배치는 편집할 때만 현재 틀에 맞춘다. 적용 전에는 원본과 저장값을 유지한다.
-  const [frame, setFrame] = useState(() => draft.photoFrame && draft.photoFrame.fit !== "CONTAIN" ? draft.photoFrame : coverPhotoFrame(body.window, source));
+  // 저장된 배치는 그대로 열고 새 사진은 원본의 실제 내용 전체에서 시작한다.
+  const [frame, setFrame] = useState(() => draft.photoFrame || containPhotoFrame(source));
   const [loadedKey, setLoadedKey] = useState("");
   const [failedKey, setFailedKey] = useState("");
   const [retryAttempt, setRetryAttempt] = useState(0);
@@ -27,15 +27,16 @@ export default function PhotoFrameEditor({ draft, previewUrl, disabled, onSaved,
   const imageState = resolvePreviewImageState({ isCustom:true, imageUrl:previewUrl, imageKey, loadedImageKey:loadedKey, failedImageKey:failedKey });
   const ready = imageState === "ready";
   const dirty = bodyId !== draft.bodyStyle || !samePhotoFrame(frame, draft.photoFrame);
-  const controls = photoFrameControls(frame, body.window, source);
+  // 예전에 저장한 잘린 사진도 모서리를 잡는 순간 비율이 바뀌지 않도록 한다.
+  const controls = photoFrameControls(frame, frame, source);
   const locked = Boolean(disabled || saving || retrying || !ready || blocked);
   useEffect(() => { onDirtyChange?.(dirty); return () => onDirtyChange?.(false); }, [dirty, onDirtyChange]);
 
   function adjust(next) {
     const c = { ...controls, ...next };
-    setFrame(coverPhotoFrame(body.window, source, c.zoom, c.x, c.y));
+    setFrame(containPhotoFrame(coverPhotoFrame(frame, source, c.zoom, c.x, c.y)));
   }
-  function changeBody(id) { setBodyId(id); setFrame(coverPhotoFrame(getJarBody(id, draft.customBody).window, source)); }
+  function changeBody(id) { setBodyId(id); setFrame(containPhotoFrame(source)); }
   function startDrag(event) {
     if (locked || drag.current || (event.pointerType === "mouse" && event.button !== 0)) return;
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -51,8 +52,8 @@ export default function PhotoFrameEditor({ draft, previewUrl, disabled, onSaved,
     const start = drag.current;
     if (locked || !start || event.pointerId !== start.id) return;
     if (start.corner) {
-      setFrame(resizePhotoFrame(start.frame, body.window, source, start.corner,
-        (event.clientX - start.x) / start.rect.width, (event.clientY - start.y) / start.rect.height));
+      setFrame(containPhotoFrame(resizePhotoFrame(start.frame, start.frame, source, start.corner,
+        (event.clientX - start.x) / start.rect.width, (event.clientY - start.y) / start.rect.height)));
       return;
     }
     // 사진을 끌어 움직이면 보이는 원본 영역은 반대 방향으로 이동한다. 모바일/키보드도 같은 경계 제한을 쓴다.
@@ -98,14 +99,14 @@ export default function PhotoFrameEditor({ draft, previewUrl, disabled, onSaved,
   return <section aria-label="사진 배치" className="rounded-[28px] border border-[#e7dece] bg-[#fffcf6] shadow-[0_12px_36px_#6b50300c] p-4 sm:p-7">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><span className="rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-800">사진 배치</span><h2 className="mt-4 text-2xl font-black text-stone-800">담고 싶은 순간을 골라요</h2></div>
       {onCancel && <button type="button" onClick={onCancel} disabled={saving} className="min-h-11 rounded-xl border border-stone-200 bg-white px-4 text-sm font-bold text-stone-600">편집 취소</button>}</div>
-    <p className="mt-3 text-sm leading-6 text-[#776b59]">밝은 칸을 옮기고 모서리로 크기를 맞춰요.</p>
+    <p className="mt-3 text-sm leading-6 text-[#776b59]">모서리를 당겨 담을 부분을 골라요. 남는 공간은 아이보리색으로 채워져요.</p>
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
       <label className="flex min-w-0 flex-1 items-center gap-2 font-bold text-[#42634e]"><span className="hidden sm:inline">저금통 모양</span><select aria-label="사진 배치 저금통 모양" value={bodyId} disabled={locked} onChange={e=>changeBody(e.target.value)} className="min-h-11 min-w-0 w-full rounded-full border border-[#e5dccd] bg-white px-3 sm:w-auto">
         {draft.customBody && <option value="CUSTOM">내가 만든 틀</option>}
         {bodyId !== "CUSTOM" && !JAR_BODIES.some(b=>b.id===bodyId) && <option value={bodyId}>{body.name}</option>}
         {JAR_BODIES.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
       </select></label>
-      <button type="button" disabled={locked} onClick={()=>setFrame(coverPhotoFrame(body.window, source))} className="min-h-11 rounded-full border border-[#e5dccd] bg-white px-4 text-xs font-bold">처음 위치로</button>
+      <button type="button" disabled={locked} onClick={()=>setFrame(containPhotoFrame(source))} className="min-h-11 rounded-full border border-[#e5dccd] bg-white px-4 text-xs font-bold">사진 전체 선택</button>
     </div>
     <div data-photo-comparison className="mt-6 grid items-start gap-5 md:grid-cols-2">
       <div><p className="mb-3 text-xs font-bold text-stone-600">밝은 영역이 저금통에 담겨요</p>

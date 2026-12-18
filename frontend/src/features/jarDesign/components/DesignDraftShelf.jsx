@@ -7,7 +7,7 @@ import { BODY_ONLY_DESIGN_STEPS, DESIGN_STEPS, resumableDesignStep } from "../de
 import { storedSlot } from "../slotGeometry.mjs";
 import { toCutoutMaskStyle } from "../cutoutGeometry.mjs";
 import { getJarBody } from "../jarBodies.mjs";
-import { coverPhotoFrame, WHOLE_PHOTO } from "../photoFraming.mjs";
+import { containPhotoFrame, WHOLE_PHOTO } from "../photoFraming.mjs";
 import JarDesignImage from "./JarDesignImage";
 import { listEarlyDesignDrafts, readEarlyDesignDraft, writeEarlyDesignDraft } from "../earlyDesignDraftStore.mjs";
 import { createDesignDraftPager } from "../designDraftPager.mjs";
@@ -55,7 +55,7 @@ function DraftCard({ row, userId, busy, onDelete }) {
   const form = row.kind === "LOCAL" ? null : readDesignResume(userId, row.draftId, "form");
   const body = getJarBody(draft?.bodyStyle, draft?.customBody);
   const customBody = draft?.customBody && { ...draft.customBody, artworkUrl: preview?.local ? draft.customBody.artworkUrl : preview?.bodyArtworkUrl };
-  const frame = draft?.photoFrame || (body ? coverPhotoFrame(body.window, draft?.selectedDesignType === "AI" ? WHOLE_PHOTO : draft?.originalContentFrame || WHOLE_PHOTO) : null);
+  const frame = draft?.photoFrame || (body ? containPhotoFrame(draft?.selectedDesignType === "AI" ? WHOLE_PHOTO : draft?.originalContentFrame || WHOLE_PHOTO) : null);
   return <li className="min-w-0 rounded-2xl border border-emerald-100 p-4">
     <div className="flex items-center gap-3">
     <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-50/60">

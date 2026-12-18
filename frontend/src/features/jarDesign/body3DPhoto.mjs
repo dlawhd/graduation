@@ -21,6 +21,15 @@ export function drawBody3DPhoto(context,image,profile,frame,pixelated=false,artw
   context.clearRect(0,0,480,480);context.fillStyle="#ffffff";context.fillRect(0,0,480,480);
   // 사진 창 바깥과 그림의 투명한 부분에서 기존 채움과 외곽선을 볼 수 있도록 바탕부터 그린다.
   if (artwork) context.drawImage(artwork,0,0,480,480);
+  if (frame?.fit === "CONTAIN") {
+    context.fillStyle = "#fffdf8";
+    context.beginPath();
+    for (const polygon of profile.photoContours || [profile.photoOutline]) {
+      polygon.forEach(({x,y}, i) => i ? context.lineTo(x,y) : context.moveTo(x,y));
+      context.closePath();
+    }
+    context.fill("evenodd");
+  }
   context.save();context.imageSmoothingEnabled=!pixelated;
   const c=layout.clip,r=layout.image;
   context.beginPath();context.rect(c.x,c.y,c.width,c.height);context.clip();

@@ -19,10 +19,7 @@ export function supportStatusPresentation(status) {
     RESOLVED: { icon: "✓", className: "border-emerald-200 bg-emerald-50 text-emerald-800" },
   }[status] || { icon: "—", className: "border-slate-200 bg-slate-100 text-slate-700" };
 }
-export const SUPPORT_STYLE = {
-  CUTE_2D: "귀여운 2D", SOFT_25D: "부드러운 3D", WATERCOLOR: "수채화", HAND_DRAWN: "손그림", WEIRDO: "기괴", PIXEL: "픽셀",
-  NEON_DRAWING: "네온 드로잉", CHROME_MIRROR: "크롬 미러", RISO_PRINT: "리소 프린트",
-};
+export { AI_STYLE_LABELS as SUPPORT_STYLE } from "../jarDesign/aiStylePreviews.mjs";
 /** 로그인 전이나 계정 전환 중에는 이전 계정의 운영 권한을 재사용하지 않는다. 서버 권한 검사도 별도로 유지한다. */
 export function canViewSupportInquiries(operator, userId, permission) {
   if (!operator) return true;

@@ -23,7 +23,7 @@ export function normalizePhotoFrame(frame, source = WHOLE_PHOTO) {
   const bounds = validPhotoFrame(source) ? source : WHOLE_PHOTO;
   const width = round(clamp(frame.width, .000001, bounds.width));
   const height = round(clamp(frame.height, .000001, bounds.height));
-  return { x: round(clamp(frame.x, bounds.x, Math.max(bounds.x, Math.min(1-width, bounds.x+bounds.width-width)))),
+  return { ...(frame.fit === "CONTAIN" ? { fit: "CONTAIN" } : {}), x: round(clamp(frame.x, bounds.x, Math.max(bounds.x, Math.min(1-width, bounds.x+bounds.width-width)))),
     y: round(clamp(frame.y, bounds.y, Math.max(bounds.y, Math.min(1-height, bounds.y+bounds.height-height)))), width, height };
 }
 
@@ -51,7 +51,10 @@ export function photoFrameStyle(frame, window) {
     }
     width *= low; height *= low;
   }
-  return { position: "absolute", maxWidth: "none", width: `${round(width*100/frame.width)}%`, height: `${round(height*100/frame.height)}%`,
+  // 여백에 선택 밖의 원본 픽셀이 나타나지 않도록 이미지 자체도 자른다.
+  const inset = [frame.y, 1-frame.x-frame.width, 1-frame.y-frame.height, frame.x]
+    .map(value => round(Math.max(0, value) * 100) + "%").join(" ");
+  return { ...(fit ? { clipPath: "inset(" + inset + ")" } : {}), position: "absolute", maxWidth: "none", width: `${round(width*100/frame.width)}%`, height: `${round(height*100/frame.height)}%`,
     left: `${round((1-width)*50-frame.x/frame.width*width*100)}%`, top: `${round((1-height)*50-frame.y/frame.height*height*100)}%`, objectFit: "fill" };
 }
 

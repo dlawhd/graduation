@@ -113,6 +113,18 @@ public class JarDesignDraftController {
     public ResponseEntity<byte[]> getEditableImage(Authentication authentication, @PathVariable Long draftId,
             @RequestParam(defaultValue = "ORIGINAL") JarAiGenerationPreviewService.EditablePart part) {
         byte[] bytes = generationPreviewService.readEditableImage(extractCurrentUserId(authentication), draftId, part);
+        return privatePng(bytes);
+    }
+
+    /** 브라우저에서 저장소에 직접 접근하지 않고 3D용 AI 그림을 읽는다. */
+    @GetMapping("/{draftId}/generations/{generationId}/content")
+    public ResponseEntity<byte[]> getGenerationImage(Authentication authentication, @PathVariable Long draftId,
+            @PathVariable Long generationId) {
+        return privatePng(generationPreviewService.readGenerationImage(
+                extractCurrentUserId(authentication), draftId, generationId));
+    }
+
+    private ResponseEntity<byte[]> privatePng(byte[] bytes) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG)
                 .header("X-Content-Type-Options", "nosniff").body(bytes);
     }

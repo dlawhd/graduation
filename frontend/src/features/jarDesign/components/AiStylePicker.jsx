@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { AI_STYLE_PREVIEWS } from "../aiStylePreviews.mjs";
 import "../aiStudio.css";
 
-/** 좁은 화면에서는 가로로 넘기고, 넓은 화면에서는 아홉 가지를 한눈에 비교한다. */
+/** 좁은 화면에서는 가로로 넘기고, 넓은 화면에서는 여섯 가지를 한눈에 비교한다. */
 export default function AiStylePicker({ value, onChange, disabled = false }) {
   const strip = useRef(null);
   const current = AI_STYLE_PREVIEWS.find(style => style.id === value);
