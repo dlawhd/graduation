@@ -22,6 +22,19 @@ class AiPromptCatalogTest {
 
     private final AiPromptCatalog catalog = new AiPromptCatalog();
 
+    @ParameterizedTest
+    @CsvSource({
+            "SHIN_CHAN,Crayon Shin-chan,Shinnosuke",
+            "GHIBLI,Howl's Moving Castle,Princess Mononoke",
+            "YOUR_NAME,Kimi no Na wa,contemporary clothing"
+    })
+    void animeStylesHaveDistinctArtDirectionAndSharedComposition(JarAiStyle style, String work, String detail) {
+        var definition = catalog.resolve(style);
+        assertThat(definition.promptVersion()).isEqualTo("ANIME_SCENE_V1+" + style.name() + "_V1");
+        assertThat(definition.prompt()).contains(work, detail, "exact number and species of subjects");
+        assertThat(definition.postprocessVersion()).isNull();
+    }
+
     /** 새 스타일이 이름만 다르고 같은 표현을 요청하거나 기존 버전을 덮어쓰지 않게 한다. */
     @ParameterizedTest
     @CsvSource({
@@ -61,7 +74,7 @@ class AiPromptCatalogTest {
         assertThat(catalog.resolve(JarAiStyle.WEIRDO).promptVersion())
                 .isEqualTo("BIZARRE_V8");
         assertThat(catalog.resolve(JarAiStyle.PIXEL).promptVersion()).isEqualTo("BASE_V4+PIXEL_V8");
-        assertThat(catalog.resolve(JarAiStyle.DORAEMON).promptVersion()).isEqualTo("DORAEMON_V2");
+        assertThat(catalog.resolve(JarAiStyle.DORAEMON).promptVersion()).isEqualTo("DORAEMON_V3");
         for (JarAiStyle style : JarAiStyle.values()) {
             assertThat(catalog.resolve(style).prompt()).startsWith("Use input image 0 as the authoritative visual reference.");
         }

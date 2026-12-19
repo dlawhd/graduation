@@ -1,4 +1,4 @@
-/** 실제 React 화면의 생성 선택·제작 단계·6개 스타일·카드 목록을 검증한다.
+/** 실제 React 화면의 생성 선택·제작 단계·9개 스타일·카드 목록을 검증한다.
  * 모든 API·소켓은 대역으로 처리하고 외부 통신은 차단한다. 운영/유료 AI 시험이 아니다.
  */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -187,9 +187,9 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     await checkPageBackground();
     assert.equal(await page.locator('.design-progress li[data-status="complete"]').count(), 1);
     await page.goto(base + '/jars/design/new?draft=10');
-    await page.locator('.ai-flowers').getByRole('button', { name: /도라에몽/ }).waitFor();
-    assert.equal(await page.locator('button[aria-pressed]').filter({ has: page.locator('img[src*="ai-styles"]') }).count(), 6);
-    for (const [id, label] of [['DORAEMON', '도라에몽'], ['CUTE_2D', '귀여움'], ['SOFT_25D', '3D']]) {
+    await page.locator('.ai-flowers').getByRole('button', { name: /너의 이름은/ }).waitFor();
+    assert.equal(await page.locator('button[aria-pressed]').filter({ has: page.locator('img[src*="ai-styles"]') }).count(), 9);
+    for (const [id, label] of [['SHIN_CHAN', '짱구'], ['GHIBLI', '지브리'], ['YOUR_NAME', '너의 이름은']]) {
       const choice = page.locator('.ai-flowers').getByRole('button', { name: new RegExp(label) });
       await choice.click(); assert.equal(await choice.getAttribute('aria-pressed'), 'true');
       await page.getByRole('button', { name: '✦ 한 장 만들기', exact: true }).click();
@@ -197,7 +197,7 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
       await page.getByRole('button', { name: '↻ 다시 만들기', exact: true }).waitFor();
       assert.equal(generated.at(-1), id);
     }
-    assert.deepEqual(generated, ['DORAEMON', 'CUTE_2D', 'SOFT_25D']);
+    assert.deepEqual(generated, ['SHIN_CHAN', 'GHIBLI', 'YOUR_NAME']);
     await page.locator('[data-design-step="5"] input').first().focus();
     await page.locator('.design-progress [aria-current="step"]').filter({ hasText: '이름 붙이기' }).waitFor();
     const progress = page.getByRole('navigation', { name: '디자인 제작 순서' });
@@ -205,7 +205,7 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     await page.locator('.design-progress [aria-current="step"]').filter({ hasText: '투입구와 배경' }).waitFor();
     await progress.getByRole('button', { name: /사진 배치와 AI 꾸미기/ }).click();
     await page.locator('.design-progress [aria-current="step"]').filter({ hasText: '사진 배치와 AI 꾸미기' }).waitFor();
-    await page.locator('.ai-flowers').getByRole('button', { name: /도라에몽/ }).scrollIntoViewIfNeeded();
+    await page.locator('.ai-flowers').getByRole('button', { name: /너의 이름은/ }).scrollIntoViewIfNeeded();
     await capture('styles-desktop');
     await page.getByRole('group', { name: 'AI 스타일 선택', exact: true }).screenshot({ path: path.join(output, 'style-picker-desktop.png') });
     await page.goto(base + '/jars');
@@ -247,7 +247,7 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
       await page.goto(base + '/jars/new'); await creationCards.first().waitFor();
       await checkCardGrid(width <= 640);
       await noOverflow(); await capture('choices-' + width);
-      await page.goto(base + '/jars/design/new?draft=10'); await page.locator('.ai-flowers').getByRole('button', { name: /도라에몽/ }).waitFor();
+      await page.goto(base + '/jars/design/new?draft=10'); await page.locator('.ai-flowers').getByRole('button', { name: /너의 이름은/ }).waitFor();
       await checkPageBackground();
       await noOverflow(); await capture('styles-' + width);
     }

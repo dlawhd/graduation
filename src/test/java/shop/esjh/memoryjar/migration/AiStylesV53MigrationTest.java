@@ -44,6 +44,12 @@ class AiStylesV53MigrationTest {
         migrate("69");
         assertThat(insert("DORAEMON", null, null)).isEqualTo(1);
         assertThatThrownBy(() -> insert("DORAEMON", null, "PIXEL_PP_V3")).isInstanceOf(SQLException.class);
+        migrate("70");
+        for (String style : new String[]{"SHIN_CHAN", "GHIBLI", "YOUR_NAME"}) {
+            assertThat(insert(style, null, null)).isEqualTo(1);
+            assertThatThrownBy(() -> insert(style, "REFERENCE", null)).isInstanceOf(SQLException.class);
+            assertThatThrownBy(() -> insert(style, null, "PIXEL_PP_V3")).isInstanceOf(SQLException.class);
+        }
         assertThatThrownBy(() -> insert("NOT_A_STYLE", null, null)).isInstanceOf(SQLException.class);
     }
 

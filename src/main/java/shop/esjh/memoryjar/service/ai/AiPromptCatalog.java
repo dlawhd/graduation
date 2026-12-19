@@ -60,7 +60,16 @@ public class AiPromptCatalog {
 
         // 캐릭터에 맞게 의상을 바꾸므로 의상색과 윤곽을 고정하는 공통 프롬프트를 사용하지 않는다.
         catalog.put(JarAiStyle.DORAEMON, definition(
-                readPrompt("ai/prompts/doraemon-v2.txt"), null, "DORAEMON_V2", null, null, null));
+                readPrompt("ai/prompts/doraemon-v3.txt"), null, "DORAEMON_V3", null, null, null));
+
+        // 장면과 인물 보존 규칙은 공유하고 작품마다 의상과 조명 표현을 따로 지정한다.
+        String scene = readPrompt("ai/prompts/anime-scene-v1.txt");
+        catalog.put(JarAiStyle.SHIN_CHAN, definition(
+                scene, "ai/prompts/shin-chan-v1.txt", "ANIME_SCENE_V1+SHIN_CHAN_V1", null, null, null));
+        catalog.put(JarAiStyle.GHIBLI, definition(
+                scene, "ai/prompts/ghibli-v1.txt", "ANIME_SCENE_V1+GHIBLI_V1", null, null, null));
+        catalog.put(JarAiStyle.YOUR_NAME, definition(
+                scene, "ai/prompts/your-name-v1.txt", "ANIME_SCENE_V1+YOUR_NAME_V1", null, null, null));
 
         this.definitions = Map.copyOf(catalog);
     }

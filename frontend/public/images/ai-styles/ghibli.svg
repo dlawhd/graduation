@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <radialGradient id="grove" cy=".3"><stop stop-color="#f4edab"/><stop offset="1" stop-color="#387065"/></radialGradient>
+    <linearGradient id="brass"><stop stop-color="#895329"/><stop offset=".4" stop-color="#ffd889"/><stop offset="1" stop-color="#90542c"/></linearGradient>
+  </defs>
+  <rect width="240" height="240" fill="url(#grove)"/>
+  <path fill="#164840" opacity=".65" d="M0 0h31l-7 101 32-37-32 69 26 66 129-6 43-81-39-67 38 36-8-81h27v240H0Z"/>
+  <g fill="#fff5ad"><circle cx="39" cy="107" r="4"/><circle cx="188" cy="36" r="3"/><circle cx="181" cy="189" r="5"/></g>
+  <ellipse cx="120" cy="216" rx="56" ry="7" fill="#27171d" opacity=".18"/>
+  <g stroke="#523e28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#819e45" d="M115 178Q117 134 68 129Q79 160 115 159L114 87H124V145Q134 113 175 116Q164 146 125 153V178Z"/>
+    <path fill="none" d="M115 158L85 139M126 151L159 125"/>
+    <path fill="#f78c60" d="M98 48C80 7 157 3 141 49C176 13 211 87 155 84C207 113 134 151 121 104C111 146 41 120 84 83C31 88 61 14 98 48Z"/>
+    <circle cx="120" cy="73" r="23" fill="url(#brass)"/>
+    <path fill="#356b5b" d="M73 170L85 210Q119 222 155 210L167 170Z"/>
+    <path fill="url(#brass)" d="M65 158Q119 164 175 158L173 177Q122 184 67 177Z"/>
+    <circle cx="120" cy="73" r="12" fill="#1b7568"/>
+    <circle cx="120" cy="196" r="17" fill="url(#brass)"/>
+    <path d="M120 196l7-7M88 169h1m61 0h1" stroke-width="6"/>
+    <path fill="none" stroke="#b8c96a" stroke-width="5" d="M67 160q-19 12-4 30t-12 21m104-48q21-14 27-6"/>
+  </g>
+</svg>

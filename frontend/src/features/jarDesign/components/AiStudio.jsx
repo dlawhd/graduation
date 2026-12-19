@@ -93,7 +93,7 @@ export default function AiStudio({ draft, body, originalUrl, urls, busy, process
     {error && <p role="alert" className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
     <details className="mt-3 text-xs leading-6 text-[#606e61]">
       <summary className="cursor-pointer font-bold">AI 변환 안내</summary>
-      {style === "DORAEMON" ? "사진 속 표정과 차림을 참고해 옷과 배경까지 만화풍으로 그려요." : "꽃은 스타일 예시예요. 원본의 배경도 함께 담아요. 3D는 입체감 있는 그림으로 만들어져요."}
+      꽃은 스타일 예시예요. 사진에 따라 결과가 달라질 수 있어요. 3D는 입체감 있는 그림으로 만들어져요.
       {body && <p>{body.name}의 모양은 유지하고 저장한 사진 영역을 꾸며요. 결과를 선택한 뒤 사진 배치를 조절할 수 있어요.</p>}
     </details>
   </>;

@@ -59,6 +59,36 @@ export const AI_STYLE_PREVIEWS = [
     "border": "#67e8f9",
     "color": "#155e75",
     "icon": "ϟ"
+  },
+  {
+    "id": "SHIN_CHAN",
+    "title": "짱구",
+    "description": "둥근 볼과 익살스러운 표정으로 평범한 하루를 유쾌하게 그려요.",
+    "image": "/images/ai-styles/shin-chan.svg",
+    "background": "#fff4cf",
+    "border": "#f8cd73",
+    "color": "#9c3b23",
+    "icon": "☀"
+  },
+  {
+    "id": "GHIBLI",
+    "title": "지브리",
+    "description": "하울의 황동 장치와 모노노케 히메의 깊은 숲을 한 장면에 담아요.",
+    "image": "/images/ai-styles/ghibli.svg",
+    "background": "#edf3dc",
+    "border": "#b7cd98",
+    "color": "#355736",
+    "icon": "❧"
+  },
+  {
+    "id": "YOUR_NAME",
+    "title": "너의 이름은",
+    "description": "빛이 스치는 머리카락과 섬세한 반사광으로 그날의 분위기를 살려요.",
+    "image": "/images/ai-styles/your-name.svg",
+    "background": "#eaf1ff",
+    "border": "#b2c6f7",
+    "color": "#414e89",
+    "icon": "✧"
   }
 ];
 

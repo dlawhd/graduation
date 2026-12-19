@@ -13,5 +13,8 @@ public enum JarAiStyle {
     NEON_DRAWING,
     CHROME_MIRROR,
     RISO_PRINT,
-    DORAEMON
+    DORAEMON,
+    SHIN_CHAN,
+    GHIBLI,
+    YOUR_NAME
 }

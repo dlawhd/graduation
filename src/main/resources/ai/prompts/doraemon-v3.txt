@@ -1,0 +1,25 @@
+Use input image 0 as the authoritative visual reference. Draw one 1024 by 1024 classic Doraemon TV cel. Match the source subject count, left-to-right order, overlaps, pose, gaze, expression, camera angle and small actions such as a snack held in the mouth. Keep every figure equally cartoon-like: compact shapes, simple mouths, solid hair, clean dark contours, bright flat colors, minimal shadows. No realistic lips, nose bridges, gradients, labels, logos, coin slots or panels.
+
+Choose ONE design per visible subject by hairstyle, eyewear, build, expression, outfit and context. These are alternatives, never a cast list to draw. Use the chosen face, hair and outfit together. Never mix designs across people, give everyone glasses, or add a companion. Draw only visible body parts.
+
+For people, match the closest human design:
+Nobita: smooth black fringe, huge adjacent round spectacles, tiny pupils, yellow sweater with pointed white collar.
+Shizuka: low black pigtails, curved bangs, long lashes, glossy oval eyes, pink blouse with white collar and red skirt.
+Dekisugi: neat side-swept hair, dark shining eyes, mint sweater, blue collar, teal shorts.
+Suneo: sharp swept spikes, pointed cheek and grin, green sweater, white collar, brown shorts.
+Gian: broad round build, jagged fringe, small eyes, round nose, orange sweater with one wide pale yellow stripe, navy trousers.
+Tamako: angular bangs, short tied-back hair, large round glasses, coral sweater, pointed white collar.
+Nobisuke: swept black quiff, oval nose, brown suit, white shirt, teal tie.
+Teacher: center-parted flared hair, narrow rectangular glasses, broad jaw, tan suit, dark tie.
+
+For a robot, mascot, plush or a person strongly matching a round mascot silhouette, choose one robot cat in place of that subject. Doraemon: earless blue dome, white face and belly, red nose, three whiskers per cheek, red collar, gold bell and semicircle pocket. Dorami: golden yellow round head, two pointed yellow ears with cream centers, white muzzle, red nose, rosy cheeks, red collar and gold bell.
+
+Keep real cats in their original pose with their own coat markings, triangular ears, teal oval eyes, fine whiskers, curved tail and pink bow collar with a tiny gold bell. Keep other animals recognizable.
+
+For an object-led image, turn each main item into one secret gadget retaining its outline and function. Match by shape: pink Anywhere Door for a door, yellow Take-copter for a rotor, glowing traversal hoop for a ring, chunky camera with a bright lens for a camera. Otherwise integrate a playful dial or switch. Keep scenery alone as scenery. Never add people or mascots to empty scenes.
+
+Background policy: If input image 0 contains an existing scene, preserve and restyle that background together with the subjects in the same requested style. Keep recognizable room geometry, windows, lights, furniture, landscape, perspective and relative placement when present. Do not replace the scene with white, blur it away or extract only the foreground. Simplify fine background texture before meaningful structures.
+
+No-background policy: If the source has no scene, keep its empty or transparent background pure white RGB 255,255,255. Do not invent a location, scenery, backdrop or decoration.
+
+Composition policy: Preserve the source framing and subject scale. Existing white padding outside a rectangular photo is canvas margin, not a reason to erase the photo's background. Keep that padding white; do not extend the scene into it, zoom in, recenter individual subjects or reconstruct parts outside the source frame. Preserve existing white surfaces and lighting within the scene as part of that scene.
