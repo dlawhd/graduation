@@ -67,9 +67,9 @@ public class AiPromptCatalog {
         catalog.put(JarAiStyle.SHIN_CHAN, definition(
                 scene, "ai/prompts/shin-chan-v2.txt", "ANIME_SCENE_V1+SHIN_CHAN_V2", null, null, null));
         catalog.put(JarAiStyle.GHIBLI, definition(
-                scene, "ai/prompts/ghibli-v1.txt", "ANIME_SCENE_V1+GHIBLI_V1", null, null, null));
+                scene, "ai/prompts/ghibli-v2.txt", "ANIME_SCENE_V1+GHIBLI_V2", null, null, null));
         catalog.put(JarAiStyle.YOUR_NAME, definition(
-                scene, "ai/prompts/your-name-v1.txt", "ANIME_SCENE_V1+YOUR_NAME_V1", null, null, null));
+                scene, "ai/prompts/your-name-v2.txt", "ANIME_SCENE_V1+YOUR_NAME_V2", null, null, null));
 
         this.definitions = Map.copyOf(catalog);
     }

@@ -30,9 +30,22 @@ class AiPromptCatalogTest {
     })
     void animeStylesHaveDistinctArtDirectionAndSharedComposition(JarAiStyle style, String work, String detail) {
         var definition = catalog.resolve(style);
-        assertThat(definition.promptVersion()).isEqualTo("ANIME_SCENE_V1+" + style.name() + (style == JarAiStyle.SHIN_CHAN ? "_V2" : "_V1"));
+        assertThat(definition.promptVersion()).isEqualTo("ANIME_SCENE_V1+" + style.name() + "_V2");
         assertThat(definition.prompt()).contains(work, detail, "exact number and species of subjects");
         assertThat(definition.postprocessVersion()).isNull();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "GHIBLI,hand-inked contours,brass leaf clasp",
+            "YOUR_NAME,translucent irises,peach rim light and indigo shadows"
+    })
+    @DisplayName("주인공의 셀카 왜곡을 줄이고 가려진 인물도 각 작품의 화풍으로 표현한다")
+    void cinematicPortraitsPreserveGroupComposition(JarAiStyle style, String face, String lightingOrCostume) {
+        assertThat(catalog.resolve(style).prompt())
+                .contains("Correct wide-angle selfie distortion within each face", "playful pout",
+                        "smaller or partially hidden faces", "leave hidden features hidden",
+                        "Preserve the source framing and subject scale", face, lightingOrCostume);
     }
 
     @Test
