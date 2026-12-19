@@ -1,8 +1,7 @@
 name: Security analysis
 
 on:
-  push:
-    branches: [main]
+  # main 푸시는 publish-ghcr에서 한 번만 호출한다.
   pull_request:
     branches: [main]
   schedule:
@@ -15,8 +14,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: security-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: security-${{ github.event_name == 'push' && github.run_id || github.ref }}-${{ github.workflow }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   codeql:

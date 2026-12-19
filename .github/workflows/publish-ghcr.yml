@@ -3,24 +3,9 @@ name: Publish Docker image to GHCR
 on:
   push:
     branches: ["main"]
-    # 프론트·문서만 바뀐 푸시는 API 컨테이너를 교체하지 않는다.
-    paths:
-      - 'src/**'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'gradle.properties'
-      - 'gradle/**'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'tools/deploy/**'
-      - '.github/workflows/publish-ghcr.yml'
-      - '.github/workflows/deploy.yml'
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   security:
@@ -30,8 +15,37 @@ jobs:
       contents: read
       packages: read
       security-events: write
-  build-and-push:
-    needs: security
+  # 보안 검사와 동시에 푸시 전체를 비교한다. 이름 변경은 삭제와 추가로 검사한다.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.diff.outputs.api }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+          sparse-checkout: .github/workflows
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$BEFORE" == 0000000000000000000000000000000000000000 ]]; then
+            echo "api=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git cat-file -e "$BEFORE^{commit}" || git fetch --no-tags --depth=1 --filter=blob:none origin "$BEFORE"
+          if git diff --quiet --no-renames "$BEFORE" "$GITHUB_SHA" -- 'src/' 'build.gradle.kts' 'settings.gradle.kts' 'gradle.properties' 'gradle/' 'gradlew' 'gradlew.bat' 'Dockerfile' '.dockerignore' 'tools/deploy/' '.github/workflows/publish-ghcr.yml' '.github/workflows/deploy.yml'; then
+            echo "api=false" >> "$GITHUB_OUTPUT"
+          else
+            [[ $? == 1 ]] || exit 1
+            echo "api=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  backend:
+    outputs:
+      jar: api-${{ github.sha }}-${{ github.run_attempt }}
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -59,7 +73,7 @@ jobs:
       # Docker 이미지를 만들기 전에 백엔드 테스트를 먼저 실행한다.
       # 여기서 실패하면 아래 Docker build/push 단계는 실행되지 않는다.
       - name: Run backend tests
-        run: ./gradlew test
+        run: ./gradlew test bootJar
         env:
           SPRING_PROFILES_ACTIVE: test
           APP_FRONTEND_URL: http://localhost:3000
@@ -69,6 +83,10 @@ jobs:
           APP_S3_PUBLIC_BASE_URL: http://localhost:8080/local-s3
           APP_S3_PRESIGN_EXP_SECONDS: 300
 
+      - name: Summarize slow backend tests
+        if: always()
+        run: python3 tools/deploy/summarize_tests.py >> "$GITHUB_STEP_SUMMARY"
+
       # 배포 도구는 실제 운영 대신 명령 대역으로 실패·원복 경로까지 검사한다.
       - name: Test deployment safety
         run: python3 -B -m unittest discover -s tools/deploy -p 'test_*.py'
@@ -76,6 +94,35 @@ jobs:
       # 수집 장애가 늦은 로그인 세션 정리를 건너뛰지 않도록 외부 요청 없는 대역 검사도 유지한다.
       - name: Test authentication probe recovery
         run: python3 -B -m unittest discover -s tools/load -p 'test_auth*.py'
+
+      # 테스트와 같은 컴파일 결과로 만든 실행 JAR 한 개만 다음 작업에 전달한다.
+      - name: Upload tested application
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: api-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            build/libs/demo-*.jar
+            !build/libs/*-plain.jar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  build-and-push:
+    needs: [security, backend]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ needs.backend.outputs.jar }}
+          path: ci-artifact
+      - name: Prepare runtime JAR
+        run: mv ci-artifact/*.jar ci-artifact/app.jar
 
       # Docker 이미지를 빌드할 수 있도록 Buildx를 준비한다.
       - name: Set up Docker Buildx
@@ -103,6 +150,7 @@ jobs:
           push: true
           pull: true
           build-args: |
+            JAR_SOURCE=prebuilt
             RUNTIME_PACKAGE_WEEK=${{ steps.runtime.outputs.week }}
           # 최종 이미지 레이어만 공유한다. 캐시 저장 장애로 게시가 실패하지 않도록 한다.
           cache-from: type=gha,scope=memoryjar-api
