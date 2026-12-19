@@ -55,12 +55,13 @@ class AiPromptCatalogTest {
     @DisplayName("모든 스타일은 배경 보존 정책의 새 버전을 사용하고 기괴는 독립 조합을 유지한다")
     void resolve_usesExpectedPromptCombinations() {
         assertThat(catalog.resolve(JarAiStyle.CUTE_2D).promptVersion()).isEqualTo("BASE_V4+CUTE_2D_V4");
-        assertThat(catalog.resolve(JarAiStyle.SOFT_25D).promptVersion()).isEqualTo("BASE_V4+SOFT_3D_V4");
+        assertThat(catalog.resolve(JarAiStyle.SOFT_25D).promptVersion()).isEqualTo("BASE_V3+SOFT_3D_V3");
         assertThat(catalog.resolve(JarAiStyle.WATERCOLOR).promptVersion()).isEqualTo("BASE_V3+WATERCOLOR_V2");
         assertThat(catalog.resolve(JarAiStyle.HAND_DRAWN).promptVersion()).isEqualTo("BASE_V4+HAND_DRAWN_V4");
         assertThat(catalog.resolve(JarAiStyle.WEIRDO).promptVersion())
                 .isEqualTo("BIZARRE_V8");
         assertThat(catalog.resolve(JarAiStyle.PIXEL).promptVersion()).isEqualTo("BASE_V4+PIXEL_V8");
+        assertThat(catalog.resolve(JarAiStyle.DORAEMON).promptVersion()).isEqualTo("DORAEMON_V2");
         for (JarAiStyle style : JarAiStyle.values()) {
             assertThat(catalog.resolve(style).prompt()).startsWith("Use input image 0 as the authoritative visual reference.");
         }

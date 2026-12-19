@@ -63,8 +63,8 @@ class AiPromptCandidateTest {
     void backgroundVersions_keepPostprocessAndReferencePolicy() throws IOException {
         assertThat(catalog.resolve(JarAiStyle.WEIRDO).prompt()).isEqualTo(read("ai/prompts/bizarre-v8.txt"));
         assertThat(catalog.resolve(JarAiStyle.WEIRDO).promptVersion()).isEqualTo("BIZARRE_V8");
-        assertThat(catalog.resolve(JarAiStyle.SOFT_25D).prompt()).isEqualTo(combined("soft-3d-v4.txt"));
-        assertThat(catalog.resolve(JarAiStyle.SOFT_25D).promptVersion()).isEqualTo("BASE_V4+SOFT_3D_V4");
+        assertThat(catalog.resolve(JarAiStyle.SOFT_25D).prompt()).isEqualTo(combined("base-v3.txt", "soft-3d-v3.txt"));
+        assertThat(catalog.resolve(JarAiStyle.SOFT_25D).promptVersion()).isEqualTo("BASE_V3+SOFT_3D_V3");
         assertThat(catalog.resolve(JarAiStyle.WATERCOLOR).prompt()).isEqualTo(combined("base-v3.txt", "watercolor-v2.txt"));
         assertThat(catalog.resolve(JarAiStyle.WATERCOLOR).promptVersion()).isEqualTo("BASE_V3+WATERCOLOR_V2");
         assertThat(catalog.resolve(JarAiStyle.PIXEL).prompt()).isEqualTo(combined("pixel-v8.txt"));

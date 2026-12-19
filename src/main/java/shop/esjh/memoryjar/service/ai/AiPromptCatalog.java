@@ -34,7 +34,7 @@ public class AiPromptCatalog {
                 expressiveBase, "ai/prompts/cute-2d-v4.txt", "BASE_V4+CUTE_2D_V4", null, null, null));
         // 기존 API·DB 스타일 ID는 유지하고 실제 생성 방식은 버전으로 구분한다.
         catalog.put(JarAiStyle.SOFT_25D, definition(
-                expressiveBase, "ai/prompts/soft-3d-v4.txt", "BASE_V4+SOFT_3D_V4", null, null, null));
+                base, "ai/prompts/soft-3d-v3.txt", "BASE_V3+SOFT_3D_V3", null, null, null));
         catalog.put(JarAiStyle.WATERCOLOR, definition(
                 base, "ai/prompts/watercolor-v2.txt", "BASE_V3+WATERCOLOR_V2", null, null, null));
         catalog.put(JarAiStyle.HAND_DRAWN, definition(
@@ -60,7 +60,7 @@ public class AiPromptCatalog {
 
         // 캐릭터에 맞게 의상을 바꾸므로 의상색과 윤곽을 고정하는 공통 프롬프트를 사용하지 않는다.
         catalog.put(JarAiStyle.DORAEMON, definition(
-                readPrompt("ai/prompts/doraemon-v1.txt"), null, "DORAEMON_V1", null, null, null));
+                readPrompt("ai/prompts/doraemon-v2.txt"), null, "DORAEMON_V2", null, null, null));
 
         this.definitions = Map.copyOf(catalog);
     }
