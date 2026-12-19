@@ -46,12 +46,12 @@ class AiPromptCandidateTest {
     @Test
     @DisplayName("귀여운 2D와 손그림 비교 후보가 운영 매핑에 자동 적용되지 않는다")
     void productionMappings_remainUnchangedUntilComparison() throws IOException {
-        assertThat(catalog.resolve(JarAiStyle.CUTE_2D).promptVersion()).isEqualTo("BASE_V3+CUTE_2D_V2");
-        assertThat(catalog.resolve(JarAiStyle.HAND_DRAWN).promptVersion()).isEqualTo("BASE_V3+HAND_DRAWN_V3");
+        assertThat(catalog.resolve(JarAiStyle.CUTE_2D).promptVersion()).isEqualTo("BASE_V4+CUTE_2D_V4");
+        assertThat(catalog.resolve(JarAiStyle.HAND_DRAWN).promptVersion()).isEqualTo("BASE_V4+HAND_DRAWN_V4");
         assertThat(catalog.resolve(JarAiStyle.CUTE_2D).prompt())
-                .isEqualTo(combined("cute-2d-v2.txt"));
+                .isEqualTo(combined("cute-2d-v4.txt"));
         assertThat(catalog.resolve(JarAiStyle.HAND_DRAWN).prompt())
-                .isEqualTo(combined("hand-drawn-v3.txt"))
+                .isEqualTo(combined("hand-drawn-v4.txt"))
                 .isNotEqualTo(read("ai/prompt-candidates/hand-drawn-v2.txt"));
         assertThat(catalog.resolve(JarAiStyle.CUTE_2D).prompt())
                 .isNotEqualTo(read("ai/prompt-candidates/cute-2d-v3.txt"));
@@ -61,14 +61,14 @@ class AiPromptCandidateTest {
     @Test
     @DisplayName("새 배경 보존 버전에도 픽셀 후처리와 참조 없음 정책은 유지한다")
     void backgroundVersions_keepPostprocessAndReferencePolicy() throws IOException {
-        assertThat(catalog.resolve(JarAiStyle.WEIRDO).prompt()).isEqualTo(read("ai/prompts/bizarre-v7.txt"));
-        assertThat(catalog.resolve(JarAiStyle.WEIRDO).promptVersion()).isEqualTo("BIZARRE_V7");
-        assertThat(catalog.resolve(JarAiStyle.SOFT_25D).prompt()).isEqualTo(combined("soft-3d-v3.txt"));
-        assertThat(catalog.resolve(JarAiStyle.SOFT_25D).promptVersion()).isEqualTo("BASE_V3+SOFT_3D_V3");
-        assertThat(catalog.resolve(JarAiStyle.WATERCOLOR).prompt()).isEqualTo(combined("watercolor-v2.txt"));
+        assertThat(catalog.resolve(JarAiStyle.WEIRDO).prompt()).isEqualTo(read("ai/prompts/bizarre-v8.txt"));
+        assertThat(catalog.resolve(JarAiStyle.WEIRDO).promptVersion()).isEqualTo("BIZARRE_V8");
+        assertThat(catalog.resolve(JarAiStyle.SOFT_25D).prompt()).isEqualTo(combined("soft-3d-v4.txt"));
+        assertThat(catalog.resolve(JarAiStyle.SOFT_25D).promptVersion()).isEqualTo("BASE_V4+SOFT_3D_V4");
+        assertThat(catalog.resolve(JarAiStyle.WATERCOLOR).prompt()).isEqualTo(combined("base-v3.txt", "watercolor-v2.txt"));
         assertThat(catalog.resolve(JarAiStyle.WATERCOLOR).promptVersion()).isEqualTo("BASE_V3+WATERCOLOR_V2");
-        assertThat(catalog.resolve(JarAiStyle.PIXEL).prompt()).isEqualTo(combined("pixel-v7.txt"));
-        assertThat(catalog.resolve(JarAiStyle.PIXEL).promptVersion()).isEqualTo("BASE_V3+PIXEL_V7");
+        assertThat(catalog.resolve(JarAiStyle.PIXEL).prompt()).isEqualTo(combined("pixel-v8.txt"));
+        assertThat(catalog.resolve(JarAiStyle.PIXEL).promptVersion()).isEqualTo("BASE_V4+PIXEL_V8");
         assertThat(catalog.resolve(JarAiStyle.PIXEL).postprocessVersion()).isEqualTo("PIXEL_PP_V3");
         for (JarAiStyle style : JarAiStyle.values()) {
             assertThat(catalog.resolve(style).referenceImageVersion()).isNull();
@@ -76,7 +76,11 @@ class AiPromptCandidateTest {
     }
 
     private String combined(String styleFile) throws IOException {
-        return read("ai/prompts/base-v3.txt") + System.lineSeparator() + System.lineSeparator()
+        return combined("base-v4.txt", styleFile);
+    }
+
+    private String combined(String baseFile, String styleFile) throws IOException {
+        return read("ai/prompts/" + baseFile) + System.lineSeparator() + System.lineSeparator()
                 + read("ai/prompts/" + styleFile);
     }
 

@@ -1,0 +1,11 @@
+Use input image 0 as the authoritative visual reference. Redraw the entire visible scene as one 1024 by 1024 Doraemon cartoon cel. Use rounded silhouettes, confident dark ink outlines, bright flat colors, simple expressive eyes and sparse cel shadows.
+
+For people, silently choose the closest Doraemon cast design for EACH person from visible hair, glasses, expression and build. Use cues such as Nobita's round spectacles and yellow collared top, Shizuka's tied hair and pink outfit, Gian's bold orange stripe or Suneo's pointed hair and teal shirt. Blend the best match with the person's own recognizable hair, face, eyewear and expression. Adapt their clothing naturally. Keep the exact person count, poses, gestures, gaze, relative positions and camera angle. Never add cast members or an extra mascot.
+
+For objects alone, reinterpret each main object as a playful futuristic secret gadget with a small switch or indicator integrated into its recognizable shape. For animals retain their species and markings. For scenery alone draw the same location in the cartoon style. Never introduce people into a scene without them. Redraw existing surroundings with matching simple neighborhood colors and clean shapes. No captions, labels, logos, coin slot or split panels.
+
+Background policy: If input image 0 contains an existing scene, preserve and restyle that background together with the subjects in the same requested style. Keep recognizable room geometry, windows, lights, furniture, landscape, perspective and relative placement when present. Do not replace the scene with white, blur it away or extract only the foreground. Simplify fine background texture before meaningful structures.
+
+No-background policy: If the source has no scene, keep its empty or transparent background pure white RGB 255,255,255. Do not invent a location, scenery, backdrop or decoration.
+
+Composition policy: Preserve the source framing and subject scale. Existing white padding outside a rectangular photo is canvas margin, not a reason to erase the photo's background. Keep that padding white; do not extend the scene into it, zoom in, recenter individual subjects or reconstruct parts outside the source frame. Preserve existing white surfaces and lighting within the scene as part of that scene.

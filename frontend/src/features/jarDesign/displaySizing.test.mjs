@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 test('사진 위에서 직접 배치하고 원래 위치로 복원할 수 있다',()=>{
   const editor=readFileSync(new URL('./components/PhotoFrameEditor.jsx',import.meta.url),'utf8');
   assert.match(editor,/data-corner=\{corner\}/);
-  assert.match(editor,/사진 전체 선택/);
+  assert.match(editor,/처음 위치로/);
   assert.doesNotMatch(editor,/data-photo-adjustments|type="range"|저금통 없이 이미지만 사용하기|이미지 전체 보기|잘라서 꽉 채우기/);
-  assert.ok(editor.includes('setFrame(containPhotoFrame(source))'));
+  assert.ok(editor.includes('setFrame(coverPhotoFrame(body.window, source))'));
 });
 
 test('신규 동물 필터·NEW 배지와 전체 보기의 개수 표시는 제거한다',()=>{

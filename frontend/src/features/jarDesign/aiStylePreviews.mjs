@@ -51,10 +51,10 @@ export const AI_STYLE_PREVIEWS = [
     "icon": "▦"
   },
   {
-    "id": "NEON_DRAWING",
-    "title": "네온 드로잉",
-    "description": "빛나는 윤곽선과 은은한 빛 번짐으로 원본을 새롭게 그려요.",
-    "image": "/images/ai-styles/neon-drawing.webp",
+    "id": "DORAEMON",
+    "title": "도라에몽",
+    "description": "인물은 닮은 도라에몽 친구로, 사물은 미래의 비밀 도구로 그려요.",
+    "image": "/images/ai-styles/doraemon.svg",
     "background": "#ecfeff",
     "border": "#67e8f9",
     "color": "#155e75",
@@ -65,7 +65,7 @@ export const AI_STYLE_PREVIEWS = [
 // 이전에 만든 후보와 문의 내역에는 당시 스타일 이름을 계속 표시한다.
 export const AI_STYLE_LABELS = {
   ...Object.fromEntries(AI_STYLE_PREVIEWS.map(({ id, title }) => [id, title])),
-  WATERCOLOR: "수채화", CHROME_MIRROR: "크롬 미러", RISO_PRINT: "리소 프린트",
+  NEON_DRAWING: "네온 드로잉", WATERCOLOR: "수채화", CHROME_MIRROR: "크롬 미러", RISO_PRINT: "리소 프린트",
 };
 
 export function isSelectableStyle(id) {

@@ -53,7 +53,7 @@ class JarAiGenerationServiceTest {
 
     @ParameterizedTest
     @EnumSource(value = JarAiStyle.class, names = {"CUTE_2D", "SOFT_25D", "WATERCOLOR", "HAND_DRAWN", "WEIRDO",
-            "NEON_DRAWING", "CHROME_MIRROR", "RISO_PRINT"})
+            "DORAEMON", "NEON_DRAWING", "CHROME_MIRROR", "RISO_PRINT"})
     @DisplayName("일반 스타일은 검증된 후보를 S3에 저장한 뒤에만 성공 처리한다")
     void generate_savesNormalCandidateThenMarksSucceeded(JarAiStyle style) throws Exception {
         JarAiGenerationService service = service();
@@ -92,7 +92,7 @@ class JarAiGenerationServiceTest {
     }
 
     @Test
-    @DisplayName("배경 보존 PIXEL_V7은 원본 하나만 전송하고 기존 Java 후처리 결과만 후보로 저장한다")
+    @DisplayName("배경 보존 PIXEL_V8은 원본 하나만 전송하고 기존 Java 후처리 결과만 후보로 저장한다")
     void generate_pixelUsesOnlyOriginalAndPostProcessor() throws Exception {
         JarAiGenerationService service = service();
         arrangeStart(JarAiStyle.PIXEL);

@@ -1,0 +1,9 @@
+Use input image 0 as the authoritative visual reference. Render one square 1024 by 1024 illustration. Preserve source identity and subject count, framing, pose, gaze, relative placement, scale and relationships. Keep each person's hair, glasses, clothing, expression and distinguishing features recognizable, even in groups. Retain signature colors and markings on their own subjects. Allow the requested stylization of proportions, line and palette within those constraints.
+
+For an ambiguous drawing, preserve its visible lines and shapes as abstract artwork. Keep open gaps and unfinished strokes. Respect uncolored areas and monochrome drawings. Do not invent faces, limbs, subjects, props, a coin slot, label, watermark, border or display stand.
+
+Background policy: If input image 0 contains an existing scene, preserve and restyle that background together with the subjects in the same requested style. Keep recognizable room geometry, windows, lights, furniture, landscape, perspective and relative placement when present. Do not replace the scene with white, blur it away or extract only the foreground. Simplify fine background texture before meaningful structures.
+
+No-background policy: If the source has no scene, keep its empty or transparent background pure white RGB 255,255,255. Do not invent a location, scenery, backdrop or decoration.
+
+Composition policy: Preserve the source framing and subject scale. Existing white padding outside a rectangular photo is canvas margin, not a reason to erase the photo's background. Keep that padding white; do not extend the scene into it, zoom in, recenter individual subjects or reconstruct parts outside the source frame. Preserve existing white surfaces and lighting within the scene as part of that scene.

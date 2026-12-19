@@ -27,26 +27,27 @@ public class AiPromptCatalog {
         // 배경이 있는 원본은 장면 전체를 변환하고, 배경이 없는 그림의 빈 영역만 흰색으로 둔다.
         // 과거 후보는 재작성하지 않고 신규 요청의 버전 조합만 바꾼다.
         String base = readPrompt(BASE_V3);
+        String expressiveBase = readPrompt("ai/prompts/base-v4.txt");
 
         EnumMap<JarAiStyle, AiPromptDefinition> catalog = new EnumMap<>(JarAiStyle.class);
         catalog.put(JarAiStyle.CUTE_2D, definition(
-                base, "ai/prompts/cute-2d-v2.txt", "BASE_V3+CUTE_2D_V2", null, null, null));
+                expressiveBase, "ai/prompts/cute-2d-v4.txt", "BASE_V4+CUTE_2D_V4", null, null, null));
         // 기존 API·DB 스타일 ID는 유지하고 실제 생성 방식은 버전으로 구분한다.
         catalog.put(JarAiStyle.SOFT_25D, definition(
-                base, "ai/prompts/soft-3d-v3.txt", "BASE_V3+SOFT_3D_V3", null, null, null));
+                expressiveBase, "ai/prompts/soft-3d-v4.txt", "BASE_V4+SOFT_3D_V4", null, null, null));
         catalog.put(JarAiStyle.WATERCOLOR, definition(
                 base, "ai/prompts/watercolor-v2.txt", "BASE_V3+WATERCOLOR_V2", null, null, null));
         catalog.put(JarAiStyle.HAND_DRAWN, definition(
-                base, "ai/prompts/hand-drawn-v3.txt", "BASE_V3+HAND_DRAWN_V3", null, null, null));
+                expressiveBase, "ai/prompts/hand-drawn-v4.txt", "BASE_V4+HAND_DRAWN_V4", null, null, null));
         // 기괴는 비율 변형을 허용하는 전용 보존 규칙을 사용한다. BASE_V2의 변형 금지와 섞지 않는다.
         // 기존 API·DB의 WEIRDO ID와 과거 생성 버전은 유지한다.
-        // V7도 공통 BASE를 합치지 않고 동일한 배경 정책만 포함해 강한 변형 규칙과 충돌을 피한다.
+        // V8도 공통 BASE를 합치지 않고 동일한 배경 정책만 포함해 강한 변형 규칙과 충돌을 피한다.
         catalog.put(JarAiStyle.WEIRDO, definition(
-                readPrompt("ai/prompts/bizarre-v7.txt"), null, "BIZARRE_V7", null, null, null));
+                readPrompt("ai/prompts/bizarre-v8.txt"), null, "BIZARRE_V8", null, null, null));
         // 아이콘 시트의 소재가 결과에 섞이지 않도록 신규 PIXEL에는 사용자 원본만 전송한다.
         // 과거 프롬프트·참조 리소스는 보관하고, 로컬 비교로 선택한 V3 후처리는 새 후보에만 기록한다.
         catalog.put(JarAiStyle.PIXEL, definition(
-                base, "ai/prompts/pixel-v7.txt", "BASE_V3+PIXEL_V7",
+                expressiveBase, "ai/prompts/pixel-v8.txt", "BASE_V4+PIXEL_V8",
                 null, PixelPostProcessor.POSTPROCESS_VERSION, null));
 
         // 새 재료 표현도 원본 보존·배경 정책을 공유하고, 과거 여섯 스타일의 버전은 그대로 둔다.
@@ -56,6 +57,10 @@ public class AiPromptCatalog {
                 base, "ai/prompts/chrome-mirror-v1.txt", "BASE_V3+CHROME_MIRROR_V1", null, null, null));
         catalog.put(JarAiStyle.RISO_PRINT, definition(
                 base, "ai/prompts/riso-print-v1.txt", "BASE_V3+RISO_PRINT_V1", null, null, null));
+
+        // 캐릭터에 맞게 의상을 바꾸므로 의상색과 윤곽을 고정하는 공통 프롬프트를 사용하지 않는다.
+        catalog.put(JarAiStyle.DORAEMON, definition(
+                readPrompt("ai/prompts/doraemon-v1.txt"), null, "DORAEMON_V1", null, null, null));
 
         this.definitions = Map.copyOf(catalog);
     }

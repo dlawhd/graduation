@@ -12,5 +12,6 @@ public enum JarAiStyle {
     PIXEL,
     NEON_DRAWING,
     CHROME_MIRROR,
-    RISO_PRINT
+    RISO_PRINT,
+    DORAEMON
 }

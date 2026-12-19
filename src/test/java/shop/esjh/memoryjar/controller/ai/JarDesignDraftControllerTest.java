@@ -193,6 +193,11 @@ class JarDesignDraftControllerTest {
           """))
           .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("DRAFT_SLOT_TARGET_CHANGED"));
  }
+ @Test void generation_rejectsRetiredNeonStyle() throws Exception {
+  mockMvc.perform(post("/api/v1/design-drafts/10/generations").principal(auth()).contentType("application/json")
+          .content("{\"style\":\"NEON_DRAWING\"}")).andExpect(status().isBadRequest());
+ }
+
  @Test void generation_requiresStyle() throws Exception { mockMvc.perform(post("/api/v1/design-drafts/10/generations").principal(auth()).contentType("application/json").content("{}")) .andExpect(status().isBadRequest()); }
  @Test void aiSelection_requiresGenerationId() throws Exception { mockMvc.perform(patch("/api/v1/design-drafts/10/selection").principal(auth()).contentType("application/json").content("{\"designType\":\"AI\"}")) .andExpect(status().isBadRequest()); }
  @Test void defaultSelection_usesAuthenticatedUser() throws Exception { mockMvc.perform(patch("/api/v1/design-drafts/10/selection").principal(auth()).contentType("application/json").content("{\"designType\":\"DEFAULT\"}")) .andExpect(status().isNoContent()); verify(draftService).selectDefault(1L,10L); }
