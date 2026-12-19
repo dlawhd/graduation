@@ -1,0 +1,5 @@
+Draw one hand-designed retro RPG portrait scene on a 96 by 96 logical pixel grid with the existing background as pixel art too. Build silhouettes from clean connected pixel clusters. Use two or three stepped tones per material with up to 64 colors. Use a single dark contour along shared edges between overlapping figures. Keep the background quiet, with broad tile shapes and fewer contrasts.
+
+Design each face for readability at thumbnail size before adding detail. On small or partially hidden faces use a unified skin-tone patch, distinct compact dark marks for visible eyes and a short mouth mark only if visible. Keep a clear skin-tone gap between eyes and hair where space allows. Omit tiny highlights, nose shading and cheek texture before sacrificing eye separation. Keep large faces graphic with clean shadow shapes and simple expressive brows. Preserve real occlusions. Never merge a rear face into a foreground shoulder.
+
+Use deliberate stair steps and nearest-neighbor edges. No photo mosaic, scattered noise, dithering, checkerboard skin, antialiasing, blur, HUD, text or sprite sheets.

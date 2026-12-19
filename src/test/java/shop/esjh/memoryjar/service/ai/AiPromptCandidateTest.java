@@ -61,14 +61,14 @@ class AiPromptCandidateTest {
     @Test
     @DisplayName("새 배경 보존 버전에도 픽셀 후처리와 참조 없음 정책은 유지한다")
     void backgroundVersions_keepPostprocessAndReferencePolicy() throws IOException {
-        assertThat(catalog.resolve(JarAiStyle.WEIRDO).prompt()).isEqualTo(read("ai/prompts/bizarre-v8.txt"));
-        assertThat(catalog.resolve(JarAiStyle.WEIRDO).promptVersion()).isEqualTo("BIZARRE_V8");
+        assertThat(catalog.resolve(JarAiStyle.WEIRDO).prompt()).isEqualTo(read("ai/prompts/bizarre-v9.txt"));
+        assertThat(catalog.resolve(JarAiStyle.WEIRDO).promptVersion()).isEqualTo("BIZARRE_V9");
         assertThat(catalog.resolve(JarAiStyle.SOFT_25D).prompt()).isEqualTo(combined("base-v3.txt", "soft-3d-v3.txt"));
         assertThat(catalog.resolve(JarAiStyle.SOFT_25D).promptVersion()).isEqualTo("BASE_V3+SOFT_3D_V3");
         assertThat(catalog.resolve(JarAiStyle.WATERCOLOR).prompt()).isEqualTo(combined("base-v3.txt", "watercolor-v2.txt"));
         assertThat(catalog.resolve(JarAiStyle.WATERCOLOR).promptVersion()).isEqualTo("BASE_V3+WATERCOLOR_V2");
-        assertThat(catalog.resolve(JarAiStyle.PIXEL).prompt()).isEqualTo(combined("pixel-v8.txt"));
-        assertThat(catalog.resolve(JarAiStyle.PIXEL).promptVersion()).isEqualTo("BASE_V4+PIXEL_V8");
+        assertThat(catalog.resolve(JarAiStyle.PIXEL).prompt()).isEqualTo(combined("pixel-v9.txt"));
+        assertThat(catalog.resolve(JarAiStyle.PIXEL).promptVersion()).isEqualTo("BASE_V4+PIXEL_V9");
         assertThat(catalog.resolve(JarAiStyle.PIXEL).postprocessVersion()).isEqualTo("PIXEL_PP_V3");
         for (JarAiStyle style : JarAiStyle.values()) {
             assertThat(catalog.resolve(style).referenceImageVersion()).isNull();

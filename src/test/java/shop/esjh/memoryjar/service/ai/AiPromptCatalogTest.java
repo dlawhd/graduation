@@ -30,9 +30,16 @@ class AiPromptCatalogTest {
     })
     void animeStylesHaveDistinctArtDirectionAndSharedComposition(JarAiStyle style, String work, String detail) {
         var definition = catalog.resolve(style);
-        assertThat(definition.promptVersion()).isEqualTo("ANIME_SCENE_V1+" + style.name() + "_V1");
+        assertThat(definition.promptVersion()).isEqualTo("ANIME_SCENE_V1+" + style.name() + (style == JarAiStyle.SHIN_CHAN ? "_V2" : "_V1"));
         assertThat(definition.prompt()).contains(work, detail, "exact number and species of subjects");
         assertThat(definition.postprocessVersion()).isNull();
+    }
+
+    @Test
+    void shinChanKeepsPeekingFacesInCharacter() {
+        assertThat(catalog.resolve(JarAiStyle.SHIN_CHAN).prompt())
+                .contains("including anyone peeking", "projecting cheek", "original expression and occlusion",
+                        "Never age someone up", "Never substitute a generic smiling side character");
     }
 
     /** 새 스타일이 이름만 다르고 같은 표현을 요청하거나 기존 버전을 덮어쓰지 않게 한다. */
@@ -72,8 +79,8 @@ class AiPromptCatalogTest {
         assertThat(catalog.resolve(JarAiStyle.WATERCOLOR).promptVersion()).isEqualTo("BASE_V3+WATERCOLOR_V2");
         assertThat(catalog.resolve(JarAiStyle.HAND_DRAWN).promptVersion()).isEqualTo("BASE_V4+HAND_DRAWN_V4");
         assertThat(catalog.resolve(JarAiStyle.WEIRDO).promptVersion())
-                .isEqualTo("BIZARRE_V8");
-        assertThat(catalog.resolve(JarAiStyle.PIXEL).promptVersion()).isEqualTo("BASE_V4+PIXEL_V8");
+                .isEqualTo("BIZARRE_V9");
+        assertThat(catalog.resolve(JarAiStyle.PIXEL).promptVersion()).isEqualTo("BASE_V4+PIXEL_V9");
         assertThat(catalog.resolve(JarAiStyle.DORAEMON).promptVersion()).isEqualTo("DORAEMON_V3");
         for (JarAiStyle style : JarAiStyle.values()) {
             assertThat(catalog.resolve(style).prompt()).startsWith("Use input image 0 as the authoritative visual reference.");
@@ -121,7 +128,8 @@ class AiPromptCatalogTest {
     void resolve_bizarreHasIndependentDistortionRules() {
         var definition = catalog.resolve(JarAiStyle.WEIRDO);
         assertThat(definition.prompt())
-                .contains("their contours stretch, sag, curl and fold back", "make one existing eye plane droop lower",
+                .contains("their contours stretch, sag, curl and fold back", "leave facial geometry intact",
+                        "No stripes, folds, hatching", "Leave hidden parts hidden",
                         "Never replace people with creatures", "never add a face or turn an object into an animal")
                 .doesNotContain("Keep overall body proportions", "Preserve their count, placement and expression.",
                         "The following style instructions change rendering only.");
@@ -185,7 +193,8 @@ class AiPromptCatalogTest {
     @DisplayName("픽셀은 배경 보존과 함께 기존 96x96 후처리에 맞춘 논리 격자를 안내한다")
     void resolve_pixelPromptMatchesExistingPostprocessGrid() {
         assertThat(catalog.resolve(JarAiStyle.PIXEL).prompt())
-                .contains("96 by 96 logical pixel grid", "existing background as pixel art too")
+                .contains("96 by 96 logical pixel grid", "existing background as pixel art too",
+                        "connected pixel clusters", "Never merge a rear face", "eye separation")
                 .doesNotContain("60 by 60");
     }
 }

@@ -41,13 +41,13 @@ public class AiPromptCatalog {
                 expressiveBase, "ai/prompts/hand-drawn-v4.txt", "BASE_V4+HAND_DRAWN_V4", null, null, null));
         // 기괴는 비율 변형을 허용하는 전용 보존 규칙을 사용한다. BASE_V2의 변형 금지와 섞지 않는다.
         // 기존 API·DB의 WEIRDO ID와 과거 생성 버전은 유지한다.
-        // V8도 공통 BASE를 합치지 않고 동일한 배경 정책만 포함해 강한 변형 규칙과 충돌을 피한다.
+        // V9도 공통 BASE를 합치지 않고 동일한 배경 정책만 포함해 강한 변형 규칙과 충돌을 피한다.
         catalog.put(JarAiStyle.WEIRDO, definition(
-                readPrompt("ai/prompts/bizarre-v8.txt"), null, "BIZARRE_V8", null, null, null));
+                readPrompt("ai/prompts/bizarre-v9.txt"), null, "BIZARRE_V9", null, null, null));
         // 아이콘 시트의 소재가 결과에 섞이지 않도록 신규 PIXEL에는 사용자 원본만 전송한다.
         // 과거 프롬프트·참조 리소스는 보관하고, 로컬 비교로 선택한 V3 후처리는 새 후보에만 기록한다.
         catalog.put(JarAiStyle.PIXEL, definition(
-                expressiveBase, "ai/prompts/pixel-v8.txt", "BASE_V4+PIXEL_V8",
+                expressiveBase, "ai/prompts/pixel-v9.txt", "BASE_V4+PIXEL_V9",
                 null, PixelPostProcessor.POSTPROCESS_VERSION, null));
 
         // 새 재료 표현도 원본 보존·배경 정책을 공유하고, 과거 여섯 스타일의 버전은 그대로 둔다.
@@ -65,7 +65,7 @@ public class AiPromptCatalog {
         // 장면과 인물 보존 규칙은 공유하고 작품마다 의상과 조명 표현을 따로 지정한다.
         String scene = readPrompt("ai/prompts/anime-scene-v1.txt");
         catalog.put(JarAiStyle.SHIN_CHAN, definition(
-                scene, "ai/prompts/shin-chan-v1.txt", "ANIME_SCENE_V1+SHIN_CHAN_V1", null, null, null));
+                scene, "ai/prompts/shin-chan-v2.txt", "ANIME_SCENE_V1+SHIN_CHAN_V2", null, null, null));
         catalog.put(JarAiStyle.GHIBLI, definition(
                 scene, "ai/prompts/ghibli-v1.txt", "ANIME_SCENE_V1+GHIBLI_V1", null, null, null));
         catalog.put(JarAiStyle.YOUR_NAME, definition(

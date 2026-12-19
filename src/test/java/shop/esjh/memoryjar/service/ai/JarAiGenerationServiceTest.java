@@ -92,7 +92,7 @@ class JarAiGenerationServiceTest {
     }
 
     @Test
-    @DisplayName("배경 보존 PIXEL_V8은 원본 하나만 전송하고 기존 Java 후처리 결과만 후보로 저장한다")
+    @DisplayName("배경 보존 PIXEL_V9은 원본 하나만 전송하고 기존 Java 후처리 결과만 후보로 저장한다")
     void generate_pixelUsesOnlyOriginalAndPostProcessor() throws Exception {
         JarAiGenerationService service = service();
         arrangeStart(JarAiStyle.PIXEL);
