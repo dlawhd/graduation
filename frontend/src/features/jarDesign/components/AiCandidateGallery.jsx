@@ -460,6 +460,21 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
       onRetry={() => draft.selectedDesignType === "ORIGINAL" ? refreshOriginalPreview() : refreshCandidatePreview(draft.selectedGenerationId)}/>
   </div>;
 
+  function renderFailure(generation) {
+    const failure = getGenerationFailureGuidance(generation.errorCode);
+    return (
+      <div className="mx-auto max-w-md text-sm leading-5 text-[#794532]">
+        <h3 className="font-black">{styleLabel(generation.style)} 생성 실패 — {failure.title}</h3>
+        <p className="mt-2">{failure.message}</p>
+        <p className="text-xs">후보 #{generation.generationId} 확인 코드 {failure.diagnosticCode}</p>
+        <button type="button" onClick={() => setInquiryGeneration(generation)} className="min-h-11 font-bold underline">{inquiryButtonLabel(inquiries[generation.generationId])}</button>
+        {failure.canRetry && isSelectableStyle(generation.style) && <button type="button" onClick={() => void handleGenerate(generation.style)}
+          disabled={loading || hasProcessingGeneration || selectingGenerationId !== null || slotSaving || cutoutSaving || Boolean(generatingStyle) || draftStatus !== "ACTIVE"}
+          className="ml-3 min-h-11 font-bold underline disabled:opacity-50">이 스타일로 다시 시도</button>}
+      </div>
+    );
+  }
+
   return (
     <section inert={finalizing || undefined} onFocusCapture={(event) => {
       const step = Number(event.target.closest("[data-design-step]")?.dataset.designStep || 3);
@@ -489,21 +504,15 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
         selecting={selectingGenerationId !== null} error={error}
         onGenerate={handleGenerate} onCompare={setComparisonId} onRefresh={handleManualRefresh}
         onPreviewError={(url, id) => handlePreviewError(url, id == null ? refreshOriginalPreview : () => refreshCandidatePreview(id))}
-        onUse={handleUsePreview}
+        renderFailure={renderFailure} onUse={handleUsePreview}
       />}
       {draftStatus !== "ACTIVE" && draft && <p role="status">{error || (draftStatus === "FINALIZED" ? "완성한 디자인이에요." : "이 초안은 더 이상 편집할 수 없어요.")}</p>}
-      {draft?.generations?.filter(g => g.status === "FAILED").map(generation => {
-        const failure = getGenerationFailureGuidance(generation.errorCode);
-        return <details key={generation.generationId} className="mt-3 rounded-xl bg-[#fff1e8] p-3 text-sm text-[#794532]">
-          <summary className="cursor-pointer font-bold">{styleLabel(generation.style)} 생성 실패 — {failure.title}</summary>
-          <p className="mt-2">{failure.message}</p>
-          <p className="text-xs">후보 #{generation.generationId} 확인 코드 {failure.diagnosticCode}</p>
-          <button type="button" onClick={() => setInquiryGeneration(generation)} className="min-h-11 font-bold underline">{inquiryButtonLabel(inquiries[generation.generationId])}</button>
-          {failure.canRetry && isSelectableStyle(generation.style) && <button type="button" onClick={() => void handleGenerate(generation.style)}
-            disabled={loading || hasProcessingGeneration || selectingGenerationId !== null || slotSaving || cutoutSaving || Boolean(generatingStyle) || draftStatus !== "ACTIVE"}
-            className="ml-3 min-h-11 font-bold underline disabled:opacity-50">이 스타일로 다시 시도</button>}
-        </details>;
-      })}
+      {draftStatus !== "ACTIVE" && draft?.generations?.filter(g => g.status === "FAILED").map(g => (
+        <details key={g.generationId} className="mt-3 rounded-xl bg-[#fff1e8] p-3 text-sm text-[#794532]">
+          <summary className="cursor-pointer font-bold">{styleLabel(g.style)} 생성 실패</summary>
+          {renderFailure(g)}
+        </details>
+      ))}
       {comparisonId !== null && (() => { const candidate = draft?.generations?.find((g) => g.generationId === comparisonId); return candidate && <CandidateComparison slot={draft ? storedSlot(draft) : null} bodyStyle={draft?.bodyStyle} customBody={draft?.customBody} photoFit={draft?.photoFrame?.fit} originalContentFrame={draft?.originalContentFrame} originalPhotoFrame={draft?.aiInputPhotoFrame} originalUrl={originalPreviewUrl} candidateUrl={previewUrls[comparisonId]} title={styleLabel(candidate.style)} style={candidate.style} disabled={selectingGenerationId !== null || slotSaving || cutoutSaving || hasProcessingGeneration}
         onClose={() => setComparisonId(null)} onSelect={() => { setComparisonId(null); handleUsePreview(comparisonId); }} />; })()}
       </>}

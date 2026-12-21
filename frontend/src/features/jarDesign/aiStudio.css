@@ -39,6 +39,10 @@
 .ai-thumbnails { display:flex; gap:8px; overflow-x:auto; align-items:center; height:70px; scrollbar-width:thin; scroll-snap-type:x proximity; }
 .ai-thumbnails p { font-size:12px; color:#756d60; }
 .ai-thumbnails button { flex:0 0 76px; height:60px; position:relative; overflow:hidden; border-radius:12px; border:1px solid #ded8cb; background:white; scroll-snap-align:start; }
+.ai-thumbnails .ai-failed-thumb { background:#fff1e8; border-color:#e3baa8; color:#93432c; }
+.ai-thumbnails .ai-failed-thumb[aria-pressed=true] { background:#ffe7da; border-color:#ad5035; box-shadow:inset 0 0 0 1px #ad5035; color:#803921; }
+.ai-failed-thumb b { display:block; padding-bottom:16px; font-size:30px; line-height:1; }
+.ai-failure { position:absolute; inset:0; display:grid; align-items:safe center; overflow:auto; overflow-wrap:anywhere; padding:12px 16px; background:#fff4eb; }
 .ai-thumbnails span { position:absolute; bottom:0; inset-inline:0; background:#fffdf4e8; font-size:11px; font-weight:700; }
 .ai-make, .ai-use { border-radius:14px; font-weight:800; min-height:46px; font-size:15px; align-self:end; }
 .ai-make { grid-area:make; border:1px solid #47694d; }

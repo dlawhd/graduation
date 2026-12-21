@@ -65,7 +65,7 @@ public class AiPromptCatalog {
         // 장면과 인물 보존 규칙은 공유하고 작품마다 의상과 조명 표현을 따로 지정한다.
         String scene = readPrompt("ai/prompts/anime-scene-v1.txt");
         catalog.put(JarAiStyle.SHIN_CHAN, definition(
-                scene, "ai/prompts/shin-chan-v2.txt", "ANIME_SCENE_V1+SHIN_CHAN_V2", null, null, null));
+                scene, "ai/prompts/shin-chan-v3.txt", "ANIME_SCENE_V1+SHIN_CHAN_V3", null, null, null));
         catalog.put(JarAiStyle.GHIBLI, definition(
                 scene, "ai/prompts/ghibli-v2.txt", "ANIME_SCENE_V1+GHIBLI_V2", null, null, null));
         catalog.put(JarAiStyle.YOUR_NAME, definition(

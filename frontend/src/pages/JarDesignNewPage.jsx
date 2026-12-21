@@ -228,11 +228,11 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
     <Link to="/jars/new" className="mt-4 inline-flex min-h-11 items-center font-bold text-emerald-800 underline">만들기 선택으로 돌아가기</Link>
   </main>;
 
-  // 입력 탭을 양쪽 입력 화면에서 공유한다. 그림판은 숨기기만 해 탭 전환에도 작성 중인 획을 보존한다.
-  const sourceTabs = <div className="studio-basic-section image-source-options"><h2 className="mb-3 text-sm font-black text-slate-800">사진 또는 그림 추가</h2><div className="grid grid-cols-2 gap-2" role="tablist" aria-label="디자인 원본 입력 방식">
+  // 그림판을 숨기기만 해 원본 입력 방식을 바꿔도 작성 중인 획을 보존한다.
+  const sourceTabs = <div className="mb-4 grid max-w-xs grid-cols-2 gap-2" role="tablist" aria-label="디자인 원본 입력 방식">
     <button type="button" disabled={saving} role="tab" aria-selected={inputMode === "DRAW"} onClick={() => { sourceSelection.current += 1; setReadingSource(false); setInputMode("DRAW"); }} className={`min-h-12 rounded-xl px-2 text-xs font-bold ${inputMode === "DRAW" ? "bg-emerald-700 text-white" : "border border-slate-200 bg-white text-slate-600"}`}>직접 그리기</button>
     <button type="button" disabled={saving} role="tab" aria-selected={inputMode === "UPLOAD"} onClick={() => setInputMode("UPLOAD")} className={`min-h-12 rounded-xl px-2 text-xs font-bold ${inputMode === "UPLOAD" ? "bg-emerald-700 text-white" : "border border-slate-200 bg-white text-slate-600"}`}>이미지 불러오기</button>
-  </div><p className="mt-3 text-xs leading-5 text-slate-500">직접 그리거나 이미지를 골라주세요.</p></div>;
+  </div>;
   const previousDraftId = parseDraftId(location.state?.previousDesignDraftId);
   function selectEarlierStep(step) {
     if (saving || returningToStep) return;
@@ -326,11 +326,11 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
         {/* 모양을 다시 고르는 동안에도 그림판을 숨겨 유지하여 작성 중인 그림을 잃지 않는다. */}
         {!draftId && (
           <section hidden={!imageStep} className="image-input-studio mt-6">
+            {sourceTabs}
             <div className="studio-workspace">
-              <div hidden={inputMode !== "DRAW"} className="studio-editor min-w-0"><JarDesignCanvas workshopLayout toolboxHeader={sourceTabs} transparentOutput={body?.id === "CUSTOM"} disabled={saving || !imageStep || inputMode !== "DRAW"} onConfirm={setDesignSource} initialCanvas={initialImageCanvas} onSnapshot={value => early.patch({ imageCanvas: value })} onDirtyChange={value => { setSourceDirty(value); early.patch({ sourceDirty: value }); }} /></div>
+              <div hidden={inputMode !== "DRAW"} className="studio-editor min-w-0"><JarDesignCanvas workshopLayout transparentOutput={body?.id === "CUSTOM"} disabled={saving || !imageStep || inputMode !== "DRAW"} onConfirm={setDesignSource} initialCanvas={initialImageCanvas} onSnapshot={value => early.patch({ imageCanvas: value })} onDirtyChange={value => { setSourceDirty(value); early.patch({ sourceDirty: value }); }} /></div>
               {inputMode === "UPLOAD" && (
                 <div className="image-upload-studio min-w-0">
-                  {sourceTabs}
                   <label className="image-upload-paper relative flex min-h-96 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[18px] border-2 border-dashed border-emerald-200 bg-white p-6 text-center hover:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-500">
                     {previewUrl ? <img key={previewUrl} src={previewUrl} alt="선택한 원본 사진" className="max-h-72 w-full rounded-xl object-contain" /> : <span className="text-4xl">🖼️</span>}
                     <span className="mt-3 font-black text-slate-800">{previewUrl ? "다른 사진 선택" : "외부 이미지 선택"}</span>
@@ -338,7 +338,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
                     {/* 모바일에서도 실제 파일 입력이 선택 영역 전체를 받도록 한다. */}
                     <input aria-label="외부 이미지 선택" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" type="file" accept={SOURCE_IMAGE_ACCEPT} disabled={saving} onChange={(event) => void handleExternalImageChange(event)} />
                   </label>
-                  <p role="status" className="image-upload-status mt-3 break-words text-xs leading-5 text-emerald-800">
+                  <p role="status" className="break-words text-xs leading-5 text-emerald-800">
                     {readingSource ? "선택한 사진을 확인하고 있어요…" : sourceImage ? <>
                       {previewReady
                         ? (sourceMode === "DRAW" ? "그린 그림을 사용할 수 있어요." : "선택한 사진을 사용할 수 있어요.")
@@ -347,8 +347,8 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
                     </>
                       : "사진을 고르면 여기에서 바로 확인할 수 있어요."}
                   </p>
-                  {error && <p role="alert" className="image-upload-error mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-                  <section aria-label="저작권과 AI 변환 안내" className="image-upload-notice mt-5 rounded-2xl border border-stone-200/80 bg-[#faf8f4] p-4 sm:p-5">
+                  {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+                  <section aria-label="저작권과 AI 변환 안내" className="image-upload-notice rounded-2xl border border-stone-200/80 bg-[#faf8f4] p-4 sm:p-5">
                     <div className="flex items-start gap-3">
                       <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-emerald-800" aria-hidden="true">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5v.5" /></svg>

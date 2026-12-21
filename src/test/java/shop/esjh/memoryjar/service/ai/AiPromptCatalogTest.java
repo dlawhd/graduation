@@ -30,7 +30,7 @@ class AiPromptCatalogTest {
     })
     void animeStylesHaveDistinctArtDirectionAndSharedComposition(JarAiStyle style, String work, String detail) {
         var definition = catalog.resolve(style);
-        assertThat(definition.promptVersion()).isEqualTo("ANIME_SCENE_V1+" + style.name() + "_V2");
+        assertThat(definition.promptVersion()).isEqualTo("ANIME_SCENE_V1+" + style.name() + (style == JarAiStyle.SHIN_CHAN ? "_V3" : "_V2"));
         assertThat(definition.prompt()).contains(work, detail, "exact number and species of subjects");
         assertThat(definition.postprocessVersion()).isNull();
     }
@@ -52,6 +52,7 @@ class AiPromptCatalogTest {
     void shinChanKeepsPeekingFacesInCharacter() {
         assertThat(catalog.resolve(JarAiStyle.SHIN_CHAN).prompt())
                 .contains("including anyone peeking", "projecting cheek", "original expression and occlusion",
+                        "exactly one silhouette", "Never duplicate", "thick bean-shaped brows",
                         "Never age someone up", "Never substitute a generic smiling side character");
     }
 

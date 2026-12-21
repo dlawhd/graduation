@@ -26,7 +26,7 @@ const controlClass = "inline-flex min-h-10 items-center justify-center gap-1.5 r
  * 도형은 드래그 중 미리보기하고 완료된 작업만 최대 25단계로 보관한다.
  * BODY 모드는 닫힌 테두리 안쪽을 사진 공간으로 읽고 완료된 작업만 기존 좌표 계약으로 변환한다.
  */
-export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, purpose = "IMAGE", bodyValue, bodyStatus, onBodyChange, onWorkingChange, workshopLayout = false, toolboxHeader, initialCanvas = null, onSnapshot, transparentOutput = false }) {
+export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, purpose = "IMAGE", bodyValue, bodyStatus, onBodyChange, onWorkingChange, workshopLayout = false, initialCanvas = null, onSnapshot, transparentOutput = false }) {
   const snapshotCallback = useRef(onSnapshot);
   snapshotCallback.current = onSnapshot;
   const isBody = purpose === "BODY";
@@ -385,7 +385,6 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
       <fieldset disabled={locked} className="studio-tools border-b border-slate-100 p-3 sm:p-4">
         <legend className="sr-only">그리기 도구</legend>
         {studioLayout && <>
-          {toolboxHeader}
           <h4 className="mb-3 text-sm font-black text-slate-800">그리기 도구</h4>
         </>}
         <div className={"studio-quick-tools grid gap-1.5 " + (studioLayout && !isBody ? "grid-cols-3" : "grid-cols-4 " + (isBody ? "" : "sm:grid-cols-7"))}>
