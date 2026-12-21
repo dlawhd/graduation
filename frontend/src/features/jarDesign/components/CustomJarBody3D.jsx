@@ -299,6 +299,12 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
             photoTexture.magFilter=pixelRendering==="pixelated"?NearestFilter:LinearFilter;
             photoTexture.minFilter=pixelRendering==="pixelated"?NearestFilter:LinearMipmapLinearFilter;
             photoTexture.generateMipmaps=pixelRendering!=="pixelated";photoTexture.needsUpdate=true;
+            if (preparedBody?.id === "PIG") {
+              photoMaterial.emissive.setScalar(.45);
+              photoMaterial.emissiveMap=photoTexture;
+              photoMaterial.color.setScalar(.55);
+              photoMaterial.roughness=.95;
+            }
             photoMaterial.map=photoTexture;photoMaterial.needsUpdate=true;
             photoReady=true;refreshReady();schedule();
           } catch {fail("사진을 곡면에 불러오지 못했어요. 원본 배치를 유지한 2D로 보여드려요.");}
@@ -367,6 +373,13 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
             texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;
             faceMaterial.color.set(0xffffff);faceMaterial.map=texture;faceMaterial.needsUpdate=true;
             if(preparedBody) {
+              // 인형 원화에 이미 명암이 있어 접힌 면에도 원래 털 색을 남긴다.
+              if (preparedBody.id === "PIG") {
+                faceMaterial.emissiveMap=texture;
+                faceMaterial.emissive.setScalar(.52);
+                faceMaterial.color.setScalar(.45);
+                faceMaterial.roughness=.96;
+              }
               if(!imageUrl){photoMaterial.map=texture;photoMaterial.needsUpdate=true;}
               reliefCleanup=measure("preparedRelief",()=>addPreparedBodyRelief(group,bodyMesh,preparedBody,texture));
               const innerCleanup=reliefCleanup;

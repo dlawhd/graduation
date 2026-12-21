@@ -1,3 +1,4 @@
+import MemoryBadge from "./MemoryBadge";
 import { slotDimensions, slotStyle } from "../slotGeometry.mjs";
 import DecorativeSlotArtwork from "./DecorativeSlotArtwork";
 import FreeformSlotArtwork from "./FreeformSlotArtwork";
@@ -26,6 +27,7 @@ export function SlotAppearance({ value }) {
   const motion = ["METAL","BRASS","ROSE_GOLD","OBSIDIAN","PEARL","PORCELAIN"].includes(kind) ? "shine"
     : entry.collection === "바다의 편지" ? "tide" : ["달과 우주","기하와 보석","상상의 문"].includes(entry.collection) ? "orbit"
     : entry.collection === "동물 친구들" ? "pulse" : entry.collection === "달콤한 간식" ? "warm" : "breathe";
+  if (entry.badge) return <MemoryBadge entry={entry}/>;
   if (entry.tile != null) {
     return <span aria-hidden="true" className="block h-full w-full" data-felt-badge={kind}
       style={{ backgroundImage: "url(" + feltBadges + ")", backgroundRepeat: "no-repeat", ...entry.tile }} />;
@@ -62,7 +64,7 @@ export default function JarSlotOverlay({ slot }) {
     <div aria-hidden="true" data-jar-slot-target={entry.freeform ? undefined : ""} data-slot-style={entry.id} className="pointer-events-none absolute"
       style={{ left: `${slot.centerX * 100}%`, top: `${slot.centerY * 100}%`,
         width: `${width * 100}%`, height: `${height * 100}%`, transform: "translate(-50%, -50%)" }}>
-      <SlotAppearance value={slot.slotStyle} />
+      {slot.pigSlot && entry.id === "CAPSULE" ? <span className="pig-opening" data-pose={slot.pigSlot}/> : <SlotAppearance value={slot.slotStyle} />}
       {/* 비대칭 모양도 외곽 중심이 아닌 실제 구멍 내부로 쪽지를 보낸다. 저장 좌표는 외곽 중심이다. */}
       {entry.freeform && <span data-jar-slot-target className="absolute" style={{left:`${entry.target.x*100}%`,top:`${entry.target.y*100}%`,
         width:`${entry.target.width*100}%`,height:`${entry.target.height*100}%`,transform:"translate(-50%, -50%)"}}/>}

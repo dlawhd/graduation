@@ -1,3 +1,4 @@
+import { playBadge } from "../features/jarDesign/memoryBadgeMotion.mjs";
 import "../features/jarDetail/components/noteScrapbook.css";
 // src/pages/NoteSection.jsx
 
@@ -1244,6 +1245,15 @@ const [justCreatedNoteId, setJustCreatedNoteId] = useState(null);
   // 화면 가운데에서 저금통 입구까지 쪽지를 날려 보내는 함수
   function startFlyingNoteToJar() {
     const target = getJarDropTargetRect?.();
+    // 저장 성공 시에만 자동 동작을 잠시 대신한다. 배지와 편지 비행은 기존대로 재생한다.
+    if (target?.pig && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      target.pig.setAttribute("data-reaction", "note");
+    }
+    // 새 배지는 편지까지 직접 그린다. 기존 입구는 화면 중앙에서 출발하는 연출을 유지한다.
+    if (target?.badge?.animate) {
+      playBadge(target.badge);
+      return NOTE_FLIGHT_DURATION;
+    }
     const geometry = createNoteFlight(target, { width: window.innerWidth, height: window.innerHeight });
     if (!geometry) return 0;
 

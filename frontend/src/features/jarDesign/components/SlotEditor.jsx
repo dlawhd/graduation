@@ -1,25 +1,61 @@
+import { recommendedSlot } from "../pig/pigArtwork.mjs";
 import { useEffect, useRef, useState } from "react";
 import { draftImageRendering } from "../imageRendering.mjs";
 import { getJarDesignDraftError, getJarDesignOriginalPreview, getJarDesignGenerationPreview,
   updateJarDesignSlot } from "../../../api/jarDesignDraftApi";
 import { DEFAULT_SLOT, SLOT_MIN_WIDTH, SLOT_WIDTH_RANGE, normalizeSlot, sameSlot, slotAtPointer, storedSlot } from "../slotGeometry.mjs";
-import { SLOT_CATALOG, FELT_SLOTS, getSlotAppearance } from "../slotCatalog.mjs";
+import { getSlotAppearance } from "../slotCatalog.mjs";
 import JarSlotOverlay, { SlotSwatch } from "./JarSlotOverlay";
 import { toCutoutMaskStyle } from "../cutoutGeometry.mjs";
 import JarDesignImage from "./JarDesignImage";
 import { getJarBody } from "../jarBodies.mjs";
 import { hasSlotEdits } from "../designWorkflow.mjs";
+import { badgeGroups as groups } from "../memoryBadges.mjs";
+import { playBadge, stopBadge } from "../memoryBadgeMotion.mjs";
 
-// 기존 분류의 저장 ID는 유지하고 편집기에서만 네 탭으로 모아 보여준다.
-const animals = ["펠트 친구들", "동물 친구들"];
-const nature = ["꽃과 자연", "작은 정원", "바다의 편지", "달과 우주"];
-const all = [...FELT_SLOTS, ...SLOT_CATALOG.filter(entry => entry.tile == null)];
-const groups = {
-  전체: all,
-  자연: all.filter(entry => nature.includes(entry.collection)),
-  동물: all.filter(entry => animals.includes(entry.collection)),
-  소품: all.filter(entry => !nature.includes(entry.collection) && !animals.includes(entry.collection)),
-};
+const all = groups.전체;
+const desktop = "(min-width: 768px)";
+
+// 한 번에 한 카드만 재생하고 탭 전환이나 화면 이탈 시 반복을 중단한다.
+function BadgeChoice({entry, selected, onChoose}) {
+  const timer = useRef();
+  function stop() {
+    clearInterval(timer.current);
+    timer.current = null;
+  }
+  useEffect(() => () => clearInterval(timer.current), []);
+  function preview(event) {
+    const svg = event.currentTarget.querySelector("svg");
+    if (!svg || timer.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    playBadge(svg);
+    timer.current = setInterval(() => {
+      if (!document.hidden) playBadge(svg);
+    }, 4250);
+  }
+  function leave(event) {
+    if (!timer.current) return;
+    stop();
+    stopBadge(event.currentTarget.querySelector("svg"));
+  }
+  return (
+    <button type="button" aria-label={entry.name} aria-pressed={selected}
+      onPointerEnter={event => { if (event.pointerType === "mouse") preview(event); }}
+      onPointerLeave={leave}
+      onFocus={event => { if (event.currentTarget.matches(":focus-visible")) preview(event); }}
+      onBlur={leave}
+      onClick={event => {
+        if (!timer.current) playBadge(event.currentTarget.querySelector("svg"));
+        onChoose();
+      }}
+      className="badge-choice relative flex min-w-0 flex-col items-center justify-center rounded-2xl border-2 border-[#eee7da] bg-[#fffcf6] px-1 pb-1 pt-2 text-[#273e32] hover:bg-[#fff6e4] aria-pressed:border-[#54805c] aria-pressed:bg-[#e5f2d6]">
+      <span className="grid aspect-square w-full max-w-[108px] place-items-center">
+        <SlotSwatch value={entry.id} size="100%"/>
+      </span>
+      <span className="flex min-h-8 items-center justify-center text-balance break-keep text-xs font-bold">{entry.name}</span>
+      {selected && <span aria-hidden="true" className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-[#388552] text-xs font-black text-white">✓</span>}
+    </button>
+  );
+}
 
 /** 선택한 원본/AI 이미지 위에 투입구를 배치하고 Draft에 위치·크기·모양을 저장하는 편집기다. */
 export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled, onSaved, onBusyChange, onDirtyChange }) {
@@ -27,21 +63,30 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
   const body = getJarBody(draft.bodyStyle, draft.customBody);
   const [initialSlot] = useState(() => {
     if (savedSlot) return normalizeSlot(savedSlot);
-    const position = body?.slot || DEFAULT_SLOT;
+    const position = recommendedSlot(body, draft.selectedDesignType !== "BODY_ONLY") || DEFAULT_SLOT;
     // 작은 틀에서도 배지가 사진을 덮지 않도록 짧은 변에 맞춘다.
     const span = body ? Math.min(body.window.width, body.window.height) / 480 : 1;
     const sizeRatio = (Math.min(.248, span * .32) - SLOT_MIN_WIDTH) / SLOT_WIDTH_RANGE;
     const centerY = draft.bodyStyle === "CUSTOM" && body
       ? Math.max(position.centerY, (body.window.y + body.window.height * .24) / 480)
       : position.centerY;
-    return normalizeSlot({ ...position, centerY, slotStyle: FELT_SLOTS[0].id, sizeRatio });
+    return normalizeSlot({ ...position, centerY, slotStyle: all[0].id, sizeRatio });
   });
   const [slot, setSlot] = useState(initialSlot);
   const selected = getSlotAppearance(slot.slotStyle);
   const [collection, setCollection] = useState("전체");
-  const [page, setPage] = useState(() => Math.max(1, Math.floor(all.indexOf(selected) / 6) + 1));
-  const pages = Math.ceil(groups[collection].length / 6);
-  const entries = groups[collection].slice((page - 1) * 6, page * 6);
+  const [wide, setWide] = useState(() => window.matchMedia(desktop).matches);
+  const perPage = wide ? 10 : 9;
+  const [offset, setOffset] = useState(() => Math.max(0, all.indexOf(selected)));
+  const page = Math.floor(offset / perPage) + 1;
+  const pages = Math.ceil(groups[collection].length / perPage);
+  const entries = groups[collection].slice((page - 1) * perPage, page * perPage);
+  useEffect(() => {
+    const media = window.matchMedia(desktop);
+    const update = () => setWide(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const resize = sizeRatio => setSlot(current => normalizeSlot({ ...current, sizeRatio }));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -167,34 +212,27 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
         </div>
         <fieldset disabled={locked} className="min-w-0 self-center disabled:opacity-60">
           <legend className="sr-only">투입구 배지 선택</legend>
-          <div role="group" aria-label="투입구 컬렉션" className="flex gap-2">
+          <div role="group" aria-label="투입구 컬렉션" className="grid grid-cols-5 gap-1 sm:gap-1.5">
             {Object.keys(groups).map(label => (
               <button key={label} type="button" aria-pressed={collection === label}
-                onClick={() => { setCollection(label); setPage(1); }}
-                className="min-h-11 flex-1 rounded-xl bg-[#edf2e9] text-sm font-bold text-[#345442] transition-colors hover:bg-[#dfeadc] aria-pressed:bg-[#315e49] aria-pressed:text-white">
+                onClick={() => { setCollection(label); setOffset(0); }}
+                className="min-h-11 flex-1 rounded-xl bg-[#edf2e9] text-xs font-bold text-[#345442] transition-colors hover:bg-[#dfeadc] aria-pressed:bg-[#315e49] aria-pressed:text-white">
                 {label}
               </button>
             ))}
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+          <p className="mt-3 text-xs leading-5 text-[#6a604f]">배지에 마우스를 올리거나 눌러서 쪽지가 들어가는 모습을 미리 보세요.</p>
+          <div className={pages > 1 ? "mt-3 grid grid-cols-3 gap-2 md:grid-cols-5" : "my-3 grid grid-cols-3 gap-2"}>
             {entries.map(entry => (
-              <button key={entry.id} type="button" aria-label={entry.name} title={entry.description}
-                aria-pressed={entry.id === selected.id}
-                onClick={() => setSlot(current => normalizeSlot({ ...current, slotStyle: entry.id }))}
-                className="relative flex min-w-0 flex-col items-center justify-center rounded-2xl border-2 border-transparent bg-[#f0f3eb] px-1 pb-2 text-[#273e32] transition-colors hover:bg-[#e5eddf] aria-pressed:border-[#377654] aria-pressed:bg-[#f6f8f2]">
-                <span className="grid aspect-square w-full max-w-[126px] place-items-center">
-                  <SlotSwatch value={entry.id} size="100%"/>
-                </span>
-                <span className="flex min-h-8 items-center justify-center text-balance break-keep text-xs font-bold sm:text-sm">{entry.name}</span>
-                {entry.id === selected.id && <span aria-hidden="true" className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-[#388552] text-xs font-black text-white sm:right-2 sm:top-2 sm:size-6">✓</span>}
-              </button>
+              <BadgeChoice key={entry.id} entry={entry} selected={entry.id === selected.id}
+                onChoose={() => setSlot(current => normalizeSlot({ ...current, slotStyle: entry.id }))}/>
             ))}
           </div>
-          <nav aria-label="입구 페이지" className="mt-1 flex items-center justify-center gap-4 text-sm font-bold text-[#486551]">
-            <button type="button" aria-label="이전 입구 페이지" disabled={page === 1} onClick={() => setPage(page - 1)} className="size-11 rounded-full text-xl enabled:hover:bg-[#edf2e9] disabled:opacity-30">‹</button>
+          {pages > 1 && <nav aria-label="입구 페이지" className="mt-1 flex items-center justify-center gap-4 text-sm font-bold text-[#486551]">
+            <button type="button" aria-label="이전 입구 페이지" disabled={page === 1} onClick={() => setOffset((page - 2) * perPage)} className="size-11 rounded-full text-xl enabled:hover:bg-[#edf2e9] disabled:opacity-30">‹</button>
             <span role="status">{page} / {pages}</span>
-            <button type="button" aria-label="다음 입구 페이지" disabled={page === pages} onClick={() => setPage(page + 1)} className="size-11 rounded-full text-xl enabled:hover:bg-[#edf2e9] disabled:opacity-30">›</button>
-          </nav>
+            <button type="button" aria-label="다음 입구 페이지" disabled={page === pages} onClick={() => setOffset(page * perPage)} className="size-11 rounded-full text-xl enabled:hover:bg-[#edf2e9] disabled:opacity-30">›</button>
+          </nav>}
           <div className="flex items-center gap-2 font-bold sm:gap-4">
             <span>크기</span>
             <button type="button" aria-label="배지 작게" disabled={slot.sizeRatio <= -.5} onClick={() => resize(slot.sizeRatio - .05)} className="size-11 rounded-xl bg-[#edf2e9] text-xl disabled:opacity-40">−</button>

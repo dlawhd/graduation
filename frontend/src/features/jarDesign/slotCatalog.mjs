@@ -1,3 +1,4 @@
+import { badgeGroups, retiredBadges } from "./memoryBadges.mjs";
 /** 입구의 이름·분류·재질·외곽선을 한 곳에서 관리한다. 좌표와 크기는 기존 슬롯 계약을 그대로 쓴다. */
 import { EXTRA_SLOT_CATALOG } from "./extraSlotCatalog.mjs";
 import { CUTE_SLOT_CATALOG } from "./cuteSlotCatalog.mjs";
@@ -88,7 +89,7 @@ export const SLOT_CATALOG = Object.freeze([
   ...FELT_SLOTS,
 ]);
 export const SLOT_STYLES = Object.freeze(SLOT_CATALOG.map(({ id, name }) => Object.freeze([id, name])));
-const byId = new Map([...LEGACY_SLOT_CATALOG, ...FREEFORM_SLOT_CATALOG, ...SLOT_CATALOG].map(entry => [entry.id, entry]));
+const byId = new Map([...LEGACY_SLOT_CATALOG, ...FREEFORM_SLOT_CATALOG, ...SLOT_CATALOG, ...badgeGroups.전체, ...retiredBadges].map(entry => [entry.id, entry]));
 export const getSlotAppearance = value => byId.get(value) || SLOT_CATALOG[0];
 export const filterSlotStyles = collection => SLOT_CATALOG.filter(entry => collection === "전체" || entry.collection === collection);
 

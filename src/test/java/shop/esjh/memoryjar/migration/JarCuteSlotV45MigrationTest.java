@@ -45,7 +45,7 @@ class JarCuteSlotV45MigrationTest {
         }
 
         // 새 제약을 적용해도 기존 투입구와 펠트 배지를 모두 저장할 수 있어야 한다.
-        migrate("68");
+        migrate("73");
         try (var connection = database.createConnection(""); var sql = connection.createStatement()) {
             for (String table : new String[]{"jar_design_drafts", "jar_designs"}) {
                 for (JarSlotStyle style : JarSlotStyle.values())

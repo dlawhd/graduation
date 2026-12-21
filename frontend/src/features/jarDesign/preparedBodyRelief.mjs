@@ -42,7 +42,7 @@ export function addPreparedBodyRelief(group, bodyMesh, body, texture) {
     return add(mapped(geometry),0xffffff,texture);
   };
   if(body.id==="PIG") {
-    bump(240,213,28,19,14);
+    bump(...(body.nose || [240,213,28,19,14]));
   } else if(body.id==="CAT") {
     bump(240,216,9,6,5);
   } else if(body.id==="RABBIT") {

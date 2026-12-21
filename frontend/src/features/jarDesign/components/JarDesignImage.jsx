@@ -1,3 +1,4 @@
+import { recommendedSlot } from "../pig/pigArtwork.mjs";
 import { useMemo } from "react";
 import JarBodyArtwork from "./JarBodyArtwork";
 import { getJarBody } from "../jarBodies.mjs";
@@ -27,7 +28,7 @@ export default function JarDesignImage({ bodyStyle, customBody, imageUrl, photoF
     const artwork=bodyStyle === "CUSTOM" ? <CustomJarBodyArtwork {...artworkProps}/> : <JarBodyArtwork {...artworkProps} bodyOnly={bodyOnly}/>;
     const result=slot ? <div className={`relative ${className}`}>{artwork}<JarSlotOverlay slot={slot}/></div> : artwork;
     if(allow3D && supportsPrepared3D(bodyStyle)) {
-      return <PreparedJarBodyViewer {...{body,bodyOnly,imageUrl,photoFrame,imageStyle,imageRendering,className,frontViewRequest,viewerStageStyle,viewControlsTarget,uprightRequest,imageTextureUrl}} disabled={viewDisabled} slot={slot || (showDefaultSlot ? body.slot : null)}>{result}</PreparedJarBodyViewer>;
+      return <PreparedJarBodyViewer {...{body,bodyOnly,imageUrl,photoFrame,imageStyle,imageRendering,className,frontViewRequest,viewerStageStyle,viewControlsTarget,uprightRequest,imageTextureUrl}} disabled={viewDisabled} slot={slot || (showDefaultSlot ? recommendedSlot(body,Boolean(imageUrl)) : null)}>{result}</PreparedJarBodyViewer>;
     }
     return result;
   }

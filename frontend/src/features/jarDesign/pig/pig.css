@@ -1,0 +1,87 @@
+.pig-crown { transform-origin: 0 38px; filter: drop-shadow(1px 3px 2px #7d33184a); }
+.pig-cheeks, .pig-rays, .pig-glint, .pig-peek, .pig-happy, .pig-surprise, .pig-hearts { opacity:0; }
+.pig-hearts { transform-origin: 240px 210px; }
+
+/* 첫 2.5초만 동작하고 다음 시작까지 정지한다. 가시성은 공통 관찰자가 관리한다. */
+@media (prefers-reduced-motion:no-preference) {
+  .strawberry-pig {
+    .pig-crown { animation-name:catch-crown; }
+    .pig-ear { animation-name:perky-ear; }
+    .pig-other { animation-name:fold-ear; }
+    .pig-paw { animation-name:catch-paw; }
+    .pig-tail { animation-name:happy-tail; }
+    .pig-ribbon { animation-name:sway-ribbon; }
+    .pig-nose { animation-name:sniff; }
+
+    .pig-peek, .pig-surprise { animation-name:wide-eyed; }
+    .pig-bounce { animation-name:pig-breathe; }
+    .pig-happy { animation-name:pig-grin; }
+    .pig-glint, .pig-rays { animation-name:pig-flash; }
+    .pig-hearts { animation-name:pig-hearts; }
+  }
+  .strawberry-pig[data-reaction] {
+    .pig-crown { animation-name:note-crown; }
+    .pig-tail { animation-name:note-tail; }
+    .pig-ear, .pig-other { animation-name:note-ear; }
+    .pig-paw { animation-name:note-paw; }
+    .pig-cheeks, .pig-happy { animation-name:note-smile; }
+    .pig-peek { animation-name:note-peek; }
+    .pig-surprise, .pig-rays { animation-name:none; }
+    .pig-hearts, .pig-glint { animation-name:note-hearts; }
+    .pig-bounce { animation-name:note-bounce; }
+  }
+  .strawberry-pig [class] {
+    animation-duration: 5s;
+    animation-iteration-count: infinite;
+    animation-timing-function: ease-in-out;
+    animation-play-state: paused;
+  }
+  .strawberry-pig[data-reaction] [class] { animation-duration:2.5s; animation-iteration-count:1; }
+  [data-motion-active="true"] .strawberry-pig [class] { animation-play-state: running; }
+}
+/* 액자와 별도 HTML 사진이 어긋나지 않게 몸통만 고정한다. */
+.pig-bounce[data-framed="true"] { transform: none !important; }
+@keyframes pig-breathe { 0%,50%,100% {transform:none} 75% {transform:translateY(-2px)} }
+@keyframes catch-crown {
+  0%,50%,100% { transform:none; }
+  7% { transform:rotate(-5deg); }
+  16% { transform:translate(19px,15px) rotate(27deg); }
+  22% { transform:translate(3px,-9px) rotate(-9deg); }
+  28% { transform:translateY(2px) rotate(6deg); }
+  34% { transform:rotate(-3deg); }
+}
+@keyframes catch-paw {
+  0%,36%,100% { transform:none; }
+  8% { transform:rotate(13deg); }
+  16% { transform:rotate(8deg); }
+  22% { transform:rotate(-3deg); }
+  28% { transform:rotate(1deg); }
+}
+@keyframes perky-ear { 0%,25%,100% { transform:none } 6% {transform:rotate(13deg)} 13% {transform:rotate(-4deg)} 18% {transform:rotate(5deg)} }
+@keyframes fold-ear { 0%,31%,100% {transform:none} 8% {transform:rotate(-9deg)} 16% {transform:rotate(9deg)} 24% {transform:rotate(-4deg)} }
+@keyframes happy-tail { 0%,28%,50%,100% {transform:none} 32%,40% {transform:rotate(32deg)} 36%,44% {transform:rotate(-20deg)} }
+@keyframes sway-ribbon { 0%,15%,41%,100% {transform:none} 22% {transform:rotate(7deg)} 30% {transform:rotate(-4deg)} }
+@keyframes sniff { 0%,25%,40%,100% {transform:none} 29%,36% {transform:translateY(-12px)} 32% {transform:translateY(1px)} }
+@keyframes wide-eyed { 0%,28%,100% {opacity:0} 4%,25% {opacity:1} }
+@keyframes pig-grin { 0%,30%,37%,100% {opacity:0} 32%,35% {opacity:1} }
+@keyframes pig-flash { 0%,19%,34%,100% {opacity:0} 23%,27% {opacity:1} }
+@keyframes pig-hearts { 0%,30%,50%,100% {opacity:0;transform:translateY(16px)} 36% {opacity:1;transform:none} 48% {opacity:0;transform:translateY(-39px)} }
+@keyframes note-crown { 0%,32%,73%,100% {transform:none} 45% {transform:translateY(-22px) rotate(-14deg)} 57% {transform:rotate(7deg)} }
+@keyframes note-tail { 0%,35%,100% {transform:none} 45%,68% {transform:rotate(31deg)} 57%,82% {transform:rotate(-20deg)} }
+@keyframes note-ear { 0%,30%,76%,100% {transform:none} 46% {transform:rotate(-9deg)} 60% {transform:rotate(8deg)} }
+@keyframes note-paw { 0%,32%,72%,100% {transform:none} 46% {transform:rotate(-6deg)} }
+@keyframes note-smile { 0%,28%,88%,100% {opacity:0} 34%,81% {opacity:1} }
+@keyframes note-peek { 0%,32%,100% {opacity:0} 5%,26% {opacity:1} }
+@keyframes note-hearts { 0%,34% {opacity:0} 48%,68% {opacity:1} 90%,100% {opacity:0;transform:translateY(-40px)} }
+@keyframes note-bounce { 0%,34%,75%,100% {transform:none} 48% {transform:translateY(-19px)} 60% {transform:translateY(3px)} }
+
+/* 3D와 공통으로 사용하는 투입구 중심은 그대로 두고 털 안쪽의 홈만 살짝 기울인다. */
+.pig-opening {
+  position: absolute;
+  inset: 19% 3%;
+  transform: rotate(11deg);
+  border-radius: 48% / 85%;
+  background: linear-gradient(#451925, #8f3842);
+  box-shadow: inset 0 1px 3px #38111c, 0 -2px 2px #ce6c75, 0 2px 2px #ffd8cf;
+}
+.pig-opening[data-pose="frame"] { transform: rotate(4deg); }

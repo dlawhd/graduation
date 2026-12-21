@@ -27,7 +27,9 @@ export default function JarBodyPicker({ value, onChange, onContinue, disabled = 
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {bodies.map((body) => <button key={body.id} type="button" disabled={disabled} aria-pressed={value === body.id} aria-labelledby={`${searchId}-${body.id}-name`} aria-describedby={`${searchId}-${body.id}-description`} onClick={() => onChange(body.id)} className={`group relative min-w-0 overflow-hidden rounded-[22px] border bg-[#fffdf9] text-left transition-[border-color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50 ${value === body.id ? "border-emerald-600 shadow-[0_6px_20px_rgba(30,80,60,.12)] ring-2 ring-emerald-600/20" : "border-stone-200/80 hover:border-emerald-400 hover:shadow-md"}`}>
-          {value === body.id && <span className="absolute right-2 top-2 z-10 rounded-full bg-emerald-800 px-2 py-1 text-[10px] font-bold text-white">선택 ✓</span>}
+          {value === body.id && (body.id === "PIG" ? (
+            <span aria-hidden="true" className="absolute left-1.5 top-1.5 z-10 grid size-5 place-items-center rounded-full bg-emerald-800 text-xs font-bold text-white">✓</span>
+          ) : <span className="absolute right-2 top-2 z-10 rounded-full bg-emerald-800 px-2 py-1 text-[10px] font-bold text-white">선택 ✓</span>)}
           <JarBodyStage body={body} imageUrl={displayedImage} bodyOnly={bodyOnly}/>
           <div className="border-t border-stone-200/50 px-3 py-4 sm:px-4"><h3 id={`${searchId}-${body.id}-name`} className="text-sm font-black text-slate-800">{body.name}</h3><p id={`${searchId}-${body.id}-description`} className="mt-1 min-h-10 text-[11px] leading-5 text-stone-500">{body.description}</p><div aria-hidden="true" className="mt-2 flex items-center gap-1.5">{[body.colors.base,body.colors.shade,body.colors.accent].map((color) => <span key={color} className="h-2 w-2 rounded-full ring-1 ring-black/5" style={{ background:color }}/>)}</div></div>
         </button>)}

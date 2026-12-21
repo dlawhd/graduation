@@ -1,3 +1,4 @@
+import { badgeGroups, retiredBadges } from "./memoryBadges.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -6,15 +7,16 @@ import { SLOT_STYLES, normalizeSlot, storedSlot, sameSlot, slotDimensions } from
 import { measureJarDropTarget, createNoteFlight } from "../jarDetail/utils/noteFlightGeometry.mjs";
 import { CUTE_SLOT_CATALOG } from "./cuteSlotCatalog.mjs";
 
-test("화면 138종과 숨긴 ID를 포함한 프론트·Java·V68 허용값 162종이 일치한다", () => {
-  const ids = [...LEGACY_SLOT_CATALOG, ...FREEFORM_SLOT_CATALOG, ...FELT_SLOTS].map(entry => entry.id);
-  assert.equal(SLOT_CATALOG.length,138); assert.equal(FREEFORM_SLOT_CATALOG.length,132); assert.equal(ids.length, 162); assert.equal(new Set(ids).size, 162);
+test("기존 ID와 신규 배지를 포함한 프론트, Java, V73 허용값 196종이 일치한다", () => {
+  const ids = [...LEGACY_SLOT_CATALOG, ...FREEFORM_SLOT_CATALOG, ...FELT_SLOTS, ...badgeGroups.전체, ...retiredBadges].map(entry => entry.id);
+  assert.equal(SLOT_CATALOG.length,138); assert.equal(FREEFORM_SLOT_CATALOG.length,132); assert.equal(ids.length, 196); assert.equal(new Set(ids).size, 196);
   assert.deepEqual(SLOT_STYLES.map(([id]) => id), SLOT_CATALOG.map(entry=>entry.id));
   const java = readFileSync(new URL("../../../../src/main/java/shop/esjh/memoryjar/enums/ai/JarSlotStyle.java", import.meta.url), "utf8");
-  assert.deepEqual(java.split("public enum JarSlotStyle {")[1].split(";")[0].match(/\b[A-Z][A-Z_]+\b/g), ids);
-  const sql = readFileSync(new URL("../../../../src/main/resources/db/migration/V68__add_felt_jar_slots.sql", import.meta.url), "utf8");
+  assert.deepEqual(java.split("public enum JarSlotStyle {")[1].split(";")[0].match(/\b[A-Z][A-Z_]+\b/g).sort(), ids.toSorted());
+  const sql = readFileSync(new URL("../../../../src/main/resources/db/migration/V73__add_sea_animal_badges.sql", import.meta.url), "utf8");
   const allowed = [...sql.matchAll(/'([A-Z_]+)'/g)].map(match=>match[1]).filter(id=>!["ORIGINAL","COVER","CONTAIN"].includes(id));
-  assert.deepEqual(allowed, [...ids, ...ids]);
+  assert.deepEqual(allowed.slice(0, ids.length).sort(), ids.toSorted());
+  assert.deepEqual(allowed.slice(ids.length).sort(), ids.toSorted());
   assert.ok(ids.every(id=>id.length<=20));
 });
 
@@ -134,5 +136,42 @@ test("펠트 배지 여섯 종은 정사각형 안에 쪽지 도착 영역을 �
     const saved = storedSlot({slotStyle:entry.id, slotCenterX:.5, slotCenterY:.5, slotSizeRatio:.6});
     assert.equal(getSlotAppearance(saved.slotStyle).tile, entry.tile);
     assert.deepEqual(slotDimensions(saved.sizeRatio, saved.slotStyle), {width:.216, height:.216});
+  }
+});
+
+test("편집기에는 동물 9종과 자연, 음식, 소품 6종씩 표시하고 저장 후 입구 좌표와 크기를 유지한다", () => {
+  const { 전체, ...categories } = badgeGroups;
+  assert.deepEqual(Object.keys(categories), ["동물", "자연", "음식", "소품"]);
+  assert.deepEqual(전체, Object.values(categories).flat());
+  for (const [category, entries] of Object.entries(categories)) {
+    assert.equal(entries.length, category === "동물" ? 9 : 6);
+    for (const entry of entries) {
+      assert.equal(entry.collection, category);
+      assert.equal(getSlotAppearance(entry.id), entry);
+      assert.ok(entry.target.x > 0 && entry.target.x < 1 && entry.target.y > 0 && entry.target.y < 1);
+      const slot = normalizeSlot({ centerX: 0, centerY: 1, sizeRatio: 1, slotStyle: entry.id });
+      assert.equal(slot.slotStyle, entry.id);
+      assert.deepEqual(slotDimensions(slot.sizeRatio, entry.id), {width: .28, height: .28});
+      assert.equal(slot.centerX, .14);
+      assert.equal(slot.centerY, .86);
+    }
+  }
+});
+
+test("펭귄은 저장 ID만 보존하고 악어로 표시한다", () => {
+  const old = getSlotAppearance("MJ_PENGUIN_GATE");
+  assert.equal(old.id,"MJ_PENGUIN_GATE");
+  assert.equal(old.badge,"crocodile");
+  assert.equal(badgeGroups.전체.some(entry=>entry.id===old.id),false);
+  assert.equal(badgeGroups.동물.filter(entry=>entry.badge==="crocodile").length,1);
+});
+
+test("바다 동물 3종을 추가하고 판타지는 기존 저금통에서만 표시한다", () => {
+  assert.deepEqual(badgeGroups.동물.slice(-3).map(entry=>entry.name), ["고래","문어","복어"]);
+  assert.equal(badgeGroups.전체.length, 27);
+  for (const id of ["PLANET","ORB","DRAGON","HAT","MOON","POTION"]) {
+    const entry = getSlotAppearance("MJ_" + id + "_GATE");
+    assert.equal(entry.badge, id.toLowerCase());
+    assert.ok(!badgeGroups.전체.includes(entry));
   }
 });

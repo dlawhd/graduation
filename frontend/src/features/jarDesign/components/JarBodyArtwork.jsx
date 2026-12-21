@@ -1,4 +1,6 @@
-import { useEffect, useId, useRef } from "react";
+import StrawberryPig from "../pig/StrawberryPig";
+import { recommendedSlot } from "../pig/pigArtwork.mjs";
+import { useEffect, useId, useRef, useState } from "react";
 import { getJarBody } from "../jarBodies.mjs";
 import JarSlotOverlay from "./JarSlotOverlay";
 import { photoFrameStyle } from "../photoFraming.mjs";
@@ -10,6 +12,8 @@ import JarBodyMarkings from "./JarBodyMarkings";
 /** 480 좌표의 저금통·사진 창·장식을 겹쳐 모든 화면에서 같은 완성 모습을 만든다. */
 export default function JarBodyArtwork({ bodyStyle, imageUrl, photoFrame, bodyOnly = false, imageRendering = "auto", className = "", alt = "선택한 저금통", onImageLoad, onImageError, showDefaultSlot = false, imageStyle }) {
   const id = useId().replace(/:/g, "");
+  const [failedPig,setFailedPig] = useState(false);
+  const plush = bodyStyle === "PIG" && !failedPig;
   const motionRef = useRef(null);
   const body = getJarBody(bodyStyle);
   useEffect(() => observeJarMotion(motionRef.current), [bodyStyle]);
@@ -20,7 +24,7 @@ export default function JarBodyArtwork({ bodyStyle, imageUrl, photoFrame, bodyOn
   const motion = JAR_BODY_MOTIONS[body.id];
   return <div ref={motionRef} role="img" aria-label={alt} className={`jar-artwork relative aspect-square isolate ${className}`} data-jar-body={body.id} data-jar-motion={motion.kind}
     style={{ "--jar-motion-delay": `${motion.delay}s`, "--jar-motion-duration": `${motion.duration}s` }}>
-    <svg aria-hidden="true" viewBox="0 0 480 480" className="pointer-events-none absolute inset-0 h-full w-full">
+    {plush ? <StrawberryPig withPhoto={Boolean(imageUrl)} onError={()=>setFailedPig(true)}/> : <svg aria-hidden="true" viewBox="0 0 480 480" className="pointer-events-none absolute inset-0 h-full w-full">
       <defs>
         <linearGradient id={`${id}-body`} x1=".12" y1="0" x2=".85" y2="1"><stop stopColor={c.light}/><stop offset=".34" stopColor={c.base}/><stop offset=".7" stopColor={c.base}/><stop offset="1" stopColor={c.shade}/></linearGradient>
         <linearGradient id={`${id}-metal`} x1="0" y1="0" x2="1" y2=".4"><stop stopColor={c.accent}/><stop offset=".3" stopColor="#f3deb3"/><stop offset=".52" stopColor={c.accent}/><stop offset="1" stopColor={c.shade}/></linearGradient>
@@ -54,7 +58,7 @@ export default function JarBodyArtwork({ bodyStyle, imageUrl, photoFrame, bodyOn
         <rect x={w.x} y={w.y} width={w.width} height={w.height} rx={w.radius} fill="#fffdf8"/>
         {!imageUrl && <svg x={w.x+8} y={w.y+8} width={w.width-16} height={w.height-16} viewBox="0 0 160 160" aria-hidden="true"><WindowEmblem body={body}/></svg>}
       </g>}
-    </svg>
+    </svg>}
     {imageUrl && <div className="absolute overflow-hidden" style={{ left:`${w.x/4.8}%`,top:`${w.y/4.8}%`,width:`${w.width/4.8}%`,height:`${w.height/4.8}%`,borderRadius:`${w.radius/w.width*100}% / ${w.radius/w.height*100}%`,background:"#fffdf8" }}>
       {/* HTML img를 사용해 만료 URL 재시도와 자연 크기 검증 콜백을 기존 흐름 그대로 유지한다. */}
       {/* 마스크 좌표는 480 정사각형 기준이다. 직사각형 사진 창에서도 img 자체는 정사각형으로 유지한다. */}
@@ -63,12 +67,12 @@ export default function JarBodyArtwork({ bodyStyle, imageUrl, photoFrame, bodyOn
       <img src={imageUrl} alt="" draggable={false} className={frameStyle ? "select-none" : "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 select-none object-contain"}
         style={frameStyle ? { ...frameStyle, imageRendering } : { ...imageStyle, imageRendering, width: `${Math.min(w.width,w.height)/w.width*100}%`, height: `${Math.min(w.width,w.height)/w.height*100}%` }} onLoad={onImageLoad} onError={onImageError}/>
     </div>}
-    <svg aria-hidden="true" viewBox="0 0 480 480" className="pointer-events-none absolute inset-0 h-full w-full">
+    {!plush && <svg aria-hidden="true" viewBox="0 0 480 480" className="pointer-events-none absolute inset-0 h-full w-full">
       {!bodyOnly && <rect x={w.x} y={w.y} width={w.width} height={w.height} rx={w.radius} fill="none" stroke={c.shade} strokeOpacity=".4" strokeWidth="2"/>}
       {/* 어떤 장식을 추가해도 사용자의 그림 창은 가리지 않는다. 입구는 이 마스크 밖의 별도 오버레이다. */}
       <g mask={bodyOnly ? undefined : paint("photo-safe")} data-jar-photo-safe><g data-body-decoration="front"><Decorations body={body} paint={paint} layer="front"/></g><Atmosphere body={body}/></g>
-    </svg>
-    {showDefaultSlot && <JarSlotOverlay slot={body.slot}/>}
+    </svg>}
+    {showDefaultSlot && <JarSlotOverlay slot={plush ? recommendedSlot(body,Boolean(imageUrl)) : body.slot}/>}
   </div>;
 }
 

@@ -1674,7 +1674,10 @@ function handleOpenNoteComposer() {
 // 쪽지가 날아가서 들어갈 "저금통 입구" 좌표를 계산해 주는 함수
 function getJarDropTargetRect() {
   // 기본·커스텀 모두 실제 입구 중심을 쓴다. 이미지 오류 등으로 입구가 없으면 애니메이션만 생략한다.
-  return measureJarDropTarget(jarVisualRef.current);
+  const target = measureJarDropTarget(jarVisualRef.current);
+  const badge = jarVisualRef.current?.querySelector("[data-jar-slot-target]")?.parentElement?.querySelector("[data-memory-badge]");
+  const pig = jarVisualRef.current?.querySelector('.jar-artwork[data-motion-active="true"] .strawberry-pig');
+  return target && (badge || pig) ? { ...target, badge, pig } : target;
 }
 
 // 확대 모달에서 보여줄 쪽지 목록 불러오기
