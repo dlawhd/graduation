@@ -1246,8 +1246,8 @@ const [justCreatedNoteId, setJustCreatedNoteId] = useState(null);
   function startFlyingNoteToJar() {
     const target = getJarDropTargetRect?.();
     // 저장 성공 시에만 자동 동작을 잠시 대신한다. 배지와 편지 비행은 기존대로 재생한다.
-    if (target?.pig && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      target.pig.setAttribute("data-reaction", "note");
+    if (target?.friend && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      target.friend.setAttribute("data-reaction", "note");
     }
     // 새 배지는 편지까지 직접 그린다. 기존 입구는 화면 중앙에서 출발하는 연출을 유지한다.
     if (target?.badge?.animate) {

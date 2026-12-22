@@ -299,7 +299,7 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
             photoTexture.magFilter=pixelRendering==="pixelated"?NearestFilter:LinearFilter;
             photoTexture.minFilter=pixelRendering==="pixelated"?NearestFilter:LinearMipmapLinearFilter;
             photoTexture.generateMipmaps=pixelRendering!=="pixelated";photoTexture.needsUpdate=true;
-            if (preparedBody?.id === "PIG") {
+            if (preparedBody?.friend || preparedBody?.id === "PIG") {
               photoMaterial.emissive.setScalar(.45);
               photoMaterial.emissiveMap=photoTexture;
               photoMaterial.color.setScalar(.55);
@@ -374,7 +374,7 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
             faceMaterial.color.set(0xffffff);faceMaterial.map=texture;faceMaterial.needsUpdate=true;
             if(preparedBody) {
               // 인형 원화에 이미 명암이 있어 접힌 면에도 원래 털 색을 남긴다.
-              if (preparedBody.id === "PIG") {
+              if (preparedBody.friend || preparedBody.id === "PIG") {
                 faceMaterial.emissiveMap=texture;
                 faceMaterial.emissive.setScalar(.52);
                 faceMaterial.color.setScalar(.45);

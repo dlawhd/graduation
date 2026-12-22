@@ -8,7 +8,7 @@ test("모든 본체가 소재에 맞는 느리고 제한된 연출이 있으며 
   assert.deepEqual(Object.keys(JAR_BODY_MOTIONS).sort(),JAR_BODIES.map(b=>b.id).sort());
   assert.ok(new Set(Object.values(JAR_BODY_MOTIONS).map(m=>m.kind)).size >= 12);
   for (const motion of Object.values(JAR_BODY_MOTIONS)) {
-    assert.ok(Object.isFrozen(motion)); assert.ok(motion.duration >= 7); assert.ok(motion.label.length > 4);
+    assert.ok(Object.isFrozen(motion)); if (motion.kind === "plush") assert.equal(motion.duration, 5); else assert.ok(motion.duration >= 7); assert.ok(motion.label.length > 4);
   }
   assert.equal(JAR_BODY_MOTIONS.CAT.kind,"blink"); assert.equal(JAR_BODY_MOTIONS.PERFUME.kind,"jewel");
   const css = readFileSync(new URL("./jarBodyMotion.css",import.meta.url),"utf8");

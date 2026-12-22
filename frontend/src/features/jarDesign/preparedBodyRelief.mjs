@@ -18,6 +18,7 @@ export function preparedMaterialGroups(geometry, bodyOnly = false) {
 
 /** 코/리본은 작은 입체 부품으로 더하고 귀/발의 외곽은 원본 몸통을 따른다. GPU 자원은 함께 해제한다. */
 export function addPreparedBodyRelief(group, bodyMesh, body, texture) {
+  if (body.bodyOnly) return () => {};
   const resources=[], objects=[], ray=new Raycaster();
   bodyMesh.updateMatrixWorld(true);
   const depth=(x,y)=>{
@@ -41,7 +42,9 @@ export function addPreparedBodyRelief(group, bodyMesh, body, texture) {
     geometry.translate((x-240)/240,(240-y)/240,depth(x,y)-rz/480);
     return add(mapped(geometry),0xffffff,texture);
   };
-  if(body.id==="PIG") {
+  if(body.friend && body.nose) {
+    bump(...body.nose);
+  } else if(body.id==="PIG") {
     bump(...(body.nose || [240,213,28,19,14]));
   } else if(body.id==="CAT") {
     bump(240,216,9,6,5);

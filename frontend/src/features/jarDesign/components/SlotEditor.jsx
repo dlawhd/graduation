@@ -194,7 +194,7 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
             onPointerUp={(event) => { if (pointerId.current === event.pointerId) pointerId.current = null; }}
             onPointerCancel={() => { pointerId.current = null; }}
             onLostPointerCapture={() => { pointerId.current = null; }}>
-            {(bodyOnly || url) && <JarDesignImage key={`${url}-${retrying}`} bodyStyle={draft.bodyStyle} customBody={draft.customBody} photoFrame={draft.photoFrame} imageUrl={url} fillEmptyBody={bodyOnly} alt="투입구를 배치할 선택 디자인"
+            {(bodyOnly || url) && <JarDesignImage key={`${url}-${retrying}`} bodyStyle={draft.bodyStyle} customBody={draft.customBody} photoFrame={draft.photoFrame} imageUrl={url} fillEmptyBody={bodyOnly} slot={bodyOnly && designReady ? slot : null} alt="투입구를 배치할 선택 디자인"
               className="h-full w-full select-none object-contain"
               imageStyle={cutoutMaskStyle} imageRendering={draftImageRendering(draft)}
               onImageLoad={(event) => {
@@ -202,7 +202,7 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
                 if (event.currentTarget.naturalWidth === event.currentTarget.naturalHeight) setLoadedUrl(url);
                 else setFailedUrl(url);
               }} onImageError={() => setFailedUrl(url)} />}
-            {designReady && <JarSlotOverlay slot={slot} />}
+            {!bodyOnly && designReady && <JarSlotOverlay slot={slot} />}
             {!designReady && <div className="absolute inset-0 flex items-center justify-center bg-slate-100 p-6 text-center text-sm text-slate-500">
               {failedUrl === url && url ? "이미지를 불러오지 못했어요. 아래에서 다시 불러와 주세요." : "이미지를 불러오는 중이에요."}
             </div>}
@@ -246,7 +246,7 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
               className="min-h-12 flex-auto rounded-2xl border border-[#cdd8cb] px-2 sm:flex-none sm:px-6">처음 위치로</button>
             <button type="button" onClick={saveSlot} disabled={!needsSave}
               className="min-h-12 flex-auto rounded-2xl bg-[#315e49] px-3 text-white shadow-sm enabled:hover:bg-[#254d3b] disabled:opacity-60 sm:flex-none sm:px-7">
-              {saving ? "저장 중..." : needsSave ? "투입구 저장 →" : "저장 완료 ✓"}
+              {saving ? "저장 중..." : needsSave ? "투입구 저장" : "저장 완료 ✓"}
             </button>
           </div>
         </fieldset>

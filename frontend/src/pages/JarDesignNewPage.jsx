@@ -293,8 +293,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
               <div key={id} data-selected={catalogMode === id || undefined} className={`relative rounded-[24px] border border-emerald-100 bg-white shadow-sm transition-colors hover:border-emerald-500 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald-700 data-selected:border-emerald-700 data-selected:bg-emerald-50 ${catalogMode ? "flex items-center gap-3 p-2.5 sm:gap-4" : "grid gap-4 p-3 sm:p-4"}`}>
                 <div aria-hidden="true" className={`pointer-events-none grid shrink-0 place-items-center rounded-[16px] ${id === "photo" ? "bg-[#f7eee6]" : "bg-[#edf4e8]"} ${catalogMode ? "size-16 sm:size-20" : "h-44 sm:h-56"}`}>
                   <div className={catalogMode ? "size-14 sm:size-16" : "size-40 sm:size-52"}>
-                    <JarDesignImage bodyStyle="BEAR" alt="" showDefaultSlot
-                      imageUrl={id === "photo" ? "/images/ai-styles/cute-2d.webp" : undefined}
+                    <JarDesignImage bodyStyle="PLUSH_DOG" alt="" previewEmptyFrame={id === "photo"}
                       fillEmptyBody={id === "body-only"} />
                   </div>
                 </div>
@@ -365,7 +364,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
               <aside className="studio-preview h-fit rounded-[18px] border border-slate-200 bg-white p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-black text-slate-800">저금통에 담긴 모습</h2><div ref={setPreviewControlsTarget} data-studio-preview-controls /></div>
                 <p className="mt-2 text-xs leading-5 text-slate-500">그림을 수정했다면 ‘이 그림 사용하기’를 다시 눌러 미리보기에 반영해 주세요.</p>
-                <div className="studio-preview-stage mt-3 aspect-square rounded-2xl bg-[#f3f7f5]">{(body || previewUrl) && <JarDesignImage key={previewUrl} bodyStyle={body?.id} customBody={customBody} imageUrl={previewUrl} alt="선택한 저금통과 그림 미리보기" allow3D viewControlsTarget={previewControlsTarget} viewDisabled={readingSource || saving}
+                <div className="studio-preview-stage mt-3 aspect-square rounded-2xl bg-[#f3f7f5]">{(body || previewUrl) && <JarDesignImage key={previewUrl} bodyStyle={body?.id} customBody={customBody} imageUrl={previewUrl} previewEmptyFrame alt="선택한 저금통과 그림 미리보기" allow3D viewControlsTarget={previewControlsTarget} viewDisabled={readingSource || saving}
                   onImageLoad={() => setLoadedPreviewUrl(previewUrl)} onImageError={() => { setLoadedPreviewUrl(""); setError("이 사진의 미리보기를 읽지 못했어요. JPEG 또는 PNG로 다시 저장한 사진을 선택해 주세요."); }} />}</div>
                 {!previewUrl && <p className="mt-2 text-center text-xs leading-5 text-slate-500">그림을 확정하거나 이미지를 골라<br />저금통 안을 채워주세요.</p>}
                 {imageOnly && previewUrl && <p className="mt-2 text-xs leading-5 text-slate-500">3D는 이미지 윤곽에 두께를 더해 돌려보는 미리보기예요. 사진 속 대상을 입체 모델로 바꾸지는 않아요.</p>}

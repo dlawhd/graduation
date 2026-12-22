@@ -1,3 +1,4 @@
+import { CELL, INSET } from "../plush/friends.mjs";
 import friend from "./friend.webp";
 import frame from "./frame.webp";
 import crown from "./crown.webp";
@@ -12,6 +13,7 @@ export function pigPose(withPhoto) {
 
 export const crownUrl = crown;
 export function recommendedSlot(body, withPhoto) {
+  if (body?.friend) return body.friend.slots[Number(withPhoto)];
   if (body?.id !== "PIG") return body?.slot;
   return { ...body.slot, centerX:withPhoto ? .477 : .473, centerY:withPhoto ? .132 : .192, pigSlot:withPhoto ? "frame" : "friend" };
 }
@@ -36,46 +38,60 @@ function silhouette(pixels) {
   });
 }
 
-// 사진은 기존 뷰어에서 별도 재질로 처리한다. 공유 캐시에는 공개된 본체 두 종류만 담는다.
+// 사진은 뷰어에서 별도 재질로 처리한다. 공통 원화만 캐싱하고 실패한 작업은 재시도를 허용한다.
 const textures = new Map();
-function pigTexture(withPhoto) {
-  if (!textures.has(withPhoto)) {
-    textures.set(withPhoto, composePig(withPhoto).catch(error=>{
-      textures.delete(withPhoto);
+function plushTexture(body, withPhoto) {
+  const key = body.id + ":" + withPhoto;
+  if (!textures.has(key)) {
+    textures.set(key, composePlush(body, withPhoto).catch(error => {
+      textures.delete(key);
       throw error;
     }));
   }
-  return textures.get(withPhoto);
+  return textures.get(key);
 }
 
-async function composePig(withPhoto) {
-  const {src,rect,cx,cy,size,angle,nose}=pigPose(withPhoto);
-  const [pig,hat]=await Promise.all([src,crown].map(async url=>{
-    const image=new Image();
-    image.src=url;
-    await image.decode();
-    return image;
-  }));
+async function decode(url) {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  return image;
+}
+
+async function composePlush(body, withPhoto) {
   const canvas=document.createElement("canvas");
   canvas.width=canvas.height=480;
   const ctx=canvas.getContext("2d");
-  ctx.drawImage(pig,...rect);
-  ctx.translate(cx,cy);
-  ctx.rotate(angle*Math.PI/180);
-  ctx.drawImage(hat,-size/2,-size/2,size,size);
+  let nose;
+  if (body.friend) {
+    const pose = Number(withPhoto);
+    const sheet = await decode(new URL(`../plush/${body.friend.key}.webp`, import.meta.url).href);
+    const size = 480 - 2 * INSET;
+    ctx.drawImage(sheet, pose*CELL, 0, CELL, CELL, INSET, INSET, size, size);
+    nose = body.friend.noses[pose];
+  } else {
+    const pose = pigPose(withPhoto);
+    const [pig,hat] = await Promise.all([pose.src,crown].map(decode));
+    ctx.drawImage(pig,...pose.rect);
+    ctx.translate(pose.cx,pose.cy);
+    ctx.rotate(pose.angle*Math.PI/180);
+    ctx.drawImage(hat,-pose.size/2,-pose.size/2,pose.size,pose.size);
+    nose = pose.nose;
+  }
   const points=silhouette(ctx.getImageData(0,0,480,480).data);
   // 회전 시 윤곽 안의 빈 픽셀이 검게 보이지 않도록 옆면 색으로 받친다.
   ctx.resetTransform();
   ctx.globalCompositeOperation="destination-over";
-  ctx.fillStyle="#ee9c9e";
+  ctx.fillStyle=body.friend ? body.colors.base : "#ee9c9e";
   ctx.fillRect(0,0,480,480);
   return {points,artworkUrl:canvas.toDataURL("image/webp",.94),nose};
 }
 
-export async function preparePig(body,bodyOnly) {
-  const {nose,points,artworkUrl}=await pigTexture(!bodyOnly);
-  const window=bodyOnly ? {x:180,y:183,width:120,height:100,radius:35} : body.window;
-  return {body:{...body,window,bodyOnly,nose}, customBody:{
+export async function preparePlush(body,bodyOnly,framed = !bodyOnly) {
+  // 빈 액자도 액자 원화를 사용한다. 사진이 없으면 3D 사진 돔은 계속 생략한다.
+  const {nose,points,artworkUrl}=await plushTexture(body,framed);
+  const window=!framed ? {x:180,y:183,width:120,height:100,radius:35} : body.window;
+  return {body:{...body,window,bodyOnly,framed,nose}, customBody:{
     color:body.colors.base,points,artworkUrl,photoContours:[preparedPhotoContour(window)]
   }};
 }

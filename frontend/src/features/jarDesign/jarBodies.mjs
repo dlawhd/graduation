@@ -1,3 +1,4 @@
+import { PLUSH_FRIENDS } from "./plush/friends.mjs";
 import { ANIMAL_BODY_CATALOG } from "./animalBodyCatalog.mjs";
 import { customJarBody } from "./customJarBody.mjs";
 
@@ -123,14 +124,23 @@ export const JAR_BODIES = Object.freeze([
     "M174 147C146 74 226 34 264 95C309 31 382 85 352 148C431 121 455 216 390 249C457 284 416 363 351 343C358 416 271 444 242 376C204 447 125 409 140 347C64 378 22 293 91 253C23 214 75 132 140 156Z", [148, 181, 184, 158, 76], 148, { material: "피오니 세라믹" }),
   ...ANIMAL_BODY_CATALOG.map(({ id, name, description, finish, path, window, slotY, emblem, keywords }) =>
     body(id, name, description, "다정한 친구", null, path, window, slotY, { finish, emblem, keywords, newAnimal:true })),
+  ...PLUSH_FRIENDS.map(friend => {
+    // 원화를 읽지 못해도 액자와 사용자 사진은 남긴다. 실제 3D 윤곽은 원화에서 추출한다.
+    const [x, y, width, height] = friend.frame;
+    const fallback = jarBodyWindowPath({ x:x-17, y:y-17, width:width+34, height:height+34, radius:20 });
+    return body(friend.id, friend.name, friend.description, "다정한 친구", null, fallback,
+      friend.frame, 0, { friend, finish:friend.finish, slot:friend.slots[0] });
+  }),
 ]);
 
 const byId = new Map(JAR_BODIES.map((entry) => [entry.id, entry]));
 export function getJarBody(id, customBody) { return id === "CUSTOM" ? customJarBody(customBody) : byId.get(id) || null; }
 
 // 삭제 요청은 새 선택 목록에만 적용한다. 저장된 저금통의 ID/도면은 호환용으로 보존한다.
-export const SELECTABLE_JAR_BODIES = Object.freeze(JAR_BODIES.filter(b =>
-  JAR_BODY_COLLECTIONS.includes(b.collection) && !["MUSHROOM","FLOWER"].includes(b.id)));
+const galleryOrder = body => body.friend || body.id === "PIG" ? 0 : 1;
+export const SELECTABLE_JAR_BODIES = Object.freeze(JAR_BODIES
+  .filter(b => JAR_BODY_COLLECTIONS.includes(b.collection) && !["MUSHROOM","FLOWER"].includes(b.id))
+  .sort((a,b) => galleryOrder(a) - galleryOrder(b)));
 
 /** 검색은 로컬 도면만 필터링한다. 선택한 본체는 검색 결과에서 숨겨져도 그대로 유지한다. */
 export function filterJarBodies(collection = "전체", query = "") {

@@ -1,3 +1,4 @@
+import { PLUSH_FRIENDS } from "./plush/friends.mjs";
 import { ANIMAL_BODY_CATALOG } from "./animalBodyCatalog.mjs";
 /** 형태·사진·입구 좌표를 움직이지 않고 작은 장식만 살아나게 하는 오브제의 연출 계약이다. */
 const profiles = {
@@ -16,9 +17,10 @@ const profiles = {
   WHALE: ["bubble", "고래 눈 깜빡임과 작은 물방울"], MUSHROOM: ["botanical", "이끼 정원의 잎 흔들림"],
   ACORN: ["leaf", "도토리 위 가을 잎"], FLOWER: ["bloom", "피오니 꽃잎의 작은 숨결"],
   ...Object.fromEntries(ANIMAL_BODY_CATALOG.map(({id,name}) => [id,["blink",`${name}의 눈 깜빡임과 작은 장식 움직임`]])),
+  ...Object.fromEntries(PLUSH_FRIENDS.map(({id,description}) => [id,["plush",description]])),
 };
 export const JAR_BODY_MOTIONS = Object.freeze(Object.fromEntries(Object.entries(profiles).map(([id, [kind, label]], index) =>
-  [id, Object.freeze({ kind, label, delay: -(index * .47), duration: 7.8 + index % 5 * .65 })])));
+  [id, Object.freeze({ kind, label, delay: -(index * .47), duration: kind === "plush" ? 5 : 7.8 + index % 5 * .65 })])));
 
 // 카드마다 observer/타이머를 만들지 않는다. 모든 인스턴스가 하나의 가시성 감시자를 공유한다.
 let observer;

@@ -14,7 +14,6 @@
     .pig-nose { animation-name:sniff; }
 
     .pig-peek, .pig-surprise { animation-name:wide-eyed; }
-    .pig-bounce { animation-name:pig-breathe; }
     .pig-happy { animation-name:pig-grin; }
     .pig-glint, .pig-rays { animation-name:pig-flash; }
     .pig-hearts { animation-name:pig-hearts; }
@@ -28,7 +27,6 @@
     .pig-peek { animation-name:note-peek; }
     .pig-surprise, .pig-rays { animation-name:none; }
     .pig-hearts, .pig-glint { animation-name:note-hearts; }
-    .pig-bounce { animation-name:note-bounce; }
   }
   .strawberry-pig [class] {
     animation-duration: 5s;
@@ -39,9 +37,11 @@
   .strawberry-pig[data-reaction] [class] { animation-duration:2.5s; animation-iteration-count:1; }
   [data-motion-active="true"] .strawberry-pig [class] { animation-play-state: running; }
 }
-/* 액자와 별도 HTML 사진이 어긋나지 않게 몸통만 고정한다. */
-.pig-bounce[data-framed="true"] { transform: none !important; }
-@keyframes pig-breathe { 0%,50%,100% {transform:none} 75% {transform:translateY(-2px)} }
+@media (prefers-reduced-motion:no-preference) {
+  .plush-stage[data-character="pig"][data-framed="false"] { animation:pig-breathe 5s ease-in-out infinite; }
+  .plush-stage[data-character="pig"][data-framed="false"]:has(> [data-reaction]) { animation:note-bounce 2.5s ease-in-out; }
+}
+@keyframes pig-breathe { 0%,50%,100% {transform:none} 75% {transform:translateY(-0.417%)} }
 @keyframes catch-crown {
   0%,50%,100% { transform:none; }
   7% { transform:rotate(-5deg); }
@@ -73,7 +73,7 @@
 @keyframes note-smile { 0%,28%,88%,100% {opacity:0} 34%,81% {opacity:1} }
 @keyframes note-peek { 0%,32%,100% {opacity:0} 5%,26% {opacity:1} }
 @keyframes note-hearts { 0%,34% {opacity:0} 48%,68% {opacity:1} 90%,100% {opacity:0;transform:translateY(-40px)} }
-@keyframes note-bounce { 0%,34%,75%,100% {transform:none} 48% {transform:translateY(-19px)} 60% {transform:translateY(3px)} }
+@keyframes note-bounce { 0%,34%,75%,100% {transform:none} 48% {transform:translateY(-3.958%)} 60% {transform:translateY(.625%)} }
 
 /* 3D와 공통으로 사용하는 투입구 중심은 그대로 두고 털 안쪽의 홈만 살짝 기울인다. */
 .pig-opening {

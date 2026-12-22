@@ -41,7 +41,7 @@ class JarAnimalV41MigrationTest {
                 }
                 for (JarBodyStyle body : JarBodyStyle.values())
                     // V41은 당시 고정 50종만 검증한다. CUSTOM은 V51에서 별도 검증한다.
-                    if (body != JarBodyStyle.CUSTOM)
+                    if (body != JarBodyStyle.CUSTOM && !body.name().startsWith("PLUSH_"))
                     assertThat(sql.executeUpdate("UPDATE " + table + " SET body_style='" + body.name() + "'" + where)).isEqualTo(1);
                 for (String unknown : new String[]{"UNKNOWN","DOGG", ""})
                     assertThatThrownBy(() -> sql.executeUpdate("UPDATE " + table + " SET body_style='" + unknown + "'" + where)).isInstanceOf(SQLException.class);
@@ -50,6 +50,21 @@ class JarAnimalV41MigrationTest {
             try (var rows=sql.executeQuery("SELECT body_style,photo_fit,original_s3_key FROM jar_design_drafts WHERE original_s3_key='legacy.png'")) {
                 assertThat(rows.next()).isTrue(); assertThat(rows.getString(1)).isNull();
                 assertThat(rows.getString(2)).isNull(); assertThat(rows.getString(3)).isEqualTo("legacy.png");
+            }
+        }
+
+        // V74 이후에도 두 테이블에서 직접 만든 틀의 별도 검증과 고정 본체의 허용 목록을 유지한다.
+        migrate("74");
+        try (var connection = database.createConnection(""); var sql = connection.createStatement()) {
+            for (String table : new String[]{"jar_design_drafts", "jar_designs"}) {
+                String where = table.equals("jar_design_drafts") ? " WHERE original_s3_key='original.png'" : "";
+                for (JarBodyStyle body : JarBodyStyle.values()) {
+                    if (body.name().startsWith("PLUSH_")) {
+                        assertThat(sql.executeUpdate("UPDATE " + table + " SET body_style='" + body.name() + "'" + where)).isEqualTo(1);
+                    }
+                }
+                assertThatThrownBy(() -> sql.executeUpdate("UPDATE " + table + " SET body_style='PLUSH_UNKNOWN'" + where))
+                        .isInstanceOf(SQLException.class);
             }
         }
     }

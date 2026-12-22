@@ -1,3 +1,4 @@
+import PlushFriend from "../plush/PlushFriend";
 import StrawberryPig from "../pig/StrawberryPig";
 import { recommendedSlot } from "../pig/pigArtwork.mjs";
 import { useEffect, useId, useRef, useState } from "react";
@@ -10,21 +11,30 @@ import { AnimalBodyDecorations, AnimalBodyEmblem } from "./AnimalBodyArtwork";
 import JarBodyMarkings from "./JarBodyMarkings";
 
 /** 480 좌표의 저금통·사진 창·장식을 겹쳐 모든 화면에서 같은 완성 모습을 만든다. */
-export default function JarBodyArtwork({ bodyStyle, imageUrl, photoFrame, bodyOnly = false, imageRendering = "auto", className = "", alt = "선택한 저금통", onImageLoad, onImageError, showDefaultSlot = false, imageStyle }) {
+export default function JarBodyArtwork({ bodyStyle, imageUrl, photoFrame, bodyOnly = false, previewEmptyFrame = false, imageRendering = "auto", className = "", alt = "선택한 저금통", onImageLoad, onImageError, showDefaultSlot = false, slot = null, imageStyle }) {
   const id = useId().replace(/:/g, "");
-  const [failedPig,setFailedPig] = useState(false);
-  const plush = bodyStyle === "PIG" && !failedPig;
+  const [failedBody, setFailedBody] = useState(null);
   const motionRef = useRef(null);
   const body = getJarBody(bodyStyle);
   useEffect(() => observeJarMotion(motionRef.current), [bodyStyle]);
   if (!body) return null;
+  const plush = (body.friend || bodyStyle === "PIG") && failedBody !== bodyStyle;
+  // 사진을 고르기 전에도 액자를 안은 자세를 보여 주고, 실제 이미지 로딩은 URL이 생길 때만 시작한다.
+  const framed = Boolean(imageUrl) || previewEmptyFrame;
+  const opening = slot || (showDefaultSlot ? recommendedSlot(body, framed) : null);
   const { colors: c, window: w } = body;
   const paint = (name) => `url(#${id}-${name})`;
   const frameStyle = photoFrameStyle(photoFrame, w);
   const motion = JAR_BODY_MOTIONS[body.id];
   return <div ref={motionRef} role="img" aria-label={alt} className={`jar-artwork relative aspect-square isolate ${className}`} data-jar-body={body.id} data-jar-motion={motion.kind}
     style={{ "--jar-motion-delay": `${motion.delay}s`, "--jar-motion-duration": `${motion.duration}s` }}>
-    {plush ? <StrawberryPig withPhoto={Boolean(imageUrl)} onError={()=>setFailedPig(true)}/> : <svg aria-hidden="true" viewBox="0 0 480 480" className="pointer-events-none absolute inset-0 h-full w-full">
+    {/* 배지와 몸통을 같은 좌표계에서 한 번만 움직여 애니메이션 중에도 투입 목표가 따라간다. */}
+    {plush ? <div className="plush-stage absolute inset-0" data-character={body.friend?.key || "pig"} data-framed={framed}>
+      {body.friend
+        ? <PlushFriend key={body.id} friend={body.friend} withPhoto={framed} onError={()=>setFailedBody(body.id)}/>
+        : <StrawberryPig withPhoto={framed} onError={()=>setFailedBody(body.id)}/>}
+      {!framed && opening && <JarSlotOverlay slot={opening}/>}
+    </div> : <svg aria-hidden="true" viewBox="0 0 480 480" className="pointer-events-none absolute inset-0 h-full w-full">
       <defs>
         <linearGradient id={`${id}-body`} x1=".12" y1="0" x2=".85" y2="1"><stop stopColor={c.light}/><stop offset=".34" stopColor={c.base}/><stop offset=".7" stopColor={c.base}/><stop offset="1" stopColor={c.shade}/></linearGradient>
         <linearGradient id={`${id}-metal`} x1="0" y1="0" x2="1" y2=".4"><stop stopColor={c.accent}/><stop offset=".3" stopColor="#f3deb3"/><stop offset=".52" stopColor={c.accent}/><stop offset="1" stopColor={c.shade}/></linearGradient>
@@ -72,7 +82,7 @@ export default function JarBodyArtwork({ bodyStyle, imageUrl, photoFrame, bodyOn
       {/* 어떤 장식을 추가해도 사용자의 그림 창은 가리지 않는다. 입구는 이 마스크 밖의 별도 오버레이다. */}
       <g mask={bodyOnly ? undefined : paint("photo-safe")} data-jar-photo-safe><g data-body-decoration="front"><Decorations body={body} paint={paint} layer="front"/></g><Atmosphere body={body}/></g>
     </svg>}
-    {showDefaultSlot && <JarSlotOverlay slot={plush ? recommendedSlot(body,Boolean(imageUrl)) : body.slot}/>}
+    {(!plush || framed) && opening && <JarSlotOverlay slot={opening}/>}
   </div>;
 }
 

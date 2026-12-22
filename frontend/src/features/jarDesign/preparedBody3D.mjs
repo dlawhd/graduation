@@ -34,7 +34,7 @@ export function preparedBodyOutline(body, path) {
  * 실제 사진 창이 외곽 안에 들어가는지는 기존 기하 검사로 다시 확인한다. */
 export function preparedBodyProfile(value, body) {
   const photoContours=value.photoContours.map(contour=>contour.map(p=>({x:p.x*480,y:p.y*480})));
-  const profile={window:body.window,renderOutline:value.points,photoContours,photoOutline:photoContours[0],
+  const profile={bodyOnly: Boolean(body.bodyOnly),window:body.window,renderOutline:value.points,photoContours,photoOutline:photoContours[0],
     photoMode:"CONTOURS",photoScale:1,naturalPhoto:true,customBody:value};
   return {...profile,photoSafe:canExtrudeHollowBody(profile)};
 }

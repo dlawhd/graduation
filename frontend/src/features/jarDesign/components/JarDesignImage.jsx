@@ -9,7 +9,7 @@ import PreparedJarBodyViewer from "./PreparedJarBodyViewer";
 import { supportsPrepared3D } from "../preparedBody3D.mjs";
 
 /** 선택한 본체 안에 그림을 담고, 본체가 없는 이전 디자인은 원래 이미지 그대로 표시한다. */
-export default function JarDesignImage({ bodyStyle, customBody, imageUrl, photoFrame, fillEmptyBody = false, alt, className = "h-full w-full", imageRendering = "auto", imageStyle, onImageLoad, onImageError, showDefaultSlot = false, allow3D = false, centerCustomBody = false, slot = null, frontViewRequest = 0, viewDisabled = false, viewerStageStyle, viewControlsTarget = null, uprightRequest = null, imageTextureUrl, bodyArtworkTextureUrl }) {
+export default function JarDesignImage({ bodyStyle, customBody, imageUrl, photoFrame, fillEmptyBody = false, previewEmptyFrame = false, alt, className = "h-full w-full", imageRendering = "auto", imageStyle, onImageLoad, onImageError, showDefaultSlot = false, allow3D = false, centerCustomBody = false, slot = null, frontViewRequest = 0, viewDisabled = false, viewerStageStyle, viewControlsTarget = null, uprightRequest = null, imageTextureUrl, bodyArtworkTextureUrl }) {
   const body = useMemo(() => getJarBody(bodyStyle, customBody), [bodyStyle, customBody]);
   const bodyOnly = fillEmptyBody && !imageUrl;
   const outlineOnly = !imageUrl && customBody?.fill?.mode === "OUTLINE";
@@ -25,10 +25,10 @@ export default function JarDesignImage({ bodyStyle, customBody, imageUrl, photoF
   if (bodyStyle === "CUSTOM" || body) {
     // 선택 전에는 입구를 만들지 않는다. 저장된 입구가 전달되면 기본 위치 대신 실제 좌표로 표시한다.
     const artworkProps={outlineOnly,customBody,bodyStyle,imageUrl,photoFrame,alt,className:slot ? "h-full w-full" : className,imageRendering,imageStyle,onImageLoad,onImageError,showDefaultSlot:!slot && showDefaultSlot};
-    const artwork=bodyStyle === "CUSTOM" ? <CustomJarBodyArtwork {...artworkProps}/> : <JarBodyArtwork {...artworkProps} bodyOnly={bodyOnly}/>;
-    const result=slot ? <div className={`relative ${className}`}>{artwork}<JarSlotOverlay slot={slot}/></div> : artwork;
+    const artwork=bodyStyle === "CUSTOM" ? <CustomJarBodyArtwork {...artworkProps}/> : <JarBodyArtwork {...artworkProps} bodyOnly={bodyOnly} previewEmptyFrame={previewEmptyFrame} slot={slot}/>;
+    const result=slot ? <div className={`relative ${className}`}>{artwork}{bodyStyle === "CUSTOM" && <JarSlotOverlay slot={slot}/>}</div> : artwork;
     if(allow3D && supportsPrepared3D(bodyStyle)) {
-      return <PreparedJarBodyViewer {...{body,bodyOnly,imageUrl,photoFrame,imageStyle,imageRendering,className,frontViewRequest,viewerStageStyle,viewControlsTarget,uprightRequest,imageTextureUrl}} disabled={viewDisabled} slot={slot || (showDefaultSlot ? recommendedSlot(body,Boolean(imageUrl)) : null)}>{result}</PreparedJarBodyViewer>;
+      return <PreparedJarBodyViewer {...{body,bodyOnly,previewEmptyFrame,imageUrl,photoFrame,imageStyle,imageRendering,className,frontViewRequest,viewerStageStyle,viewControlsTarget,uprightRequest,imageTextureUrl}} disabled={viewDisabled} slot={slot || (showDefaultSlot ? recommendedSlot(body,Boolean(imageUrl) || previewEmptyFrame) : null)}>{result}</PreparedJarBodyViewer>;
     }
     return result;
   }

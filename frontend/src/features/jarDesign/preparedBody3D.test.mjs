@@ -1,3 +1,6 @@
+import { roundedBodyGeometry } from "./body3DMesh.mjs";
+import { BODY_3D_DEPTH } from "./body3DGeometry.mjs";
+import { thickenPreparedBody, PREPARED_BODY_EXTRA_DEPTH } from "./preparedBodyVolume.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -8,9 +11,9 @@ import {coverPhotoFrame,containPhotoFrame,photoFrameStyle} from "./photoFraming.
 import {preparedMaterialGroups,addPreparedBodyRelief} from "./preparedBodyRelief.mjs";
 import {Group,Mesh,MeshStandardMaterial,BoxGeometry} from "three";
 
-test("선택 가능한 28종 모두 활성화하고 기존 사진 창 좌표를 보존한다",()=>{
+test("선택 가능한 39종 모두 활성화하고 기존 사진 창 좌표를 보존한다",()=>{
   assert.deepEqual(PREPARED_3D_IDS,SELECTABLE_JAR_BODIES.map(body=>body.id));
-  assert.equal(PREPARED_3D_IDS.length,28);
+  assert.equal(PREPARED_3D_IDS.length,39);
   assert.equal(supportsPrepared3D("UNKNOWN"),false);
   for(const id of PREPARED_3D_IDS){
     const body=getJarBody(id),snapshot=structuredClone(body),w=body.window;
@@ -81,4 +84,24 @@ test("선택 카드의 해상도 표시는 제거하고 같은 제목줄에 전�
   assert.ok(!picker.includes("480 × 480"));
   assert.ok(picker.includes("data-preview-header-controls"));
   assert.ok(picker.includes("viewControlsTarget={viewControlsTarget}"));
+});
+
+test("사진 없는 기성 본체는 양쪽 사진 돔 없이 몸통 두께만 유지한다", () => {
+  const dog = {...getJarBody("PLUSH_DOG"), window:{x:180,y:183,width:120,height:100,radius:35}};
+  const value = {
+    points: Array.from({length:96}, (_,i) => ({
+      x: .5 + .31 * Math.cos(i*Math.PI/48), y: .5 + .31 * Math.sin(i*Math.PI/48),
+    })),
+    photoContours: [preparedPhotoContour(dog.window)],
+  };
+  const expected = (BODY_3D_DEPTH + PREPARED_BODY_EXTRA_DEPTH) / 2;
+  for (const bodyOnly of [true, false]) {
+    const profile = preparedBodyProfile(value, {...dog, bodyOnly});
+    const mesh = thickenPreparedBody(roundedBodyGeometry(value, false, profile));
+    const {min, max} = mesh.boundingBox;
+    assert.ok(Math.abs(max.z + min.z) < 1e-6);
+    if (bodyOnly) assert.ok(Math.abs(max.z - expected) < 1e-6);
+    else assert.ok(max.z > expected);
+    mesh.dispose();
+  }
 });

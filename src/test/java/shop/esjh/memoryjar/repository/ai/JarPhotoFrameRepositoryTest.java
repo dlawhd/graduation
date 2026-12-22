@@ -52,7 +52,9 @@ class JarPhotoFrameRepositoryTest extends AbstractMariaDbRepositoryTest {
     /** 새 동물도 enum 문자열·전체 보기·입구를 Draft와 최종 Design에서 그대로 재조회해야 한다. */
     @ParameterizedTest
     @EnumSource(value=JarBodyStyle.class,names={"SHIBA","CORGI","FOX","RACCOON","KOALA","RED_PANDA","OTTER","SEAL","HAMSTER","HEDGEHOG",
-            "SQUIRREL","DEER","OWL","CHICK","DUCK","TURTLE","FROG","AXOLOTL","ELEPHANT","CAPYBARA"})
+            "SQUIRREL","DEER","OWL","CHICK","DUCK","TURTLE","FROG","AXOLOTL","ELEPHANT","CAPYBARA",
+            "PLUSH_CAT","PLUSH_BEAR","PLUSH_RABBIT","PLUSH_DOG","PLUSH_PANDA","PLUSH_OTTER",
+            "PLUSH_FOX","PLUSH_PENGUIN","PLUSH_WHALE","PLUSH_SQUIRREL","PLUSH_UNICORN"})
     void newAnimalRoundTripsWithPhotoAndSlot(JarBodyStyle body) {
         var owner=saveUser("animal-owner","animal-frame@example.com","테스트");
         var photo=new JarPhotoFrameValue(BigDecimal.ZERO,new BigDecimal("0.25"),BigDecimal.ONE,new BigDecimal("0.5"),

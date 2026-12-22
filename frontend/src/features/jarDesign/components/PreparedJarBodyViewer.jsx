@@ -1,18 +1,19 @@
-import { preparePig } from "../pig/pigArtwork.mjs";
+import { preparePlush } from "../pig/pigArtwork.mjs";
 import { useEffect, useRef, useState } from "react";
 import CustomJarBodyViewer from "./CustomJarBodyViewer";
 import JarBodyArtwork from "./JarBodyArtwork";
 import { preparedBodyOutline } from "../preparedBody3D.mjs";
 
 /** 기존 SVG를 로컬 텍스처로 재사용한다. 사진은 별도로 입혀 원본 URL/저장 배치를 유지한다. */
-export default function PreparedJarBodyViewer({body, bodyOnly: requestedBodyOnly, children, ...props}) {
+export default function PreparedJarBodyViewer({body, bodyOnly: requestedBodyOnly, previewEmptyFrame = false, children, ...props}) {
   const sourceRef=useRef(null), [prepared,setPrepared]=useState(null);
-  const plush = body.id === "PIG";
+  const plush = Boolean(body.friend) || body.id === "PIG";
   const bodyOnly = plush ? !props.imageUrl : requestedBodyOnly;
+  const framed = plush && (!bodyOnly || previewEmptyFrame);
   useEffect(()=>{
     if (plush) {
       let active=true;
-      preparePig(body,bodyOnly).then(result=>{if(active)setPrepared(result);})
+      preparePlush(body,bodyOnly,framed).then(result=>{if(active)setPrepared(result);})
         .catch(()=>{if(active)setPrepared(null);});
       return ()=>{active=false;};
     }
@@ -34,10 +35,10 @@ export default function PreparedJarBodyViewer({body, bodyOnly: requestedBodyOnly
       const decorationSvg=new XMLSerializer().serializeToString(decorations);
       setPrepared({body:{...body,bodyOnly},customBody:{...outline,artworkUrl,decorationSvg}});
     } catch {setPrepared(null);}
-  },[body,bodyOnly,plush]);
+  },[body,bodyOnly,plush,framed]);
   return <>
     {!plush && <div ref={sourceRef} hidden aria-hidden="true"><JarBodyArtwork bodyStyle={body.id} bodyOnly={bodyOnly}/></div>}
     {/* 사진 교체는 원래 2D로 복귀한다. 새 사진으로 불필요한 GPU를 만들었다 즉시 폐기하지 않도록 뷰어도 초기화한다. */}
-    {prepared?.body.id===body.id && prepared.body.bodyOnly===bodyOnly ? <CustomJarBodyViewer key={`${body.id}:${props.imageUrl||""}`} controlsOutside {...props} customBody={prepared.customBody} preparedBody={prepared.body}>{children}</CustomJarBodyViewer> : children}
+    {prepared?.body.id===body.id && prepared.body.bodyOnly===bodyOnly && (!plush || prepared.body.framed===framed) ? <CustomJarBodyViewer key={`${body.id}:${props.imageUrl||""}`} controlsOutside {...props} customBody={prepared.customBody} preparedBody={prepared.body}>{children}</CustomJarBodyViewer> : children}
   </>;
 }

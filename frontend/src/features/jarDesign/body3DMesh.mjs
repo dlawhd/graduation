@@ -57,7 +57,8 @@ export function roundedBodyGeometry(value, hollow = false, profile = body3DProfi
   const direction=ShapeUtils.isClockWise(outer)?-1:1;
   /** 사진 면도 내부 정점으로 나눠 앞뒤 대칭으로 부풀린다. 구멍의 XY 경계/사진 UV는 움직이지 않는다. */
   function addPhotoCaps(polygons) {
-    photoHeight=measure("photoHeightField",()=>photoDomeField(holes,distance));
+    // 사진이 없는 기성 본체는 창 경계의 높이만 이어서 앞뒤에 가짜 사진 돔이 생기지 않게 한다.
+    photoHeight=body.bodyOnly ? () => halfDepth : measure("photoHeightField",()=>photoDomeField(holes,distance));
     for(const polygon of polygons) {
       const cap=measure("photoTessellation",()=>tessellateSurface(polygon,ShapeUtils.triangulateShape(polygon,[])));
       // 같은 정점을 여러 삼각형과 앞/뒷면이 공유한다. 비싼 경계 거리/높이와 정점 키 계산은 한 번만 한다.
