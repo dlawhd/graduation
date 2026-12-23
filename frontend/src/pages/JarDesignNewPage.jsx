@@ -1,3 +1,4 @@
+import CatalogCategories from "../features/jarDesign/components/CatalogCategories";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useRequestGate } from "../api/useRequestGate";
@@ -285,6 +286,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
           }}
           onUseBody={value => void handleCreateDraft(true, getJarBody("CUSTOM", value), value)}/></div>}
         {catalogSelection && <>
+          <CatalogCategories />
           <div role="group" aria-label="사진 또는 그림 사용 방식" className="mt-6 grid gap-4 sm:grid-cols-2 sm:gap-5">
             {[
               { id: "photo", label: "사진이나 그림 함께 담기", detail: "사진 창이 있는 모양을 고르고 내 사진이나 그림을 담아요." },

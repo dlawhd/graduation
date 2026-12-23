@@ -18,7 +18,7 @@ const timeLabel = value => value && Number.isFinite(typeof value === "number" ? 
   ? new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) : "확인할 수 없어요";
 
 /** 화면에 보이는 두 작업만 소유자 전용 이미지 주소를 발급받는다. 주소는 저장소에 남기지 않는다. */
-function DraftCard({ row, userId, busy, onDelete }) {
+function DraftCard({ row, userId, busy, onDelete, expanded }) {
   const [preview, setPreview] = useState(null);
   const [imageError, setImageError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -56,7 +56,8 @@ function DraftCard({ row, userId, busy, onDelete }) {
   const body = getJarBody(draft?.bodyStyle, draft?.customBody);
   const customBody = draft?.customBody && { ...draft.customBody, artworkUrl: preview?.local ? draft.customBody.artworkUrl : preview?.bodyArtworkUrl };
   const frame = draft?.photoFrame || (body ? coverPhotoFrame(body.window, draft?.selectedDesignType === "AI" ? WHOLE_PHOTO : draft?.originalContentFrame || WHOLE_PHOTO) : null);
-  return <li className="min-w-0 rounded-2xl border border-emerald-100 p-4">
+  const resumeUrl = row.kind === "LOCAL" ? `/jars/design/new?work=${row.id}` : `/jars/design/new?draft=${row.draftId}`;
+  return <li className={expanded ? "min-w-0 rounded-2xl border border-emerald-100 p-4" : "draft-brief"}>
     <div className="flex items-center gap-3">
     <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-50/60">
       {imageError ? <button type="button" aria-label="미리보기 다시 불러오기" className="min-h-11 px-1 text-xs text-emerald-800 underline" onClick={() => setRetry(value => value + 1)}>재시도</button>
@@ -67,25 +68,28 @@ function DraftCard({ row, userId, busy, onDelete }) {
           : preview?.local ? <span className="px-1 text-center text-[10px] text-slate-500">그림 준비 중</span> : <p role="status" className="text-sm text-slate-500"><span aria-hidden="true">…</span><span className="sr-only">미리보기를 불러오는 중이에요.</span></p>}
     </div>
     <div className="min-w-0 flex-1">
-    <p className="break-words text-sm font-bold text-slate-800">{typeof form?.name === "string" && form.name.trim() ? form.name : (row.kind === "LOCAL" ? "만들고 있는 저금통" : `디자인 초안 #${row.draftId}`)}</p>
-    <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs font-bold text-emerald-800">
-      {steps[displayStep - 1]} <small className="whitespace-nowrap text-[11px] font-semibold">{displayStep}/{steps.length}단계</small>
+    <p className="break-words text-sm font-bold text-slate-800"><Link to={resumeUrl} aria-disabled={busy} onClick={event => { if (busy) event.preventDefault(); }}>{typeof form?.name === "string" && form.name.trim() ? form.name : (row.kind === "LOCAL" ? "만들고 있는 저금통" : `디자인 초안 #${row.draftId}`)}</Link></p>
+    {!expanded && <p className="truncate text-xs text-stone-600">{row.updatedAt ? "수정일 " + timeLabel(row.updatedAt) : steps[displayStep - 1]}</p>}
+    <p className={expanded ? "mt-1 flex flex-wrap items-baseline gap-x-2 text-xs font-bold text-emerald-800" : "draft-step"}>
+      <span>{steps[displayStep - 1]}</span> <small className="whitespace-nowrap text-[11px] font-semibold">{displayStep}/{steps.length}단계</small>
     </p>
     <ol aria-label="제작 진행 상황" className="mt-2 flex gap-1">{steps.map((label, index) => <li key={label} title={label} aria-current={index + 1 === displayStep ? "step" : undefined} className={`h-1.5 flex-1 rounded-full ${index < displayStep ? "bg-emerald-700" : "bg-slate-100"}`}><span className="sr-only">{index + 1}. {label}{index + 1 === displayStep ? " (현재 단계)" : ""}</span></li>)}</ol>
     </div>
     </div>
+    {expanded && <>
     <dl className="mt-3 space-y-1 text-xs text-slate-500">
       <div className="flex flex-wrap gap-x-1"><dt>생성 시간 :</dt><dd>{timeLabel(row.createdAt)}</dd></div>
       <div className="flex flex-wrap gap-x-1"><dt>보관 기한 :</dt><dd>{timeLabel(row.expiresAt)}</dd></div>
     </dl>
     <div className="mt-4 flex flex-wrap gap-2">
-      <Link aria-disabled={busy} onClick={event => { if (busy) event.preventDefault(); }} to={row.kind === "LOCAL" ? `/jars/design/new?work=${row.id}` : `/jars/design/new?draft=${row.draftId}`} className={`${actionClass} border-emerald-200 text-emerald-800 hover:bg-emerald-50`}>이어서 만들기</Link>
+      <Link aria-disabled={busy} onClick={event => { if (busy) event.preventDefault(); }} to={resumeUrl} className={`${actionClass} border-emerald-200 text-emerald-800 hover:bg-emerald-50`}>이어서 만들기</Link>
       <button type="button" disabled={busy} className={`${actionClass} border-slate-200 text-slate-600 hover:bg-rose-50`} onClick={() => setConfirming(true)}>삭제하기</button>
     </div>
     {confirming && <div className="mt-3 rounded-xl bg-rose-50 p-3" role="group" aria-label="초안 삭제 확인">
       <p className="text-sm text-rose-900">이 작업을 삭제할까요? 삭제한 초안은 복구할 수 없어요.</p>
       <div className="mt-2 flex gap-2"><button type="button" disabled={busy} onClick={() => onDelete(row)} className={`${actionClass} border-rose-200 text-rose-800`}>{busy ? "삭제 중…" : "삭제 확인"}</button><button type="button" disabled={busy} onClick={() => setConfirming(false)} className={actionClass}>취소</button></div>
     </div>}
+    </>}
   </li>;
 }
 
@@ -95,6 +99,7 @@ export default function DesignDraftShelf({ userId }) {
   const pager = useMemo(() => createDesignDraftPager({ readLocal: () => listEarlyDesignDrafts(userId), listServer: listJarDesignDrafts }), [userId]);
   const [warning, setWarning] = useState("");
   const [rows, setRows] = useState([]);
+  const [expanded, setExpanded] = useState(false);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -142,13 +147,18 @@ export default function DesignDraftShelf({ userId }) {
     ? Array.from({ length: totalPages }, (_, index) => index)
     : [...new Set([0, firstNearby, firstNearby + 1, firstNearby + 2, totalPages - 1])];
   const navigationDisabled = loading || deleting != null;
-  return <section id="design-drafts" aria-label="내 작업 이어 만들기" className="mb-7 rounded-[24px] border border-emerald-100 bg-white/90 p-5 shadow-sm">
+  return <section id="design-drafts" aria-label="내 작업 이어 만들기" className={expanded ? "draft-full" : "draft-strip"}>
     <h2 className="text-lg font-extrabold text-emerald-950">내 작업 이어 만들기</h2>
     {loading && <p role="status" className="mt-3 text-sm">작업을 불러오는 중이에요.</p>}
     {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error} <button type="button" disabled={deleting != null} className="underline" onClick={() => { pager.reset(); void load(page); }}>다시 불러오기</button></p>}
     {warning && <p role="status" className="mt-3 text-sm text-amber-800">{warning} <button type="button" disabled={loading || deleting != null} onClick={() => { pager.reset(); void load(page); }} className="underline">다시 불러오기</button></p>}
-    {!loading && <ul className="mt-4 grid gap-3 sm:grid-cols-2">{rows.map(row => <DraftCard key={`${userId}:${row.draftId}`} row={row} userId={userId} busy={deleting != null} onDelete={remove} />)}</ul>}
-    {totalPages > 1 && <nav aria-label="디자인 초안 페이지" className="mt-3 flex flex-wrap items-center justify-center gap-2">
+    {!loading && <ul id="draft-list" className="grid min-w-0 gap-3 sm:grid-cols-2">{rows.map(row => <DraftCard key={`${userId}:${row.draftId}`} expanded={expanded} row={row} userId={userId} busy={deleting != null} onDelete={remove} />)}</ul>}
+    {!!rows.length && <button type="button" className="draft-toggle" aria-expanded={expanded} disabled={navigationDisabled}
+      onClick={() => {
+        if (expanded && page !== 0) void load(0);
+        setExpanded(!expanded);
+      }}>{expanded ? "접기" : "전체 보기"}<span aria-hidden="true">{expanded ? " ⌃" : " ›"}</span></button>}
+    {expanded && totalPages > 1 && <nav aria-label="디자인 초안 페이지" className="mt-3 flex flex-wrap items-center justify-center gap-2">
       <button type="button" disabled={navigationDisabled || page === 0} onClick={() => load(page - 1)} className={pageButtonClass}>이전</button>
       {pageNumbers.map((number, index) => <Fragment key={number}>
         {index > 0 && number - pageNumbers[index - 1] > 1 && <span aria-hidden="true" className="text-xs text-slate-500">…</span>}

@@ -22,9 +22,6 @@ export default function JarBodyPicker({ value, onChange, onContinue, disabled = 
         <input id={searchId} type="search" value={query} disabled={disabled} onChange={(event) => setQuery(event.target.value)} placeholder="동물 이름, 색감, 소재 검색" className="min-h-12 min-w-0 flex-1 bg-transparent px-2 text-sm text-stone-800 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500 rounded-lg"/>
         {query && <button type="button" disabled={disabled} onClick={() => setQuery("")} aria-label="검색어 지우기" className="min-h-11 min-w-11 text-stone-500">×</button>}
       </div>
-      <div className="mb-5">
-        <span className="inline-flex min-h-11 items-center rounded-full bg-emerald-800 px-4 text-xs font-bold text-white">전체</span>
-      </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {bodies.map((body) => <button key={body.id} type="button" disabled={disabled} aria-pressed={value === body.id} aria-labelledby={`${searchId}-${body.id}-name`} aria-describedby={`${searchId}-${body.id}-description`} onClick={() => onChange(body.id)} className={`group relative min-w-0 overflow-hidden rounded-[22px] border bg-[#fffdf9] text-left transition-[border-color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50 ${value === body.id ? "border-emerald-600 shadow-[0_6px_20px_rgba(30,80,60,.12)] ring-2 ring-emerald-600/20" : "border-stone-200/80 hover:border-emerald-400 hover:shadow-md"}`}>
           {value === body.id && (body.friend || body.id === "PIG" ? (
@@ -34,7 +31,7 @@ export default function JarBodyPicker({ value, onChange, onContinue, disabled = 
           <div className="border-t border-stone-200/50 px-3 py-4 sm:px-4"><h3 id={`${searchId}-${body.id}-name`} className="text-sm font-black text-slate-800">{body.name}</h3><p id={`${searchId}-${body.id}-description`} className="mt-1 min-h-10 text-[11px] leading-5 text-stone-500">{body.description}</p><div aria-hidden="true" className="mt-2 flex items-center gap-1.5">{[body.colors.base,body.colors.shade,body.colors.accent].map((color) => <span key={color} className="h-2 w-2 rounded-full ring-1 ring-black/5" style={{ background:color }}/>)}</div></div>
         </button>)}
       </div>
-      {!bodies.length && <div role="status" className="rounded-2xl border border-dashed border-stone-300 bg-white px-5 py-10 text-center"><p className="text-sm text-stone-600">아직 그 이름의 친구는 없어요. 다른 이름이나 소재로 찾아볼까요?</p><button type="button" disabled={disabled} onClick={() => { setQuery(""); setCollection("전체"); }} className="mt-4 min-h-11 rounded-xl bg-emerald-50 px-4 text-sm font-bold text-emerald-800">모든 모양 다시 보기</button></div>}
+      {!bodies.length && <div role="status" className="rounded-2xl border border-dashed border-stone-300 bg-white px-5 py-10 text-center"><p className="text-sm text-stone-600">아직 그 이름의 친구는 없어요. 다른 이름이나 소재로 찾아볼까요?</p><button type="button" disabled={disabled} onClick={() => { setQuery(""); }} className="mt-4 min-h-11 rounded-xl bg-emerald-50 px-4 text-sm font-bold text-emerald-800">모든 모양 다시 보기</button></div>}
     </div>
     <aside aria-label="선택한 저금통 미리보기" className="jar-body-choice-preview rounded-[28px] border border-white bg-[#fffdf8] p-4 shadow-[0_12px_40px_rgba(68,60,44,0.07)] lg:sticky lg:top-24">
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold tracking-[.2em] text-emerald-800">YOUR LITTLE JAR</p><div ref={setViewControlsTarget} data-preview-header-controls className="ml-auto min-h-11"/></div>

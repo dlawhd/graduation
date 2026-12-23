@@ -1,3 +1,4 @@
+import CatalogCategories from "../features/jarDesign/components/CatalogCategories";
 import { useEffect, useMemo, useState, useRef } from "react";
 import {
   Link,
@@ -1349,26 +1350,8 @@ function DefaultJarCreatePage() {
       <div className="relative min-h-[calc(100vh-64px)] px-6 py-10 sm:min-h-[calc(100vh-80px)]">
       <MemoryJarPageBackground />
       <div className="relative mx-auto max-w-6xl">
-        <Link to="/jars/new" className="mb-5 inline-block text-sm font-bold text-violet-700 hover:text-violet-900">← 만들기 방식 다시 선택</Link>
-        {/* 상단 소개 */}
-        <section className="mb-8 rounded-[24px] bg-[#fffafb] p-8 shadow-[0_8px_30px_rgba(15,23,42,0.08)]">
-          <div className="mb-4 inline-flex rounded-full bg-[#ffe9ef] px-4 py-2 text-xs font-extrabold text-[#ff537e]">
-            새로운 추억 시작하기
-          </div>
-
-          <h1 className="text-4xl font-black text-slate-800">새 저금통 만들기</h1>
-
-          <p className="mt-4 text-base leading-8 text-slate-600">
-            먼저 분위기에 맞는 저금통을 골라봐요. 고르는 순간 오른쪽 미리보기가 바로 바뀌고
-            아래 설정을 조금만 다듬으면 바로 만들 수 있어요.
-          </p>
-
-          <Link to="/jars/design/new"
-            className="mt-5 inline-flex rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm font-black text-violet-700 transition hover:bg-violet-100">
-            직접 그리거나 AI 디자인으로 만들기 →
-          </Link>
-        </section>
-
+        <Link to="/jars/new" className="inline-block text-sm font-bold text-emerald-900 hover:underline">← 만들기 방식 다시 선택</Link>
+        <CatalogCategories classic />
         {/* 선택 카드 + 큰 미리보기 */}
         <section className="grid gap-8 xl:grid-cols-[1fr_1.1fr]">
           {/* 왼쪽 카드 목록 */}
