@@ -37,6 +37,17 @@ button, input, textarea, select { font-family: inherit; }
 .paper-compose-scroll input, .paper-compose-scroll textarea { font-size:16px; }
 .paper-compose-scroll details > label { padding-bottom:16px; }
 
+/* 메뉴가 열릴 때만 재생해 닫기와 키보드 포커스 이동을 지연시키지 않는다. */
+@keyframes menu-reveal {
+  from { opacity:0; transform:translateY(-8px); }
+  to { opacity:1; transform:translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #header-notifications {
+    animation:menu-reveal 220ms cubic-bezier(.22,1,.36,1);
+  }
+}
+
 /* 내정보는 짧은 메뉴로 먼저 보여주고 저금통 목록만 필요할 때 펼친다. */
 .profile-menu { display:flex; flex-direction:column; width:340px; max-width:calc(100vw - 32px); padding:8px 0; border-radius:22px; scrollbar-width:thin; }
 .profile-menu > * { flex-shrink:0; }
@@ -50,7 +61,7 @@ button, input, textarea, select { font-family: inherit; }
 .profile-menu-support > a:hover { background:#f0f5ee; }
 .profile-menu-support > a > span { margin-left:0; }
 .profile-menu-jars { order:4; padding:0 20px; }
-.profile-menu-jars > summary { cursor:pointer; min-height:52px; margin-bottom:0; list-style:none; }
+.profile-menu-jars > summary { cursor:pointer; min-height:52px; margin:3px -8px; padding:0 10px; border-radius:14px; list-style:none; }
 .profile-menu-jars > summary::-webkit-details-marker { display:none; }
 .profile-menu-jars > .space-y-3 { margin-top:4px; }
 .profile-menu-jars > .space-y-3 > a { padding:10px; background:#f6f8f3; border:0; border-radius:12px; }

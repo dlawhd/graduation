@@ -12,6 +12,16 @@ import JarDesignImage from "./JarDesignImage";
 import { listEarlyDesignDrafts, readEarlyDesignDraft, writeEarlyDesignDraft } from "../earlyDesignDraftStore.mjs";
 import { createDesignDraftPager } from "../designDraftPager.mjs";
 
+const STEP_MESSAGES = [
+  "나 이제 태어났어!",
+  "나한테 그림을 입혀줘!",
+  "어떤 모습이 어울릴까?",
+  "거의 다 왔어!",
+  "이제 이름만 지어줘!",
+];
+// 사진을 생략하면 틀 선택 후 바로 투입구 설정과 이름 짓기로 이어진다.
+const BODY_ONLY_MESSAGES = [STEP_MESSAGES[0], STEP_MESSAGES[3], STEP_MESSAGES[4]];
+
 const actionClass = "inline-flex min-h-11 items-center justify-center rounded-xl border px-4 text-sm font-bold disabled:opacity-40";
 const pageButtonClass = "inline-flex h-8 items-center justify-center rounded-lg border px-2.5 text-xs font-semibold hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-40";
 const timeLabel = value => value && Number.isFinite(typeof value === "number" ? value : Date.parse(value))
@@ -57,6 +67,8 @@ function DraftCard({ row, userId, busy, onDelete, expanded }) {
   const customBody = draft?.customBody && { ...draft.customBody, artworkUrl: preview?.local ? draft.customBody.artworkUrl : preview?.bodyArtworkUrl };
   const frame = draft?.photoFrame || (body ? coverPhotoFrame(body.window, draft?.selectedDesignType === "AI" ? WHOLE_PHOTO : draft?.originalContentFrame || WHOLE_PHOTO) : null);
   const resumeUrl = row.kind === "LOCAL" ? `/jars/design/new?work=${row.id}` : `/jars/design/new?draft=${row.draftId}`;
+  const messages = bodyOnly || catalogBodyOnly ? BODY_ONLY_MESSAGES : STEP_MESSAGES;
+  const title = (typeof form?.name === "string" && form.name.trim()) || messages[displayStep - 1] || messages[0];
   return <li className={expanded ? "min-w-0 rounded-2xl border border-emerald-100 p-4" : "draft-brief"}>
     <div className="flex items-center gap-3">
     <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-50/60">
@@ -64,11 +76,15 @@ function DraftCard({ row, userId, busy, onDelete, expanded }) {
         : preview?.local && (preview.rawUrl || (!body && preview.previewUrl)) ? <img src={preview.rawUrl || preview.previewUrl} alt="저장한 그림판 미리보기" className="h-14 w-14 object-contain" onError={() => setImageError(true)} />
         : preview?.previewUrl || ((preview?.local || bodyOnly) && body) ? <JarDesignImage bodyStyle={draft?.bodyStyle || row.bodyStyle} customBody={customBody} imageUrl={preview?.previewUrl} photoFrame={frame} fillEmptyBody={bodyOnly || catalogBodyOnly}
           slot={draft ? storedSlot(draft) : null} imageStyle={toCutoutMaskStyle(draft?.cutoutRegions || draft?.cutoutPoints)}
-          alt={`디자인 초안 #${row.draftId} 미리보기`} className="h-14 w-14" onImageError={() => setImageError(true)} />
+          alt={`${title} 미리보기`} className="h-14 w-14" onImageError={() => setImageError(true)} />
           : preview?.local ? <span className="px-1 text-center text-[10px] text-slate-500">그림 준비 중</span> : <p role="status" className="text-sm text-slate-500"><span aria-hidden="true">…</span><span className="sr-only">미리보기를 불러오는 중이에요.</span></p>}
     </div>
     <div className="min-w-0 flex-1">
-    <p className="break-words text-sm font-bold text-slate-800"><Link to={resumeUrl} aria-disabled={busy} onClick={event => { if (busy) event.preventDefault(); }}>{typeof form?.name === "string" && form.name.trim() ? form.name : (row.kind === "LOCAL" ? "만들고 있는 저금통" : `디자인 초안 #${row.draftId}`)}</Link></p>
+    <p className="draft-title break-words text-sm font-bold text-slate-800">
+      <Link to={resumeUrl} data-hover-feedback={expanded ? undefined : "custom"} aria-disabled={busy} onClick={event => { if (busy) event.preventDefault(); }}>
+        <span>{title}</span>
+      </Link>
+    </p>
     {!expanded && <p className="truncate text-xs text-stone-600">{row.updatedAt ? "수정일 " + timeLabel(row.updatedAt) : steps[displayStep - 1]}</p>}
     <p className={expanded ? "mt-1 flex flex-wrap items-baseline gap-x-2 text-xs font-bold text-emerald-800" : "draft-step"}>
       <span>{steps[displayStep - 1]}</span> <small className="whitespace-nowrap text-[11px] font-semibold">{displayStep}/{steps.length}단계</small>
@@ -158,7 +174,7 @@ export default function DesignDraftShelf({ userId }) {
         if (expanded && page !== 0) void load(0);
         setExpanded(!expanded);
       }}>{expanded ? "접기" : "전체 보기"}<span aria-hidden="true">{expanded ? " ⌃" : " ›"}</span></button>}
-    {expanded && totalPages > 1 && <nav aria-label="디자인 초안 페이지" className="mt-3 flex flex-wrap items-center justify-center gap-2">
+    {expanded && totalPages > 1 && <nav aria-label="이어 만들 작업 페이지" className="mt-3 flex flex-wrap items-center justify-center gap-2">
       <button type="button" disabled={navigationDisabled || page === 0} onClick={() => load(page - 1)} className={pageButtonClass}>이전</button>
       {pageNumbers.map((number, index) => <Fragment key={number}>
         {index > 0 && number - pageNumbers[index - 1] > 1 && <span aria-hidden="true" className="text-xs text-slate-500">…</span>}

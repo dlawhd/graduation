@@ -12,6 +12,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Routes, Route, Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Home from "./pages/Home";
+import { revealMenu, revealMenuItems } from "./utils/revealMenu";
 import StatusNotice from "./components/feedback/StatusNotice";
 import FeedbackToast from "./components/feedback/FeedbackToast";
 import LoginSuccess from "./pages/LoginSuccess";
@@ -1136,7 +1137,7 @@ useEffect(() => {
                                     {!notificationsLoading &&
                                       !notificationsError &&
                                       notifications.length > 0 && (
-                                        <div className="divide-y divide-slate-100">
+                                        <div ref={revealMenuItems} className="divide-y divide-slate-100">
                                           {notifications.map((item) => {
                                             const displayMessage =
                                               item?.message?.trim() ||
@@ -1220,7 +1221,7 @@ useEffect(() => {
 
                               {/* 내정보 패널 */}
                               {profileOpen && (
-                                <div id="header-profile" className="profile-menu absolute right-0 top-14 max-h-[calc(100dvh-7rem)] w-[320px] overflow-y-auto rounded-[28px] border border-slate-200 bg-white shadow-xl">
+                                <div id="header-profile" ref={revealMenuItems} data-menu-panel className="profile-menu absolute right-0 top-14 max-h-[calc(100dvh-7rem)] w-[320px] overflow-y-auto rounded-[28px] border border-slate-200 bg-white shadow-xl">
                                   {/* 상단 사용자 영역 */}
                                   <div className="profile-menu-account border-b border-slate-100 bg-gradient-to-r from-emerald-50 to-cyan-50 px-5 py-5">
                                     <div className="flex items-center gap-3">
@@ -1258,7 +1259,7 @@ useEffect(() => {
                                    */}
                                   <div className="border-b border-slate-100 px-5 py-3">
                                     <Link to="/account/connections" onClick={() => setProfileOpen(false)}
-                                      className="flex min-h-11 items-center text-sm font-bold text-emerald-800">로그인 수단 연결</Link>
+                                      className="-mx-2 flex min-h-11 items-center rounded-xl px-2.5 text-sm font-bold text-emerald-800">로그인 수단 연결</Link>
                                   </div>
                                   <div className="profile-menu-help border-b border-slate-100 px-5 py-4">
                                     <button
@@ -1297,8 +1298,8 @@ useEffect(() => {
                                   <div className="profile-menu-support space-y-2 border-y border-slate-100 px-5 py-4">
                                     <Link to="/support/inquiries" onClick={() => setProfileOpen(false)} className="block rounded-xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-800">내 문의 <span className="ml-2 text-xs font-normal text-slate-500">접수 상태와 답변 확인</span></Link>
                                   </div>
-                                  <details className="profile-menu-jars px-5 py-5">
-                                    <summary className="mb-3 flex items-center justify-between">
+                                  <details className="profile-menu-jars px-5 py-5" onToggle={revealMenu}>
+                                    <summary className="flex items-center justify-between">
                                       <p className="text-sm font-black text-slate-800">
                                         내가 참여한 저금통
                                       </p>
@@ -1306,7 +1307,7 @@ useEffect(() => {
                                     </summary>
 
                                     {myJarsPreview.length > 0 ? (
-                                      <div className="space-y-3">
+                                      <div data-menu-list className="space-y-3">
                                         {myJarsPreview.map((jar) => (
                                           <Link
                                             key={jar.jarId}

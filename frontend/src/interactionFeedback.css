@@ -1,5 +1,8 @@
 /* 기존 Tailwind hover·모션·인증 화면 효과는 유지하고, 효과가 없는 컨트롤에만 기본 피드백을 제공한다. */
 @layer base {
+  /* 따로 모양을 지정한 펼침 버튼은 기존 스타일을 우선한다. */
+  :where(summary) { border-radius:12px; }
+
   :where(button, [role="button"], a[href], summary, input[type="button"], input[type="submit"], input[type="reset"]):not(:disabled):not([disabled]):not([aria-disabled="true"]):not([tabindex="-1"]):not([class*="pointer-events-none"]) {
     cursor: pointer;
   }

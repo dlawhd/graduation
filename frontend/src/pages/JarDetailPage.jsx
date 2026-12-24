@@ -3,6 +3,7 @@
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import apiClient, { fetchCsrf } from "../api/apiClient";
 import { useRequestGate } from "../api/useRequestGate";
+import { toggleManagementMenu } from "../utils/revealMenu";
 import { noteViewScope } from "../features/jarDetail/utils/noteViewScope.mjs";
 import {
   ONBOARDING_STATUS,
@@ -2894,8 +2895,8 @@ async function handleViewOpenedJarNotes() {
                     event.currentTarget.querySelector("summary").focus();
                   }}
                 >
-                  <summary className="jar-scenery-control" aria-label="저금통 관리">⋯</summary>
-                  <div className="jar-scenery-management-panel">
+                  <summary className="jar-scenery-control" aria-label="저금통 관리" onClick={toggleManagementMenu}>⋯</summary>
+                  <div data-menu-list data-menu-panel className="jar-scenery-management-panel">
                     {sceneryActions.map(({ label, run, disabled, danger }) => (
                       <button
                         key={label}

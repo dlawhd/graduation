@@ -228,15 +228,16 @@ export default function JarVisual({
             frontViewRequest={frontViewRequest}
           />
         ) : (
-          <>
-            {/* 디자인이 없는 기존 Jar는 Theme 기반 CSS 저금통을 그대로 유지한다. */}
+          <div className="relative mt-8">
+            {/* 배경 화면과 일반 화면의 높이가 달라도 뚜껑과 투입구는 몸통 위에 함께 고정한다. */}
             <div
-              className={`absolute top-[48px] z-20 h-10 w-36 rounded-full ${palette.lid} shadow-lg`}
-            />
-            <div data-jar-slot-target className="absolute top-[60px] z-30 h-2 w-14 rounded-full bg-slate-700/80" />
+              className={`absolute -top-6 left-1/2 z-20 flex h-10 w-36 -translate-x-1/2 items-center justify-center rounded-full ${palette.lid} shadow-lg`}
+            >
+              <div data-jar-slot-target className="h-2 w-14 rounded-full bg-slate-700/80" />
+            </div>
 
             <div
-              className={`relative z-10 mt-8 h-[210px] w-[180px] overflow-hidden rounded-[42%_42%_28%_28%] border-4 ${palette.jarBody} shadow-[0_20px_50px_rgba(15,23,42,0.12)]`}
+              className={`relative z-10 h-[210px] w-[180px] overflow-hidden rounded-[42%_42%_28%_28%] border-4 ${palette.jarBody} shadow-[0_20px_50px_rgba(15,23,42,0.12)]`}
             >
               <div className="absolute left-6 top-6 z-30 h-24 w-8 rounded-full bg-white/60 blur-sm" />
               <div className="absolute right-8 top-10 z-30 h-16 w-4 rounded-full bg-white/40 blur-sm" />
@@ -274,7 +275,7 @@ export default function JarVisual({
                 </div>
               </div>
             </div>
-          </>
+          </div>
         )}
       </div>
 
