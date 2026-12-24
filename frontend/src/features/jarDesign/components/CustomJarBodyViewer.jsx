@@ -4,8 +4,10 @@ import { customJarBody } from "../customJarBody.mjs";
 import { BODY_3D_FAILURE } from "../body3DGeometry.mjs";
 import { createBody3DTiming,localBody3DTimingEnabled } from "../body3DTiming.mjs";
 import LocalBody3DTimingPanel from "./LocalBody3DTimingPanel";
+import "./jarViewerLoading.css";
 
 const CustomJarBody3D=lazy(()=>import("./CustomJarBody3D"));
+const SILHOUETTE_MS=1500;
 
 /** 청크 다운로드/렌더 오류도 디자인 편집 전체가 아닌 3D 영역에서만 처리한다. */
 class ViewerBoundary extends Component {
@@ -19,6 +21,23 @@ class ViewerBoundary extends Component {
 export default function CustomJarBodyViewer({ customBody,imageUrl,photoFrame,imageStyle,imageRendering,
   outlineOnly,slot,children,offsetX=0,className="h-full w-full",frontViewRequest=0,disabled=false,preparedBody=null,controlsOutside=false,viewerStageStyle,viewControlsTarget=null,uprightRequest=null,imageTextureUrl,bodyArtworkTextureUrl,imageOnly=false }) {
   const [mode,setMode]=useState("2D"),[failure,setFailure]=useState(""),[resetKey,setResetKey]=useState(0);
+  const [frameReady,setReady]=useState(false);
+  const [phase,setPhase]=useState("paint");
+  const ready=frameReady && phase==="elapsed";
+  const loading=mode==="3D" && !ready;
+  useEffect(()=>{
+    if(mode!=="3D")return;
+    // 첫 화면을 그릴 기회를 준 뒤 무거운 3D 초기화를 시작한다. 표시 시간과 준비 시간은 겹친다.
+    let timer;
+    let frame=requestAnimationFrame(()=>{
+      timer=window.setTimeout(()=>setPhase("elapsed"),SILHOUETTE_MS);
+      frame=requestAnimationFrame(()=>setPhase(current=>current==="paint"?"preparing":current));
+    });
+    return ()=>{
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  },[mode]);
   const timingRef=useRef(null);
   const viewerRef=useRef(null);
   const localTiming=import.meta.env.DEV&&localBody3DTimingEnabled({development:true,hostname:window.location.hostname,
@@ -30,7 +49,7 @@ export default function CustomJarBodyViewer({ customBody,imageUrl,photoFrame,ima
       timingRef.current?.cancel();
       timingRef.current=mode==="2D"?createBody3DTiming({enabled:true}):null;
     }
-    setFailure("");setMode(m=>m==="3D"?"2D":"3D");
+    setPhase("paint");setReady(false);setFailure("");setMode(m=>m==="3D"?"2D":"3D");
   }
   const body=useMemo(()=>imageOnly?Boolean(imageUrl):preparedBody || customJarBody(customBody),[customBody,preparedBody,imageOnly,imageUrl]);
   const onFailure=useCallback(message=>{setMode("2D");setFailure(message || BODY_3D_FAILURE);},[]);
@@ -43,7 +62,7 @@ export default function CustomJarBodyViewer({ customBody,imageUrl,photoFrame,ima
   const controls=body && <div data-view-controls className={`pointer-events-auto ${viewControlsTarget?"flex min-h-8 flex-wrap items-center justify-end gap-1":controlsOutside?"flex min-h-8 shrink-0 flex-wrap items-center justify-end gap-1 pb-2":"absolute right-2 top-2 z-20 flex flex-wrap justify-end gap-1 rounded-full border border-stone-200 bg-white/95 p-0.5 shadow-sm"}`}>
     <button type="button" disabled={disabled} aria-pressed={mode==="3D"} onClick={toggleMode}
       className="min-h-8 min-w-8 rounded-full border border-stone-200 bg-white px-2.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50 disabled:opacity-40">{mode==="3D"?"2D로 보기":"3D로 보기"}</button>
-    {(mode==="3D" || sceneryControls) && <button type="button" disabled={mode!=="3D"} onClick={()=>setResetKey(k=>k+1)} className="min-h-8 min-w-8 rounded-full bg-stone-100 px-2.5 text-[11px] font-bold text-stone-600 hover:bg-stone-200">정면으로</button>}
+    {(mode==="3D" || sceneryControls) && <button type="button" disabled={mode!=="3D" || loading} onClick={()=>setResetKey(k=>k+1)} className="min-h-8 min-w-8 rounded-full bg-stone-100 px-2.5 text-[11px] font-bold text-stone-600 hover:bg-stone-200">정면으로</button>}
   </div>;
   return <div ref={viewerRef} data-custom-body-viewer data-view-mode={mode} data-controls-outside={controlsOutside} className={`relative isolate ${controlsInFlow?"flex flex-col":"aspect-square"} ${className}`}>
     {import.meta.env.DEV&&localTiming&&createPortal(<LocalBody3DTimingPanel rootRef={viewerRef}/>,document.body)}
@@ -52,10 +71,14 @@ export default function CustomJarBodyViewer({ customBody,imageUrl,photoFrame,ima
     {/* 고정 높이 편집 미리보기에서도 버튼 높이만큼 사진 창을 찌그러뜨리지 않는다. 남은 공간 안에 정사각형을 맞춘다. */}
     <div className={controlsInFlow?"relative grid min-h-0 flex-1 aspect-square place-items-center":"h-full w-full"} style={controlsInFlow?{containerType:"size"}:undefined}>
     <div data-view-stage className="relative h-full w-full" style={controlsInFlow?{...viewerStageStyle,width:"min(100cqw, 100cqh)",height:"min(100cqw, 100cqh)"}:viewerStageStyle}>
-    <div className="h-full w-full" hidden={mode==="3D"} style={offsetX ? {translate: `${offsetX * 100}% 0`} : undefined}>{children}</div>
-    {mode==="3D" && <div className="pointer-events-auto absolute inset-0">
-      <ViewerBoundary onFailure={onFailure}><Suspense fallback={<div role="status" className="flex h-full items-center justify-center bg-white/80 text-xs text-stone-500">3D를 불러오고 있어요…</div>}>
-        <CustomJarBody3D {...{offsetX,customBody,imageUrl,photoFrame,imageStyle,imageRendering,outlineOnly,slot,resetKey,uprightRequest,onFailure,preparedBody,imageTextureUrl,bodyArtworkTextureUrl,imageOnly}} timing={timingRef.current}/>
+    {/* 원화의 투명 영역을 그대로 이용해 별도 이미지 요청 없이 실루엣을 만든다. */}
+    <div className="h-full w-full" data-jar-placeholder={mode==="3D" ? (ready?"done":"loading") : undefined}
+      data-photo-only={imageOnly || undefined} inert={mode==="3D"}
+      style={offsetX ? {translate: `${offsetX * 100}% 0`} : undefined}>{children}</div>
+    {loading && <span role="status" className="sr-only">저금통을 3D로 준비하고 있어요.</span>}
+    {mode==="3D" && phase!=="paint" && <div className="pointer-events-auto absolute inset-0" data-jar-rendered={ready} inert={loading}>
+      <ViewerBoundary onFailure={onFailure}><Suspense fallback={null}>
+        <CustomJarBody3D {...{ready,setReady,offsetX,customBody,imageUrl,photoFrame,imageStyle,imageRendering,outlineOnly,slot,resetKey,uprightRequest,onFailure,preparedBody,imageTextureUrl,bodyArtworkTextureUrl,imageOnly}} timing={timingRef.current}/>
       </Suspense></ViewerBoundary>
     </div>}
     {!viewControlsTarget && !controlsOutside && controls}

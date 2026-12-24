@@ -1,0 +1,29 @@
+/* 원화의 알파 채널은 유지하고 색만 아이보리로 바꾼다. */
+[data-jar-placeholder] {
+  filter: brightness(0) invert(1) brightness(.87) sepia(.4) drop-shadow(0 4px 7px #74553038);
+}
+
+/* 틀이 없는 사진은 흰 사각형이 되지 않도록 원본의 명암을 남긴다. */
+[data-jar-placeholder][data-photo-only] {
+  filter: grayscale(.85) sepia(.2) contrast(.55) brightness(1.35);
+}
+
+[data-jar-placeholder="done"] { display:none; opacity:0; }
+[data-jar-rendered="false"] { opacity:0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-jar-placeholder] {
+    mask-image:linear-gradient(110deg, #000c 38%, #000 50%, #000c 62%);
+    mask-size:300% 100%;
+    animation:jar-ivory-light 1.5s ease-in-out infinite;
+  }
+  [data-jar-placeholder="done"] {
+    transition:opacity 280ms ease-out, display 280ms allow-discrete;
+  }
+  [data-jar-rendered="true"] { transition:opacity 280ms ease-out; }
+}
+
+@keyframes jar-ivory-light {
+  from { mask-position:100% 0; }
+  to { mask-position:0 0; }
+}

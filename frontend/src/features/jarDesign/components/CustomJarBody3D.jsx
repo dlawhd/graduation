@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { createPhotoTextureLoader } from "../photoTextureLoader.mjs";
 import { BufferGeometry, DirectionalLight, Group, HemisphereLight, Mesh,
   MeshStandardMaterial, OrthographicCamera, Scene, Vector3, WebGLRenderer,CanvasTexture,SRGBColorSpace,NearestFilter,LinearFilter,LinearMipmapLinearFilter } from "three";
@@ -9,6 +9,7 @@ import { customJarBody } from "../customJarBody.mjs";
 import { bodyArtworkPixels } from "../bodyArtworkPixels.mjs";
 import {drawBody3DPhoto} from "../body3DPhoto.mjs";
 import JarSlotOverlay from "./JarSlotOverlay";
+import { createBadgeLayer } from "../memoryBadge3D.mjs";
 import { addPreparedBodyRelief, preparedMaterialGroups } from "../preparedBodyRelief.mjs";
 import { preparedPhotoLayout, preparedBodyProfile } from "../preparedBody3D.mjs";
 import {openTextureSource} from "../textureSource.mjs";
@@ -40,7 +41,7 @@ function paintBodyFinish(context, customBody) {
 }
 
 /** 외곽선과 사진 면을 둥근 몸통으로 만들고 입구도 같은 카메라로 투영한다. 사진 속 인물을 3D로 바꾸지는 않는다. */
-export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imageStyle, imageRendering,
+export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl, photoFrame, imageStyle, imageRendering,
   outlineOnly, slot, resetKey, uprightRequest, onFailure, preparedBody = null, imageTextureUrl, bodyArtworkTextureUrl, imageOnly=false, offsetX=0, timing:devTiming=null }) {
   const timing=import.meta.env.DEV?devTiming:null;
   const stageRef=useRef(null), surfaceRef=useRef(null), slotRef=useRef(null), controllerRef=useRef(null);
@@ -51,7 +52,6 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
     timing?.mark("componentRender");
     return measure("profile",()=>imageOnly?IMAGE_ONLY_PROFILE:preparedBody?preparedBodyProfile(customBody,preparedBody):body3DProfile(customBody));
   },[customBody,preparedBody,imageOnly,timing]);
-  const [ready,setReady]=useState(false);
   useEffect(() => {
     const stage=stageRef.current, surface=surfaceRef.current;
     const effectTiming=timing?.beginEffect();
@@ -64,12 +64,17 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
     const rasterHollow=!imageOnly&&!preparedBody&&outlineOnly&&!imageUrl&&Boolean(customBody?.artworkUrl);
     const filledBody = !imageOnly && !preparedBody && !outlineOnly && !imageUrl && customBody?.fill;
     let renderer, geometry, faceMaterial, photoMaterial, backMaterial, reliefCleanup, bodyMesh, observer, texture, textureImage, photoTexture, photoImage, photoVersion=0, frame=0, disposed=false;
-    let photoLoader;
+    let photoLoader, badgeLayer;
     let borderSource;
     const borderAbort=new AbortController();
     const fetchBlob=async(path,signal)=>(await apiClient.get(path,{responseType:"blob",signal,timeout:15000})).data;
     let borderReady=!customBody?.artworkUrl,photoReady=!imageUrl;
-    const refreshReady=()=>{if(!disposed){if(borderReady&&photoReady)effectTiming?.mark("texturesReady");setReady(borderReady&&photoReady);}};
+    let frameShown=false;
+    const refreshReady=()=>{
+      if(disposed)return;
+      if(borderReady && photoReady) effectTiming?.mark("texturesReady");
+      else if(frameShown){frameShown=false;setReady(false);}
+    };
     let gesture=null, yaw=.35, pitch=-.12;
     let uprightMotion;
     const cleanup = () => {
@@ -89,6 +94,7 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
       stage.removeEventListener("lostpointercapture",finish);
       stage.removeEventListener("keydown",keyDown);
       renderer?.domElement.removeEventListener("webglcontextlost",lostContext);
+      badgeLayer?.dispose();
       reliefCleanup?.();backMaterial?.dispose();
       geometry?.dispose(); faceMaterial?.dispose();
       photoMaterial?.dispose();photoTexture?.dispose();
@@ -138,11 +144,20 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
           if (progress === 1) uprightMotion=null;
           else schedule();
         }
+        const currentSlot=slotValueRef.current;
+        badgeLayer.update(currentSlot,bodyMesh,slotRef.current);
+        const badge=badgeLayer.mesh;
         group.rotation.set(pitch,yaw,0);
         if (offsetX) group.position.set(2 * offsetX, 0, 0).applyQuaternion(group.quaternion);
         group.updateMatrixWorld(true);
         const aspect=stage.clientWidth/Math.max(stage.clientHeight,1);
-        const view=bodyViewExtent(points,yaw,pitch,aspect,imageOnly?IMAGE_ONLY_DEPTH/2+.007:preparedBody?geometry.boundingBox.max.z+.007:undefined);
+        let view=bodyViewExtent(points,yaw,pitch,aspect,imageOnly?IMAGE_ONLY_DEPTH/2+.007:preparedBody?geometry.boundingBox.max.z+.007:undefined);
+        // 가장자리의 배지도 기울였을 때 잘리지 않도록 앞면 깊이를 포함한다.
+        if (badge) {
+          const {x,y,z}=badge.position, r=badge.scale.x;
+          const corners=[-r,r].flatMap(dx=>[-r,r].map(dy=>({x:x+dx+offsetX*2,y:y+dy})));
+          view=Math.max(view,bodyViewExtent(corners,yaw,pitch,aspect,z+r));
+        }
         if (camera.top!==view || camera.right!==view*aspect) {
           camera.top=view;camera.bottom=-view;camera.left=-view*aspect;camera.right=view*aspect;
           camera.updateProjectionMatrix();
@@ -156,7 +171,6 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
             viewport:{width:stage.clientWidth,height:stage.clientHeight,pixelRatio:renderer.getPixelRatio()}});
         }
         const photoSurface=bodyPhotoSurface(yaw,pitch);
-        const currentSlot=slotValueRef.current;
         const center=currentSlot?{x:currentSlot.centerX,y:currentSlot.centerY}:null;
         const depth=center&&geometry.userData.photoHeight
           ? geometry.userData.photoHeight(bodyWorldPoint(center))+.007 : Math.abs(photoSurface.depth);
@@ -169,10 +183,15 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
         // 앞뒤 사진은 이제 곡면 텍스처가 같은 카메라로 그린다. DOM에는 앞면 입구만 투영한다.
         // 옆으로 거의 세워진 입구는 숨겨 가느다란 띠가 옆면 위에 떠 보이지 않게 한다.
         surface.style.visibility=photoSurface.visible?"visible":"hidden";
-        if (slotRef.current) slotRef.current.style.visibility=photoSurface.visible && photoSurface.side==="front"?"visible":"hidden";
+        if (slotRef.current) slotRef.current.style.visibility=!badge && photoSurface.visible && photoSurface.side==="front"?"visible":"hidden";
         stage.dataset.yaw=String(yaw);
         stage.dataset.pitch=String(pitch);
         stage.dataset.side=photoSurface.side;
+        // 사진과 테두리, 투입구 위치가 모두 반영된 첫 프레임부터 화면을 전환한다.
+        if(!frameShown && borderReady && photoReady && !badgeLayer.pending && stage.clientWidth && stage.clientHeight){
+          frameShown=true;
+          setReady(true);
+        }
       } catch { fail(); }
     }
     function schedule() { if (!disposed && !frame) frame=requestAnimationFrame(draw); }
@@ -201,6 +220,7 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
       renderer.domElement.addEventListener("webglcontextlost",lostContext);
       stage.prepend(renderer.domElement);
       scene=new Scene(); group=new Group(); scene.add(group);
+      badgeLayer=createBadgeLayer(group,schedule);
       camera=new OrthographicCamera(-BODY_3D_VIEW,BODY_3D_VIEW,BODY_3D_VIEW,-BODY_3D_VIEW,.1,20);
       camera.position.set(0,0,5);
       // 빈 틀에는 실제 구멍을 낸다. 사진이 있으면 앞뒤 표면 위에 같은 사진을 투영하고 옆면 두께는 유지한다.
@@ -406,7 +426,7 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
     } catch { fail(); }
     finally { endEffectSetup?.(); }
     return cleanup;
-  },[customBody,renderProfile,Boolean(imageUrl),outlineOnly,onFailure,preparedBody,imageTextureUrl,bodyArtworkTextureUrl,imageOnly,offsetX,timing]);
+  },[customBody,renderProfile,Boolean(imageUrl),outlineOnly,onFailure,preparedBody,imageTextureUrl,bodyArtworkTextureUrl,imageOnly,offsetX,timing,setReady]);
   useEffect(()=>{controllerRef.current?.updatePhoto(imageUrl,photoFrame,imageStyle,imageRendering);},[imageUrl,photoFrame,imageStyle,imageRendering,renderProfile,outlineOnly,imageTextureUrl,bodyArtworkTextureUrl]);
   useEffect(()=>{if(resetKey)controllerRef.current?.reset();},[resetKey]);
   useEffect(()=>{if(uprightRequest)controllerRef.current?.stand(uprightRequest.duration);},[uprightRequest]);
@@ -418,7 +438,6 @@ export default function CustomJarBody3D({ customBody, imageUrl, photoFrame, imag
       style={{width:480,height:480,transformOrigin:"0 0",visibility:"hidden"}}>
       {slot && <div ref={slotRef} data-3d-front-slot className="absolute inset-0" style={{visibility:"hidden"}}><JarSlotOverlay slot={slot}/></div>}
     </div>
-    {!ready && <p role="status" className="absolute inset-x-0 bottom-12 text-center text-xs text-stone-500">3D를 준비하고 있어요.</p>}
     <div data-rotation-controls className="pointer-events-auto absolute bottom-2 left-1/2 flex max-w-[calc(100%-16px)] -translate-x-1/2 gap-0.5 rounded-full bg-white/90 p-0.5 shadow-sm">
       <button type="button" aria-label="3D 왼쪽으로 돌리기" disabled={!ready} onClick={()=>controllerRef.current?.turn(-.3)} className="h-8 w-8 shrink-0 rounded-full text-sm text-stone-700">←</button>
       <span className="self-center whitespace-nowrap text-[9px] font-bold text-stone-500">드래그로 돌려보기</span>
