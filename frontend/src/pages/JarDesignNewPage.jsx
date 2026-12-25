@@ -9,6 +9,7 @@ import JarBodyPicker from "../features/jarDesign/components/JarBodyPicker";
 import JarDesignImage from "../features/jarDesign/components/JarDesignImage";
 import { getJarBody, SELECTABLE_JAR_BODIES } from "../features/jarDesign/jarBodies.mjs";
 import JarBodyWorkshop from "../features/jarDesign/components/JarBodyWorkshop";
+import { readDesignResume, writeDesignResume } from "../features/jarDesign/designResume.mjs";
 import DrawingScope, { useWholeDrawing } from "../features/jarDesign/components/DrawingScope";
 import { earlyDesignId } from "../features/jarDesign/earlyDesignDraftStore.mjs";
 import { useEarlyDesignDraft } from "../features/jarDesign/useEarlyDesignDraft";
@@ -73,8 +74,11 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
   const imageStep = Boolean((body || imageOnly) && searchParams.get("step") === "image");
   const [drawingScope, setDrawingScope] = useState("inside");
   const directDrawing = imageStep && !draftId && !catalogOpen && !imageOnly && body?.id === "CUSTOM";
-  const wholeDrawing = directDrawing && drawingScope === "whole";
-  const composite = useWholeDrawing(wholeDrawing ? customBody : null, sourceImage, sourceMode);
+  const reviewing = directDrawing && searchParams.get("review") === "1";
+  const composite = useWholeDrawing(reviewing ? customBody : null, sourceImage, sourceMode);
+  const hasInside = Boolean(sourceImage && (!composite || composite.inner));
+  const scopeChoice = drawingScope === "inside" && !hasInside ? "whole" : drawingScope;
+  const wholeDrawing = reviewing && scopeChoice === "whole";
   const draftSource = wholeDrawing ? composite?.file : sourceImage;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -83,6 +87,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
   const sourceSelection = useRef(0);
   const [readingSource, setReadingSource] = useState(false);
   const [loadedPreviewUrl, setLoadedPreviewUrl] = useState("");
+  const [originalOnly] = useState(() => Boolean(draftId && (searchParams.get("original") === "1" || readDesignResume(userId, draftId, "originalOnly"))));
   const [galleryStep, setGalleryStep] = useState(3);
   const galleryNavigation = useRef(null);
   const [returningToStep, setReturningToStep] = useState(false);
@@ -111,6 +116,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
       }
       if (value.imageOnly) next.mode = "image-only";
       if (value.step === 2) next.step = "image";
+      if (value.reviewing && (!value.sourceDirty || value.inputMode === "UPLOAD" && value.sourceMode === "UPLOAD")) next.review = "1";
       setRawSearchParams(next, { replace: true, state: location.state });
     },
   });
@@ -126,30 +132,37 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
   }
 
   useEffect(() => {
-    if (!draftId && early.ready) early.patch({ bodyStyle: body?.id || null, imageOnly, step: imageStep ? 2 : 1, inputMode, catalogOpen, catalogMode });
-  }, [draftId, early.ready, body?.id, imageOnly, imageStep, inputMode, catalogOpen, catalogMode]);
-  // 원본 선택 칸에는 합성 전 사진을 남겨 미리보기와 비교할 수 있게 한다.
-  const [uploadUrl, setUploadUrl] = useState("");
-  useEffect(() => {
-    if (!wholeDrawing || inputMode !== "UPLOAD" || !sourceImage) {
-      setUploadUrl("");
-      return;
-    }
-    const url = URL.createObjectURL(sourceImage);
-    setUploadUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [wholeDrawing, inputMode, sourceImage]);
-  const originalUrl = wholeDrawing ? uploadUrl : previewUrl;
+    if (!draftId && early.ready) early.patch({ bodyStyle: body?.id || null, imageOnly, step: imageStep ? 2 : 1, inputMode, catalogOpen, catalogMode, reviewing });
+  }, [draftId, early.ready, body?.id, imageOnly, imageStep, inputMode, catalogOpen, catalogMode, reviewing]);
   const [previewFile, setPreviewFile] = useState(null);
-  const previewReady = Boolean(draftSource && previewFile === draftSource && previewUrl && loadedPreviewUrl === previewUrl);
-  const canContinue = previewReady && !(inputMode === "DRAW" && sourceDirty);
+  const previewReady = Boolean(sourceImage && previewFile === sourceImage && previewUrl && loadedPreviewUrl === previewUrl);
+  const pendingDrawing = sourceDirty && (inputMode === "DRAW" || (directDrawing && sourceMode !== "UPLOAD"));
+  const canContinue = (previewReady || (directDrawing && !sourceImage)) && !pendingDrawing;
+  function showReview(open) {
+    setError("");
+    setSearchParams({ body: "CUSTOM", step: "image", ...(open && { review: "1" }) }, { replace: true });
+  }
+
+  // 완전히 지운 그림은 이전에 확정한 원본이 다시 사용되지 않게 함께 비운다.
+  function updateDrawing(dirty, drawn) {
+    if (directDrawing && drawn === false) {
+      if (sourceMode === "DRAW") {
+        setSourceImage(null);
+        setSourceMode(null);
+        early.patch({sourceImage: null, sourceMode: null});
+      }
+      dirty = false;
+    }
+    setSourceDirty(dirty);
+    early.patch({ sourceDirty: dirty });
+  }
   useLayoutEffect(() => {
     // 같은 화면의 단계 이동도 이전 제작 요청을 끝낸 것으로 취급한다. 늦은 finally가 새 요청을 풀지 않는다.
     creatingDraft.current = false;
     setSaving(false);
     if (!imageStep) setReadingSource(false);
   }, [requestGate, imageStep]);
-  const stepKey = draftId ? `draft:${draftId}` : imageStep ? "image" : "body";
+  const stepKey = draftId ? `draft:${draftId}` : reviewing ? "review" : imageStep ? "image" : "body";
   // 같은 경로의 query만 바뀌어도 새 단계의 첫 제목부터 보여준다. 사진 교체·모양 탐색에는 이동하지 않는다.
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -158,15 +171,15 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
   }, [stepKey]);
 
   useEffect(() => {
-    setPreviewFile(draftSource ?? null);
-    if (!draftSource) {
+    setPreviewFile(sourceImage);
+    if (!sourceImage) {
       setPreviewUrl("");
       return undefined;
     }
-    const nextPreviewUrl = URL.createObjectURL(draftSource);
+    const nextPreviewUrl = URL.createObjectURL(sourceImage);
     setPreviewUrl(nextPreviewUrl);
     return () => URL.revokeObjectURL(nextPreviewUrl);
-  }, [draftSource]);
+  }, [sourceImage]);
 
   /** 라우터가 화면을 갱신하기 전 주소만 먼저 바뀐 순간에도 이전 응답의 이동을 차단한다. */
   function beginPageRequest(lane) {
@@ -212,6 +225,8 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
   async function handleCreateDraft(bodyOnly = false, selectedBody = body, selectedArtwork = customBody) {
     if (readingSource || saving || creatingDraft.current) return;
     if (bodyOnly ? !selectedBody : ((!body && !imageOnly) || !canContinue)) return;
+    if (reviewing && !composite?.file) return;
+    const keepOriginal = reviewing && scopeChoice === "original";
     creatingDraft.current = true;
     const isCurrent = beginPageRequest("create");
     setSaving(true);
@@ -230,14 +245,23 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
           : createJarDesignDraft(source, bodyStyle, artwork, wholeDrawing));
       createdServerDraft.current = { draft, bodyStyle, artwork, source };
       // 이미 생성된 서버 작업을 다시 만들지 않는다. 전환 실패 시 다음 시도도 같은 번호를 사용한다.
+      // 원본 선택이 실패해도 편집 가능한 로컬 작업과 재시도할 서버 번호를 보존한다.
+      if (keepOriginal) {
+        if (!bodyOnly) await selectJarDesign(draft.draftId, "ORIGINAL");
+        try {
+          if (!bodyOnly) writeDesignResume(userId, draft.draftId, "selection", "ORIGINAL");
+          writeDesignResume(userId, draft.draftId, "originalOnly", true);
+        }
+        catch { /* 저장소를 사용할 수 없어도 다음 주소에 선택이 유지된다. */ }
+      }
       await early.finish(draft.draftId);
       if (!isCurrent()) return;
       // 본체를 쓸 때 먼저 원본으로 배치 화면을 연다. 배치는 비파괴 메타데이터이며 이후 AI 후보도 선택 가능하다.
-      if (bodyStyle && !bodyOnly) {
+      if (bodyStyle && !bodyOnly && !keepOriginal) {
         try { await selectJarDesign(draft.draftId, "ORIGINAL"); }
         catch (selectionError) { if (isCurrent()) setError(getJarDesignDraftError(selectionError).message); }
       }
-      if (isCurrent()) setSearchParams({ draft: String(draft.draftId) });
+      if (isCurrent()) setSearchParams({ draft: String(draft.draftId), ...(keepOriginal && { original: "1" }) });
     } catch (requestError) {
       if (isCurrent()) setError(getJarDesignDraftError(requestError).message);
     } finally {
@@ -262,7 +286,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
   function selectEarlierStep(step) {
     if (saving || returningToStep) return;
     if (draftId) {
-      void galleryNavigation.current?.(step);
+      void galleryNavigation.current?.(originalOnly && bodyOnlyDraft && step === 3 ? 2 : step);
       return;
     }
     if (step === 1) setSearchParams(body ? { body: body.id } : {});
@@ -287,8 +311,19 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
         : ["이 저금통에 어떤 추억을 담을까요?", "직접 그리거나 사진을 골라 저금통을 채워요."]
       : ["우리만의 저금통 틀 만들기", "기본 틀을 고르거나 테두리를 직접 그려보세요."];
   return (
-    <div style={{ overflowAnchor: "none" }} className={catalogSelection ? "relative px-4 pt-2 pb-3 sm:px-6" : aiPage ? "relative px-2 py-2 sm:px-6" : "relative px-4 py-7 sm:px-6"}>
+    <div style={{ overflowAnchor: "none" }} className={reviewing ? "scope-page relative" : catalogSelection ? "relative px-4 pt-2 pb-3 sm:px-6" : aiPage ? "relative px-2 py-2 sm:px-6" : "relative px-4 py-7 sm:px-6"}>
       <main className={studioPage ? "mx-auto max-w-[1440px]" : choosingMode ? "mx-auto max-w-5xl pt-2" : catalogSelection ? "mx-auto max-w-[1344px]" : "mx-auto max-w-6xl"}>
+        {reviewing ? <>
+          <button type="button" className="scope-back" disabled={saving} onClick={() => showReview(false)}>← 그림 수정하기</button>
+          <DesignProgress activeStep={2} onStepSelect={selectEarlierStep} busy={saving}/>
+          <DrawingScope body={customBody} source={previewUrl} composite={composite} value={scopeChoice}
+            saving={saving} error={error} onChange={choice => {
+              setDrawingScope(choice);
+              early.patch({drawingScope: choice});
+              setError("");
+            }}
+            onContinue={() => void handleCreateDraft(scopeChoice === "original" && !sourceImage)}/>
+        </> : <>
         <Link to="/jars/new" className={`text-sm font-bold text-emerald-900 hover:underline ${catalogSelection && !choosingMode && !previousDraftId ? "lg:absolute lg:top-6" : ""}`}>← 만들기 방식 다시 선택</Link>
         {!draftId && previousDraftId && (
           <Link to={`?draft=${previousDraftId}`} className="ml-4 text-sm font-bold text-emerald-800 underline">기존 초안으로 돌아가기</Link>
@@ -297,8 +332,9 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
           {aiPage ? <h1 className="sr-only">저금통 디자인 편집</h1> : <><span className="inline-flex rounded-full bg-white/80 px-4 py-2 text-xs font-black tracking-wide text-emerald-800">Memory Jar의 작은 저금통 공방</span>
           <h1 className="mt-4 text-3xl font-black tracking-tight text-slate-800 sm:text-4xl">{stepIntro[0]}</h1>
           <p className="mt-3 text-sm leading-6 text-slate-600">{stepIntro[1]}</p></>}
-          <DesignProgress activeStep={draftId ? galleryStep : imageStep ? 2 : 1} bodyOnly={bodyOnlyDraft} onStepSelect={selectEarlierStep} busy={saving || returningToStep} />
+          <DesignProgress activeStep={draftId ? galleryStep : imageStep ? 2 : 1} bodyOnly={bodyOnlyDraft && !originalOnly} onStepSelect={selectEarlierStep} busy={saving || returningToStep} />
         </section>}
+        </>}
 
         {!draftId && early.error && (
           <p role="alert" className="mt-4 rounded-xl border border-rose-100 bg-white px-4 py-3 text-xs text-rose-700">
@@ -307,11 +343,11 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
         )}
         {/* 선택 목록이나 그림 담기로 이동해도 틀 그림판을 유지해 미완성 획과 실행 취소 이력을 보존한다. */}
         {!draftId && <div hidden={imageStep || catalogOpen}><JarBodyWorkshop value={customBody} onChange={value => { setCustomBody(value); early.patch({ customBody: value }); }} initialCanvas={initialBodyCanvas} onSnapshot={value => early.patch({ bodyCanvas: value })} previewUrl={previewUrl} disabled={saving || imageStep || catalogOpen}
-          onAddImage={(scope = "inside") => {
-            setDrawingScope(scope);
+          onAddImage={() => {
+            setDrawingScope("inside");
             const { fill, ...photoBody } = customBody;
             setCustomBody(photoBody);
-            early.patch({ customBody: photoBody, drawingScope: scope });
+            early.patch({ customBody: photoBody, drawingScope: "inside" });
             setError("");
             setSearchParams({ body: "CUSTOM", step: "image" });
           }}
@@ -350,15 +386,15 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
 
         {/* 모양을 다시 고르는 동안에도 그림판을 숨겨 유지하여 작성 중인 그림을 잃지 않는다. */}
         {!draftId && (
-          <section hidden={!imageStep} className="image-input-studio mt-6">
+          <section hidden={!imageStep || reviewing} className="image-input-studio mt-6">
             {sourceTabs}
             <div className="studio-workspace">
-              <div hidden={inputMode !== "DRAW"} className="studio-editor min-w-0"><JarDesignCanvas workshopLayout transparentOutput={body?.id === "CUSTOM"} disabled={saving || !imageStep || inputMode !== "DRAW"} onConfirm={setDesignSource} initialCanvas={initialImageCanvas} onSnapshot={value => early.patch({ imageCanvas: value })} onDirtyChange={value => { setSourceDirty(value); early.patch({ sourceDirty: value }); }} /></div>
+              <div hidden={inputMode !== "DRAW"} className="studio-editor min-w-0"><JarDesignCanvas workshopLayout transparentOutput={body?.id === "CUSTOM"} disabled={saving || reviewing || !imageStep || inputMode !== "DRAW"} onConfirm={setDesignSource} initialCanvas={initialImageCanvas} onSnapshot={value => early.patch({ imageCanvas: value })} onDirtyChange={updateDrawing} /></div>
               {inputMode === "UPLOAD" && (
                 <div className="image-upload-studio min-w-0">
                   <label className="image-upload-paper relative flex min-h-96 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[18px] border-2 border-dashed border-emerald-200 bg-white p-6 text-center hover:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-500">
-                    {originalUrl ? <img key={originalUrl} src={originalUrl} alt="선택한 원본 사진" className="max-h-72 w-full rounded-xl object-contain" /> : <span className="text-4xl">🖼️</span>}
-                    <span className="mt-3 font-black text-slate-800">{originalUrl ? "다른 사진 선택" : "외부 이미지 선택"}</span>
+                    {previewUrl ? <img key={previewUrl} src={previewUrl} alt="선택한 원본 사진" className="max-h-72 w-full rounded-xl object-contain" /> : <span className="text-4xl">🖼️</span>}
+                    <span className="mt-3 font-black text-slate-800">{previewUrl ? "다른 사진 선택" : "외부 이미지 선택"}</span>
                     <span className="mt-2 text-xs leading-5 text-slate-500">PNG, JPEG, WebP 파일을 최대 10MB까지 올릴 수 있어요.<br />HEIC 사진은 JPEG로 변환해 주세요.</span>
                     {/* 모바일에서도 실제 파일 입력이 선택 영역 전체를 받도록 한다. */}
                     <input aria-label="외부 이미지 선택" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" type="file" accept={SOURCE_IMAGE_ACCEPT} disabled={saving} onChange={(event) => void handleExternalImageChange(event)} />
@@ -387,34 +423,29 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
                   </section>
                 </div>
               )}
-              <aside className="studio-preview h-fit rounded-[18px] border border-slate-200 bg-white p-5">
+              <aside className={`${directDrawing ? "direct-preview " : ""}studio-preview h-fit rounded-[18px] border border-slate-200 bg-white p-5`}>
                 <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-black text-slate-800">저금통에 담긴 모습</h2><div ref={setPreviewControlsTarget} data-studio-preview-controls /></div>
-                <p className="mt-2 text-xs leading-5 text-slate-500">{wholeDrawing && !sourceImage ? "지금 그린 틀만으로도 변환할 수 있어요. 더 그렸다면 ‘이 그림 사용하기’를 눌러 주세요." : "그림을 수정했다면 ‘이 그림 사용하기’를 다시 눌러 미리보기에 반영해 주세요."}</p>
-                {directDrawing && <DrawingScope value={drawingScope} disabled={saving || readingSource}
-                  onChange={scope => { setDrawingScope(scope); early.patch({drawingScope: scope}); setError(""); }}/>}
-                {wholeDrawing && <p role={composite?.error ? "alert" : "status"} className="mt-3 text-xs leading-5 text-emerald-900">
-                  {composite?.error ? "그림을 합치지 못했어요. 사진이나 틀을 다시 확인해 주세요." : !composite ? "그림을 합치고 있어요…" : "미리보기 그대로 한 장으로 합쳐요. 변환된 윤곽에 두께를 더해 3D로 볼 수 있어요."}
-                </p>}
-                <div className="studio-preview-stage mt-3 aspect-square rounded-2xl bg-[#f3f7f5]">{(wholeDrawing ? previewUrl && previewFile === draftSource : body || previewUrl) && <JarDesignImage key={previewUrl} bodyStyle={wholeDrawing ? undefined : body?.id} customBody={wholeDrawing ? undefined : customBody} imageUrl={previewUrl} previewEmptyFrame alt="선택한 저금통과 그림 미리보기" allow3D viewControlsTarget={previewControlsTarget} viewDisabled={readingSource || saving}
+                <p className="mt-2 text-xs leading-5 text-slate-500">{directDrawing && !sourceImage ? "지금 그린 틀만으로도 변환할 수 있어요. 더 그렸다면 ‘이 그림 사용하기’를 눌러 주세요." : "그림을 수정했다면 ‘이 그림 사용하기’를 다시 눌러 미리보기에 반영해 주세요."}</p>
+                <div className="studio-preview-stage mt-3 aspect-square rounded-2xl bg-[#f3f7f5]">{(body || previewUrl) && <JarDesignImage key={previewUrl} bodyStyle={body?.id} customBody={customBody} imageUrl={previewUrl} previewEmptyFrame alt="선택한 저금통과 그림 미리보기" allow3D viewControlsTarget={previewControlsTarget} viewDisabled={readingSource || saving}
                   onImageLoad={() => setLoadedPreviewUrl(previewUrl)} onImageError={() => { setLoadedPreviewUrl(""); setError("이 사진의 미리보기를 읽지 못했어요. JPEG 또는 PNG로 다시 저장한 사진을 선택해 주세요."); }} />}</div>
-                {!previewUrl && !wholeDrawing && <p className="mt-2 text-center text-xs leading-5 text-slate-500">그림을 확정하거나 이미지를 골라<br />저금통 안을 채워주세요.</p>}
+                {!previewUrl && !directDrawing && <p className="mt-2 text-center text-xs leading-5 text-slate-500">그림을 확정하거나 이미지를 골라<br />저금통 안을 채워주세요.</p>}
                 {imageOnly && previewUrl && <p className="mt-2 text-xs leading-5 text-slate-500">3D는 이미지 윤곽에 두께를 더해 돌려보는 미리보기예요. 사진 속 대상을 입체 모델로 바꾸지는 않아요.</p>}
-                {sourceDirty && (sourceImage || wholeDrawing) && inputMode === "DRAW" && <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">그림이 바뀌었어요. ‘이 그림 사용하기’를 눌러 최신 그림을 반영해 주세요.</p>}
+                {pendingDrawing && (sourceImage || directDrawing) && <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">그림이 바뀌었어요. ‘이 그림 사용하기’를 눌러 최신 그림을 반영해 주세요.</p>}
                 {inputMode === "DRAW" && sourceImage && previewReady && !sourceDirty && <p role="status" className="mt-3 text-xs leading-5 text-emerald-800">
                   {sourceMode === "DRAW" ? "그린 그림을 사용할 수 있어요." : "선택한 사진을 사용할 수 있어요."}
                   {sourceMode === "UPLOAD" && sourceImage?.name && <span className="block break-all">{sourceImage.name}</span>}
                 </p>}
-                <button type="button" disabled={!canContinue || readingSource || saving} onClick={() => void handleCreateDraft()}
-                  className="mt-4 min-h-12 w-full rounded-xl bg-emerald-800 px-4 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50">{saving ? "그림을 준비하고 있어요…" : wholeDrawing ? "전체 그림으로 AI 꾸미기 →" : "이 그림으로 다음 단계 →"}</button>
-                <p className="mt-3 text-xs leading-5 text-slate-500">{wholeDrawing ? "다음 단계부터는 틀과 그림을 따로 수정할 수 없어요. 배경이 남으면 영역을 직접 다듬을 수 있어요." : body ? "다음 화면에서 사진이 빈틈없이 들어가도록 위치와 확대 비율을 조절할 수 있어요. 모양을 바꾸거나 이미지만 사용하는 방식으로 돌아갈 수도 있어요." : "다음 화면에서 원본이나 AI 후보를 고른 뒤 이미지를 자르거나 배경을 지울 수 있어요."}</p>
+                <button type="button" disabled={!canContinue || readingSource || saving} onClick={() => directDrawing ? showReview(true) : void handleCreateDraft()}
+                  className="mt-4 min-h-12 w-full rounded-xl bg-emerald-800 px-4 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50">{saving ? "그림을 준비하고 있어요…" : directDrawing ? "그림 완성하기" : "이 그림으로 다음 단계 →"}</button>
+                <p className="mt-3 text-xs leading-5 text-slate-500">{directDrawing ? "다음 화면에서 AI로 꾸밀 부분을 고르거나 지금 모습 그대로 사용할 수 있어요." : body ? "다음 화면에서 사진이 빈틈없이 들어가도록 위치와 확대 비율을 조절할 수 있어요. 모양을 바꾸거나 이미지만 사용하는 방식으로 돌아갈 수도 있어요." : "다음 화면에서 원본이나 AI 후보를 고른 뒤 이미지를 자르거나 배경을 지울 수 있어요."}</p>
               </aside>
             </div>
           </section>
         )}
 
-        {error && !(imageStep && inputMode === "UPLOAD") && !(catalogOpen && !imageStep && catalogMode) && <p role="alert" className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600">{error}</p>}
+        {error && !reviewing && !(imageStep && inputMode === "UPLOAD") && !(catalogOpen && !imageStep && catalogMode) && <p role="alert" className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600">{error}</p>}
         {draftId && <AiCandidateGallery key={`${userId}:${draftId}`} userId={userId} draftId={draftId}
-          onStepChange={setGalleryStep} onBodyOnlyChange={setBodyOnlyDraft}
+          originalOnly={originalOnly} onStepChange={setGalleryStep} onBodyOnlyChange={setBodyOnlyDraft}
           navigationRef={galleryNavigation} onReturningChange={setReturningToStep} />}
       </main>
     </div>

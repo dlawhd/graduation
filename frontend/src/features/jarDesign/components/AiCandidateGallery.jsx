@@ -36,7 +36,7 @@ const DISCONNECTED_FALLBACK_REFRESH_MS = 3_000;
  * 하나의 Draft에 쌓인 AI 후보를 조회·생성·선택하는 보관함이다.
  * 이미지 URL은 DB 응답에 저장하지 않고, 성공 후보를 렌더링할 때만 별도 Presigned URL을 요청한다.
  */
-export default function AiCandidateGallery({ draftId, userId, onStepChange, onBodyOnlyChange, navigationRef, onReturningChange }) {
+export default function AiCandidateGallery({ draftId, userId, originalOnly = false, onStepChange, onBodyOnlyChange, navigationRef, onReturningChange }) {
   const navigate = useNavigate();
   const { connected, subscribe } = useStompClient();
   const [draft, setDraft] = useState(null);
@@ -344,7 +344,9 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
   }
 
   const customSelected = ["ORIGINAL", "AI"].includes(draft?.selectedDesignType);
-  const detailsReady = canEditDesignDetails(draft, confirmedSelectionKey);
+  // 원본 유지에서만 AI 선택을 생략한다. 서버에서 원본 선택을 확인한 뒤 입구 편집을 연다.
+  const skipStudio = originalOnly && draft?.selectedDesignType === "ORIGINAL";
+  const detailsReady = canEditDesignDetails(draft, skipStudio ? "ORIGINAL" : confirmedSelectionKey);
   const selectedPreview = draft?.selectedDesignType === "ORIGINAL" ? originalPreviewUrl : previewUrls[draft?.selectedGenerationId];
   const needsComposition = Boolean(draft?.status === "ACTIVE" && customSelected && (editingComposition || (body && !draft.photoFrame)));
   useEffect(() => {
@@ -395,6 +397,7 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
     if (step >= 3) {
       onStepChange?.(step);
       try { writeDesignResume(userId, draftId, "step", step); } catch { /* 현재 화면은 계속 사용할 수 있다. */ }
+      if (step === 3 && skipStudio) setEditingComposition(true);
       if (step === 3) window.scrollTo({ top: 0, behavior: "instant" });
       else editorRef.current?.parentElement?.querySelector(`[data-design-step="${step}"]`)?.scrollIntoView({ block: "start" });
       return;
@@ -496,7 +499,7 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
         onClose={() => setInquiryGeneration(null)}
         onSubmitted={(ticket) => setInquiries((current) => ({ ...current, [ticket.generationId]: ticket }))} />}
       {!draft && (loading ? <p role="status">그림을 불러오고 있어요.</p> : <p role="alert">{error} <button type="button" className="underline" onClick={handleManualRefresh}>다시 불러오기</button></p>)}
-      {draftStatus === "ACTIVE" && <AiStudio
+      {draftStatus === "ACTIVE" && !skipStudio && <AiStudio
         draft={draft} body={body} originalUrl={originalPreviewUrl} urls={previewUrls}
         busy={loading || slotSaving || cutoutSaving || selectingGenerationId !== null || Boolean(generatingStyle)}
         processing={generatingStyle || processingGeneration?.style} connected={connected}

@@ -149,7 +149,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
       return;
     }
     setHasDrawing(drawn);
-    onDirtyChange?.(true);
+    onDirtyChange?.(true, drawn);
     snapshotCallback.current?.(savedCanvas);
   }
 

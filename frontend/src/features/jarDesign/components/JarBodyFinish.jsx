@@ -34,7 +34,7 @@ function BodyChoice({ disabled, onBack, onFinish, onAddImage }) {
             <span className="mt-1 block break-keep text-sm leading-relaxed text-[#526454]">테두리를 살리거나 좋아하는 색으로 채워요.</span>
           </span>
         </button>
-        <button type="button" aria-label="사진 및 그림 추가하기" className={choiceStyle + " border-[#efdbc9] bg-[#fcf0e4] hover:border-[#c79168]"} disabled={disabled} onClick={() => onAddImage()}>
+        <button type="button" aria-label="사진 및 그림 추가하기" className={choiceStyle + " border-[#efdbc9] bg-[#fcf0e4] hover:border-[#c79168]"} disabled={disabled} onClick={onAddImage}>
           <svg aria-hidden="true" viewBox="0 0 120 100" className="w-16 shrink-0 sm:w-32">
             <ellipse cx="60" cy="90" rx="42" ry="5" fill="#eedac4"/>
             <rect x="19" y="19" width="65" height="68" rx="5" transform="rotate(-13 50 53)" fill="#e7a388" stroke="#b97258" strokeWidth="2"/>
@@ -52,10 +52,6 @@ function BodyChoice({ disabled, onBack, onFinish, onAddImage }) {
           </span>
         </button>
       </div>
-      <button type="button" disabled={disabled} onClick={() => onAddImage("whole")}
-        className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm font-bold text-emerald-900 hover:bg-emerald-100 focus-visible:outline-emerald-800">
-        <span aria-hidden="true" className="text-lg text-amber-600">✦</span> 그린 틀 전체를 AI로 꾸미기
-      </button>
     </section>
   );
 }

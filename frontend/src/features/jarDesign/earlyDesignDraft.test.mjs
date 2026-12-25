@@ -4,6 +4,17 @@ import { earlyDesignId, earlyDesignScope, earlyDesignSnapshot, hasEarlyDesign, E
 import { createEarlyDesignWriter } from "./earlyDesignWriter.mjs";
 import { createDesignDraftPager } from "./designDraftPager.mjs";
 
+test("완성 화면과 변환 선택은 복원하고 일시적인 합성 URL은 보관하지 않는다", () => {
+  for (const drawingScope of ["original", "inside", "whole"]) {
+    const snapshot = earlyDesignSnapshot({ step: 2, reviewing: true, drawingScope, composite: "blob:temporary" });
+    assert.equal(snapshot.reviewing, true);
+    assert.equal(snapshot.drawingScope, drawingScope);
+    assert.equal(snapshot.composite, undefined);
+  }
+  assert.equal(earlyDesignSnapshot({ drawingScope: "unknown" }).drawingScope, "inside");
+  assert.equal(earlyDesignSnapshot({}).reviewing, false);
+});
+
 const id = "de231565-0398-4289-8c0b-1d7ebf808f7f";
 test("작업 번호와 계정이 모두 확인되어야 저장소 범위를 만든다", () => {
   assert.equal(earlyDesignId(id), id);
