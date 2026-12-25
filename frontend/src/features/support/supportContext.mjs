@@ -45,4 +45,9 @@ export function supportContextFromSearch(search) {
     ...(/^[A-Za-z0-9_:.\-]{1,80}$/.test(code||"")?{errorCode:code}:{}),
     ...(time&&Number.isFinite(Date.parse(time))?{occurredAt:new Date(time).toISOString()}:{} )};
 }
-export const supportTitle=ticket=>ticket.title || (ticket.style ? "AI 생성 문의" : "문의")+" #"+ticket.inquiryId;
+/** 사용자가 입력한 제목은 유지하고 자동 제목의 접수 번호는 운영자에게만 표시한다. */
+export function supportTitle(ticket, operator = false) {
+  if (ticket.title) return ticket.title;
+  const label = ticket.style ? "AI 생성 문의" : "문의";
+  return operator ? label + " #" + ticket.inquiryId : label;
+}

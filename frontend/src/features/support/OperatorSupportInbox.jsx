@@ -71,7 +71,7 @@ export default function OperatorSupportInbox({ me, checkingAuth, onInquiryViewed
           {inbox.result && !items.length && <p role="status" className="operator-inbox-empty">해당 상태의 문의가 없어요.</p>}
           {items.map(ticket => <button type="button" key={ticket.inquiryId} disabled={detailBusy} aria-current={selected === String(ticket.inquiryId) ? "true" : undefined} className="operator-inbox-item" onClick={() => { if (selected !== String(ticket.inquiryId)) { focusRequested.current = true; navigate(`${base}/${ticket.inquiryId}`); } }}>
             <div className="operator-inbox-item-meta"><span>#{ticket.inquiryId} ({SUPPORT_CATEGORIES[ticket.category] || "AI 생성 및 결과 품질"})</span><SupportStatusBadge status={ticket.status}/></div>
-            <h3>{supportTitle(ticket)}</h3><p>{ticket.contentExpired ? "문의 보관 기간이 지났습니다." : ticket.description}</p>
+            <h3>{supportTitle(ticket, true)}</h3><p>{ticket.contentExpired ? "문의 보관 기간이 지났습니다." : ticket.description}</p>
             <div className="operator-inbox-item-bottom"><time>{supportTime(ticket.createdAt)}</time>{draftIds.includes(String(ticket.inquiryId)) && <span className="operator-inbox-draft-badge">작성 중</span>}</div>
           </button>)}
         </aside>

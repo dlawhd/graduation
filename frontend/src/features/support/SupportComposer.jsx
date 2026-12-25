@@ -48,7 +48,7 @@ export default function SupportComposer({guest=false,context={},userId,onCreated
           if(!current())return;
           // 5xx·연결 끊김은 저장 성공 여부를 모르므로 같은 번호로 복구한다. 확정 실패만 새 번호로 바꾼다.
           if(requiresNewSupportAttachmentRequest(uploadError))setFiles(previous=>previous.map(file=>file.id===item.id?{...file,requestId:crypto.randomUUID()}:file));
-          throw new Error(`문의 #${saved.inquiryId}는 접수됐지만 일부 첨부가 완료되지 않았어요. ${supportError(uploadError)}`);
+          throw new Error(`문의는 접수됐지만 일부 첨부가 완료되지 않았어요. ${supportError(uploadError)}`);
         }
       }
       if(current())onCreated(saved);
@@ -67,7 +67,7 @@ export default function SupportComposer({guest=false,context={},userId,onCreated
     <p className="support-letter-count">{description.length} / 1,000자</p></div>
     {!guest&&Object.keys(context).length>0&&<label className="block rounded-xl bg-slate-50 p-4 text-sm leading-6"><input type="checkbox" disabled={locked} checked={includeContext} onChange={e=>setIncludeContext(e.target.checked)} className="mr-2"/>문제가 발생한 화면 정보 함께 보내기
       <span className="mt-1 block break-words text-xs text-slate-500">
-        {context.draftId && <span className="block">디자인 #{context.draftId}</span>}
+        {context.draftId && <span className="block">작업 중인 저금통 디자인 정보</span>}
         {context.errorCode && <span className="block">화면 오류 코드 {context.errorCode}</span>}
       </span></label>}
     <SupportScreenshots appearance="letter" files={files} onChange={setFiles} disabled={busy} onReadingChange={value=>{filePending.current=value;setFileReading(value);}}/>
@@ -75,7 +75,7 @@ export default function SupportComposer({guest=false,context={},userId,onCreated
     <p className="support-letter-privacy"><SupportLetterIcon name="shield"/><span>비밀번호와 인증번호는 적지 마세요.</span></p>
     <p className="support-letter-retention">첨부는 최대 30일, 내용과 추가 대화는 접수부터 90일 보관해요. 첨부가 실패해도 이미 접수된 내용은 유지돼요.</p>
     {error&&<p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-    {ticket&&<p role="status" className="text-sm text-emerald-800">문의 #{ticket.inquiryId}가 접수됐어요.<br /><Link to={base+ticket.inquiryId} className="font-bold underline">첨부를 건너뛰고 문의 보기</Link></p>}
+    {ticket&&<p role="status" className="text-sm text-emerald-800">문의가 접수됐어요.<br /><Link to={base+ticket.inquiryId} className="font-bold underline">첨부를 건너뛰고 문의 보기</Link></p>}
     <button type="submit" disabled={busy||fileReading||!title.trim()||!description.trim()||(files.some(f=>!f.uploaded)&&!shared)} className="support-letter-submit">{busy?"문의와 화면 자료를 저장하고 있어요…":fileReading?"화면 자료를 확인하고 있어요…":ticket?"남은 첨부 다시 시도":"문의 접수하기"}</button>
   </form>;
 }

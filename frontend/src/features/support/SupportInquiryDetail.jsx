@@ -122,22 +122,24 @@ export default function SupportInquiryDetail({ inquiryId, operator = false, gues
   const attachmentsLoading=attachments.some(a=>previewBusy[a.attachmentId]);
   const attachmentsMissing=attachments.some(a=>!previews[a.attachmentId]);
   const chronological=[...messages].sort((a,b)=>a.messageId-b.messageId);
+  const category = SUPPORT_CATEGORIES[ticket?.category] || "AI 생성 및 결과 품질";
   return <section aria-label="문의 상세" className="support-letter-detail space-y-5">
-    <div className={embedded?"operator-inbox-detail-toolbar":"flex justify-end"}>{embedded&&<span>{ticket?`문의 #${ticket.inquiryId} (${SUPPORT_CATEGORIES[ticket.category]||"AI 생성 및 결과 품질"})`:"문의 확인"}</span>}<button type="button" disabled={loading||busy} onClick={()=>setRefresh(n=>n+1)} className={button}>{embedded?"대화 새로고침":"새로고침"}</button></div>
+    <div className={embedded?"operator-inbox-detail-toolbar":"flex justify-end"}>{operator && embedded && <span>{ticket?`문의 #${ticket.inquiryId} (${category})`:"문의 확인"}</span>}<button type="button" disabled={loading||busy} onClick={()=>setRefresh(n=>n+1)} className={button}>{embedded?"대화 새로고침":"새로고침"}</button></div>
     {loading&&<p role="status" className="text-sm text-slate-500">문의 내용을 불러오고 있어요.</p>}
     {error&&<div role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}<button type="button" onClick={()=>setRefresh(n=>n+1)} className="ml-3 min-h-11 underline">다시 확인</button></div>}
     {ticket&&<>
-      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="break-words text-xl font-black">{supportTitle(ticket)}</h2><SupportStatusBadge status={ticket.status}/></div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="break-words text-xl font-black">{supportTitle(ticket, operator)}</h2><SupportStatusBadge status={ticket.status}/></div>
       {embedded&&<p className="text-xs text-slate-500">{supportTime(ticket.createdAt)}</p>}
       <DetailDisclosure embedded={embedded} label="접수 정보 자세히 보기">
-      <dl className="support-letter-metadata grid gap-3 rounded-2xl p-4 text-sm sm:grid-cols-2"><div><dt className="text-xs text-slate-500">문의 번호와 유형</dt><dd className="mt-1 font-semibold">#{ticket.inquiryId} ({SUPPORT_CATEGORIES[ticket.category]||"AI 생성 및 결과 품질"})</dd></div><div><dt className="text-xs text-slate-500">접수 시각</dt><dd className="mt-1">{supportTime(ticket.createdAt)}</dd></div>
+      <dl className="support-letter-metadata grid gap-3 rounded-2xl p-4 text-sm sm:grid-cols-2"><div><dt className="text-xs text-slate-500">{operator ? "문의 번호와 유형" : "문의 유형"}</dt>
+        <dd className="mt-1 font-semibold">{operator ? `#${ticket.inquiryId} (${category})` : category}</dd></div><div><dt className="text-xs text-slate-500">접수 시각</dt><dd className="mt-1">{supportTime(ticket.createdAt)}</dd></div>
         {ticket.generationId && <div><dt className="text-xs text-slate-500">선택한 스타일</dt>
           <dd className="mt-1 font-semibold">{SUPPORT_STYLE[ticket.style] || (operator ? ticket.style : "AI 변환")}{operator && <> / 후보 #{ticket.generationId}</>}</dd></div>}
         {operator && ticket.generationId && <div><dt className="text-xs text-slate-500">발생 시각과 확인 코드</dt><dd className="mt-1">{supportTime(ticket.failedAt)} / {ticket.errorCode}</dd></div>}
         {ticket.contextPath&&!ticket.contentExpired&&<div className="sm:col-span-2"><dt className="text-xs text-slate-500">연결한 문제 화면</dt><dd className="mt-1 break-words">
           {ticket.contextPath}
-          {ticket.contextJarId && <span className="block">저금통 #{ticket.contextJarId}</span>}
-          {ticket.draftId && <span className="block">디자인 #{ticket.draftId}</span>}
+          {operator && ticket.contextJarId && <span className="block">저금통 #{ticket.contextJarId}</span>}
+          {operator && ticket.draftId && <span className="block">디자인 #{ticket.draftId}</span>}
         </dd></div>}
         {operator&&ticket.model&&<div className="sm:col-span-2"><dt className="text-xs text-slate-500">서버 생성 기록</dt><dd className="mt-1 break-all text-xs">{ticket.model} / {ticket.promptVersion} / Draft #{ticket.draftId}</dd></div>}
         {ticket.clientErrorCode&&!ticket.contentExpired&&<div className="sm:col-span-2"><dt className="text-xs text-slate-500">문의자가 연결한 화면 정보</dt><dd className="mt-1 break-words">오류 코드 {ticket.clientErrorCode}<br />발생 시각 {supportTime(ticket.occurredAt)}</dd></div>}

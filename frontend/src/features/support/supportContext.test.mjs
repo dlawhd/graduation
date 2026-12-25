@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {supportContextFromLocation, supportContextFromSearch, supportNewUrl, recordSupportFailure, clearSupportFailure, SUPPORT_CATEGORIES} from './supportContext.mjs';
+import {supportTitle, supportContextFromLocation, supportContextFromSearch, supportNewUrl, recordSupportFailure, clearSupportFailure, SUPPORT_CATEGORIES} from './supportContext.mjs';
+
+test('자동 문의 제목은 운영자에게만 번호를 표시하고 작성한 제목은 그대로 둔다', () => {
+  const ticket = { inquiryId: 8, style: "PIXEL" };
+  assert.equal(supportTitle(ticket), "AI 생성 문의");
+  assert.equal(supportTitle(ticket, true), "AI 생성 문의 #8");
+  assert.equal(supportTitle({ inquiryId: 8 }), "문의");
+  assert.equal(supportTitle({ ...ticket, title: "내 그림 #2" }), "내 그림 #2");
+});
 
 test('문의 화면 연결은 초대 토큰·쪽지 내용·임의 쿼리를 복사하지 않는다',()=>{
   const url=supportNewUrl({pathname:'/jars/112',search:'?invite=private&text=secret'});
