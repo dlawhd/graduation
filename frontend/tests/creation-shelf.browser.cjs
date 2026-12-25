@@ -221,7 +221,14 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     await finishDrawing.click();
     await page.getByRole('radio', {name:'안쪽 그림만 변환'}).waitFor({state:'attached'});
     assert.equal(await page.locator('.scope-actions label').count(), 3);
-    await page.locator('.scope-actions label').last().click();
+    // 같은 선택을 유지해도 큰 미리보기는 입력 없이 다음 주기로 이어져야 한다.
+    for (const mode of ['whole', 'inside', 'original']) {
+      await page.locator('.scope-actions label:has([data-mode="' + mode + '"])').click();
+      await page.mouse.move(1, 1);
+      const preview = page.locator('.scope-stage [data-mode="' + mode + '"]');
+      assert.ok(await preview.evaluate(el => matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        el.getAnimations({subtree:true}).some(a => a.effect.getTiming().iterations === Infinity && a.playState === 'running')));
+    }
     assert.equal(await page.locator('.scope-actions button').innerText().then(text => text.includes('투입구 꾸미기')), true);
     await editDrawing.click();
     await page.locator('.image-input-studio').getByRole('button', {name:'실행 취소'}).click();
