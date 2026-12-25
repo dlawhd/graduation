@@ -1,46 +1,130 @@
 import { useId, useState } from "react";
-import { SELECTABLE_JAR_BODIES as JAR_BODIES, getJarBody, filterJarBodies } from "../jarBodies.mjs";
+import { SELECTABLE_JAR_BODIES, getJarBody, filterJarBodies } from "../jarBodies.mjs";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { JAR_TEMPLATES, getVisualPreset } from "../classicJarThemes";
+import { getJarSnowballTheme } from "../../jarDetail/theme/jarDetailTheme";
+import DefaultJarArtwork from "./DefaultJarArtwork";
+import CatalogCategories from "./CatalogCategories";
 import JarBodyStage from "./JarBodyStage";
 import "../jarBodyPicker.css";
 
-/** 서버 요청 없이 본체를 검색·비교하고, 선택한 고정 ID만 다음 단계로 전달한다. */
-export default function JarBodyPicker({ value, onChange, onContinue, disabled = false, previewUrl = "", bodyOnly = false, saving = false, error = "" }) {
+const PAGE_SIZE = 6;
+const classicBodies = JAR_TEMPLATES.map(({ values, title, summary }) => ({
+  id: values.theme, name: title, description: summary, preset: getVisualPreset(values.theme),
+}));
+
+// 좌우 위치와 주기를 다르게 두고 음수 지연으로 처음부터 몸통 전체에 장식을 보여준다.
+const falls = [
+  [25, 4.5, -1.3, 15], [74, 5.1, -3.6, -17], [46, 4.8, -0.7, 20],
+  [19, 5.4, -3.3, 12], [65, 4.3, -1.5, -14], [42, 5.7, -4.7, -19],
+  [82, 5.6, -2.7, -16], [32, 4.7, -3.4, 20],
+];
+
+/** 상세 화면과 같은 테마 장식을 재사용하고 목록에서는 CSS만으로 반복한다. */
+function ClassicStage({ body, preview = false }) {
+  const { icons } = getJarSnowballTheme(body.id);
+  return <div className={preview ? "jar-body-choice-stage classic-stage" : "catalog-art classic-stage"}
+    style={preview ? undefined : body.preset.previewCardStyle}>
+    <DefaultJarArtwork preset={body.preset}>
+      {falls.slice(0, preview ? 8 : 6).map(([left, duration, delay, drift], index) => (
+        <span key={left} className="classic-particle" style={{
+          left: left + "%", animationDuration: duration + "s", animationDelay: delay + "s",
+          "--drift": drift + "px",
+        }}>
+          {icons[index % icons.length].render(21 + index % 3 * 3)}
+        </span>
+      ))}
+    </DefaultJarArtwork>
+  </div>;
+}
+
+// 이어 만들기로 돌아오면 선택한 저금통이 있는 페이지부터 보여준다.
+function pageFor(bodies, id) {
+  return Math.max(0, Math.floor(bodies.findIndex(body => body.id === id) / PAGE_SIZE));
+}
+
+/** 원화와 저장 ID를 그대로 쓰고 검색과 페이지 이동은 화면 안에서 처리한다. */
+export default function JarBodyPicker({ classicTheme, value, onChange, onContinue, disabled = false, previewUrl = "", bodyOnly = false, saving = false, error = "" }) {
   const [query, setQuery] = useState("");
-  const [viewControlsTarget, setViewControlsTarget] = useState(null);
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const all = classicTheme ? classicBodies : SELECTABLE_JAR_BODIES;
+  const selected = classicTheme ? all.find(item => item.id === classicTheme) || all[0] : getJarBody(value) || all[0];
+  const [page, setPage] = useState(() => pageFor(all, selected.id));
   const searchId = useId();
-  const selected = getJarBody(value);
-  const previewBody = selected || JAR_BODIES[0];
-  const bodies = filterJarBodies("전체", query);
-  const displayedImage = bodyOnly ? "" : previewUrl;
-  const action = saving ? "저장 중…" : bodyOnly ? "이 모양으로 계속하기 →" : "이 저금통에 그림 담기 →";
-  const hint = bodyOnly ? "선택한 모양 그대로 투입구를 정해요." : "다음 단계에서 내 사진이나 그림을 담고 원하면 AI로 꾸밀 수 있어요.";
-  return <section aria-label="저금통 모양 선택" className="mt-7 grid grid-cols-1 items-start gap-6 pb-20 lg:grid-cols-[minmax(0,1fr)_340px] lg:pb-0">
-    <div className="min-w-0">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 sm:flex-nowrap"><div className="min-w-0"><h2 className="mt-2 text-xl font-black text-slate-800">어떤 모양에 마음이 가나요?</h2></div><span aria-live="polite" className="whitespace-nowrap text-sm text-slate-500">{bodies.length} / {JAR_BODIES.length}</span></div>
-      <div className="mb-4 flex items-center gap-2 rounded-2xl border border-stone-200 bg-white px-4">
-        <label htmlFor={searchId} className="shrink-0 text-xs font-bold text-emerald-800">모양 찾기</label>
-        <input id={searchId} type="search" value={query} disabled={disabled} onChange={(event) => setQuery(event.target.value)} placeholder="동물 이름, 색감, 소재 검색" className="min-h-12 min-w-0 flex-1 bg-transparent px-2 text-sm text-stone-800 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500 rounded-lg"/>
-        {query && <button type="button" disabled={disabled} onClick={() => setQuery("")} aria-label="검색어 지우기" className="min-h-11 min-w-11 text-stone-500">×</button>}
-      </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {bodies.map((body) => <button key={body.id} type="button" disabled={disabled} aria-pressed={value === body.id} aria-labelledby={`${searchId}-${body.id}-name`} aria-describedby={`${searchId}-${body.id}-description`} onClick={() => onChange(body.id)} className={`group relative min-w-0 overflow-hidden rounded-[22px] border bg-[#fffdf9] text-left transition-[border-color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50 ${value === body.id ? "border-emerald-600 shadow-[0_6px_20px_rgba(30,80,60,.12)] ring-2 ring-emerald-600/20" : "border-stone-200/80 hover:border-emerald-400 hover:shadow-md"}`}>
-          {value === body.id && (body.friend || body.id === "PIG" ? (
-            <span aria-hidden="true" className="absolute left-1.5 top-1.5 z-10 grid size-5 place-items-center rounded-full bg-emerald-800 text-xs font-bold text-white">✓</span>
-          ) : <span className="absolute right-2 top-2 z-10 rounded-full bg-emerald-800 px-2 py-1 text-[10px] font-bold text-white">선택 ✓</span>)}
-          <JarBodyStage body={body} imageUrl={displayedImage} bodyOnly={bodyOnly}/>
-          <div className="border-t border-stone-200/50 px-3 py-4 sm:px-4"><h3 id={`${searchId}-${body.id}-name`} className="text-sm font-black text-slate-800">{body.name}</h3><p id={`${searchId}-${body.id}-description`} className="mt-1 min-h-10 text-[11px] leading-5 text-stone-500">{body.description}</p><div aria-hidden="true" className="mt-2 flex items-center gap-1.5">{[body.colors.base,body.colors.shade,body.colors.accent].map((color) => <span key={color} className="h-2 w-2 rounded-full ring-1 ring-black/5" style={{ background:color }}/>)}</div></div>
-        </button>)}
-      </div>
-      {!bodies.length && <div role="status" className="rounded-2xl border border-dashed border-stone-300 bg-white px-5 py-10 text-center"><p className="text-sm text-stone-600">아직 그 이름의 친구는 없어요. 다른 이름이나 소재로 찾아볼까요?</p><button type="button" disabled={disabled} onClick={() => { setQuery(""); }} className="mt-4 min-h-11 rounded-xl bg-emerald-50 px-4 text-sm font-bold text-emerald-800">모든 모양 다시 보기</button></div>}
+  const [viewControlsTarget, setViewControlsTarget] = useState(null);
+  const needle = query.replace(/\s+/g, "").toLowerCase();
+  const bodies = classicTheme
+    ? all.filter(item => (item.name + item.description + item.id).replace(/\s+/g, "").toLowerCase().includes(needle))
+    : filterJarBodies("전체", query);
+  const pages = Math.ceil(bodies.length / PAGE_SIZE);
+  const visible = bodies.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const imageUrl = bodyOnly ? "" : previewUrl;
+
+  function choose(id) {
+    if (!classicTheme) return onChange(id);
+    const next = new URLSearchParams(params);
+    next.set("classic", id);
+    setParams(next, { replace: true });
+  }
+
+  function start() {
+    if (!classicTheme) return onContinue();
+    navigate("/jars/new?mode=default&theme=" + selected.id);
+  }
+
+  function search(text) {
+    setQuery(text);
+    setPage(text.trim() ? 0 : pageFor(all, selected.id));
+  }
+
+  return <section className="jar-catalog" aria-label="저금통 모양 선택">
+    <h1>어떤 저금통을 만들까요?</h1>
+    <svg className="catalog-ribbon" viewBox="0 0 360 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <path d="M2 15C40 6 120 30 180 15C141 -17 131 26 180 15C229 26 219 -17 180 15C240 30 320 6 358 15M170 30L180 15L190 30"/>
+    </svg>
+    <div className="catalog-tools">
+      {bodyOnly && <CatalogCategories classic={Boolean(classicTheme)} />}
+      <label className="catalog-search">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m16 16 6 6"/></svg>
+        <input type="search" aria-label="모양 검색" placeholder="모양 검색" disabled={disabled} value={query} onChange={event => search(event.target.value)}/>
+      </label>
     </div>
-    <aside aria-label="선택한 저금통 미리보기" className="jar-body-choice-preview rounded-[28px] border border-white bg-[#fffdf8] p-4 shadow-[0_12px_40px_rgba(68,60,44,0.07)] lg:sticky lg:top-24">
-      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold tracking-[.2em] text-emerald-800">YOUR LITTLE JAR</p><div ref={setViewControlsTarget} data-preview-header-controls className="ml-auto min-h-11"/></div>
-      <JarBodyStage body={previewBody} imageUrl={displayedImage} bodyOnly={bodyOnly} alt={previewBody.name} allow3D disabled={disabled} viewControlsTarget={viewControlsTarget} className="jar-body-choice-stage mx-auto mt-3 rounded-t-[100px] rounded-b-[22px] border border-stone-200/70"/>
-      <div className="mt-3" aria-live="polite"><h3 className="text-xl font-black text-slate-800">{selected?.name || "마음에 드는 모양을 골라요"}</h3><p className="mt-2 text-xs leading-5 text-stone-600">{selected?.description || "모양을 누르면 크게 볼 수 있어요."}</p></div>
-      <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-[11px] leading-5 text-emerald-900">{hint}</p>
-      <button type="button" onClick={onContinue} disabled={disabled || !selected} className="mt-3 min-h-11 w-full rounded-xl bg-emerald-800 px-4 py-3 text-sm font-black text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-40">{action}</button>
-      {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
-    </aside>
-    {selected && <div className="fixed bottom-4 left-4 right-4 z-20 rounded-2xl border border-emerald-100 bg-white/95 p-3 shadow-lg backdrop-blur lg:hidden"><div className="flex items-center justify-between gap-3"><span className="min-w-0 flex-1 truncate pl-1 text-sm font-black text-emerald-900" title={selected.name}>{selected.name}</span><button type="button" disabled={disabled} onClick={onContinue} className="min-h-11 shrink-0 rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white">{bodyOnly || saving ? action : "그림 담기 →"}</button></div>{error && <p className="mt-2 text-xs text-rose-700" aria-hidden="true">{error}</p>}</div>}
+    <div className="catalog-layout">
+      <div className="min-w-0">
+        <div className="catalog-grid">
+          {visible.map(body => <button key={body.id} type="button" disabled={disabled} className="catalog-card group"
+            aria-pressed={selected.id === body.id} aria-labelledby={`${searchId}-${body.id}-name`}
+            aria-describedby={`${searchId}-${body.id}-description`} onClick={() => choose(body.id)}>
+            {selected.id === body.id && <span aria-hidden="true" className="catalog-check">✓</span>}
+            {classicTheme ? <ClassicStage body={body} /> : <JarBodyStage body={body} imageUrl={imageUrl} bodyOnly={bodyOnly} className="catalog-art"/>}
+            <span className="catalog-name" id={`${searchId}-${body.id}-name`}>{body.name}</span>
+            <span className="sr-only" id={`${searchId}-${body.id}-description`}>{body.description}</span>
+          </button>)}
+        </div>
+        {!pages && <div role="status" className="my-6 rounded-3xl bg-white/70 p-6 text-center">
+          <p>일치하는 모양이 없어요.</p>
+          <button type="button" className="mt-3 min-h-11 font-bold underline" disabled={disabled} onClick={() => search("")}>모든 모양 다시 보기</button>
+        </div>}
+      </div>
+      {pages > 1 && <nav className="catalog-pages" aria-label="모양 목록 페이지">
+          <button type="button" aria-label="이전 페이지" disabled={disabled || page === 0} onClick={() => setPage(page - 1)}>‹</button>
+          <span aria-live="polite">{page + 1} / {pages}</span>
+          <button type="button" aria-label="다음 페이지" disabled={disabled || page + 1 >= pages} onClick={() => setPage(page + 1)}>›</button>
+      </nav>}
+      <aside aria-label="선택한 저금통 미리보기" className="jar-body-choice-preview">
+        {classicTheme ? <ClassicStage body={selected} preview /> : <>
+        <div ref={setViewControlsTarget} data-preview-header-controls />
+        <JarBodyStage body={selected} imageUrl={imageUrl} bodyOnly={bodyOnly} allow3D disabled={disabled}
+          viewControlsTarget={viewControlsTarget} className="jar-body-choice-stage"/>
+        </>}
+        <div className="catalog-caption" aria-live="polite">
+          <h2>{selected.name}</h2>
+          <p>{selected.description}</p>
+        </div>
+        <button type="button" className="catalog-start" onClick={start} disabled={disabled}>{saving ? "저장 중…" : "이 모양으로 시작하기"}</button>
+        {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
+      </aside>
+    </div>
   </section>;
 }

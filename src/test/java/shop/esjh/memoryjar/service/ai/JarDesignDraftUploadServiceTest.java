@@ -73,6 +73,29 @@ class JarDesignDraftUploadServiceTest {
     }
 
     @Test
+    void wholeDrawingPreservesAlphaAndModeratesBeforeSavingWithoutOldBody() {
+        var image = new MockMultipartFile("image", "test.png", "image/png", new byte[]{1});
+        var draft = mock(JarDesignDraft.class);
+        when(userRepository.existsById(1L)).thenReturn(true);
+        when(s3Properties.getBucket()).thenReturn("private-bucket");
+        when(imageValidator.normalizeWithContentFrame(new byte[]{1}, true))
+                .thenReturn(new DraftOriginalImageValidator.NormalizedOriginal(new byte[]{7}, null));
+        when(persistenceService.createDraft(eq(1L), anyString(), isNull(), isNull())).thenReturn(draft);
+        when(draft.getDraftId()).thenReturn(100L);
+        when(draft.getExpiresAt()).thenReturn(LocalDateTime.of(2026, 9, 25, 12, 0));
+
+        uploadService.uploadWholeDrawing(1L, image);
+
+        var request = ArgumentCaptor.forClass(PutObjectRequest.class);
+        var order = org.mockito.Mockito.inOrder(moderationService, s3Client, persistenceService);
+        order.verify(moderationService).verifyAllowed(new byte[]{7});
+        order.verify(s3Client).putObject(request.capture(), any(RequestBody.class));
+        String key = request.getValue().key();
+        assertThat(key).endsWith(WholeDrawing.SUFFIX);
+        order.verify(persistenceService).createDraft(eq(1L), eq(key), isNull(), isNull());
+    }
+
+    @Test
     void uploadOriginalAndCreateDraft_savesOnlyAfterValidationAndModeration() {
         MockMultipartFile image = new MockMultipartFile("image", "ignored.jpg", "image/jpeg", new byte[]{1, 2, 3});
         JarDesignDraft draft = mock(JarDesignDraft.class);

@@ -5,7 +5,6 @@ import { BufferGeometry, DirectionalLight, Group, HemisphereLight, Mesh,
 import { bodyWorldPoint, body3DProfile, bodyRotation, bodyPhotoSurface, bodyViewExtent, projectedSurfaceMatrix,
   canExtrudeHollowBody, BODY_3D_VIEW } from "../body3DGeometry.mjs";
 import { roundedBodyGeometry } from "../body3DMesh.mjs";
-import { customJarBody } from "../customJarBody.mjs";
 import { bodyArtworkPixels } from "../bodyArtworkPixels.mjs";
 import {drawBody3DPhoto} from "../body3DPhoto.mjs";
 import JarSlotOverlay from "./JarSlotOverlay";
@@ -357,20 +356,7 @@ export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl,
             const canvas=document.createElement("canvas");canvas.width=canvas.height=480;
             if(textureImage.naturalWidth!==480||textureImage.naturalHeight!==480) throw new Error("Invalid body artwork");
             const context=canvas.getContext("2d");context.drawImage(textureImage,0,0);
-            if (!preparedBody && !imageUrl && customBody.fill) {
-              // 그림판에 이미 칠한 안쪽 색을 걷고, 마감 색과 기존 테두리 획을 합성한다.
-              const contours = customJarBody(customBody).photoContours;
-              context.save();
-              context.globalCompositeOperation = "destination-out";
-              for (const polygon of contours) {
-                context.beginPath();
-                context.moveTo(polygon[0].x, polygon[0].y);
-                for (const point of polygon.slice(1)) context.lineTo(point.x, point.y);
-                context.closePath();
-                context.fill();
-              }
-              context.restore();
-            }
+            // 2D와 동일하게 내부 획까지 포함한 원본을 마감색 위에 합성한다.
             if (filledBody) {
               applyBodyFinish(canvas);
               borderReady = true;

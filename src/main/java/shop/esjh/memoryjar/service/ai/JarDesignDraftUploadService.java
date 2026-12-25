@@ -80,7 +80,7 @@ public class JarDesignDraftUploadService {
             shop.esjh.memoryjar.dto.ai.CustomJarBodyValue customBody,MultipartFile bodyArtwork) {
         // 디코딩·심사·저장 전체에 슬롯을 유지한다. 업로드 요청 스레드가 무제한으로 큰 이미지를 풀지 못한다.
         try (var permit = imageWork.acquire()) {
-            return processOriginal(userId, image, bodyStyle, customBody, bodyArtwork);
+            return processOriginal(userId, image, bodyStyle, customBody, bodyArtwork, false);
         }
     }
 
@@ -102,7 +102,7 @@ public class JarDesignDraftUploadService {
         try (var permit = imageWork.acquire()) {
             byte[] artwork = JarBodyArtworkImageValidator.normalize(bodyArtwork);
             moderationService.verifyAllowed(imageValidator.normalizeWithContentFrame(artwork).pngBytes());
-            String artworkKey = createImmutableOriginalS3Key() + ".body.png";
+            String artworkKey = createImmutableOriginalS3Key(false) + ".body.png";
             putPrivateOriginal(artworkKey, artwork);
             try {
                 var draft = persistenceService.createBodyOnlyDraft(userId, bodyStyle, customBody, artworkKey);
@@ -121,8 +121,15 @@ public class JarDesignDraftUploadService {
         }
     }
 
+    /** 합성 원본의 투명도를 보존하고 기존 원본과 같은 검증 및 심사를 거친다. */
+    public JarDesignDraftCreateResponse uploadWholeDrawing(Long userId, MultipartFile image) {
+        try (var permit = imageWork.acquire()) {
+            return processOriginal(userId, image, null, null, null, true);
+        }
+    }
+
     private JarDesignDraftCreateResponse processOriginal(Long userId, MultipartFile image, JarBodyStyle bodyStyle,
-            shop.esjh.memoryjar.dto.ai.CustomJarBodyValue customBody, MultipartFile bodyArtwork) {
+            shop.esjh.memoryjar.dto.ai.CustomJarBodyValue customBody, MultipartFile bodyArtwork, boolean wholeDrawing) {
         shop.esjh.memoryjar.dto.ai.CustomJarBodyValue.validateFor(bodyStyle, customBody);
         if(bodyArtwork!=null && (bodyStyle!=JarBodyStyle.CUSTOM||customBody==null))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"테두리 그림은 직접 만든 틀에서만 사용할 수 있습니다.");
@@ -134,14 +141,14 @@ public class JarDesignDraftUploadService {
         byte[] border=bodyArtwork==null?null:JarBodyArtworkImageValidator.normalize(bodyArtwork);
         byte[] uploadedBytes = readImageBytes(image);
         // 검증한 같은 픽셀에서 저장 원본과 심사 이미지를 만든다. 직접 만든 틀에는 원본의 투명 영역이 필요하다.
-        DraftOriginalImageValidator.NormalizedOriginal normalized = bodyStyle == JarBodyStyle.CUSTOM
+        DraftOriginalImageValidator.NormalizedOriginal normalized = wholeDrawing || bodyStyle == JarBodyStyle.CUSTOM
                 ? imageValidator.normalizeWithContentFrame(uploadedBytes, true)
                 : imageValidator.normalizeWithContentFrame(uploadedBytes);
         byte[] normalizedPngBytes = normalized.pngBytes();
         moderationService.verifyAllowed(normalized.moderationPngBytes());
         if(border!=null) moderationService.verifyAllowed(imageValidator.normalizeWithContentFrame(border).pngBytes());
 
-        String originalS3Key = createImmutableOriginalS3Key();
+        String originalS3Key = createImmutableOriginalS3Key(wholeDrawing);
         putPrivateOriginal(originalS3Key, normalizedPngBytes);
         String borderKey=border==null?null:originalS3Key+".body.png";
 
@@ -202,13 +209,13 @@ public class JarDesignDraftUploadService {
         }
     }
 
-    private String createImmutableOriginalS3Key() {
+    private String createImmutableOriginalS3Key(boolean wholeDrawing) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         return "jar-design-drafts/originals/"
                 + now.getYear() + "/"
                 + String.format("%02d", now.getMonthValue()) + "/"
                 + String.format("%02d", now.getDayOfMonth()) + "/"
-                + UUID.randomUUID() + ".png";
+                + UUID.randomUUID() + (wholeDrawing ? WholeDrawing.SUFFIX : ".png");
     }
 
     private void deleteOriginalAfterPersistenceFailure(String s3Key) {

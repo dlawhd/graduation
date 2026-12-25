@@ -16,20 +16,9 @@ export default function CustomJarBodyArtwork({ customBody, imageUrl, photoFrame,
   // 3D의 몸통은 WebGL 곡면이 그린다. 평평한 SVG가 그 위를 덮지 않도록 사진 합성만 재사용한다.
   if (photoOnly && outlineOnly && !imageUrl) return null;
   const finish = imageUrl ? null : customBody.fill;
-  const interiorPath = body.photoContours.map(poly =>
-    "M" + poly.map(p => `${p.x / 480} ${p.y / 480}`).join("L") + "Z"
-  ).join("");
-  const rimId = clipId + "-rim";
-  const rimClip = finish ? <svg width="0" height="0" aria-hidden="true" className="absolute">
-    <defs><clipPath id={rimId} clipPathUnits="objectBoundingBox">
-      <path clipRule="evenodd" d={"M0 0H1V1H0Z" + interiorPath} />
-    </clipPath></defs>
-  </svg> : null;
-  const rimStyle = finish ? { clipPath: "url(#" + rimId + ")" } : undefined;
   // 틀을 만드는 동안에는 내부 채움/그림자를 생략한다. 사진이 들어오면 기존 사진 합성을 그대로 사용한다.
   if (outlineOnly && !imageUrl) return <div role="img" aria-label={alt} data-jar-body="CUSTOM" className={`relative isolate aspect-square ${className}`}>
-    {rimClip}
-    {customBody.artworkUrl?<img style={rimStyle} src={customBody.artworkUrl} alt="" draggable={false} className="absolute inset-0 h-full w-full" onError={onImageError}/>:<svg viewBox="0 0 480 480" aria-hidden="true" className="absolute inset-0 h-full w-full">
+    {customBody.artworkUrl?<img src={customBody.artworkUrl} alt="" draggable={false} className="absolute inset-0 h-full w-full" onError={onImageError}/>:<svg viewBox="0 0 480 480" aria-hidden="true" className="absolute inset-0 h-full w-full">
       {/* 흰색이나 밝은 틀도 배경에서 구분되도록 색상 테두리 양쪽에 얇은 경계를 남긴다. */}
       <path d={body.path} fill="none" stroke="#5d7367" strokeWidth="10" strokeLinejoin="round"/>
       <path d={body.path} fill="none" stroke={customBody.color} strokeWidth="8" strokeLinejoin="round"/>
@@ -43,7 +32,6 @@ export default function CustomJarBodyArtwork({ customBody, imageUrl, photoFrame,
   const clipPath=contours.map(poly=>"M"+poly.map(p=>`${p.x/480} ${p.y/480}`).join("L")+"Z").join("");
   return <div role="img" aria-label={alt} data-jar-body="CUSTOM" className={`relative isolate aspect-square ${className}`}>
     <svg width="0" height="0" aria-hidden="true" className="absolute"><defs><clipPath id={clipId} clipPathUnits="objectBoundingBox"><path d={clipPath}/></clipPath></defs></svg>
-    {rimClip}
     {!photoOnly && (finish || !customBody.artworkUrl) && (
       <svg viewBox="0 0 480 480" aria-hidden="true" className="absolute inset-0 h-full w-full">
         {finish?.mode === "GRADIENT" && <defs><linearGradient id={gradientId} x2="0%" y2="100%">
@@ -61,8 +49,8 @@ export default function CustomJarBodyArtwork({ customBody, imageUrl, photoFrame,
           stroke={customBody.artworkUrl ? "none" : "#5d7367"} strokeWidth="2" strokeLinejoin="round" />
       </svg>
     )}
-    {/* 원본 틀과 채운 색은 바탕에 놓고, 나중에 넣은 사진이나 그림을 위에 표시한다. */}
-    {!photoOnly && customBody.artworkUrl && <img style={rimStyle} src={customBody.artworkUrl} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full"
+    {/* 마감색 위에 그림판 원본을 통째로 올려 테두리 안쪽의 선과 채색도 보존한다. */}
+    {!photoOnly && customBody.artworkUrl && <img src={customBody.artworkUrl} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full"
       onLoad={!imageUrl ? onImageLoad : undefined} onError={onImageError}/>}
     {imageUrl && <div className="absolute inset-0" style={{clipPath:`url(#${clipId})`, backgroundColor: whole ? "#fffdf8" : undefined}}><div className={`absolute overflow-hidden ${!whole && !customBody.artworkUrl ? "bg-white" : ""}`} style={{left:`${w.x/4.8}%`,top:`${w.y/4.8}%`,width:`${w.width/4.8}%`,height:`${w.height/4.8}%`,
       // 몸통 곡면에 맞춰 3D 사진 창만 같은 비율로 줄인다. 내부 사진의 위치/확대/전체 보기는 바꾸지 않는다.

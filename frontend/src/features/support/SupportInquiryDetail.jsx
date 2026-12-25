@@ -131,7 +131,9 @@ export default function SupportInquiryDetail({ inquiryId, operator = false, gues
       {embedded&&<p className="text-xs text-slate-500">{supportTime(ticket.createdAt)}</p>}
       <DetailDisclosure embedded={embedded} label="접수 정보 자세히 보기">
       <dl className="support-letter-metadata grid gap-3 rounded-2xl p-4 text-sm sm:grid-cols-2"><div><dt className="text-xs text-slate-500">문의 번호와 유형</dt><dd className="mt-1 font-semibold">#{ticket.inquiryId} ({SUPPORT_CATEGORIES[ticket.category]||"AI 생성 및 결과 품질"})</dd></div><div><dt className="text-xs text-slate-500">접수 시각</dt><dd className="mt-1">{supportTime(ticket.createdAt)}</dd></div>
-        {ticket.generationId&&<><div><dt className="text-xs text-slate-500">선택한 스타일과 실패한 후보</dt><dd className="mt-1 font-semibold">{SUPPORT_STYLE[ticket.style]||ticket.style} / #{ticket.generationId}</dd></div><div><dt className="text-xs text-slate-500">발생 시각과 확인 코드</dt><dd className="mt-1">{supportTime(ticket.failedAt)} / {ticket.errorCode}</dd></div></>}
+        {ticket.generationId && <div><dt className="text-xs text-slate-500">선택한 스타일</dt>
+          <dd className="mt-1 font-semibold">{SUPPORT_STYLE[ticket.style] || (operator ? ticket.style : "AI 변환")}{operator && <> / 후보 #{ticket.generationId}</>}</dd></div>}
+        {operator && ticket.generationId && <div><dt className="text-xs text-slate-500">발생 시각과 확인 코드</dt><dd className="mt-1">{supportTime(ticket.failedAt)} / {ticket.errorCode}</dd></div>}
         {ticket.contextPath&&!ticket.contentExpired&&<div className="sm:col-span-2"><dt className="text-xs text-slate-500">연결한 문제 화면</dt><dd className="mt-1 break-words">
           {ticket.contextPath}
           {ticket.contextJarId && <span className="block">저금통 #{ticket.contextJarId}</span>}

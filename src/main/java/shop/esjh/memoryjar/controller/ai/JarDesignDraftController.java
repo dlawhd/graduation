@@ -192,10 +192,17 @@ public class JarDesignDraftController {
             @org.springframework.web.bind.annotation.RequestPart(value = "customBody", required = false)
             @Valid shop.esjh.memoryjar.dto.ai.CustomJarBodyValue customBody,
             @RequestParam(value="bodyArtwork",required=false) MultipartFile bodyArtwork,
-            @RequestParam(value = "bodyOnly", defaultValue = "false") boolean bodyOnly
+            @RequestParam(value = "bodyOnly", defaultValue = "false") boolean bodyOnly,
+            @RequestParam(value = "wholeDrawing", defaultValue = "false") boolean wholeDrawing
     ) {
         Long currentUserId = extractCurrentUserId(authentication);
         shop.esjh.memoryjar.dto.ai.CustomJarBodyValue.validateFor(bodyStyle, customBody);
+        if (wholeDrawing) {
+            if (bodyOnly || image == null || bodyStyle != null || bodyArtwork != null || customBody != null)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "전체 변환에는 합친 그림 한 장만 필요합니다.");
+            return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(
+                    uploadService.uploadWholeDrawing(currentUserId, image)));
+        }
         if (bodyOnly) {
             if (image != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "모양만 사용할 때는 사진을 보낼 수 없습니다.");
             var response = uploadService.createBodyOnlyDraft(currentUserId, bodyStyle, customBody, bodyArtwork);

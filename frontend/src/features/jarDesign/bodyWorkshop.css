@@ -43,7 +43,9 @@ dialog[data-character-tone="mint"] button[aria-pressed="true"] { border-color: #
 .image-upload-studio .image-upload-paper { min-height: 480px; }
 
 @media (min-width: 768px) {
-  .body-studio-canvas { grid-template-columns: 260px minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 18px; align-items: start; }
+  .image-input-studio { --studio-tool-width: 260px; }
+  .studio-source-tabs { width: var(--studio-tool-width); }
+  .body-studio-canvas { grid-template-columns: var(--studio-tool-width, 260px) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 18px; align-items: start; }
   .body-studio-canvas .studio-tools { grid-column: 1; grid-row: 1 / 6; }
   .body-studio-canvas .studio-canvas-heading { grid-column: 2; grid-row: 1; }
   .body-studio-canvas .studio-canvas-toolbar { grid-column: 2; grid-row: 2; }

@@ -12,7 +12,8 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Routes, Route, Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Home from "./pages/Home";
-import { revealMenu, revealMenuItems } from "./utils/revealMenu";
+import { toggleJoinedJars, revealMenuItems } from "./utils/revealMenu";
+import { useHeaderMenu } from "./utils/useHeaderMenu";
 import StatusNotice from "./components/feedback/StatusNotice";
 import FeedbackToast from "./components/feedback/FeedbackToast";
 import LoginSuccess from "./pages/LoginSuccess";
@@ -276,6 +277,8 @@ export default function App() {
 
     // 알림 패널 DOM 참조
     const notificationBoxRef = useRef(null);
+    const profileMenu = useHeaderMenu(profileOpen, setProfileOpen, getCurrentUserId(me));
+    const notificationMenu = useHeaderMenu(notificationOpen, setNotificationOpen, getCurrentUserId(me));
 
 // --------------------------------------------------------
 // 현재 로그인 사용자 정보 확인
@@ -1095,8 +1098,8 @@ useEffect(() => {
                               </button>
 
                               {/* 알림 드롭다운 */}
-                              {notificationOpen && (
-                                <div id="header-notifications" aria-label="알림 목록" className="fixed left-3 right-3 top-[4.5rem] z-[70] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-14 sm:w-[380px]">
+                              {notificationMenu.visible && (
+                                <div id="header-notifications" ref={notificationMenu.ref} inert={!notificationOpen} data-menu-panel aria-label="알림 목록" className="fixed left-3 right-3 top-[4.5rem] z-[70] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-14 sm:w-[380px]">
                                   {/* 상단 제목 영역 */}
                                   <div className="flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4">
                                     <div>
@@ -1137,7 +1140,7 @@ useEffect(() => {
                                     {!notificationsLoading &&
                                       !notificationsError &&
                                       notifications.length > 0 && (
-                                        <div ref={revealMenuItems} className="divide-y divide-slate-100">
+                                        <div ref={revealMenuItems} data-notification-rows className="divide-y divide-slate-100">
                                           {notifications.map((item) => {
                                             const displayMessage =
                                               item?.message?.trim() ||
@@ -1220,8 +1223,8 @@ useEffect(() => {
                               </button>
 
                               {/* 내정보 패널 */}
-                              {profileOpen && (
-                                <div id="header-profile" ref={revealMenuItems} data-menu-panel className="profile-menu absolute right-0 top-14 max-h-[calc(100dvh-7rem)] w-[320px] overflow-y-auto rounded-[28px] border border-slate-200 bg-white shadow-xl">
+                              {profileMenu.visible && (
+                                <div id="header-profile" ref={profileMenu.ref} inert={!profileOpen} data-menu-panel className="profile-menu absolute right-0 top-14 max-h-[calc(100dvh-7rem)] w-[320px] overflow-y-auto rounded-[28px] border border-slate-200 bg-white shadow-xl">
                                   {/* 상단 사용자 영역 */}
                                   <div className="profile-menu-account border-b border-slate-100 bg-gradient-to-r from-emerald-50 to-cyan-50 px-5 py-5">
                                     <div className="flex items-center gap-3">
@@ -1298,8 +1301,8 @@ useEffect(() => {
                                   <div className="profile-menu-support space-y-2 border-y border-slate-100 px-5 py-4">
                                     <Link to="/support/inquiries" onClick={() => setProfileOpen(false)} className="block rounded-xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-800">내 문의 <span className="ml-2 text-xs font-normal text-slate-500">접수 상태와 답변 확인</span></Link>
                                   </div>
-                                  <details className="profile-menu-jars px-5 py-5" onToggle={revealMenu}>
-                                    <summary className="flex items-center justify-between">
+                                  <details className="profile-menu-jars px-5 py-5">
+                                    <summary onClick={toggleJoinedJars} className="flex items-center justify-between">
                                       <p className="text-sm font-black text-slate-800">
                                         내가 참여한 저금통
                                       </p>

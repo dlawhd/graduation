@@ -3,7 +3,7 @@
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import apiClient, { fetchCsrf } from "../api/apiClient";
 import { useRequestGate } from "../api/useRequestGate";
-import { toggleManagementMenu } from "../utils/revealMenu";
+import { closeDetailsMenu, toggleManagementMenu } from "../utils/revealMenu";
 import { noteViewScope } from "../features/jarDetail/utils/noteViewScope.mjs";
 import {
   ONBOARDING_STATUS,
@@ -2887,11 +2887,11 @@ async function handleViewOpenedJarNotes() {
                 <details
                   className="jar-scenery-management"
                   onBlur={(event) => {
-                    if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+                    if (!event.currentTarget.contains(event.relatedTarget)) closeDetailsMenu(event.currentTarget);
                   }}
                   onKeyDown={(event) => {
                     if (event.key !== "Escape") return;
-                    event.currentTarget.open = false;
+                    closeDetailsMenu(event.currentTarget);
                     event.currentTarget.querySelector("summary").focus();
                   }}
                 >
@@ -2905,7 +2905,7 @@ async function handleViewOpenedJarNotes() {
                         className={danger ? "text-rose-700" : undefined}
                         onClick={(event) => {
                           const menu = event.currentTarget.closest("details");
-                          menu.open = false;
+                          closeDetailsMenu(menu);
                           menu.querySelector("summary").focus();
                           run();
                         }}

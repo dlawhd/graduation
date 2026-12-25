@@ -1,6 +1,157 @@
-/* 선택 카드의 설명·버튼까지 보이도록 전시 이미지 높이를 화면 높이에 맞춘다. 매우 낮은 창에서는 스크롤을 허용한다. */
-.jar-body-choice-stage { width: min(100%, 260px); }
+.jar-catalog {
+  --green: #075c3b;
+  --gap: clamp(12px, 1.8vw, 28px);
+  color: #103e2a;
+  max-width: clamp(760px, calc(166dvh - 262px), 1344px);
+  margin: 0 auto;
+}
+.jar-catalog h1 {
+  text-align: center;
+  font-size: clamp(26px, min(4vw, 5.6dvh), 56px);
+  font-weight: 950;
+  letter-spacing: -.055em;
+  line-height: 1.2;
+}
+.catalog-ribbon { width: min(28%, 350px); margin: 1vh auto; color: #ce902a; }
+.catalog-pages, .catalog-search {
+  display: flex; align-items: center; justify-content: center;
+}
+.catalog-tools { align-items: center; margin-bottom: clamp(14px, 2.6vh, 30px); }
+.catalog-tools nav, .catalog-search, .catalog-pages button {
+  background: #ffffffea; border-radius: 99px; border: 1px solid #d1e0d9; box-shadow: 0 3px 8px #194b3410;
+}
+.catalog-tools nav { margin: 0; padding: 2px; gap: 0; }
+.catalog-tools nav > * { justify-content: center; min-width: clamp(106px, 10vw, 144px); font-size: clamp(16px, 1.4vw, 21px); }
+.catalog-tools [aria-current], .catalog-start { background: linear-gradient(120deg, #087347, var(--green)); color: white; }
+.catalog-search { grid-column: -2 / -1; min-width: 0; color: #587367; padding: 0 1.2em; gap: 12px; }
+.catalog-search input { min-height: 48px; min-width: 0; flex: 1; outline: none; color: #244936; font-weight: 600; }
+.catalog-search input::placeholder { color: #63766d; }
+.catalog-search:focus-within, .jar-catalog button:focus-visible { outline: 3px solid #24885e; outline-offset: 3px; }
+.catalog-tools, .catalog-layout { display: grid; grid-template-columns: minmax(0, 1.56fr) minmax(0, 1fr); column-gap: var(--gap); }
+.catalog-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(9px, 1vw, 14px); }
+.catalog-card {
+  position: relative; overflow: hidden; background: #fffdf8; border: 2px solid white;
+  border-radius: clamp(16px, 1.8vw, 28px); box-shadow: 0 0 0 1px #dce2db, 0 5px 14px #20492e08;
+}
+.catalog-card[aria-pressed=true] { box-shadow: 0 0 0 3px #087544, 0 6px 20px #0e653813; }
+.catalog-check {
+  position: absolute; z-index: 1; right: 4%; top: 4%; display: grid; place-items: center;
+  width: clamp(24px, 2.5vw, 38px); aspect-ratio: 1; border-radius: 50%; background: var(--green); color: white; font-weight: bold;
+}
+.catalog-art { display: grid; place-items: center; aspect-ratio: 1.15; }
+.catalog-art > [data-jar-body] { width: 87%; }
+.catalog-name { display: block; padding: .55em 0; font-weight: 900; letter-spacing: -.04em; font-size: clamp(16px, min(1.55vw, 2.4vh), 24px); line-height: 1.3; }
+.catalog-pages { gap: 1.6em; margin-top: 2vh; font-weight: 700; }
+.catalog-pages button { width: 50px; height: 40px; font-size: 28px; line-height: 1; padding-bottom: 5px; }
+.jar-catalog button:disabled { opacity: .48; cursor: default; }
+.jar-body-choice-preview {
+  display: flex; flex-direction: column; justify-content: center; position: relative; text-align: center;
+  border-radius: clamp(24px, 2.5vw, 40px); border: 2px solid white; padding: 3% 5% 5%;
+  background: radial-gradient(ellipse at 50% 38%, #ffede6, transparent 60%), #fffcf6;
+  box-shadow: 0 12px 32px #194b3414;
+}
+.jar-body-choice-stage { width: min(78%, 35dvh); margin: auto; }
+.jar-body-choice-stage [data-view-stage] { background: transparent !important; }
+.jar-body-choice-preview [data-preview-header-controls] { position: absolute; z-index: 2; top: 3%; right: 5%; }
+.jar-body-choice-preview [data-view-controls] button { min-height: 32px; border: 1px solid var(--green); padding-inline: 12px; font-size: 13px; }
+.catalog-caption h2 { font-size: clamp(24px, min(2.5vw, 4vh), 38px); font-weight: 950; letter-spacing: -.05em; }
+.catalog-caption p { color: #55725b; font-size: clamp(14px, 1.2vw, 19px); word-break: keep-all; }
+.catalog-start { margin-top: clamp(10px, 1.8vh, 18px); min-height: clamp(50px, 6.8vh, 70px); border-radius: 99px; font-size: clamp(18px, 1.8vw, 28px); font-weight: 900; }
+.catalog-start:hover { filter: brightness(1.09); }
+@media (max-width: 850px) {
+  .jar-catalog h1 { margin-top: 12px; }
+  .catalog-ribbon { width: 42%; }
+  .catalog-tools, .catalog-layout { grid-template-columns: 1fr; }
+  .jar-body-choice-preview { margin-top: 12px; }
+  .jar-catalog { max-width: 530px; }
+  .catalog-tools { gap: 8px; }
+  .catalog-tools nav > * { padding: 0 13px; min-width: auto; min-height: 40px; font-size: 14px; white-space: nowrap; }
+  .catalog-search { padding: 0 12px; gap: 6px; font-size: 14px; }
+  .catalog-search input { min-height: 44px; }
+  .catalog-name { font-size: clamp(12px, 3.4vw, 16px); }
+  .catalog-pages { margin-top: 12px; }
+  .catalog-check { width: 21px; font-size: 12px; }
+  .jar-body-choice-preview { display: grid; grid-template-columns: 44% 1fr; align-items: center; padding: 12px; }
+  .jar-body-choice-stage { width: 100%; }
+  .catalog-caption { padding-top: 36px; }
+  .catalog-caption h2 { font-size: 21px; }
+  .catalog-caption p { font-size: 13px; }
+  .catalog-start, .jar-body-choice-preview [role=alert] { grid-column: 1 / -1; }
+  .jar-body-choice-preview [data-view-controls] button { padding-inline: 9px; font-size: 12px; min-height: 32px; }
+}
+
+/* 페이지 이동은 카드 아래 별도 행에 둔다. 미리보기는 카드 두 줄의 높이에 맞춘다. */
+@media (min-width: 851px) {
+  .catalog-pages { grid-column: 1; grid-row: 2; }
+  .jar-body-choice-preview { grid-column: 2; grid-row: 1; padding-block: 12px; }
+  .jar-body-choice-stage { flex: 1; min-height: 145px; width: 100%; container-type: size; display: grid; place-items: center; }
+  .jar-body-choice-stage > * { width: min(100cqh, 84cqw); }
+}
 @media (min-width: 1024px) {
-  .jar-body-choice-preview { max-height: calc(100dvh - 112px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-  .jar-body-choice-stage { width: min(100%, clamp(140px, calc(100dvh - 430px), 260px)); }
+  .jar-catalog { padding-top: clamp(6px, calc(9vh - 65px), 32px); }
+}
+@media (min-width: 851px) and (max-height: 790px) {
+  .catalog-tools { margin-bottom: 14px; }
+  .catalog-pages { margin-top: 10px; }
+  .catalog-ribbon { margin-block: 4px; }
+  .catalog-start { min-height: 46px; }
+}
+@media (max-width: 530px) {
+  .jar-catalog h1 { margin-top: 4px; }
+  .catalog-tools { margin-bottom: 12px; }
+  .catalog-ribbon { margin-block: 5px; }
+  .catalog-pages { margin-top: 8px; }
+  .jar-body-choice-preview { grid-template-columns: 40% 1fr; padding: 10px; }
+  .catalog-start { min-height: 48px; }
+}
+
+@media (min-width: 851px) and (max-height: 680px) {
+  .jar-catalog { padding-top: 0; }
+  .catalog-ribbon { width: 20%; margin-block: 2px; }
+  .catalog-tools { margin-bottom: 10px; }
+  .catalog-tools nav > * { min-height: 36px; }
+  .catalog-search input { min-height: 40px; }
+  .catalog-pages { margin-top: 6px; }
+  .catalog-pages button { height: 34px; }
+  .jar-body-choice-preview { padding-block: 8px; }
+  .catalog-caption h2 { font-size: 22px; }
+  .catalog-start { min-height: 42px; font-size: 18px; }
+}
+@media (max-width: 530px) and (max-height: 780px) {
+  .catalog-ribbon { display: none; }
+  .jar-catalog h1 { font-size: 22px; margin-bottom: 8px; }
+  .catalog-pages button { height: 34px; }
+  .catalog-caption { padding-top: 30px; }
+  .catalog-caption h2 { font-size: 18px; }
+  .catalog-caption p { font-size: 12px; }
+  .catalog-start { min-height: 44px; }
+}
+
+/* 240×300 원화 좌표를 유지한 채 카드와 큰 미리보기 안에 맞춘다. */
+.classic-particle {
+  position: absolute;
+  top: -20px;
+  z-index: 20;
+  pointer-events: none;
+  animation: classic-jar-fall linear infinite;
+}
+@keyframes classic-jar-fall {
+  0% { opacity: 0; transform: translate(-50%, 0) rotate(-30deg); }
+  17% { opacity: 1; }
+  50% { transform: translate(calc(-50% + var(--drift)), 124px) rotate(25deg); }
+  82% { opacity: .95; }
+  100% { opacity: 0; transform: translate(-50%, 252px) rotate(85deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .classic-particle { animation-play-state: paused; }
+}
+.classic-stage { display: grid; place-items: center; container-type: size; overflow: hidden; }
+.classic-stage [data-default-jar-artwork] {
+  grid-area: 1 / 1;
+  transform: scale(min(tan(atan2(90cqh, 300px)), tan(atan2(90cqw, 240px))));
+}
+.classic-stage { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+@media (max-width: 850px) {
+  .jar-body-choice-stage.classic-stage { aspect-ratio: 1; }
+  .catalog-tools { row-gap: 4px; }
 }

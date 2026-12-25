@@ -117,11 +117,13 @@ public class JarAiGenerationService {
                 return;
             }
             stageStartedAtNanos = System.nanoTime();
+            boolean wholeDrawing = target.originalS3Key().endsWith(WholeDrawing.SUFFIX);
             byte[] generatedImage;
             try {
                 generatedImage = cloudflareClient.generateImage(
                         new CloudflareWorkersAiClient.CloudflareImageGenerationRequest(
-                                definition.prompt(), cloudflareInputs(originalImage, definition), task.seed()));
+                                wholeDrawing ? WholeDrawing.prompt(definition.prompt()) : definition.prompt(),
+                                cloudflareInputs(originalImage, definition), task.seed()));
             } finally {
                 timings.cloudflareMs = elapsedMillis(stageStartedAtNanos);
             }
@@ -144,6 +146,10 @@ public class JarAiGenerationService {
                 }
             } else {
                 timings.pixelPostprocessMs = 0L;
+            }
+
+            if (wholeDrawing) {
+                finalCandidate = generatedImageValidator.validateAndNormalize(WholeDrawing.isolate(finalCandidate));
             }
 
             // 심사한 후보와 S3에 저장할 후보가 달라지지 않게 최종 PNG 바이트를 그대로 심사한다.

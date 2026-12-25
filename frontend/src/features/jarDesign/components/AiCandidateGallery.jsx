@@ -466,7 +466,6 @@ export default function AiCandidateGallery({ draftId, userId, onStepChange, onBo
       <div className="mx-auto max-w-md text-sm leading-5 text-[#794532]">
         <h3 className="font-black">{styleLabel(generation.style)} 생성 실패 — {failure.title}</h3>
         <p className="mt-2">{failure.message}</p>
-        <p className="text-xs">후보 #{generation.generationId} 확인 코드 {failure.diagnosticCode}</p>
         <button type="button" onClick={() => setInquiryGeneration(generation)} className="min-h-11 font-bold underline">{inquiryButtonLabel(inquiries[generation.generationId])}</button>
         {failure.canRetry && isSelectableStyle(generation.style) && <button type="button" onClick={() => void handleGenerate(generation.style)}
           disabled={loading || hasProcessingGeneration || selectingGenerationId !== null || slotSaving || cutoutSaving || Boolean(generatingStyle) || draftStatus !== "ACTIVE"}

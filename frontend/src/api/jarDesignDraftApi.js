@@ -12,7 +12,7 @@ function unwrap(response) {
 }
 
 /** Canvas PNG 또는 사용자가 선택한 PNG/JPEG/WebP 원본으로 새 Draft를 만든다. */
-export async function createJarDesignDraft(imageFile, bodyStyle, customBody) {
+export async function createJarDesignDraft(imageFile, bodyStyle, customBody, wholeDrawing = false) {
   if (!(imageFile instanceof Blob)) {
     throw new Error("디자인 원본 이미지를 먼저 준비해 주세요.");
   }
@@ -24,6 +24,7 @@ export async function createJarDesignDraft(imageFile, bodyStyle, customBody) {
     uploadFile,
     uploadFile.name || "jar-design-original.png"
   );
+  if (wholeDrawing) formData.append("wholeDrawing", "true");
   appendDraftBody(formData, bodyStyle, customBody);
 
   await ensureCsrf();

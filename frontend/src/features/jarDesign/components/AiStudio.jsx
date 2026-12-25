@@ -76,9 +76,9 @@ export default function AiStudio({ draft, body, originalUrl, urls, busy, process
         </div>
         <div key={newest} className="ai-thumbnails">
           {!filtered.length && <p>{history.length ? "이 스타일로 만든 그림이 없어요." : "완성된 그림을 여기서 다시 볼 수 있어요."}</p>}
-          {filtered.map(item => (
+          {filtered.map((item, index) => (
             <button key={item.generationId} type="button" className={item.status === "FAILED" ? "ai-failed-thumb" : undefined}
-              aria-label={title(item.style) + (item.status === "FAILED" ? " 생성 실패 사유 #" : " 그림 #") + item.generationId}
+              aria-label={title(item.style) + (item.status === "FAILED" ? " 생성 실패 사유 " : " 그림 ") + (index + 1)}
               aria-pressed={active?.generationId === item.generationId}
               onClick={() => setView({...view, original:false, id:item.generationId})}>
               {item.status === "FAILED" ? <b aria-hidden="true">×</b> : urls[item.generationId] && <img alt="" src={urls[item.generationId]} loading="lazy" className="size-full object-contain"

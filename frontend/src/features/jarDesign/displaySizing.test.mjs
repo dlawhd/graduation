@@ -61,16 +61,15 @@ test('완성 커스텀 저금통의 확대 상한과 쪽지 버튼 위치는 기
   assert.match(shelf,/\.jar-shelf-cover\s*\{[^}]*height:var\(--jar-shelf-cover-height\)/);
 });
 
-test('선택 미리보기를 확대하면서 아주 낮은 화면에서도 버튼 접근을 보장한다',()=>{
+test('준비된 모양은 한 페이지에 6개씩 표시하고 작은 화면에서는 미리보기를 아래에 둔다',()=>{
   const css=readFileSync(new URL('./jarBodyPicker.css',import.meta.url),'utf8');
   const picker=readFileSync(new URL('./components/JarBodyPicker.jsx',import.meta.url),'utf8');
-  assert.match(css,/max-height: calc\(100dvh - 112px\)/);
-  assert.match(css,/overflow-y: auto/);
-  assert.match(css,/width: min\(100%, 260px\)/);
-  assert.match(css,/clamp\(140px, calc\(100dvh - 430px\), 260px\)/);
-  assert.ok(picker.includes('lg:grid-cols-[minmax(0,1fr)_340px]'));
+  assert.ok(picker.includes('const PAGE_SIZE = 6'));
+  assert.ok(picker.includes('bodies.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)'));
+  assert.ok(css.includes('repeat(3, minmax(0, 1fr))'));
+  assert.ok(css.includes('.catalog-layout { grid-template-columns: 1fr; }'));
   assert.match(picker,/aria-label="선택한 저금통 미리보기"/);
-  assert.match(picker,/이 저금통에 그림 담기/);
+  assert.match(picker,/이 모양으로 시작하기/);
 });
 
 test('제작 화면은 단계 설명과 저장 오류 복구를 표시한다',()=>{

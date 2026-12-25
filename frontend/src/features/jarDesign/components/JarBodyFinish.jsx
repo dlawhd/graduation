@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from "react";
 import JarDesignImage from "./JarDesignImage";
 
 const FINISHES = [
-  { mode: "OUTLINE", label: "테두리만", detail: "안쪽을 비워 두어 뒤에 있는 풍경이 그대로 보여요." },
+  { mode: "OUTLINE", label: "테두리만", detail: "그리지 않은 곳으로 뒤의 풍경이 보여요." },
   { mode: "SOLID", label: "단색 채우기", detail: "고른 색 하나로 틀 안을 빈틈없이 채워요." },
   { mode: "GRADIENT", label: "그라데이션", detail: "위에서 아래로 두 가지 색이 부드럽게 이어져요." },
 ];
@@ -34,7 +34,7 @@ function BodyChoice({ disabled, onBack, onFinish, onAddImage }) {
             <span className="mt-1 block break-keep text-sm leading-relaxed text-[#526454]">테두리를 살리거나 좋아하는 색으로 채워요.</span>
           </span>
         </button>
-        <button type="button" aria-label="사진 및 그림 추가하기" className={choiceStyle + " border-[#efdbc9] bg-[#fcf0e4] hover:border-[#c79168]"} disabled={disabled} onClick={onAddImage}>
+        <button type="button" aria-label="사진 및 그림 추가하기" className={choiceStyle + " border-[#efdbc9] bg-[#fcf0e4] hover:border-[#c79168]"} disabled={disabled} onClick={() => onAddImage()}>
           <svg aria-hidden="true" viewBox="0 0 120 100" className="w-16 shrink-0 sm:w-32">
             <ellipse cx="60" cy="90" rx="42" ry="5" fill="#eedac4"/>
             <rect x="19" y="19" width="65" height="68" rx="5" transform="rotate(-13 50 53)" fill="#e7a388" stroke="#b97258" strokeWidth="2"/>
@@ -52,6 +52,10 @@ function BodyChoice({ disabled, onBack, onFinish, onAddImage }) {
           </span>
         </button>
       </div>
+      <button type="button" disabled={disabled} onClick={() => onAddImage("whole")}
+        className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm font-bold text-emerald-900 hover:bg-emerald-100 focus-visible:outline-emerald-800">
+        <span aria-hidden="true" className="text-lg text-amber-600">✦</span> 그린 틀 전체를 AI로 꾸미기
+      </button>
     </section>
   );
 }
@@ -95,7 +99,7 @@ export default function JarBodyFinish({ body, disabled, onBack, onAddImage, onUs
         </div>
         <fieldset disabled={disabled} className="min-w-0">
           <legend className="text-xl font-black tracking-tight sm:text-2xl">틀 안을 어떻게 채울까요?</legend>
-          <p className="mb-4 mt-1 text-sm text-[#766958]">어떤 색을 골라도 그린 테두리는 그대로예요.</p>
+          <p className="mb-4 mt-1 text-sm text-[#766958]">직접 그린 선과 색은 그대로 두고 빈 곳만 채워요.</p>
           <div className="grid gap-2.5">
             {FINISHES.map(({ mode: id, label, detail }) => (
               <label key={id} className="flex cursor-pointer items-center gap-3 rounded-[19px] border border-[#e9dfce] bg-white p-3 transition hover:bg-[#fff7eb] has-checked:border-[#57806a] has-checked:bg-[#eff5e9] has-checked:shadow-[inset_0_0_0_1px_#57806a] has-focus-visible:outline-2 sm:px-4">

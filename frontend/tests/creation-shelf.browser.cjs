@@ -77,40 +77,79 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     const creationCards = page.getByRole('group', { name: '저금통 만들기 방식' }).getByRole('link');
     async function checkCardGrid(singleColumn = false) {
       assert.deepEqual(await creationCards.evaluateAll(cards => cards.map(card => card.getAttribute('href'))),
-        ['/jars/design/new', '/jars/design/new?catalog=1', '/jars/design/new?mode=image-only&step=image', '/jars/new?mode=default']);
-      const [first, second, third, fourth] = await creationCards.evaluateAll(cards => cards.map(card => {
+        ['/jars/design/new', '/jars/design/new?catalog=1', '/jars/design/new?mode=image-only&step=image']);
+      const [first, second, third] = await creationCards.evaluateAll(cards => cards.map(card => {
         const { x, y } = card.getBoundingClientRect();
         return { x, y };
       }));
       if (singleColumn) {
-        assert.ok([second, third, fourth].every(card => card.x === first.x), '제작 카드가 모바일에서는 한 열로 표시돼야 한다');
-        assert.ok(first.y < second.y && second.y < third.y && third.y < fourth.y);
+        assert.ok([second, third].every(card => card.x === first.x), '제작 카드가 모바일에서는 한 열로 표시돼야 한다');
+        assert.ok(first.y < second.y && second.y < third.y);
       } else {
         assert.equal(first.y, second.y);
-        assert.equal(third.y, fourth.y);
-        assert.equal(first.x, third.x);
-        assert.ok(second.x > first.x && third.y > first.y, '제작 카드가 2×2로 표시돼야 한다');
+        assert.equal(second.y, third.y);
+        assert.ok(first.x < second.x && second.x < third.x);
       }
       assert.doesNotMatch(await creationCards.allTextContents().then(items => items.join(' ')), /[→➜›]/);
     }
     await checkCardGrid();
     await noOverflow(); await capture('choices-desktop');
-    await creationCards.getByText('기본 테마 고르기', { exact: true }).click();
-    await page.getByRole('heading', { name: '어떤 저금통을 만들고 싶어요?' }).waitFor();
+    await creationCards.getByText('준비된 모양 고르기', { exact: true }).click();
+    await page.getByRole('button', { name: '저금통 모양만 사용하기', exact: true }).waitFor();
+    assert.equal(await page.locator('nav[aria-label="준비된 모양 종류"]').count(), 0);
+    await page.getByRole('button', { name: '저금통 모양만 사용하기', exact: true }).click();
+    await page.getByRole('link', { name: '클래식', exact: true }).click();
+    await page.locator('.catalog-card [data-default-jar-artwork]').first().waitFor();
+    assert.equal(new URL(page.url()).pathname, '/jars/design/new');
+    assert.equal(await page.locator('.catalog-card [data-default-jar-artwork]').count(), 6);
+    assert.equal(await page.locator('.catalog-card:has(.classic-particle)').count(), 6);
+    assert.ok(await page.locator('.jar-body-choice-preview .classic-particle').count() > 0);
+    await page.getByRole('button', { name: '다음 페이지', exact: true }).click();
+    await page.getByRole('button', { name: '달빛 저금통', exact: true }).click();
+    await page.locator('.catalog-caption').getByText('달빛 저금통', { exact: true }).waitFor();
+    await page.locator('.catalog-start').click();
+    await page.locator('input[name="name"]').waitFor();
+    assert.equal(await page.locator('input[name="name"]').inputValue(), '달빛 밤하늘 저금통');
     await checkPageBackground();
     await page.goto(base + '/jars/new');
     await creationCards.getByText('준비된 모양 고르기', { exact: true }).click();
-    const catalogMode = page.getByRole('group', { name: '사진 또는 그림 사용 방식' });
-    const withPhoto = catalogMode.getByRole('button', { name: '사진이나 그림 함께 담기', exact: true });
-    const withoutPhoto = catalogMode.getByRole('button', { name: '저금통 모양만 사용하기', exact: true });
-    await withPhoto.waitFor();
-    await checkPageBackground();
-    for (const mode of [withPhoto, withoutPhoto]) {
-      await mode.click();
-      await mode.and(page.locator('[aria-pressed="true"]')).waitFor();
-      await page.getByRole('heading', { name: '어떤 모양에 마음이 가나요?' }).waitFor();
-      await checkPageBackground();
+    const photoEntry = page.getByRole('button', { name: '사진이나 그림 함께 담기', exact: true });
+    await photoEntry.waitFor();
+    assert.equal(await page.locator('.catalog-card').count(), 0);
+    await page.getByRole('button', { name: '저금통 모양만 사용하기', exact: true }).click();
+    await page.locator('.catalog-card').first().waitFor();
+    assert.equal(await page.locator('.catalog-card .plush-stage[data-framed="false"]').count(), 6);
+    await page.goBack();
+    await photoEntry.click();
+    await page.locator(".catalog-card").first().waitFor();
+    assert.equal(await page.locator('nav[aria-label="준비된 모양 종류"]').count(), 0);
+    const cards = page.locator('.catalog-card');
+    assert.equal(await cards.count(), 6);
+    assert.equal(await page.locator('.catalog-card .plush-stage[data-framed="true"]').count(), 6);
+    await page.setViewportSize({width: 1280, height: 720});
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 720);
+    const grid = await page.locator('.catalog-grid').boundingBox();
+    const preview = await page.locator('.jar-body-choice-preview').boundingBox();
+    assert.ok(Math.abs(grid.y + grid.height - preview.y - preview.height) < 1);
+    for (const [width, height] of [[1280, 720], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      const bar = await page.locator('.catalog-search').boundingBox();
+      const panel = await page.locator('.jar-body-choice-preview').boundingBox();
+      assert.ok(Math.abs(bar.x - panel.x) < 1 && Math.abs(bar.width - panel.width) < 1);
+      assert.equal(await page.getByRole('button', { name: /^(모양만 사용|사진 담기)$/ }).count(), 0);
+      await noOverflow();
     }
+    await page.setViewportSize({width: 1440, height: 1100});
+    await page.getByRole('button', { name: '다음 페이지', exact: true }).click();
+    await cards.first().click();
+    const search = page.getByRole('searchbox', { name: '모양 검색' });
+    await search.fill('달빛 고양이');
+    await page.getByRole('button', { name: '달빛 고양이', exact: true }).click();
+    await page.locator('.catalog-caption').getByText('달빛 고양이', { exact: true }).waitFor({timeout: 6000});
+    await search.fill('');
+    assert.equal(await page.locator('.catalog-caption h2').innerText(), '달빛 고양이');
+    await checkPageBackground();
+    assert.ok(page.url().includes("catalogMode=photo"));
     await page.goto(base + '/jars/design/new?draft=11');
     await page.getByRole('heading', { name: '이 모양 그대로 마무리해요' }).waitFor();
     await checkPageBackground();

@@ -37,6 +37,7 @@ export function earlyDesignSnapshot(value = {}) {
       ...(png(body.artworkUrl) ? { artworkUrl: png(body.artworkUrl) } : {}),
     } : null,
     bodyCanvas: png(value.bodyCanvas), imageCanvas: png(value.imageCanvas), sourceImage: file || null,
+    drawingScope: value.drawingScope === "whole" ? "whole" : "inside",
     sourceMode: ["DRAW", "UPLOAD"].includes(value.sourceMode) ? value.sourceMode : null,
     sourceDirty: Boolean(value.sourceDirty), inputMode: value.inputMode === "UPLOAD" ? "UPLOAD" : "DRAW",
     imageOnly: Boolean(value.imageOnly), catalogOpen: Boolean(value.catalogOpen), step: value.step === 2 ? 2 : 1,
