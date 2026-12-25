@@ -1,116 +1,131 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { draftImageRendering } from "../imageRendering.mjs";
+import { CUTOUT_MAX_TOTAL_POINTS, CUTOUT_MAX_POINTS_PER_REGION, CUTOUT_MAX_REGIONS, normalizeCutoutRegions, sameCutoutRegions, toCutoutMaskStyle } from "../cutoutGeometry.mjs";
+import apiClient from "../../../api/apiClient";
+import { draftTextureUrls, openTextureSource } from "../textureSource.mjs";
+import { detectCutout } from "../autoCutout.mjs";
+import CutoutCanvas from "./CutoutCanvas";
+import JarDesignImage from "./JarDesignImage";
 import {
-  CUTOUT_MAX_POINTS_PER_REGION,
-  CUTOUT_MAX_REGIONS,
-  cutoutPointAtPointer,
-  normalizeCutoutRegions,
-  sameCutoutRegions,
-  shouldAppendCutoutPoint,
-  toCutoutMaskStyle,
-} from "../cutoutGeometry.mjs";
-import {
-  getJarDesignDraftError,
-  getJarDesignGenerationPreview,
-  getJarDesignOriginalPreview,
-  updateJarDesignCutout,
+  getJarDesignDraftError, getJarDesignGenerationPreview, getJarDesignOriginalPreview, updateJarDesignCutout,
 } from "../../../api/jarDesignDraftApi";
+import "../cutout.css";
 
-/**
- * 선택 이미지에서 남길 영역을 점 선택 또는 자유 그리기로 여러 개 지정한다.
- * 실제 투명 PNG는 Finalize 때 서버가 만들고, 여기서는 같은 다중 영역을 마스크로 미리 보여준다.
- */
-export default function CutoutEditor({ draft, previewUrl, disabled, onSaved, onBusyChange, onDirtyChange }) {
-  const initialRegions = draft.cutoutRegions?.length ? draft.cutoutRegions : draft.cutoutPoints;
-  const [savedRegions, setSavedRegions] = useState(() => normalizeCutoutRegions(initialRegions));
-  const [regions, setRegions] = useState(() => normalizeCutoutRegions(initialRegions));
-  const [activePoints, setActivePoints] = useState([]);
-  const [mode, setMode] = useState("POINT");
-  const [drawing, setDrawing] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [retryUrl, setRetryUrl] = useState("");
-  const [retrying, setRetrying] = useState(false);
-  const [loadedUrl, setLoadedUrl] = useState("");
-  const [failedUrl, setFailedUrl] = useState("");
-  const [backgroundKept, setBackgroundKept] = useState(false);
-  const pointerIdRef = useRef(null);
-  const activePointsRef = useRef([]);
+const options = [["keep","그대로 사용하기"],["auto","자동으로 배경 지우기"],["manual","직접 오려내기"]];
+const empty = [];
+const total = regions => regions.reduce((sum,r) => sum+r.length,0);
+
+function ToolIcon({free}) {
+  return <svg viewBox="0 0 40 30" aria-hidden="true">
+    <path d={free ? "M6 21 C-1 9 20 1 30 7 S34 29 18 25 Q9 25 6 21Z" : "M6 22 L15 5 L34 12 L28 25 Z"} pathLength="100"/>
+    {!free && [[6,22],[15,5],[34,12],[28,25]].map(([x,y])=><circle key={x} cx={x} cy={y} r="2.6"/>)}
+  </svg>;
+}
+
+/** 선택 방식별 작업을 따로 유지하고, 적용할 때만 기존 외곽선 API에 저장한다. */
+export default function CutoutEditor({draft,previewUrl,disabled,needsSlot,onSaved,onBusyChange,onDirtyChange}) {
+  const [saved] = useState(()=>normalizeCutoutRegions(draft.cutoutRegions?.length ? draft.cutoutRegions : draft.cutoutPoints));
+  const [choice,setChoice] = useState(saved.length ? "manual" : "keep");
+  const [manual,setManual] = useState({regions:saved,points:[],tool:"POINT"});
+  const [automatic,setAutomatic] = useState(null);
+  const [live,setLive] = useState([]);
+  const [saving,setSaving] = useState(false);
+  const [error,setError] = useState("");
+  const [retryUrl,setRetryUrl] = useState("");
+  const [retrying,setRetrying] = useState(false);
+  const [loadedUrl,setLoadedUrl] = useState("");
+  const [failedUrl,setFailedUrl] = useState("");
+  const history = useRef({undo:[],redo:[]});
+  const [detecting,setDetecting] = useState(false);
+  const detection = useRef(null);
+  useEffect(()=>()=>detection.current?.abort(),[]);
+  const {imageTextureUrl} = draftTextureUrls(draft);
+  const section = useRef(null);
   const requestInFlightRef = useRef(false);
   const url = retryUrl || previewUrl || "";
   const imageReady = Boolean(url && loadedUrl === url && failedUrl !== url);
-  const dirty = !sameCutoutRegions(regions, savedRegions) || activePoints.length > 0;
-  const maskStyle = useMemo(() => toCutoutMaskStyle(regions), [regions]);
-  const locked = disabled || saving || retrying || !url;
+  const editing = choice==="manual";
+  const regions = editing ? manual.regions : choice==="auto" ? automatic || empty : empty;
+  const points = editing ? live.length ? live : manual.points : empty;
+  const pending = points.length>0;
+  const dirty = detecting || pending || !sameCutoutRegions(regions,saved);
+  const locked = detecting || disabled || saving || retrying || !imageReady;
+  const drawing = live.length>0;
+  const full = regions.length>=CUTOUT_MAX_REGIONS || total(regions)+3>CUTOUT_MAX_TOTAL_POINTS;
+  const valid = choice==="keep" || regions.length>0;
+  const rendering = draftImageRendering(draft);
+  const mask = useMemo(()=>toCutoutMaskStyle(points.length>=3 ? [...regions,points] : regions),[regions,points]);
+  const [controls,setControls] = useState(null);
 
-  useEffect(() => {
-    activePointsRef.current = activePoints;
-  }, [activePoints]);
-
-  useEffect(() => {
+  useEffect(()=>{
     onDirtyChange(dirty);
-    return () => onDirtyChange(false);
-  }, [dirty, onDirtyChange]);
+    return ()=>onDirtyChange(false);
+  },[dirty,onDirtyChange]);
 
-  function pointFromEvent(event) {
-    return cutoutPointAtPointer(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect());
-  }
-
-  function appendActivePoint(point, force = false) {
-    if (!point) return activePointsRef.current;
-    const current = activePointsRef.current;
-    if (current.length >= CUTOUT_MAX_POINTS_PER_REGION
-      || (!force && !shouldAppendCutoutPoint(current, point))) return current;
-    const next = [...current, point];
-    activePointsRef.current = next;
-    setActivePoints(next);
-    return next;
-  }
-
-  function addCompletedRegion(points) {
-    if (points.length < 3 || regions.length >= CUTOUT_MAX_REGIONS) return false;
-    setRegions((current) => [...current, points]);
-    activePointsRef.current = [];
-    setActivePoints([]);
-    setBackgroundKept(false);
-    return true;
-  }
-
-  function handlePointerDown(event) {
-    if (locked || event.button !== 0) return;
-    event.preventDefault();
+  // 한 획을 여러 번 저장하지 않고 끝난 시점에만 실행 취소 기록을 남긴다.
+  function change(next) {
+    const {undo,redo} = history.current;
+    undo.push(manual);
+    if (undo.length>100) undo.shift();
+    redo.length=0;
+    setManual({...manual,...next});
     setError("");
-    setBackgroundKept(false);
-    const point = pointFromEvent(event);
-
-    if (mode === "POINT") {
-      appendActivePoint(point, true);
+  }
+  function restore(from,to) {
+    if (!from.length) return;
+    to.push(manual);
+    setManual(from.pop());
+    setError("");
+  }
+  function addPoint(p) {
+    if (points.length>=CUTOUT_MAX_POINTS_PER_REGION || total(regions)+points.length>=CUTOUT_MAX_TOTAL_POINTS) {
+      setError("점 개수 한도에 도달했어요. 영역을 완성하거나 점을 줄여 주세요.");
       return;
     }
-    if (pointerIdRef.current !== null || regions.length >= CUTOUT_MAX_REGIONS) return;
-    activePointsRef.current = point ? [point] : [];
-    setActivePoints(activePointsRef.current);
-    pointerIdRef.current = event.pointerId;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setDrawing(true);
+    change({points:[...points,p]});
   }
-
-  function handlePointerUp(event) {
-    if (mode !== "FREEHAND" || pointerIdRef.current !== event.pointerId) return;
-    const completed = appendActivePoint(pointFromEvent(event), true);
-    pointerIdRef.current = null;
-    setDrawing(false);
-    if (!addCompletedRegion(completed)) {
-      setError("영역을 닫으려면 세 점 이상이 필요해요. 조금 더 크게 둘러 그려 주세요.");
+  function finish(path) {
+    const second = path.find(p=>p.x!==path[0].x || p.y!==path[0].y);
+    if (path.length<3 || !second || !path.some(p => Math.abs((p.x-path[0].x)*(second.y-path[0].y)-(p.y-path[0].y)*(second.x-path[0].x))>1e-7)) {
+      setError("조금 더 넓게 둘러 주세요. 한 줄로는 영역을 만들 수 없어요.");
+      return;
+    }
+    if (full || total(regions)+path.length>CUTOUT_MAX_TOTAL_POINTS) {
+      setError("선택 영역이 너무 복잡해요. 영역이나 점을 줄여 주세요.");
+      return;
+    }
+    change({regions:[...regions,path],points:[]});
+  }
+  async function choose(id) {
+    if (detection.current) return;
+    setError("");
+    setChoice(id);
+    if (id!=="auto" || automatic) return;
+    // 서명된 미리보기 주소는 픽셀 읽기가 제한될 수 있어 3D와 같은 인증 경로를 사용한다.
+    const controller = new AbortController();
+    detection.current = controller;
+    setDetecting(true);
+    let source;
+    try {
+      source = await openTextureSource(url,imageTextureUrl,{
+        signal:controller.signal,
+        fetchBlob:async(path,signal)=>(await apiClient.get(path,{responseType:"blob",signal,timeout:15000})).data,
+      });
+      const image = new Image();
+      image.src = source.url;
+      await image.decode();
+      if (controller.signal.aborted) return;
+      const result = detectCutout(image);
+      if (result.length) setAutomatic(result);
+      else setError("배경과 그림을 구분하기 어려워요. 직접 오려내기를 선택해 주세요.");
+    } catch {
+      if (!controller.signal.aborted) setError("이 이미지의 배경을 자동으로 읽지 못했어요. 직접 오려낼 수 있어요.");
+    } finally {
+      source?.dispose();
+      detection.current = null;
+      if (!controller.signal.aborted) setDetecting(false);
     }
   }
-
-  function finishPointRegion() {
-    if (!addCompletedRegion(activePointsRef.current)) {
-      setError("현재 영역을 닫으려면 점을 세 개 이상 찍어 주세요.");
-    }
-  }
-
   async function retryPreview() {
     if (retrying) return;
     setRetrying(true);
@@ -131,7 +146,7 @@ export default function CutoutEditor({ draft, previewUrl, disabled, onSaved, onB
 
   async function saveCutout(nextRegions = regions) {
     if (locked || requestInFlightRef.current) return;
-    if (activePointsRef.current.length > 0) {
+    if (pending) {
       setError("그리고 있는 영역을 먼저 닫거나 되돌려 주세요.");
       return;
     }
@@ -147,9 +162,7 @@ export default function CutoutEditor({ draft, previewUrl, disabled, onSaved, onB
         expectedDesignType: draft.selectedDesignType,
         expectedGenerationId: draft.selectedGenerationId,
       });
-      setSavedRegions(normalized);
-      setRegions(normalized);
-      setBackgroundKept(normalized.length === 0);
+      nextStep();
       onSaved(normalized);
     } catch (requestError) {
       setError(getJarDesignDraftError(requestError).message);
@@ -160,119 +173,69 @@ export default function CutoutEditor({ draft, previewUrl, disabled, onSaved, onB
     }
   }
 
-  function undo() {
-    setBackgroundKept(false);
-    if (activePointsRef.current.length > 0) {
-      const next = activePointsRef.current.slice(0, -1);
-      activePointsRef.current = next;
-      setActivePoints(next);
-      return;
-    }
-    setRegions((current) => current.slice(0, -1));
+  function nextStep() {
+    const current = section.current.closest('[data-design-step]');
+    // 아직 입구를 저장하지 않았다면 이름 단계에서 막히기 전에 편집 위치를 보여 준다.
+    const next = needsSlot ? current?.previousElementSibling : current?.nextElementSibling;
+    if (next?.dataset.designStep) next.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
   }
+  const {undo,redo} = history.current;
+  const help = choice==="keep" ? "배경까지 지금 보이는 모습으로 담아요."
+    : choice==="auto" ? "단색 배경에서 잘 작동해요. 가장자리까지 확인해 주세요."
+    : full ? "더 추가하려면 기존 영역을 지워 주세요."
+    : manual.tool==="POINT" ? "테두리를 따라 점을 찍고, 첫 점을 다시 눌러 닫아 주세요."
+    : "남길 부분을 한 바퀴 둘러 그린 뒤 손을 떼세요.";
+  const label = saving ? "저장 중…" : pending ? "영역 완성하기" : !valid ? "남길 부분을 선택해 주세요"
+    : choice==="keep" ? "이 모습으로 계속하기" : regions.length>1 ? "선택한 "+regions.length+"개 영역 적용하기" : "이 모양으로 계속하기";
 
-  function clearAll() {
-    activePointsRef.current = [];
-    setActivePoints([]);
-    setRegions([]);
-    setBackgroundKept(false);
-    setError("");
-  }
-
-  return (
-    <section className="mt-8 border-t border-violet-100 pt-8" aria-label="배경 지우기">
-      <span className="rounded-full bg-violet-100 px-3 py-1 text-xs font-black text-violet-700">배경 선택</span>
-      <h3 className="mt-3 text-xl font-black text-slate-800">{draft.bodyStyle ? "저금통 안에 남길 그림을 선택해 주세요" : "남길 본체를 자유롭게 선택해 주세요"}</h3>
-      <p className="mt-2 text-sm leading-6 text-slate-500">점을 이어 정밀하게 선택하거나 손으로 둘러 그릴 수 있어요. 떨어진 부분은 새 영역으로 여러 번 추가하세요.</p>
-
-      <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)]">
-        <div>
-          <div
-            role="application"
-            aria-label={draft.bodyStyle ? "저금통 안의 그림 선택 영역" : "저금통 본체 선택 영역"}
-            className="relative aspect-square w-full cursor-crosshair touch-none overflow-hidden rounded-xl bg-[linear-gradient(45deg,#e2e8f0_25%,transparent_25%,transparent_75%,#e2e8f0_75%),linear-gradient(45deg,#e2e8f0_25%,white_25%,white_75%,#e2e8f0_75%)] bg-[length:20px_20px] bg-[position:0_0,10px_10px]"
-            onPointerDown={handlePointerDown}
-            onPointerMove={(event) => {
-              if (!locked && mode === "FREEHAND" && pointerIdRef.current === event.pointerId) {
-                appendActivePoint(pointFromEvent(event));
-              }
-            }}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={() => { pointerIdRef.current = null; setDrawing(false); }}
-            onLostPointerCapture={() => { pointerIdRef.current = null; setDrawing(false); }}
-          >
-            {url && <img key={`${url}-${retrying}`} src={url} alt="배경을 지울 선택 디자인" draggable={false}
-              className={`pointer-events-none absolute inset-0 h-full w-full select-none object-contain transition-opacity ${regions.length ? "opacity-25" : ""}`}
-              style={{ imageRendering: draftImageRendering(draft) }}
-              onLoad={() => { setFailedUrl(""); setLoadedUrl(url); }}
-              onError={() => setFailedUrl(url)} />}
-            {imageReady && maskStyle && <img src={url} alt={draft.bodyStyle ? "남길 그림 미리보기" : "선택한 본체 미리보기"} draggable={false}
-              className="pointer-events-none absolute inset-0 h-full w-full select-none object-contain"
-              style={{ ...maskStyle, imageRendering: draftImageRendering(draft) }} />}
-            <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
-              {regions.map((region, index) => <polygon key={`region-${index}`}
-                points={region.map((point) => `${point.x},${point.y}`).join(" ")}
-                fill="rgba(124,58,237,0.13)" stroke="#7c3aed" strokeWidth="0.006" />)}
-              {activePoints.length >= 2 && <polyline
-                points={activePoints.map((point) => `${point.x},${point.y}`).join(" ")}
-                fill="none" stroke="#ec4899" strokeWidth="0.007" />}
-              {mode === "POINT" && activePoints.map((point, index) => <circle key={`point-${index}`}
-                cx={point.x} cy={point.y} r="0.009" fill="#ec4899" stroke="white" strokeWidth="0.003" />)}
-            </svg>
-            {!imageReady && <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-100/80 p-6 text-center text-sm text-slate-500">
-              {failedUrl === url && url ? "이미지를 불러오지 못했어요. 아래에서 다시 불러와 주세요." : "이미지를 불러오는 중이에요."}
-            </div>}
-            {drawing && <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-violet-700 px-3 py-1 text-xs font-black text-white">영역 그리는 중</span>}
-          </div>
-          <button type="button" onClick={() => void retryPreview()} disabled={saving || retrying || disabled}
-            className="mt-3 min-h-11 text-sm font-bold text-violet-700 disabled:opacity-50">{retrying ? "불러오는 중..." : "이미지 다시 불러오기"}</button>
+  return <section className="cut-editor" aria-label="배경 지우기" ref={section}>
+    <h3>어떤 모습으로 담을까요?</h3>
+    <div className="cut-options">
+      {options.map(([id,title])=><button key={id} type="button" disabled={locked || drawing} aria-pressed={choice===id}
+        onClick={()=>choose(id)}>{title}</button>)}
+    </div>
+    <p className="cut-guide" role="status">{detecting ? "배경을 살펴보고 있어요…" : help}</p>
+    <div className="cut-pair">
+      <div className="cut-column">
+        <div className="cut-heading"><h4>내 그림</h4>
         </div>
-
-        <div className="min-w-0 space-y-4">
-          <div className="grid grid-cols-2 gap-2 rounded-2xl bg-violet-50 p-2">
-            <button type="button" onClick={() => { activePointsRef.current = []; setActivePoints([]); setMode("POINT"); }} disabled={locked}
-              className={`min-h-11 rounded-xl px-3 text-sm font-black ${mode === "POINT" ? "bg-white text-violet-700 shadow-sm" : "text-slate-500"}`}>점으로 선택</button>
-            <button type="button" onClick={() => { activePointsRef.current = []; setActivePoints([]); setMode("FREEHAND"); }} disabled={locked}
-              className={`min-h-11 rounded-xl px-3 text-sm font-black ${mode === "FREEHAND" ? "bg-white text-violet-700 shadow-sm" : "text-slate-500"}`}>자유롭게 그리기</button>
-          </div>
-
-          <div className="rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
-            {mode === "POINT"
-              ? <p><b>점으로 선택:</b> {draft.bodyStyle ? "남길 그림" : "본체"} 테두리를 따라 차례로 클릭한 뒤 현재 영역 사용을 누르세요.</p>
-              : <p><b>자유롭게 그리기:</b> {draft.bodyStyle ? "남길 그림" : "본체"} 바깥을 한 바퀴 드래그하고 손을 떼면 영역이 자동으로 닫혀요.</p>}
-            <p className="mt-1">귀, 장식, 글자가 떨어져 있다면 같은 방법으로 영역을 추가할 수 있어요.</p>
-          </div>
-
-          <p role="status" className="text-sm text-slate-600">
-            {saving ? "선택 영역 저장 중..." : activePoints.length ? `현재 영역 점 ${activePoints.length}개` : regions.length ? `완성된 선택 영역 ${regions.length}개` : backgroundKept ? "배경을 그대로 사용하도록 저장했어요." : "아직 선택한 영역이 없어요."}
-          </p>
-          {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-
-          {regions.length > 0 && <div className="flex flex-wrap gap-2">
-            {regions.map((_, index) => <button key={`remove-${index}`} type="button"
-              onClick={() => { setBackgroundKept(false); setRegions((current) => current.filter((__, regionIndex) => regionIndex !== index)); }}
-              disabled={locked} className="rounded-full border border-violet-200 px-3 py-1.5 text-xs font-bold text-violet-700">
-              영역 {index + 1} 삭제
-            </button>)}
+        <CutoutCanvas enabled={editing&&!locked&&!full} regions={regions} points={points} tool={manual.tool}
+          onPoint={addPoint} onStroke={finish} onLive={setLive}>
+          {url && <img key={url+retrying} src={url} draggable={false} alt="배경을 지울 선택 디자인"
+            style={{imageRendering:rendering,opacity:mask?.maskImage ? .32 : 1}}
+            onLoad={()=>{setFailedUrl("");setLoadedUrl(url)}} onError={()=>setFailedUrl(url)}/>}
+          {mask && <><span className="cut-shade"/><img src={url} alt="" draggable={false} style={{...mask,imageRendering:rendering}}/></>}
+        </CutoutCanvas>
+        {editing && <div className="cut-tools">
+          {["POINT","FREEHAND"].map(tool=><button type="button" key={tool} aria-pressed={manual.tool===tool}
+            disabled={locked||drawing} onClick={()=>{if (manual.tool!==tool) change({tool,points:[]})}}>
+            <ToolIcon free={tool==="FREEHAND"}/>{tool==="POINT"?"점 잇기":"자유 선택"}
+          </button>)}
+        </div>}
+          {editing && <div className="cut-history">
+            <button type="button" disabled={locked||drawing||!undo.length} onClick={()=>restore(undo,redo)} aria-label="실행 취소">↶</button>
+            <button type="button" disabled={locked||drawing||!redo.length} onClick={()=>restore(redo,undo)} aria-label="다시 실행">↷</button>
+            <button type="button" disabled={locked||drawing||(!pending&&!regions.length)} onClick={()=>change({regions:[],points:[]})}>모두 지우기</button>
           </div>}
-
-          {mode === "POINT" && <button type="button" onClick={finishPointRegion} disabled={locked || activePoints.length < 3 || regions.length >= CUTOUT_MAX_REGIONS}
-            className="min-h-11 w-full rounded-xl border border-pink-200 bg-pink-50 px-4 text-sm font-black text-pink-700 disabled:opacity-50">현재 영역 사용</button>}
-
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={undo} disabled={locked || (activePoints.length === 0 && regions.length === 0)}
-              className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-bold disabled:opacity-50">마지막 점/영역 되돌리기</button>
-            <button type="button" onClick={clearAll} disabled={locked || (activePoints.length === 0 && regions.length === 0)}
-              className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-bold disabled:opacity-50">모두 지우기</button>
-            <button type="button" onClick={() => { clearAll(); void saveCutout([]); }} disabled={locked || backgroundKept}
-              className="min-h-11 rounded-xl border border-violet-200 px-4 text-sm font-bold text-violet-700 disabled:opacity-50">{backgroundKept ? "배경 그대로 사용 중" : "배경 그대로 사용"}</button>
-          </div>
-
-          <button type="button" onClick={() => void saveCutout()} disabled={locked || !dirty || activePoints.length > 0 || regions.length === 0}
-            className="min-h-12 w-full rounded-xl bg-violet-600 px-4 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50">{saving ? "저장 중..." : `선택 영역 ${regions.length}개 적용`}</button>
-          <p className="text-xs leading-5 text-slate-500">최대 {CUTOUT_MAX_REGIONS}개 영역을 추가할 수 있어요. 후보를 바꾸면 선택 영역은 새 이미지에 맞게 초기화됩니다.</p>
-        </div>
+        {editing && regions.length>0 && <div className="cut-regions">
+          <span>영역 {regions.length} / {CUTOUT_MAX_REGIONS}</span>
+          {regions.map((_,i)=><button key={i} type="button" aria-label={"영역 "+(i+1)+" 삭제"} disabled={locked||drawing}
+            onClick={()=>change({regions:regions.filter((_,index)=>index!==i)})}>{i+1} ×</button>)}
+        </div>}
       </div>
-    </section>
-  );
+      <div className="cut-column">
+        <div className="cut-heading"><h4>완성될 모습</h4><div ref={setControls}/></div>
+        <div className="cut-square cut-result">
+          {imageReady ? <JarDesignImage imageTextureUrl={imageTextureUrl} imageUrl={url} alt="선택한 본체 미리보기" imageRendering={rendering}
+            imageStyle={mask} allow3D viewControlsTarget={controls} viewDisabled={pending||locked}/>
+            : <p role="status">{failedUrl===url && url ? "이미지를 불러오지 못했어요." : "그림을 준비하고 있어요…"}</p>}
+        </div>
+        {error && <p className="cut-error" role="alert">{error}</p>}
+        {failedUrl===url && url ? <button className="cut-go" type="button" onClick={retryPreview} disabled={retrying||disabled}>이미지 다시 불러오기</button>
+        : <button className="cut-go" type="button" disabled={locked||drawing||(pending ? points.length<3 : !valid)}
+          onClick={()=>pending ? finish(points) : dirty ? saveCutout() : nextStep()}>{label}</button>}
+        {editing && <p className="cut-tip">{pending ? "현재 "+points.length+"개 점을 이었어요." : "떨어진 부분은 새로 둘러 그리면 추가돼요."}</p>}
+      </div>
+    </div>
+  </section>;
 }

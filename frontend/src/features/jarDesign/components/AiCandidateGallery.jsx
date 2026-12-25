@@ -543,6 +543,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
       {!loading && !body && detailsReady && (
         <div data-design-step="4">
         <CutoutEditor
+          needsSlot={slotDirty || !storedSlot(draft)}
           key={`${draft.draftId}:${draft.selectedDesignType}:${draft.selectedGenerationId}:${JSON.stringify(draft.cutoutRegions || draft.cutoutPoints || [])}`}
           draft={draft}
           previewUrl={draft.selectedDesignType === "ORIGINAL" ? originalPreviewUrl : previewUrls[draft.selectedGenerationId]}

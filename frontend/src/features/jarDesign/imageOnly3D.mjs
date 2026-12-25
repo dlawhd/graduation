@@ -1,5 +1,6 @@
 import {ShapePath,ShapeGeometry,Float32BufferAttribute} from "three";
 import {solidDecoration} from "./preparedBodyDecorations.mjs";
+import {tracePixels} from "./tracePixels.mjs";
 import {simplifyContour} from "./bodyContours.mjs";
 
 export const IMAGE_ONLY_DEPTH=.24;
@@ -47,37 +48,14 @@ export function drawImageOnlyPhoto(context,image,style,pixelated=false) {
 export function imageOnlyGeometry({width,height,data},{fullResolution=false}={}) {
   const maxSize=fullResolution?480:128;
   if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>maxSize||height>maxSize||data?.length!==width*height*4)throw new Error("Invalid image pixels");
-  const edges=new Map(),stride=width+1;let red=0,green=0,blue=0,count=0;
-  const filled=(x,y)=>x>=0&&y>=0&&x<width&&y<height&&data[(y*width+x)*4+3]>=24;
-  const edge=(x,y,nx,ny)=>{
-    const key=y*stride+x,targets=edges.get(key)||[];targets.push(ny*stride+nx);edges.set(key,targets);
-  };
-  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-    const i=(y*width+x)*4;if(data[i+3]<24)continue;
-    if(!filled(x,y-1))edge(x,y,x+1,y);
-    if(!filled(x+1,y))edge(x+1,y,x+1,y+1);
-    if(!filled(x,y+1))edge(x+1,y+1,x,y+1);
-    if(!filled(x-1,y))edge(x,y+1,x,y);
-    red+=data[i];green+=data[i+1];blue+=data[i+2];count++;
-  }
-  if(!count)throw new Error("Empty image silhouette");
-  const shapePath=new ShapePath();let totalPoints=0,loops=0,perimeter=0;
-  const point=key=>({x:key%stride,y:Math.floor(key/stride)});
-  while(edges.size){
-    const start=edges.keys().next().value,path=[];let at=start,previous=null;
-    do {
-      const p=point(at),targets=edges.get(at);if(!targets?.length)throw new Error("Open image contour");
-      path.push(p);
-      // 꼭짓점만 닿는 픽셀은 별도 경계로 따라가 서로 떨어진 획을 억지로 연결하지 않는다.
-      const rank=key=>{if(!previous)return 0;const q=point(key),dx=p.x-previous.x,dy=p.y-previous.y,cross=dx*(q.y-p.y)-dy*(q.x-p.x);return cross>0?0:cross===0?1:2;};
-      targets.sort((a,b)=>rank(a)-rank(b));const next=targets.shift();if(!targets.length)edges.delete(at);
-      previous=p;at=next;
-    }while(at!==start);
+  const {paths,count,red,green,blue}=tracePixels({width,height,data});
+  const shapePath=new ShapePath();let totalPoints=0,perimeter=0;
+  for(const path of paths){
     const reduced=simplifyContour(path,fullResolution ? .5 : 1),contour=reduced.length>=3?reduced:path;
     if(fullResolution)for(let i=0;i<contour.length;i++){
       const a=contour[i],b=contour[(i+1)%contour.length];perimeter+=Math.hypot(b.x-a.x,b.y-a.y);
     }
-    totalPoints+=contour.length;if(totalPoints>8192||++loops>2048)throw new Error("Image contour budget exceeded");
+    totalPoints+=contour.length;if(totalPoints>8192)throw new Error("Image contour budget exceeded");
     shapePath.moveTo(contour[0].x/width*480,contour[0].y/height*480);
     for(const p of contour.slice(1))shapePath.lineTo(p.x/width*480,p.y/height*480);
     shapePath.currentPath.closePath();
