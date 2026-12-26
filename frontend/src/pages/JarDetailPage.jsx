@@ -1,3 +1,4 @@
+import { tabStorage } from "../browserStorage.mjs";
 import { askUser } from "../components/userFeedback";
 // src/pages/JarDetailPage.jsx
 
@@ -541,16 +542,7 @@ const showJarOpenCelebration = useCallback(
       return;
     }
 
-    try {
-      const alreadySeen =
-        sessionStorage.getItem(jarOpenCelebrationStorageKey) === "seen";
-
-      if (alreadySeen && !replay) {
-        return;
-      }
-    } catch {
-      // 저장소를 사용할 수 없어도 모달은 정상적으로 보여준다.
-    }
+    if (!replay && tabStorage.getItem(jarOpenCelebrationStorageKey) === "seen") return;
 
     const currentJarId = Number(jarId);
 
@@ -2424,14 +2416,7 @@ async function handleCloseJarChat() {
  */
 function handleCloseJarOpenCelebration() {
   if (jarOpenCelebrationStorageKey) {
-    try {
-      sessionStorage.setItem(
-        jarOpenCelebrationStorageKey,
-        "seen"
-      );
-    } catch {
-      // 저장소 사용이 불가능해도 모달은 정상적으로 닫는다.
-    }
+    tabStorage.setItem(jarOpenCelebrationStorageKey, "seen");
   }
 
   // WebSocket과 REST의 중복 실행 방지 Ref도 닫힘으로 돌린다.

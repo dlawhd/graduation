@@ -29,10 +29,16 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIH
      ['a','b','c','d','e','f'].map(name=>({name:name+'.png',mimeType:'image/png',buffer:png})));
    const picker=page.getByRole('dialog',{name:'첨부할 사진 고르기'});
    const photo=name=>picker.getByRole('button',{name:new RegExp(name+'[.]png')});
-   for(const name of ['f','c','a','e','b'])await photo(name).click();
+   // 미리보기 URL이 연결돼 카드 높이가 확정된 뒤 선택한다.
+   await picker.locator('li img').nth(5).waitFor({state:'attached'});
+   for(const name of ['f','c','a','e','b']){
+     await photo(name).click();
+     assert.equal(await photo(name).getAttribute('aria-pressed'),'true',name + ' 선택');
+   }
    await photo('d').click();
    await picker.getByRole('alert').filter({hasText:'더 첨부할 수 있는 자리가 없어요'}).waitFor();
-   await photo('c').click();
+   await photo('c').press('Space');
+   assert.equal(await photo('c').getAttribute('aria-pressed'),'false','선택 해제');
    assert.match(await photo('a').innerText(), /2/);
    await picker.getByRole('button',{name:'4개 첨부하기',exact:true}).click();
    const selected=page.getByRole('region',{name:'선택 화면 첨부'}).getByRole('listitem');

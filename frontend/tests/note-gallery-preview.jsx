@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../src/index.css";
 import apiClient from "../src/api/apiClient";
-import OwnNotesModal from "../src/features/jarDetail/components/OwnNotesModal";
 import JarZoomNoteDetailModal from "../src/features/jarDetail/components/JarZoomNoteDetailModal";
 
 /** 실제 쪽지 컴포넌트를 합성 사진과 로컬 API 대역으로 검증한다. 운영 데이터는 사용하지 않는다. */
@@ -23,8 +22,8 @@ function Fixture() {
   const [open, setOpen] = useState(false), [selectedNote, setNote] = useState(note);
   window.galleryFixture.replaceNote = () => setNote({ ...note, noteId: 2, attachments: [photo(4)] });
   return <><button type="button" onClick={() => setOpen(true)}>쪽지 열기</button>
-    {open && (kind === "own" ? <OwnNotesModal jarId={7} userId={1} onClose={() => setOpen(false)}/> :
-      <JarZoomNoteDetailModal open={open} note={selectedNote} jar={{ isOpen: true }} palette={{}} comments={[]}
-        commentDraft="" replyDraftMap={{}} replyExpandedMap={{}} onClose={() => setOpen(false)}/>)}</>;
+    {open &&
+      <JarZoomNoteDetailModal open={open} note={selectedNote} jar={{ isOpen: kind === "open" }} palette={{}} comments={[]}
+        commentDraft="" replyDraftMap={{}} replyExpandedMap={{}} onClose={() => setOpen(false)}/>}</>;
 }
 createRoot(document.getElementById("root")).render(<Fixture/>);

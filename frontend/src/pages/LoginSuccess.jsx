@@ -1,3 +1,4 @@
+import { tabStorage } from "../browserStorage.mjs";
 // src/pages/LoginSuccess.jsx
 
 import { useEffect, useState } from "react";
@@ -107,8 +108,7 @@ export default function LoginSuccess() {
           ? `${displayName}님 로그인됐어요!`
           : "로그인이 완료됐어요!";
 
-        try { sessionStorage.setItem("loginSuccessToast", toastMessage); }
-        catch { /* 완료 알림 저장 실패와 로그인 결과는 별개다. */ }
+        tabStorage.setItem("loginSuccessToast", toastMessage);
 
         // 완료 상태를 아주 잠깐 보여준 뒤 목적지로 이동한다.
         moveTimer = window.setTimeout(() => {

@@ -30,7 +30,7 @@ if (window.__MEMORYJAR_AUDIT_TEST__ === true) {
     state: { fromNotification: true, focusNoteId: 1, focusCommentId: focus } }]}>
     <StompClientProvider><OnboardingContext.Provider value={onboarding}>
       {view === "visual" ? <VisualFixture /> : view === "composer" ?
-        <NoteSection jar={jar} palette={getThemePalette("SPRING")} formatDate={String} createRequestId={1} /> :
+        <NoteSection userId={1} jar={jar} palette={getThemePalette("SPRING")} formatDate={String} createRequestId={1} /> :
         <Routes><Route path="/jars/:jarId" element={<JarDetailPage me={{ userId: 1 }} />} /></Routes>}
     </OnboardingContext.Provider></StompClientProvider>
   </MemoryRouter>);

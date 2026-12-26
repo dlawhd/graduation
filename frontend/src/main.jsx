@@ -1,3 +1,4 @@
+import RecoveryBoundary from "./components/RecoveryBoundary";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
@@ -26,10 +27,12 @@ const root = ReactDOM.createRoot(
 
 root.render(
   <React.StrictMode>
-    <BrowserRouter>
-      <StompClientProvider>
-        <App />
-      </StompClientProvider>
-    </BrowserRouter>
+    <RecoveryBoundary>
+      <BrowserRouter>
+        <StompClientProvider>
+          <App />
+        </StompClientProvider>
+      </BrowserRouter>
+    </RecoveryBoundary>
   </React.StrictMode>
 );

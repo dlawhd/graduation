@@ -189,6 +189,10 @@ const output = path.resolve(__dirname, '../../build/ui-readability');
     await page.getByRole('button', { name: '저금통에 넣기', exact: true }).click();
     await page.getByText('쪽지 저장 시험 오류', { exact: true }).waitFor();
     assert.equal(await page.getByRole('dialog', { name: '쪽지 작성' }).isVisible(), true);
+    await page.reload();
+    await page.getByRole('button', { name: '이어서 쓰기', exact: true }).click();
+    assert.equal(await page.getByPlaceholder('예: 우리 첫 여행').inputValue(), '저장 실패 시 보존');
+    assert.equal(await page.getByPlaceholder('남기고 싶은 추억을 자유롭게 적어 주세요.').inputValue(), '입력한 추억은 그대로 남아 있어야 해요.');
     assert.deepEqual(unexpected, []); assert.deepEqual(errors, []);
     console.log(JSON.stringify({ status: 'PASSED', widths: [1440, 768, 390, 320], noteSaves: notes.length, chatSends: chatSends.length, readAll, screenshots: output }, null, 2));
   } finally { await browser.close(); }

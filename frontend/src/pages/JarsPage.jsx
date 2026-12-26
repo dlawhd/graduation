@@ -1,3 +1,4 @@
+import { deviceStorage } from "../browserStorage.mjs";
 import { findJarScenery } from "../features/jarDetail/scenery/jarScenery";
 import DesignDraftResumePrompt from "../features/jarDesign/components/DesignDraftResumePrompt";
 import {
@@ -76,12 +77,8 @@ const DEFAULT_PAGE_SIZE = 9;
 function readShelfPageSize(key) {
   const fallback = window.matchMedia("(max-width: 639px)").matches ? 3 : DEFAULT_PAGE_SIZE;
   if (!key) return fallback;
-  try {
-    const size = Number(window.localStorage.getItem(key));
-    return PAGE_SIZES.includes(size) ? size : fallback;
-  } catch {
-    return fallback;
-  }
+  const size = Number(deviceStorage.getItem(key));
+  return PAGE_SIZES.includes(size) ? size : fallback;
 }
 
 // 날짜를 보기 좋게 바꿔주는 함수
@@ -680,11 +677,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
     setLoading(true);
     setPage(0);
     setPageSize(size);
-    try {
-      if (pageSizeKey) window.localStorage.setItem(pageSizeKey, String(size));
-    } catch {
-      // 저장소가 차단되어도 현재 목록의 개수는 바꿀 수 있다.
-    }
+    if (pageSizeKey) deviceStorage.setItem(pageSizeKey, String(size));
   }
 
   async function changeFavorite(jar) {

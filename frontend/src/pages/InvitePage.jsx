@@ -1,3 +1,4 @@
+import { tabStorage } from "../browserStorage.mjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { rememberLoginReturn } from "../api/loginReturn.mjs";
@@ -364,7 +365,7 @@ export default function InvitePage({ me, checkingAuth }) {
        * 사용자가 버튼을 다시 누르지 않아도
        * 자동으로 초대 참여를 실행하기 위한 표시야.
        */
-      sessionStorage.setItem(
+      tabStorage.setItem(
         INVITE_AUTO_JOIN_KEY,
         inviteCode,
       );
@@ -413,7 +414,7 @@ export default function InvitePage({ me, checkingAuth }) {
       }
 
       // 자동 입장 플래그를 정리해 다음 방문에 다시 실행되지 않게 해.
-      sessionStorage.removeItem(INVITE_AUTO_JOIN_KEY);
+      tabStorage.removeItem(INVITE_AUTO_JOIN_KEY);
       setLoginRequired(false);
       setJoined(joinedData);
     } catch (requestError) {
@@ -422,12 +423,12 @@ export default function InvitePage({ me, checkingAuth }) {
       if (status === 401 || status === 403) {
         // 다시 로그인한 뒤 현재 초대 페이지로 돌아오게 해.
         rememberLoginReturn(`/invite/${inviteCode}`);
-        sessionStorage.setItem(INVITE_AUTO_JOIN_KEY, inviteCode);
+        tabStorage.setItem(INVITE_AUTO_JOIN_KEY, inviteCode);
         setLoginRequired(true);
       } else {
         // 인증 오류가 아닌 경우에는 자동 입장 플래그를 지워서
         // 페이지 새로고침 시 같은 자동 요청이 반복되지 않게 해.
-        sessionStorage.removeItem(INVITE_AUTO_JOIN_KEY);
+        tabStorage.removeItem(INVITE_AUTO_JOIN_KEY);
       }
 
       setError(getInviteErrorMessage(requestError));
@@ -445,7 +446,7 @@ export default function InvitePage({ me, checkingAuth }) {
    * 버튼을 한 번 더 누르지 않아도 자동으로 초대 참여를 이어서 처리해.
    */
   useEffect(() => {
-    const savedAutoJoinCode = sessionStorage.getItem(INVITE_AUTO_JOIN_KEY);
+    const savedAutoJoinCode = tabStorage.getItem(INVITE_AUTO_JOIN_KEY);
 
     const shouldAutoJoin =
       savedAutoJoinCode &&
@@ -477,7 +478,7 @@ export default function InvitePage({ me, checkingAuth }) {
   // 로그인 후 돌아온 상태인지 확인해서
   // 안내 문구를 조금 더 자연스럽게 바꿔준다.
   const returnedFromLogin =
-    sessionStorage.getItem(INVITE_AUTO_JOIN_KEY) === inviteCode && Boolean(me);
+    tabStorage.getItem(INVITE_AUTO_JOIN_KEY) === inviteCode && Boolean(me);
 
   const visualState = error ? "error" : joining ? "joining" : "ready";
 

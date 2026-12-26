@@ -63,6 +63,11 @@ const gate = () => { let resolve; const promise = new Promise(r => { resolve = r
           if (mode === "control-placement") await page.getByRole("button", { name: "사진 배치 변경" }).click();
           await page.getByRole("button", { name: "정면으로", exact: true }).click();
           await page.waitForFunction(() => document.querySelector("[data-yaw]")?.dataset.yaw === "0");
+          // 회전 각도와 별개로 3D 전환의 페이드인이 끝난 뒤 동일 픽셀을 비교한다.
+          await page.waitForFunction(() => {
+            const layer = document.querySelector('[data-jar-rendered="true"]');
+            return layer && getComputedStyle(layer).opacity === "1";
+          });
           await page.locator("[data-custom-body-viewer] canvas").screenshot({ path: path.join(output, mode + ".png") });
           assert.equal(failures.length, 0, mode + ": 사진 요청이 취소되면 안 됨");
           await page.getByRole("button", { name: "3D 오른쪽으로 돌리기" }).click();

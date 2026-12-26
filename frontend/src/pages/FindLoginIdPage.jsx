@@ -1,3 +1,4 @@
+import { tabStorage } from "../browserStorage.mjs";
 // src/pages/FindLoginIdPage.jsx
 
 import {
@@ -1095,7 +1096,7 @@ export default function FindLoginIdPage() {
      * OAuth 로그인 성공 뒤에는
      * 저금통 목록으로 이동.
      */
-    sessionStorage.setItem(
+    tabStorage.setItem(
       "postLoginRedirect",
       "/jars"
     );

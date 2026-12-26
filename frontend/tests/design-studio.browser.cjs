@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const output = path.resolve(__dirname, '../../build/design-studio');
-const base = 'http://127.0.0.1:3000';
+const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3000';
 
 (async () => {
   await fs.mkdir(output, { recursive: true });
@@ -85,6 +85,30 @@ const base = 'http://127.0.0.1:3000';
     const first = await fingerprint();
     await button('실행 취소').click(); assert.equal(await pixels(), 0);
     await button('다시 실행').click(); assert.equal(await fingerprint(), first);
+    // 저장 완료된 그림만 새로고침 후 복원 대상으로 삼는다.
+    await page.waitForFunction(async () => {
+      const { readEarlyDesignDraft } = await import('/src/features/jarDesign/earlyDesignDraftStore.mjs');
+      return Boolean((await readEarlyDesignDraft(999, new URLSearchParams(location.search).get('work')))?.state?.imageCanvas);
+    });
+    // 저장 후 그림판 초기화만 한 번 실패시켜 실제 경계 화면과 수동 복구를 거친다.
+    await page.evaluate(() => sessionStorage.setItem("test.failCanvasOnce", "1"));
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem("test.failCanvasOnce")) return;
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (...args) {
+        if (this.getAttribute("aria-label") === "저금통 디자인 캔버스") {
+          sessionStorage.removeItem("test.failCanvasOnce");
+          throw new Error("그림판 초기화 실패 시험");
+        }
+        return getContext.apply(this, args);
+      };
+    });
+    await page.reload();
+    await page.getByRole('heading', { name: '화면을 불러오지 못했어요' }).waitFor();
+    await button('다시 불러오기').click();
+    await canvas.waitFor();
+    await page.waitForFunction(node => node.getContext('2d').getImageData(0,0,480,480).data.some((v,i) => i%4===3 && v), await canvas.elementHandle());
+    assert.equal(await fingerprint(), first, '그림 복원 후에도 표시 색상과 투명도가 유지된다');
     await button('도형 ⌄').click(); await button('기본 도형').click(); await page.getByText('18가지 모양 중에서 골라주세요.').waitFor();
     if (!await button('하트').count()) await button('다음').click();
     await button('하트').click(); await page.getByLabel('내부 채우기', { exact: true }).check(); await stroke(110, 160, 350, 390);

@@ -39,7 +39,6 @@ const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3004';
       async function ready(mode = 'multi') {
         await page.goto(`${base}/tests/note-gallery-preview.html?kind=${kind}&mode=${mode}`);
         await page.getByRole('button', { name: '쪽지 열기', exact: true }).click();
-        if (kind === 'own') await page.getByRole('button', { name: /시험 쪽지/ }).click();
       }
       async function at(index, total, caption, fail = false) {
         await counter.filter({ hasText: `${index} / ${total}` }).waitFor();
@@ -87,7 +86,8 @@ const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3004';
       mkdirSync('build/note-gallery', { recursive: true });
       await page.screenshot({ path: `build/note-gallery/${kind}-${width}.png` });
       await page.keyboard.press('Escape'); await viewer.waitFor({ state: 'detached' });
-      assert.equal(await first.evaluate(n => n === document.activeElement), true);
+      // 닫힌 뒤 다음 프레임에서 원래 사진으로 포커스가 돌아온다.
+      await page.waitForFunction(node => node === document.activeElement, await first.elementHandle(), { timeout: 2000 });
       await page.getByRole('button', { name: '3번째 사진 크게 보기', exact: true }).click();
       await at(2, 4, '사진 설명 2'); await close.click(); await viewer.waitFor({ state: 'detached' });
       passed.push({ width, kind, test: '복수 사진·영상 제외·원본·설명·번호·경계·연속 입력·실패 후 이동·초점·키보드·확대 초기화·추가 API 없음' });

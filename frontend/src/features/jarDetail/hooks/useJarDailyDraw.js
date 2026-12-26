@@ -1,3 +1,4 @@
+import { deviceStorage } from "../../../browserStorage.mjs";
 import { notifyUser } from "../../../components/userFeedback";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRequestGate } from "../../../api/useRequestGate";
@@ -217,12 +218,7 @@ export function useJarDailyDraw({ jarId, jar, memoryDrawOpen, loadJarZoomNotes }
   useEffect(() => {
     if (!jarId) return;
 
-    try {
-      const saved = localStorage.getItem(memoryDrawSeenStorageKey);
-      setMemoryDrawSeenKey(saved || "");
-    } catch {
-      setMemoryDrawSeenKey("");
-    }
+    setMemoryDrawSeenKey(deviceStorage.getItem(memoryDrawSeenStorageKey) || "");
   }, [jarId, memoryDrawSeenStorageKey]);
 
   /*
@@ -232,11 +228,7 @@ export function useJarDailyDraw({ jarId, jar, memoryDrawOpen, loadJarZoomNotes }
     if (!memoryDrawOpen) return;
     if (!currentMemoryDrawKey) return;
 
-    try {
-      localStorage.setItem(memoryDrawSeenStorageKey, currentMemoryDrawKey);
-    } catch {
-      // localStorage 저장 실패는 화면을 멈출 정도의 문제는 아니므로 넘어간다.
-    }
+    deviceStorage.setItem(memoryDrawSeenStorageKey, currentMemoryDrawKey);
 
     setMemoryDrawSeenKey(currentMemoryDrawKey);
   }, [memoryDrawOpen, currentMemoryDrawKey, memoryDrawSeenStorageKey]);

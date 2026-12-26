@@ -1,3 +1,4 @@
+import { tabStorage } from "../../browserStorage.mjs";
 import { rememberLoginReturn } from "../../api/loginReturn.mjs";
 import {
   useEffect,
@@ -171,7 +172,7 @@ export default function LoginJarCard({
   useEffect(() => {
 
     const successMessage =
-      sessionStorage.getItem(
+      tabStorage.getItem(
         "passwordResetSuccessMessage"
       );
 
@@ -197,7 +198,7 @@ export default function LoginJarCard({
     /*
      * 한 번 표시했으므로 즉시 삭제한다.
      */
-    sessionStorage.removeItem(
+    tabStorage.removeItem(
       "passwordResetSuccessMessage"
     );
 

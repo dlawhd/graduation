@@ -64,7 +64,9 @@ async function setup(browser,width){
   assert.equal(await imageViewer.getByRole('button',{name:'원본 사진 닫기',exact:true}).evaluate(b=>b===document.activeElement),true);
   await page.screenshot({path:`../build/realtime-own-notes/original-photo-${width}.png`});
   await page.keyboard.press('Escape');await imageViewer.waitFor({state:'hidden'});
-  await detail.waitFor();assert.equal(await photoButton.evaluate(b=>b===document.activeElement),true);
+  await detail.waitFor();
+  // 확대창이 사라진 다음 프레임에 원래 사진 버튼으로 초점이 복귀한다.
+  await page.waitForFunction(node => node === document.activeElement, await photoButton.elementHandle(), { timeout: 2000 });
   assert.equal(await page.evaluate(()=>document.body.style.overflow),'hidden');
   await photoButton.click();await original.waitFor();await imageViewer.getByRole('button',{name:'원본 사진 닫기',exact:true}).click();
   await detail.waitFor();await photoButton.click();await original.waitFor();

@@ -1,3 +1,4 @@
+import { tabStorage } from "../browserStorage.mjs";
 // src/pages/FindPasswordPage.jsx
 
 import {
@@ -860,7 +861,7 @@ export default function FindPasswordPage() {
        *
        * 비밀번호나 Token은 저장하지 않는다.
        */
-      sessionStorage.setItem(
+      tabStorage.setItem(
         "passwordResetSuccessMessage",
         "비밀번호가 변경됐어요. 새 비밀번호로 로그인해 주세요."
       );

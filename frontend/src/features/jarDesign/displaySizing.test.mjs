@@ -10,12 +10,11 @@ test('사진 위에서 직접 배치하고 원래 위치로 복원할 수 있다
   assert.ok(editor.includes('setFrame(coverPhotoFrame(body.window, source))'));
 });
 
-test('신규 동물 필터·NEW 배지와 전체 보기의 개수 표시는 제거한다',()=>{
+test('운영 저금통 선택기는 검색과 분류를 제공하고 이전 신규 배지를 숨긴다',()=>{
   const picker=readFileSync(new URL('./components/JarBodyPicker.jsx',import.meta.url),'utf8');
-  const character=readFileSync(new URL('./components/CharacterShapePicker.jsx',import.meta.url),'utf8');
   assert.ok(!picker.includes('새 동물 친구'));assert.ok(!picker.includes('NEW'));
-  assert.ok(character.includes('>전체 보기</button>'));
-  assert.ok(!character.includes('전체 보기 ·'));
+  assert.match(picker,/filterJarBodies/);
+  assert.match(picker,/모양 검색/);
 });
 
 test('사진 배치의 양쪽 제목을 이미지 밖에 두고 비교 영역을 같은 정사각형으로 맞춘다',()=>{

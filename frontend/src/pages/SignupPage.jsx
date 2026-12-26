@@ -1,3 +1,4 @@
+import { tabStorage } from "../browserStorage.mjs";
 import PasswordChecklist from "../components/PasswordChecklist";
 // src/pages/SignupPage.jsx
 
@@ -1540,7 +1541,7 @@ export default function SignupPage() {
      * 로그인에 성공한 뒤에는
      * 저금통 목록으로 이동하도록 기본 목적지를 저장한다.
      */
-    sessionStorage.setItem(
+    tabStorage.setItem(
       "postLoginRedirect",
       "/jars"
     );

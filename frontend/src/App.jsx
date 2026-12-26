@@ -1,3 +1,4 @@
+import { tabStorage } from "./browserStorage.mjs";
 // src/App.jsx
 
 // ------------------------------------------------------------
@@ -9,7 +10,8 @@
 // - 라우팅
 // ------------------------------------------------------------
 
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import RecoveryBoundary, { lazyPage } from "./components/RecoveryBoundary";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Routes, Route, Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Home from "./pages/Home";
 import { toggleJoinedJars, revealMenuItems } from "./utils/revealMenu";
@@ -17,21 +19,21 @@ import { useHeaderMenu } from "./utils/useHeaderMenu";
 import StatusNotice from "./components/feedback/StatusNotice";
 import FeedbackToast from "./components/feedback/FeedbackToast";
 import LoginSuccess from "./pages/LoginSuccess";
-const OperatorPasskeyPage = lazy(() => import("./pages/OperatorPasskeyPage"));
-const InvitePage = lazy(() => import("./pages/InvitePage"));
+const OperatorPasskeyPage = lazyPage(() => import("./pages/OperatorPasskeyPage"));
+const InvitePage = lazyPage(() => import("./pages/InvitePage"));
 import { useRequestGate } from "./api/useRequestGate";
 import { createCoalescedRefresh } from "./api/coalescedRefresh.mjs";
 import apiClient, { beginAuthChange, finishAuthChange, clearCsrf, fetchCsrf } from "./api/apiClient";
-const SignupPage = lazy(() => import("./pages/SignupPage"));
+const SignupPage = lazyPage(() => import("./pages/SignupPage"));
 /*
  * 자체 로그인 아이디 찾기 페이지
  */
-const FindLoginIdPage = lazy(() => import("./pages/FindLoginIdPage"));
+const FindLoginIdPage = lazyPage(() => import("./pages/FindLoginIdPage"));
 import NicknameEditor from "./components/profile/NicknameEditor";
 /*
  * LOCAL 계정 비밀번호 찾기 / 재설정 페이지
  */
-const FindPasswordPage = lazy(() => import("./pages/FindPasswordPage"));
+const FindPasswordPage = lazyPage(() => import("./pages/FindPasswordPage"));
 import {
   AUTH_SESSION_EXPIRED_EVENT,
 } from "./api/authSessionUtils";
@@ -64,15 +66,15 @@ import MobileHeaderMenu from "./components/layout/MobileHeaderMenu";
 import { getSupportPermissions } from "./api/supportApi";
 import { supportNotificationPath } from "./features/support/supportView.mjs";
 import { HeaderSupportLink, OPERATOR_INBOX_PATH } from "./features/support/SupportHelpLink";
-const SocialConnectionsPage = lazy(() => import("./pages/SocialConnectionsPage"));
-const JarsPage = lazy(() => import("./pages/JarsPage"));
-const JarsNewPage = lazy(() => import("./pages/JarsNewPage"));
-const JarDesignNewPage = lazy(() => import("./pages/JarDesignNewPage"));
-const JarDetailPage = lazy(() => import("./pages/JarDetailPage"));
-const SupportInquiriesPage = lazy(() => import("./pages/SupportInquiriesPage"));
-const SupportNewPage = lazy(() => import("./pages/SupportNewPage"));
-const SupportHelpPage = lazy(() => import("./pages/SupportHelpPage"));
-const SupportLoginHelpPage = lazy(() => import("./pages/SupportLoginHelpPage"));
+const SocialConnectionsPage = lazyPage(() => import("./pages/SocialConnectionsPage"));
+const JarsPage = lazyPage(() => import("./pages/JarsPage"));
+const JarsNewPage = lazyPage(() => import("./pages/JarsNewPage"));
+const JarDesignNewPage = lazyPage(() => import("./pages/JarDesignNewPage"));
+const JarDetailPage = lazyPage(() => import("./pages/JarDetailPage"));
+const SupportInquiriesPage = lazyPage(() => import("./pages/SupportInquiriesPage"));
+const SupportNewPage = lazyPage(() => import("./pages/SupportNewPage"));
+const SupportHelpPage = lazyPage(() => import("./pages/SupportHelpPage"));
+const SupportLoginHelpPage = lazyPage(() => import("./pages/SupportLoginHelpPage"));
 // 작은 enum 한글화
 const ROLE_LABEL = {
   OWNER: "방장",
@@ -408,13 +410,13 @@ useEffect(() => {
  * 같은 로그인 알림이 반복해서 나타나지 않는다.
  */
 useEffect(() => {
-  const savedMessage = sessionStorage.getItem("loginSuccessToast");
+  const savedMessage = tabStorage.getItem("loginSuccessToast");
 
   if (!savedMessage) {
     return;
   }
 
-  sessionStorage.removeItem("loginSuccessToast");
+  tabStorage.removeItem("loginSuccessToast");
   setLoginToastMessage(savedMessage);
 }, [location.pathname]);
 
@@ -1482,6 +1484,7 @@ useEffect(() => {
         {/* 페이지 본문 */}
         <main>
         <Suspense fallback={<StatusNotice type="loading" title="화면을 준비하고 있어요." />}>
+      <RecoveryBoundary key={location.pathname}>
       <Routes>
           {/*
            * App에서 이미 확인한 로그인 정보를 Home에 전달한다.
@@ -1587,6 +1590,7 @@ useEffect(() => {
             </Link>
           </section>} />
         </Routes>
+      </RecoveryBoundary>
       </Suspense>
       </main>
     </div>
