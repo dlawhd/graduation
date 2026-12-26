@@ -6,7 +6,7 @@ import CustomJarBodyArtwork from "./CustomJarBodyArtwork";
 import "../drawingScope.css";
 
 const choices = [
-  ["whole", "저금통 전체 변환", "테두리와 그림을 한 캐릭터로 만들어요."],
+  ["whole", "저금통 전체 변환", "테두리와 안쪽 그림을 함께 꾸며요."],
   ["inside", "안쪽 그림만 변환", "내가 그린 테두리는 그대로 남겨요."],
   ["original", "지금 모습 그대로", "AI 없이 내가 만든 그림을 사용해요."],
 ];
@@ -111,7 +111,7 @@ export default function DrawingScope({ body, source, composite, value, onChange,
   const ready = Boolean(composite?.url && (!composite.inner || source));
   const art = { body, source, composite };
   const message = {
-    whole: "내가 그린 친구가 새로운 모습으로 변신해요.",
+    whole: "내가 그린 작품이 새로운 모습으로 변신해요.",
     inside: "테두리는 그대로, 안쪽 그림만 바뀌어요.",
     original: "지금 이 모습도 충분히 사랑스러워요.",
   };

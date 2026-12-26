@@ -23,6 +23,17 @@ class AiPromptCatalogTest {
     private final AiPromptCatalog catalog = new AiPromptCatalog();
 
     @ParameterizedTest
+    @EnumSource(JarAiStyle.class)
+    void wholeDrawingPreservesAbstractMarksAcrossStyles(JarAiStyle style) {
+        String original = catalog.resolve(style).prompt();
+        assertThat(WholeDrawing.prompt(original))
+                .startsWith(original)
+                .contains("Never invent characters, faces", "Keep ambiguous marks abstract",
+                        "Preserve open gaps, unfinished strokes and blank spaces", "Pure white background")
+                .doesNotContain("ONE cohesive character", "Center the entire character");
+    }
+
+    @ParameterizedTest
     @CsvSource({
             "SHIN_CHAN,Crayon Shin-chan,Shinnosuke",
             "GHIBLI,Howl's Moving Castle,Princess Mononoke",

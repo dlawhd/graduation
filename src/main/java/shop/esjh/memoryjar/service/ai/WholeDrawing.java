@@ -12,15 +12,21 @@ final class WholeDrawing {
     static final String SUFFIX = ".whole.png";
     private WholeDrawing() {}
 
+    /** 전체 변환은 틀과 내부 그림에 같은 스타일을 적용한다. 낙서를 인물로 해석하지 않도록 원본 보존을 우선한다. */
     static String prompt(String style) {
         return style + """
 
-                For this input override any scenery or background instructions above.
-                Redraw the outer silhouette AND all artwork inside it as ONE cohesive character.
-                Preserve distinctive strokes, facial details, appendages, colors and any subjects inside.
-                A new contour is allowed. Keep all details within one connected, clearly outlined silhouette.
-                Center the entire character with a clean white margin on every side. Pure white background.
-                No scene, cast shadow, floor, frame, extra characters or floating decoration.
+                Whole drawing: these subject and background rules take priority over conflicting style instructions.
+                Treat the outer outline and the interior drawing as one artwork. Preserve the original subjects,
+                their number, placement, proportions, distinctive marks and colors.
+                Apply facial or character styling only to features clearly present in the source.
+                Never invent characters, faces, eyes, noses, mouths, hair, limbs or other body parts.
+                Keep objects and geometric shapes inanimate. Keep ambiguous marks abstract.
+                Preserve open gaps, unfinished strokes and blank spaces. Do not complete or reinterpret them.
+                Apply the requested style through line quality, palette, texture, shading and depth.
+                Refine the existing contour for a clear 3D silhouette without joining separate strokes.
+                Center the entire artwork with a clean white margin on every side. Pure white background.
+                No scene, cast shadow, floor, added frame or floating decoration.
                 """;
     }
 
