@@ -1,3 +1,4 @@
+import { askUser } from "../components/userFeedback";
 import { playBadge } from "../features/jarDesign/memoryBadgeMotion.mjs";
 import "../features/jarDetail/components/noteScrapbook.css";
 // src/pages/NoteSection.jsx
@@ -537,7 +538,7 @@ function PaperComposeModal({
                   <div className="mt-2 flex flex-wrap gap-2">
                     {draft.available && <button type="button" disabled={loading || uploading || draft.status === "restoring"} onClick={() => draft.resume()} className="min-h-11 rounded-xl border border-emerald-200 bg-white px-3 text-sm font-bold text-emerald-800 disabled:opacity-50">이어서 쓰기</button>}
                     {draft.pendingCount > 0 && !draft.available && <button type="button" disabled={loading || uploading || draft.status === "restoring"} onClick={() => draft.recoverPending()} className="min-h-11 rounded-xl border border-emerald-200 bg-white px-3 text-sm font-bold text-emerald-800">미완료 첨부 다시 시도 ({draft.pendingCount})</button>}
-                    <button type="button" disabled={loading || uploading || draft.status === "loading" || draft.status === "restoring"} onClick={() => { if (window.confirm("이 저금통에서 작성 중인 쪽지와 초안 첨부를 지울까요? 이미 넣은 쪽지는 유지돼요.")) draft.discard({ title:"", content:"", noteDate:"", location:"", tagsText:"", attachments:[] }); }} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 disabled:opacity-50">작성 내용 지우기</button>
+                    <button type="button" disabled={loading || uploading || draft.status === "loading" || draft.status === "restoring"} onClick={async () => { if (await askUser("이 저금통에서 작성 중인 쪽지와 초안 첨부를 지울까요? 이미 넣은 쪽지는 유지돼요.")) draft.discard({ title:"", content:"", noteDate:"", location:"", tagsText:"", attachments:[] }); }} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 disabled:opacity-50">작성 내용 지우기</button>
                   </div>
                 </section>
                 <fieldset disabled={draft.blocked} className="m-0 min-w-0 space-y-4 border-0 p-0">

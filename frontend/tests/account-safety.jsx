@@ -23,7 +23,7 @@ apiClient.defaults.adapter = config => {
   if (mode === "shelf") {
     if (url === "/api/v1/me") return Promise.resolve(result({userId: window.fixture.account, name: "계정" + window.fixture.account}));
     if (url === "/api/v1/me/onboarding") return Promise.resolve(result({version: 1, items: ["WELCOME", "JAR_LIST", "JAR_CREATE", "JAR_DETAIL", "JAR_INVITE", "DAILY_DRAW"].map(tutorialKey => ({tutorialKey, handled: true, status: "COMPLETED"}))}));
-    if (url === "/api/v1/jars" && config.params?.size === 3) return Promise.resolve(result({items: []}));
+    if (url === "/api/v1/jars" && config.params?.size === 3 && !('favoritesOnly' in config.params)) return Promise.resolve(result({items: []}));
     if (url !== "/api/v1/jars") return Promise.resolve(result({items: [], unreadCount: 0}));
   }
   return new Promise((resolve, reject) => pending.push({url, method: config.method, params: config.params,

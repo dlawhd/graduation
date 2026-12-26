@@ -1,3 +1,4 @@
+import { askUser } from "../components/userFeedback";
 // src/pages/JarDetailPage.jsx
 
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
@@ -1538,7 +1539,7 @@ useEffect(() => {
       return;
     }
 
-    const ok = window.confirm(
+    const ok = await askUser(
       "이 저금통을 삭제하면 되돌리기 어려울 수 있어요.\n정말 삭제할까요?"
     );
 
@@ -2010,7 +2011,7 @@ function patchCommentCountEverywhere(
  *   입력 중인 답글이 비어 있으면 바로 이동
  *   입력 중인 답글이 있으면 한 번 물어보고 이동
  */
-function handleToggleReply(commentId) {
+async function handleToggleReply(commentId) {
   // 지금 열려 있는 답글창이 없으면 그냥 열기
   if (!replyTargetCommentId) {
     setReplyTargetCommentId(commentId);
@@ -2024,7 +2025,7 @@ function handleToggleReply(commentId) {
     );
 
     if (currentDraft) {
-      const ok = window.confirm("작성 중인 답글이 있어요. 닫을까요?");
+      const ok = await askUser("작성 중인 답글이 있어요. 닫을까요?");
       if (!ok) return;
     }
 
@@ -2039,7 +2040,7 @@ function handleToggleReply(commentId) {
 
   // 작성 중인 내용이 있으면 확인
   if (currentDraft) {
-    const ok = window.confirm(
+    const ok = await askUser(
       "작성 중인 답글이 있어요.\n다른 댓글로 이동하면 지금 내용은 그대로 두고 입력창만 바뀌어요. 이동할까요?"
     );
 
@@ -2237,7 +2238,7 @@ async function handleDeleteComment(commentId) {
 
   if (!noteId || !commentId) return;
 
-  const ok = window.confirm("이 댓글을 삭제할까요?");
+  const ok = await askUser("이 댓글을 삭제할까요?");
   if (!ok) return;
 
   setDeletingCommentId(commentId);

@@ -1,3 +1,4 @@
+import { askUser } from "../../../components/userFeedback";
 import { bodyRasterBounds } from "../bodyDrawingBounds.mjs";
 import { useEffect, useRef, useState } from "react";
 import { BRUSHES, BODY_BRUSHES, BRUSH_DESCRIPTIONS, SHAPES, constrainShape, drawBrushStroke, drawingPoint, drawShape, floodFill, hasDrawingPixels, sampledColor } from "../drawingTools.mjs";
@@ -18,7 +19,7 @@ const BODY_TEMPLATES = [["ROUND", "둥근 틀"], ["JAR", "병 모양 틀"], ["SQ
 const ALL_SHAPES = [...SHAPES, ...CHARACTER_SHAPES];
 const TOOLS = [["pen", "펜"], ["eraser", "지우개"], ["shapes", "도형"], ["fill", "채우기"], ["eyedropper", "스포이드"], ["text", "텍스트"], ["select", "선택"]];
 const COLORS = ["#1e293b", "#64748b", "#ffffff", "#ef4444", "#fb7185", "#f97316", "#fbbf24", "#a3e635", "#22c55e", "#14b8a6", "#38bdf8", "#3b82f6", "#8b5cf6", "#d946ef", "#f9a8d4", "#92400e"];
-const controlClass = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-violet-50 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-40";
+const controlClass = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-emerald-50 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40";
 
 /**
  * 사용자가 Jar 원본을 직접 그리는 480×480 Canvas다.
@@ -125,7 +126,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
     // 포인터 이동마다 변환하지 않는다. 완료한 획·실행 취소·지우기에서 현재 한 장만 저장한다.
     const savedCanvas = snapshotCallback.current && drawn ? canvasRef.current.toDataURL("image/png") : null;
     if (isBody) {
-      setHasDrawing(snapshot.data.some((n, i) => i % 4 === 3 && n >= 48));
+      setHasDrawing(drawn);
       // 외곽선 계산은 완료한 획/실행 취소에서만 한다. 움직이는 동안에는 픽셀 미리보기만 갱신한다.
       if (publish) {
         const result=paintedBodyOutline(snapshot,brushColor,{encloseInterior:true});
@@ -305,8 +306,8 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
   }
 
   /** 사용자의 그림을 모두 지운다. 실행 취소로 복구할 수 있다. */
-  function clearCanvas() {
-    if (locked || !window.confirm("그림 전체를 지울까요? 실행 취소로 되돌릴 수 있어요.")) return;
+  async function clearCanvas() {
+    if (locked || !await askUser("그림 전체를 지울까요? 실행 취소로 되돌릴 수 있어요.")) return;
     clearSelection(); const context = canvasRef.current.getContext("2d");
     context.clearRect(0, 0, 480, 480);
     saveHistory();
@@ -364,6 +365,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
   const help = isBody ? { pen: "펜으로 닫힌 테두리를 그려주세요. 색을 바꿔도 이미 그린 부분은 그대로예요.", eraser: "드래그해서 외형을 다듬어요. 테두리가 끊어지면 펜으로 다시 이어주세요.", shapes: "캐릭터나 기본 도형을 고르고 드래그하세요. 속이 빈 테두리로 만들며, 원하면 채우기로 색을 넣을 수 있어요.", fill: "선택한 색으로 누른 공간만 채워요. 이미 칠한 곳도 같은 색의 연결된 부분만 바뀌어요." }[tool]
     : { pen: `자유롭게 그려보세요. 펜 버튼을 누르면 ${BRUSHES.length}가지 질감을 고를 수 있어요.`, eraser: "드래그해서 지워요. 굵기로 지우개 크기를 조절하세요.", shapes: "누른 채로 드래그해서 그려요. Shift를 누른 채 그리면 가로와 세로 길이가 같아져요.", fill: "색칠할 닫힌 영역을 누르세요. 현재 펜 색으로 채워요.", eyedropper: "그림에서 가져올 색을 누르세요. 펜으로 자동 전환돼요.", text: "글자를 입력하고 그림 위에서 놓을 곳을 누르세요.", select: "영역을 선택하고 안쪽을 끌어 이동해요. Delete로 삭제, Esc로 선택 해제." }[tool];
   const helpId = isBody ? "body-drawing-help" : "drawing-help";
+  const [showBrush, setShowBrush] = useState(false);
   const bodyToolboxHelp = isBody && studioLayout;
   const errorMessage = error && <p role="alert" className={`studio-canvas-error text-rose-600 ${bodyToolboxHelp ? "text-xs leading-5" : "px-4 pb-4 text-sm"}`}>{error}</p>;
   const toolHelp = <details className={bodyToolboxHelp ? "text-xs text-slate-600" : "max-w-sm text-sm text-slate-600"}>
@@ -372,9 +374,9 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
     {!isBody && <p className="mt-1 text-xs text-slate-500">480 × 480px PNG로 저장할 수 있어요. Ctrl+Z로 최대 25단계까지 되돌리고 Ctrl+Shift+Z로 다시 실행할 수 있어요.</p>}
   </details>;
   return (
-    <section onKeyDown={handleKey} className={studioLayout ? "body-studio-canvas" : "overflow-hidden rounded-[24px] border border-violet-100 bg-white shadow-sm"} aria-label={isBody ? "저금통 틀 그림판" : "그림판"}>
-      <div className="studio-canvas-heading flex flex-wrap items-center justify-between gap-3 border-b border-violet-100 bg-gradient-to-r from-violet-50 to-pink-50 p-4">
-        <div><p className="text-[10px] font-black tracking-[.2em] text-violet-500">MEMORY ATELIER</p><h3 className="mt-1 font-black text-slate-800">{studioLayout ? "그림판" : isBody ? "내 손으로 만드는 틀 그림판" : "작은 상상이 시작되는 그림판"}</h3></div>
+    <section onKeyDown={handleKey} className={studioLayout ? "body-studio-canvas" : "overflow-hidden rounded-[24px] border border-emerald-100 bg-white shadow-sm"} aria-label={isBody ? "저금통 틀 그림판" : "그림판"}>
+      <div className="studio-canvas-heading flex flex-wrap items-center justify-between gap-3 border-b border-emerald-100 bg-gradient-to-r from-emerald-50 to-pink-50 p-4">
+        <div><p className="text-[10px] font-black tracking-[.2em] text-emerald-500">MEMORY ATELIER</p><h3 className="mt-1 font-black text-slate-800">{studioLayout ? "그림판" : isBody ? "내 손으로 만드는 틀 그림판" : "작은 상상이 시작되는 그림판"}</h3></div>
         <div className="flex gap-1.5">
           <button type="button" className={controlClass} title="실행 취소 (Ctrl+Z)" aria-label="실행 취소" disabled={locked || historyState.index === 0} onClick={() => moveHistory(-1)}><StudioIcon name="undo" size={18} /></button>
           <button type="button" className={controlClass} title="다시 실행 (Ctrl+Shift+Z)" aria-label="다시 실행" disabled={locked || historyState.index === historyState.count - 1} onClick={() => moveHistory(1)}><StudioIcon name="redo" size={18} /></button>
@@ -388,7 +390,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
           <h4 className="mb-3 text-sm font-black text-slate-800">그리기 도구</h4>
         </>}
         <div className={"studio-quick-tools grid gap-1.5 " + (studioLayout && !isBody ? "grid-cols-3" : "grid-cols-4 " + (isBody ? "" : "sm:grid-cols-7"))}>
-          {availableTools.map(([value, label]) => <button key={value} type="button" aria-pressed={tool === value} aria-expanded={["pen", "shapes"].includes(value) ? picker === value : undefined} onClick={() => chooseTool(value)} className={"flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold transition " + (tool === value ? "bg-violet-600 text-white shadow-md shadow-violet-200" : "bg-slate-50 text-slate-600 hover:bg-violet-50")}><StudioIcon name={value} />{label}{["pen", "shapes"].includes(value) ? " ⌄" : ""}</button>)}
+          {availableTools.map(([value, label]) => <button key={value} type="button" aria-pressed={tool === value} aria-expanded={["pen", "shapes"].includes(value) ? picker === value : undefined} onClick={() => chooseTool(value)} className={"flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold transition " + (tool === value ? "bg-emerald-600 text-white shadow-md shadow-emerald-200" : "bg-slate-50 text-slate-600 hover:bg-emerald-50")}><StudioIcon name={value} />{label}{["pen", "shapes"].includes(value) ? " ⌄" : ""}</button>)}
         </div>
         {picker === "pen" && <StudioPickerDialog title="어떤 펜으로 그릴까요?" description="펜을 고르면 선택 창이 닫혀요." onClose={() => setPicker("")}><div className="grid grid-cols-2 gap-3" role="group" aria-label="전체 펜 종류">{availableBrushes.map(([value, label]) => <button key={value} type="button" disabled={locked} aria-label={label} aria-pressed={brush === value} onClick={() => { if (locked) return; setBrush(value); setPicker(""); }} className={controlClass + " min-h-28 flex-col px-2 " + (brush === value ? "ring-2 ring-emerald-500" : "")}><BrushSwatch brush={value} color={brushColor} silhouette={isBody}/>{label}<span className="text-[11px] font-normal leading-5 text-slate-500">{BRUSH_DESCRIPTIONS[value]}</span></button>)}</div></StudioPickerDialog>}
         {picker === "shapes" && <ShapeSelectionDialog basicShapes={basicShapes} characters={CHARACTER_SHAPES} templates={isBody ? BODY_TEMPLATES : undefined} selectedShape={tool === "shapes" ? shape : ""} disabled={locked} tone={studioLayout ? "mint" : "violet"} onClose={() => setPicker("")} onSelect={value => {
@@ -406,15 +408,16 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
         <div className="studio-tool-options">
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <span className="text-xs font-bold text-slate-600">{isBody ? "도구 색" : "펜 색"}</span><button type="button" aria-label="사용자 지정 색상" aria-haspopup="dialog" aria-expanded={picker === "color"} onClick={() => setPicker("color")} className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold text-slate-600"><span aria-hidden="true" className="h-8 w-10 rounded-lg border border-slate-300" style={{background:brushColor}}/>크게 선택</button>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="색상 팔레트">{COLORS.slice(0, 6).map((color) => <button key={color} type="button" aria-label={"색상 " + color} aria-pressed={brushColor === color} onClick={() => chooseColor(color)} className={"h-7 w-7 rounded-full border border-slate-300 " + (brushColor === color ? "ring-2 ring-violet-500 ring-offset-2" : "")} style={{ backgroundColor: color }} />)}</div>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="색상 팔레트">{COLORS.slice(0, 6).map((color) => <button key={color} type="button" aria-label={"색상 " + color} aria-pressed={brushColor === color} onClick={() => chooseColor(color)} className={"h-7 w-7 rounded-full border border-slate-300 " + (brushColor === color ? "ring-2 ring-emerald-500 ring-offset-2" : "")} style={{ backgroundColor: color }} />)}</div>
         </div>
         {picker === "color" && <StudioColorDialog color={brushColor} disabled={locked} onClose={() => setPicker("")} onSelect={color => { if (locked) return; chooseColor(color); setPicker(""); }}/>}
-        <div className={"mt-4 grid gap-3 " + (studioLayout ? "" : "sm:grid-cols-2")}>
-          <label className="flex items-center gap-2 text-xs font-bold text-slate-600">굵기<input aria-label="도구 굵기" type="range" min="1" max="64" value={brushSize} onChange={(event) => setBrushSize(Number(event.target.value))} className="min-w-12 flex-1 accent-violet-600" /><span className="w-9 tabular-nums">{brushSize}px</span></label>
-          {!isBody && <label className="flex items-center gap-2 text-xs font-bold text-slate-600">불투명도<input aria-label="불투명도" type="range" min="10" max="100" value={opacity} disabled={tool === "eraser" || tool === "fill"} onChange={(event) => setOpacity(Number(event.target.value))} className="min-w-12 flex-1 accent-violet-600" /><span className="w-9 tabular-nums">{opacity}%</span></label>}
+        <button type="button" className="brush-options-toggle" aria-expanded={showBrush} onClick={() => setShowBrush(!showBrush)}>굵기 {brushSize}px{!isBody && " · 불투명도 " + opacity + "%"} {showBrush ? "−" : "+"}</button>
+          <div data-brush-open={showBrush} className={"mt-4 grid gap-3 " + (studioLayout ? "" : "sm:grid-cols-2")}>
+          <label className="flex items-center gap-2 text-xs font-bold text-slate-600">굵기<input aria-label="도구 굵기" type="range" min="1" max="64" value={brushSize} onChange={(event) => setBrushSize(Number(event.target.value))} className="min-w-12 flex-1 accent-emerald-600" /><span className="w-9 tabular-nums">{brushSize}px</span></label>
+          {!isBody && <label className="flex items-center gap-2 text-xs font-bold text-slate-600">불투명도<input aria-label="불투명도" type="range" min="10" max="100" value={opacity} disabled={tool === "eraser" || tool === "fill"} onChange={(event) => setOpacity(Number(event.target.value))} className="min-w-12 flex-1 accent-emerald-600" /><span className="w-9 tabular-nums">{opacity}%</span></label>}
         </div>
-        {tool === "shapes" && !isBody && <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-bold text-slate-600"><span>{ALL_SHAPES.find(([v]) => v === shape)?.[1]}</span><label className="flex items-center gap-2"><input type="checkbox" checked={fill} onChange={(event) => setFill(event.target.checked)} disabled={shape === "line"} className="accent-violet-600" />내부 채우기</label><label className="flex items-center gap-2">채움 색<input type="color" value={fillColor} onChange={(event) => setFillColor(event.target.value)} aria-label="도형 채움 색" className="h-8 w-9" /></label></div>}
-        {tool === "text" && <div className="mt-3 flex flex-wrap gap-2"><input aria-label="그림에 넣을 글자" placeholder="여기에 글자를 입력하세요" maxLength={60} value={textValue} onChange={(e) => setTextValue(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-violet-200 px-3 py-2 text-sm" /><select aria-label="글자 크기" value={fontSize} onChange={(e) => setFontSize(Number(e.target.value))} className={controlClass}>{[16, 24, 32, 48, 64, 80].map((s) => <option key={s} value={s}>{s}px</option>)}</select><button type="button" aria-pressed={fontBold} onClick={() => setFontBold(!fontBold)} className={controlClass}>굵게 {fontBold ? "✓" : ""}</button></div>}
+        {tool === "shapes" && !isBody && <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-bold text-slate-600"><span>{ALL_SHAPES.find(([v]) => v === shape)?.[1]}</span><label className="flex items-center gap-2"><input type="checkbox" checked={fill} onChange={(event) => setFill(event.target.checked)} disabled={shape === "line"} className="accent-emerald-600" />내부 채우기</label><label className="flex items-center gap-2">채움 색<input type="color" value={fillColor} onChange={(event) => setFillColor(event.target.value)} aria-label="도형 채움 색" className="h-8 w-9" /></label></div>}
+        {tool === "text" && <div className="mt-3 flex flex-wrap gap-2"><input aria-label="그림에 넣을 글자" placeholder="여기에 글자를 입력하세요" maxLength={60} value={textValue} onChange={(e) => setTextValue(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-emerald-200 px-3 py-2 text-sm" /><select aria-label="글자 크기" value={fontSize} onChange={(e) => setFontSize(Number(e.target.value))} className={controlClass}>{[16, 24, 32, 48, 64, 80].map((s) => <option key={s} value={s}>{s}px</option>)}</select><button type="button" aria-pressed={fontBold} onClick={() => setFontBold(!fontBold)} className={controlClass}>굵게 {fontBold ? "✓" : ""}</button></div>}
         {tool === "select" && <button type="button" disabled={locked || !selection} onClick={deleteSelection} className={controlClass + " mt-3"}>선택 영역 삭제</button>}
         </div>
         {bodyToolboxHelp && <div className="mt-4 border-t border-slate-200 pt-4">
@@ -424,7 +427,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
         </div>}
       </fieldset>
       <div className="studio-canvas-toolbar flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-3 py-2">
-        <span className="text-xs font-bold text-violet-700">{tool === "pen" ? BRUSHES.find(([v]) => v === brush)?.[1] : tool === "shapes" ? ALL_SHAPES.find(([v]) => v === shape)?.[1] : TOOLS.find(([v]) => v === tool)?.[1]}</span>
+        <span className="text-xs font-bold text-emerald-700">{tool === "pen" ? BRUSHES.find(([v]) => v === brush)?.[1] : tool === "shapes" ? ALL_SHAPES.find(([v]) => v === shape)?.[1] : TOOLS.find(([v]) => v === tool)?.[1]}</span>
         <div className="flex flex-wrap gap-1">
           <button type="button" className={controlClass} aria-label="오른쪽으로 90도 회전" disabled={locked || !hasDrawing} onClick={() => transformCanvas("rotate")}><StudioIcon name="rotate" size={16} /></button>
           <button type="button" className={controlClass} aria-label="좌우 반전" disabled={locked || !hasDrawing} onClick={() => transformCanvas("flip")}><StudioIcon name="flip" size={16} /></button>
@@ -435,15 +438,15 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
       <div className="studio-canvas-paper max-h-[650px] overflow-auto bg-[#edeaf3] p-3 sm:p-5">
         <div className="relative mx-auto shadow-md" style={{ width: (zoom * 100) + "%", maxWidth: zoom === 1 ? 560 : undefined, aspectRatio: "1" }}>
           <canvas ref={canvasRef} width={480} height={480} tabIndex={0} onPointerDown={startDrawing} onPointerMove={draw} onPointerUp={(event) => stopDrawing(event)} onPointerCancel={(event) => stopDrawing(event, true)} onLostPointerCapture={(event) => stopDrawing(event, true)}
-            className="block h-full w-full touch-none bg-white focus-visible:outline-2 focus-visible:outline-violet-400" style={{ cursor: disabled ? "not-allowed" : tool === "select" ? "move" : "crosshair" }} aria-label={isBody ? "저금통 틀 캔버스" : "저금통 디자인 캔버스"} aria-describedby={helpId} />
+            className="block h-full w-full touch-none bg-white focus-visible:outline-2 focus-visible:outline-emerald-400" style={{ cursor: disabled ? "not-allowed" : tool === "select" ? "move" : "crosshair" }} aria-label={isBody ? "저금통 틀 캔버스" : "저금통 디자인 캔버스"} aria-describedby={helpId} />
           {grid && <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: "linear-gradient(#7c3aed18 1px,transparent 1px),linear-gradient(90deg,#7c3aed18 1px,transparent 1px)", backgroundSize: "5% 5%" }} />}
-          {selection && <div aria-hidden="true" className="pointer-events-none absolute border-2 border-dashed border-violet-600 bg-violet-200/10" style={{ left: (selection.x / 4.8) + "%", top: (selection.y / 4.8) + "%", width: (selection.w / 4.8) + "%", height: (selection.h / 4.8) + "%" }} />}
+          {selection && <div aria-hidden="true" className="pointer-events-none absolute border-2 border-dashed border-emerald-600 bg-emerald-200/10" style={{ left: (selection.x / 4.8) + "%", top: (selection.y / 4.8) + "%", width: (selection.w / 4.8) + "%", height: (selection.h / 4.8) + "%" }} />}
         </div>
       </div>
       {!bodyToolboxHelp && <div className="studio-canvas-footer flex flex-wrap items-center justify-between gap-3 p-4">
         {isBody && errorMessage}
         {toolHelp}
-        <button type="button" onClick={() => isBody ? onConfirm() : exportDrawing()} disabled={locked || !hasDrawing || (isBody && !customJarBody(bodyValue))} className="rounded-xl bg-violet-600 px-5 py-3 text-sm font-black text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40">{isBody ? "이 틀 사용하기 →" : exporting ? "그림 변환 중..." : "이 그림 사용하기 →"}</button>
+        <button type="button" onClick={() => isBody ? onConfirm() : exportDrawing()} disabled={locked || !hasDrawing || (isBody && !customJarBody(bodyValue))} className="rounded-xl bg-emerald-600 px-5 py-3 text-sm font-black text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40">{isBody ? "이 틀 사용하기 →" : exporting ? "그림 변환 중..." : "미리보기 갱신 →"}</button>
       </div>}
       {!isBody && errorMessage}
     </section>

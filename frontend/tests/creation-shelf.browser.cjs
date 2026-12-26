@@ -62,6 +62,16 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
   });
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
+  // 이어 만들기는 투입구부터 보인다. 저장된 설정을 지우지 않고 AI 화면으로 돌아간다.
+  async function reopenStudio() {
+    await page.goto(base + '/jars/design/new?draft=10');
+    await page.locator('[data-design-step="4"]').waitFor();
+    assert.equal(await page.locator('.ai-flowers, [data-design-step="5"]').count(), 0);
+    const toggle = page.locator('.design-progress-toggle');
+    if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+    await page.locator('.design-progress').getByRole('button', { name: /사진 배치와 AI 꾸미기/ }).click();
+    await page.locator('.ai-flowers').getByRole('button', { name: /너의 이름은/ }).waitFor();
+  }
   const noOverflow = async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, '가로 스크롤 없음');
   const checkPageBackground = async () => {
     const background = page.locator('[aria-hidden="true"][class~="bg-[#eef8f5]"]');
@@ -129,8 +139,8 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     await page.setViewportSize({width: 1280, height: 720});
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 720);
     const grid = await page.locator('.catalog-grid').boundingBox();
-    const preview = await page.locator('.jar-body-choice-preview').boundingBox();
-    assert.ok(Math.abs(grid.y + grid.height - preview.y - preview.height) < 1);
+    const catalogPreview = await page.locator('.jar-body-choice-preview').boundingBox();
+    assert.ok(Math.abs(grid.y + grid.height - catalogPreview.y - catalogPreview.height) < 1);
     for (const [width, height] of [[1280, 720], [390, 844]]) {
       await page.setViewportSize({ width, height });
       const bar = await page.locator('.catalog-search').boundingBox();
@@ -151,7 +161,7 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     await checkPageBackground();
     assert.ok(page.url().includes("catalogMode=photo"));
     await page.goto(base + '/jars/design/new?draft=11');
-    await page.getByRole('heading', { name: '이 모양 그대로 마무리해요' }).waitFor();
+    await page.getByRole('heading', { name: '투입구 꾸미기' }).waitFor();
     await checkPageBackground();
     await page.goto(base + '/jars/new');
     await creationCards.getByText('직접 만들기', { exact: true }).click();
@@ -190,7 +200,7 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     await editDrawing.click();
     const drawing = page.getByRole('region', { name: '그림판', exact: true }).locator('canvas');
     await drawing.click();
-    await page.getByRole('button', { name: /이 그림 사용하기/ }).click();
+    await page.getByRole('button', { name: /미리보기 갱신/ }).click();
     await page.getByText('그린 그림을 사용할 수 있어요.', { exact: true }).waitFor();
     const preview = page.locator('.studio-preview-stage [data-jar-body="CUSTOM"]');
     const checkPreviewLayers = async () => {
@@ -236,7 +246,7 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     assert.equal(await page.getByRole('radio', { name:'안쪽 그림만 변환' }).count(), 0);
     await editDrawing.click();
     await page.locator('.image-input-studio').getByRole('button', {name:'다시 실행'}).click();
-    await page.getByRole('button', { name:/이 그림 사용하기/ }).click();
+    await page.getByRole('button', { name:/미리보기 갱신/ }).click();
     const transparentPng = await page.evaluate(() => {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 480;
@@ -251,7 +261,7 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     await page.locator('.design-progress [aria-current="step"]').filter({ hasText: '그림이나 이미지 담기' }).waitFor();
     await checkPageBackground();
     assert.equal(await page.locator('.design-progress li[data-status="complete"]').count(), 1);
-    await page.goto(base + '/jars/design/new?draft=10');
+    await reopenStudio();
     await page.locator('.ai-flowers').getByRole('button', { name: /너의 이름은/ }).waitFor();
     assert.equal(await page.locator('button[aria-pressed]').filter({ has: page.locator('img[src*="ai-styles"]') }).count(), 9);
     for (const [id, label] of [['SHIN_CHAN', '짱구'], ['GHIBLI', '지브리'], ['YOUR_NAME', '너의 이름은']]) {
@@ -263,7 +273,10 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
       assert.equal(generated.at(-1), id);
     }
     assert.deepEqual(generated, ['SHIN_CHAN', 'GHIBLI', 'YOUR_NAME']);
-    await page.locator('[data-design-step="5"] input').first().focus();
+    await page.getByRole('button',{name:'원본',exact:true}).click();
+    await page.getByRole('button',{name:/원본 사용하기/}).click();
+    await page.getByRole('button',{name:'이 모습으로 계속하기'}).click();
+    await page.getByRole('button',{name:/이름 붙이기 →/}).click();
     await page.locator('.design-progress [aria-current="step"]').filter({ hasText: '이름 붙이기' }).waitFor();
     const progress = page.getByRole('navigation', { name: '디자인 제작 순서' });
     await progress.getByRole('button', { name: /투입구와 배경/ }).click();
@@ -283,8 +296,8 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     }));
     assert.deepEqual(panelBackgrounds, [['rgb(255, 253, 248)', 'none'], ['rgb(255, 253, 248)', 'none']]);
     assert.equal(await page.locator('.jar-shelf-card').count(), 9);
-    const cards = await page.locator('.jar-shelf-card').evaluateAll(nodes => nodes.slice(0, 3).map(node => node.getBoundingClientRect().top));
-    assert.ok(cards.every(y => Math.abs(y - cards[0]) < 2), 'PC 3열 카드');
+    const shelfRows = await page.locator('.jar-shelf-card').evaluateAll(nodes => nodes.slice(0, 3).map(node => node.getBoundingClientRect().top));
+    assert.ok(shelfRows.every(y => Math.abs(y - shelfRows[0]) < 2), 'PC 3열 카드');
     // 공통 헤더의 기존 목록 조회는 별도이며, 보관함 페이지가 9개 단위로 요청하는지 확인한다.
     assert.ok(listRequests.some(search => new URLSearchParams(search).get('size') === '9'));
     assert.equal(await page.locator('.jar-shelf-card a,.jar-shelf-card button').count(), 0, '중첩 링크/버튼 없음');
@@ -312,7 +325,7 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
       await page.goto(base + '/jars/new'); await creationCards.first().waitFor();
       await checkCardGrid(width <= 640);
       await noOverflow(); await capture('choices-' + width);
-      await page.goto(base + '/jars/design/new?draft=10'); await page.locator('.ai-flowers').getByRole('button', { name: /너의 이름은/ }).waitFor();
+      await reopenStudio();
       await checkPageBackground();
       await noOverflow(); await capture('styles-' + width);
     }

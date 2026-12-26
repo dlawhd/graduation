@@ -1,3 +1,4 @@
+import { useModalFocus } from "../hooks/useModalFocus";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getNoteDetail } from "../../../api/noteApi";
@@ -180,6 +181,8 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
    }
 
    // Hook 선언이 끝난 뒤에 open 체크를 해야 한다.
+   const dialogRef = useRef(null);
+   useModalFocus(open, false, dialogRef, onClose);
    if (!open) return null;
 
    // 오늘 뽑기 결과를 안전하게 꺼낸다.
@@ -254,7 +257,8 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
 
    return createPortal(
      <div
-       className="fixed inset-0 z-[9993] flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-950/70 px-4 py-4 backdrop-blur-sm sm:py-6"
+       role="dialog" aria-modal="true" aria-label="오늘의 추억 한 장" ref={dialogRef} tabIndex={-1}
+       className="memory-draw-dialog fixed inset-0 z-[9993] flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-950/70 px-4 py-4 backdrop-blur-sm sm:py-6"
        onMouseDown={onClose}
      >
        <style>

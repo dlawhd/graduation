@@ -1,3 +1,4 @@
+import PasswordChecklist from "../components/PasswordChecklist";
 // src/pages/SignupPage.jsx
 
 import {
@@ -1964,7 +1965,7 @@ export default function SignupPage() {
 
                     loginIdCheckStatus ===
                     "checking"
-                      ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
+                      ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-600"
 
                       : loginIdCheckStatus ===
                           "available"
@@ -1990,7 +1991,7 @@ export default function SignupPage() {
                * 보이지 않도록 "사용할 수 있습니다"라고
                * 선택 사항임을 명확하게 알려준다.
                */}
-              <p className="mt-2 text-xs font-medium leading-5 text-slate-400">
+              <p className="mt-2 text-xs font-medium leading-5 text-slate-600">
                 4~20자의 영문 소문자와 숫자를 사용해 주세요.
                 밑줄(_)도 사용할 수 있습니다.
               </p>
@@ -2016,7 +2017,7 @@ export default function SignupPage() {
                        */
                       : loginIdCheckStatus ===
                           "checking"
-                        ? "text-slate-400"
+                        ? "text-slate-600"
 
                         /*
                          * 나머지 오류/중복은 빨간색
@@ -2124,7 +2125,7 @@ export default function SignupPage() {
                       : "비밀번호 보기"
                   }
 
-                  className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200"
+                  className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200"
                 >
 
                   <PasswordVisibilityIcon
@@ -2134,101 +2135,7 @@ export default function SignupPage() {
                 </button>
 
               </div>
-              {/*
-               * 비밀번호 조건 안내
-               *
-               * 사용자가 입력할 때마다 조건 충족 여부가
-               * 바로 화면에 표시된다.
-               */}
-              <div className="mt-2 space-y-1">
-
-                {/* 8~100자 조건 */}
-                <p
-                  className={[
-                    "text-xs font-bold leading-5 transition",
-
-                    /*
-                     * 아직 아무것도 입력하지 않았다면 회색,
-                     * 조건을 만족하면 초록색,
-                     * 입력했지만 조건을 만족하지 못하면 빨간색.
-                     */
-                    !password
-                      ? "text-slate-400"
-                      : isPasswordLengthValid
-                        ? "text-emerald-600"
-                        : "text-rose-500",
-                  ].join(" ")}
-                >
-                  {password && isPasswordLengthValid
-                    ? "✓"
-                    : "•"}{" "}
-                  8~100자로 입력해 주세요.
-                </p>
-
-                {/*
-                 * 영문 조건
-                 *
-                 * 영문이 하나라도 들어오면
-                 * 초록색 체크 표시로 바뀐다.
-                 */}
-                <p
-                  className={[
-                    "text-xs font-bold leading-5 transition",
-
-                    !password
-                      ? "text-slate-400"
-                      : passwordHasLetter
-                        ? "text-emerald-600"
-                        : "text-rose-500",
-                  ].join(" ")}
-                >
-                  {password && passwordHasLetter
-                    ? "✓"
-                    : "•"}{" "}
-                  영문을 1자 이상 포함해 주세요.
-                </p>
-
-                {/*
-                 * 숫자 조건
-                 */}
-                <p
-                  className={[
-                    "text-xs font-bold leading-5 transition",
-
-                    !password
-                      ? "text-slate-400"
-                      : passwordHasNumber
-                        ? "text-emerald-600"
-                        : "text-rose-500",
-                  ].join(" ")}
-                >
-                  {password && passwordHasNumber
-                    ? "✓"
-                    : "•"}{" "}
-                  숫자를 1자 이상 포함해 주세요.
-                </p>
-
-                {/*
-                 * 특수문자 조건
-                 */}
-                <p
-                  className={[
-                    "text-xs font-bold leading-5 transition",
-
-                    !password
-                      ? "text-slate-400"
-                      : passwordHasSpecialCharacter
-                        ? "text-emerald-600"
-                        : "text-rose-500",
-                  ].join(" ")}
-                >
-                  {password &&
-                  passwordHasSpecialCharacter
-                    ? "✓"
-                    : "•"}{" "}
-                  특수문자를 1자 이상 포함해 주세요.
-                </p>
-              </div>
+              <PasswordChecklist started={Boolean(password)} lengthValid={isPasswordLengthValid} letter={passwordHasLetter} number={passwordHasNumber} special={passwordHasSpecialCharacter} />
             </div>
 
             {/* ===================================================
@@ -2317,7 +2224,7 @@ export default function SignupPage() {
                       : "비밀번호 확인 보기"
                   }
 
-                  className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200"
+                  className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200"
                 >
 
                   <PasswordVisibilityIcon
@@ -2448,13 +2355,13 @@ export default function SignupPage() {
               {/*
                * 닉네임 기본 규칙 안내
                */}
-              <p className="mt-1.5 text-xs font-medium leading-5 text-slate-400">
+              <p className="mt-1.5 text-xs font-medium leading-5 text-slate-600">
                 한글은 최대 8자, 영문과 숫자는 최대 16자까지 사용할 수 있어요.
                 특수문자와 공백은 사용할 수 없습니다.
               </p>
 
 
-              <p className="mt-1 text-xs font-medium text-slate-400">
+              <p className="mt-1 text-xs font-medium text-slate-600">
                 다른 사용자와 같은 닉네임도 사용할 수 있어요.
               </p>
             </div>
@@ -2570,7 +2477,7 @@ export default function SignupPage() {
                     emailSendStatus ===
                       "sending" ||
                     resendRemainingSeconds > 0
-                      ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
+                      ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-600"
                       : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
                   ].join(" ")}
                 >
@@ -2596,7 +2503,7 @@ export default function SignupPage() {
                 </button>
               </div>
 
-              <p className="mt-2 text-xs font-medium leading-5 text-slate-400">
+              <p className="mt-2 text-xs font-medium leading-5 text-slate-600">
                 회원가입과 계정 복구에 사용할 이메일이에요.
               </p>
               {emailSendMessage && (
@@ -2612,7 +2519,7 @@ export default function SignupPage() {
 
                       : emailSendStatus ===
                           "sending"
-                        ? "text-slate-400"
+                        ? "text-slate-600"
 
                         : "text-rose-500",
                   ].join(" ")}
@@ -2702,7 +2609,7 @@ export default function SignupPage() {
                     emailSendStatus !== "sent" ||
                     verificationRemainingSeconds <= 0 ||
                     verificationStatus === "verified"
-                      ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
+                      ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-600"
 
                       : "border-slate-200 bg-white text-slate-800 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100/70",
                   ].join(" ")}
@@ -2745,7 +2652,7 @@ export default function SignupPage() {
                           6 ||
                         verificationStatus ===
                           "verifying"
-                        ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
+                        ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-600"
 
                         : "border-slate-200 bg-white text-slate-700 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700",
                   ].join(" ")}
@@ -2946,7 +2853,7 @@ export default function SignupPage() {
                * 여기에 05:00 → 04:59 형태의 타이머를 붙인다.
                */}
               <div className="mt-2 flex items-center justify-between gap-2 text-xs">
-                <span className="font-medium text-slate-400">
+                <span className="font-medium text-slate-600">
                   이메일로 받은 6자리 번호를 입력해 주세요.
                 </span>
 
@@ -2967,7 +2874,7 @@ export default function SignupPage() {
                             "sent"
                           ? "text-rose-500"
 
-                          : "text-slate-400",
+                          : "text-slate-600",
                   ].join(" ")}
                 >
                   {verificationStatus ===
@@ -2999,7 +2906,7 @@ export default function SignupPage() {
 
                       : verificationStatus ===
                           "verifying"
-                        ? "text-slate-400"
+                        ? "text-slate-600"
 
                         : "text-rose-500",
                   ].join(" ")}
@@ -3069,7 +2976,7 @@ export default function SignupPage() {
                   signupStatus !==
                     "submitting"
                     ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-200/60 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-200/70 active:translate-y-0"
-                    : "cursor-not-allowed bg-slate-200 text-slate-400 shadow-none",
+                    : "cursor-not-allowed bg-slate-200 text-slate-600 shadow-none",
                 ].join(" ")}
               >
                 {signupStatus ===

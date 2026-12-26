@@ -1,3 +1,4 @@
+import { askUser, notifyUser } from "../../../components/userFeedback";
 import { useRequestGate } from "../../../api/useRequestGate";
 import { useCallback, useEffect, useMemo, useState, useRef, useLayoutEffect } from "react";
 import apiClient, { fetchCsrf } from "../../../api/apiClient";
@@ -178,7 +179,7 @@ export function useJarInvites({ jarId, jar }) {
 
         const createdInviteUrl = created?.code ? getInviteUrl(created.code) : "";
 
-        window.alert(
+        notifyUser(
           created?.code
             ? `초대코드가 만들어졌어요.\n링크: ${createdInviteUrl}`
             : "초대코드가 만들어졌어요."
@@ -197,7 +198,7 @@ export function useJarInvites({ jarId, jar }) {
           e?.message ||
           "초대코드 생성에 실패했어요.";
 
-        window.alert(serverMessage);
+        notifyUser(serverMessage);
         return null;
       } finally {
         if (current()) { mutationPending.current = false; setCreateInviteLoading(false); }
@@ -215,9 +216,9 @@ export function useJarInvites({ jarId, jar }) {
         const inviteUrl = getInviteUrl(code);
 
         await navigator.clipboard.writeText(inviteUrl);
-        window.alert("초대 링크를 복사했어요.");
+        notifyUser("초대 링크를 복사했어요.");
       } catch {
-        window.alert("링크 복사에 실패했어요. 다시 한 번 시도해 주세요.");
+        notifyUser("링크 복사에 실패했어요. 다시 한 번 시도해 주세요.");
       }
     },
     [getInviteUrl]
@@ -229,9 +230,9 @@ export function useJarInvites({ jarId, jar }) {
   const handleCopyInviteCode = useCallback(async (code) => {
     try {
       await navigator.clipboard.writeText(code);
-      window.alert("초대코드를 복사했어요.");
+      notifyUser("초대코드를 복사했어요.");
     } catch {
-      window.alert("복사에 실패했어요. 다시 한 번 시도해 주세요.");
+      notifyUser("복사에 실패했어요. 다시 한 번 시도해 주세요.");
     }
   }, []);
 
@@ -241,7 +242,7 @@ export function useJarInvites({ jarId, jar }) {
   const handleRevokeInvite = useCallback(
     async (inviteId, permanently = false) => {
       if (mutationPending.current) return;
-      const ok = window.confirm(permanently
+      const ok = await askUser(permanently
         ? "사용 완료된 초대코드를 영구 삭제할까요? 삭제한 코드는 복구할 수 없어요."
         : "이 초대코드를 폐기할까요? 폐기하면 목록에서 사라지고 링크를 사용할 수 없어요.");
 
@@ -263,7 +264,7 @@ export function useJarInvites({ jarId, jar }) {
         setInvites((previous) => previous.filter((invite) => Number(invite.inviteId) !== Number(inviteId)));
         await loadInvites();
         if (!current()) return;
-        window.alert(permanently ? "초대코드를 삭제했어요." : "초대코드를 폐기했어요.");
+        notifyUser(permanently ? "초대코드를 삭제했어요." : "초대코드를 폐기했어요.");
       } catch (e) {
         if (!current()) return;
         const serverMessage =
@@ -272,7 +273,7 @@ export function useJarInvites({ jarId, jar }) {
           e?.message ||
           (permanently ? "초대코드 삭제에 실패했어요." : "초대코드 폐기에 실패했어요.");
 
-        window.alert(serverMessage);
+        notifyUser(serverMessage);
       } finally {
         if (current()) { mutationPending.current = false; setRevokeLoadingId(null); }
       }

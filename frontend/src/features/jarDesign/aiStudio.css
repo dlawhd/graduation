@@ -35,7 +35,7 @@
 .ai-compare { top:10px; right:10px; }
 .ai-progress { bottom:12px; text-align:center; }
 .ai-history { grid-area:history; }
-.ai-history select { padding:4px; font-weight:600; max-width:56%; }
+.ai-history select { min-height:44px; border-radius:14px; padding:4px 8px; font-weight:600; max-width:56%; }
 .ai-thumbnails { display:flex; gap:8px; overflow-x:auto; align-items:center; height:70px; scrollbar-width:thin; scroll-snap-type:x proximity; }
 .ai-thumbnails p { font-size:12px; color:#756d60; }
 .ai-thumbnails button { flex:0 0 76px; height:60px; position:relative; overflow:hidden; border-radius:12px; border:1px solid #ded8cb; background:white; scroll-snap-align:start; }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { designSelectionKey, canEditDesignDetails, hasSlotEdits, resumableDesignStep } from "./designWorkflow.mjs";
+import { designPanel, designSelectionKey, canEditDesignDetails, hasSlotEdits, resumableDesignStep } from "./designWorkflow.mjs";
 import { normalizeSlot, sameSlot } from "./slotGeometry.mjs";
 
 const original = { status: "ACTIVE", selectedDesignType: "ORIGINAL", selectedGenerationId: null };
@@ -65,4 +65,25 @@ test("초안 카드 단계는 실제 편집 화면과 같은 선택·배치 상�
   assert.equal(resumableDesignStep(placed, "ORIGINAL", 5), 5);
   assert.equal(resumableDesignStep({ ...placed, selectedDesignType: "AI", selectedGenerationId: 13 }, "AI:12", 5), 3);
   assert.equal(resumableDesignStep({ ...placed, slotCenterX: .5, slotCenterY: .3, slotSizeRatio: 0 }, null, 5), 5);
+});
+
+test("배치, 배경 정리, 투입구, 이름 중 현재 필요한 화면만 결정한다", () => {
+  const state = { draft: original, ready: true, resumeName: true };
+  assert.equal(designPanel({ ...state, composing: true }), "composition");
+  assert.equal(designPanel({ ...state, ready: false }), "studio");
+  assert.equal(designPanel(state), "cutout");
+  assert.equal(designPanel({ ...state, hasBody: true }), "slot");
+  assert.equal(designPanel({ ...state, panel: "slot" }), "slot");
+  assert.equal(designPanel({ ...state, panel: "name" }), "slot");
+});
+
+test("저장된 투입구가 있으면 5단계를 복원하고 명시적으로 돌아간 화면을 우선한다", () => {
+  const draft = { ...ai, slotCenterX: .5, slotCenterY: .3, slotSizeRatio: 0 };
+  const state = { draft, ready: true, resumeName: true };
+  assert.equal(designPanel(state), "name");
+  assert.equal(designPanel({ ...state, resumeName: false }), "slot");
+  for (const panel of ["studio", "cutout", "slot"]) {
+    assert.equal(designPanel({ ...state, panel }), panel);
+  }
+  assert.equal(designPanel({ draft: { status: "FINALIZED" } }), "name");
 });

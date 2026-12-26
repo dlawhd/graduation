@@ -1,3 +1,4 @@
+import { notifyUser } from "../../../components/userFeedback";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRequestGate } from "../../../api/useRequestGate";
 import {
@@ -247,7 +248,7 @@ export function useJarDailyDraw({ jarId, jar, memoryDrawOpen, loadJarZoomNotes }
     if (!jarId || drawPending.current) return;
 
     if (!jar?.isOpen) {
-      window.alert("저금통이 열린 뒤에 오늘의 추억 한 장을 뽑을 수 있어요.");
+      notifyUser("저금통이 열린 뒤에 오늘의 추억 한 장을 뽑을 수 있어요.");
       return;
     }
 

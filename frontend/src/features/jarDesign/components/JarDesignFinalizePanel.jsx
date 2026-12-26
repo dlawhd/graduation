@@ -192,7 +192,7 @@ export default function JarDesignFinalizePanel({
 
   if (draft.status === "FINALIZED") {
     return (
-      <section className="mt-8 rounded-[24px] border border-emerald-200 bg-emerald-50 p-6" aria-label="최종화 완료">
+      <section className="mt-8 rounded-[24px] border border-emerald-200 bg-emerald-50 p-6" aria-label="저금통 완성">
         <h3 className="text-lg font-black text-emerald-900">이미 저금통을 만들었어요</h3>
         <p className="mt-2 text-sm text-emerald-800">같은 Draft로 새 저금통을 중복 생성하지 않습니다.</p>
         {draft.finalizedJarId && <Link to={`/jars/${draft.finalizedJarId}`} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 text-sm font-black text-white">만든 저금통 보기</Link>}
@@ -201,7 +201,7 @@ export default function JarDesignFinalizePanel({
   }
 
   return (
-    <section className="mt-8 border-t border-violet-100 pt-8" aria-label="최종 미리보기와 저금통 만들기">
+    <section className="mt-8 border-t border-emerald-100 pt-8" aria-label="최종 미리보기와 저금통 만들기">
       {finalizing && <CreationExperience theme={form.theme} name={form.name} sceneryId={form.scenery}>
         {(bodyOnly || (isCustom && imageUrl)) && <div className="relative h-full w-full"><JarDesignImage bodyStyle={draft.bodyStyle} customBody={draft.customBody} photoFrame={draft.photoFrame} imageUrl={imageUrl} fillEmptyBody={bodyOnly} alt="만드는 중인 저금통" imageStyle={cutoutMaskStyle} imageRendering={draftImageRendering(draft)} slot={slot}/></div>}
       </CreationExperience>}
@@ -240,7 +240,7 @@ export default function JarDesignFinalizePanel({
                 allow3D {...draftTextureUrls(draft)} slot={slot} viewDisabled={formLocked} />
             )}
             {!isCustom && !bodyOnly && (
-              <div className={`flex h-full flex-col items-center justify-center p-8 text-center ${form.scenery ? "" : "bg-gradient-to-br from-violet-100 via-white to-pink-100"}`}>
+              <div className={`flex h-full flex-col items-center justify-center p-8 text-center ${form.scenery ? "" : "bg-gradient-to-br from-emerald-100 via-white to-pink-100"}`}>
                 {getThemeIcon(form.theme, 112)}
                 <p className="mt-4 text-lg font-black text-slate-800">기본 {THEME_LABELS[form.theme]} 저금통</p>
                 <p className="mt-2 text-sm leading-6 text-slate-500">커스텀 이미지 없이 기존 테마 저금통으로 만들어요.</p>
@@ -250,9 +250,9 @@ export default function JarDesignFinalizePanel({
           </JarSceneryPreview>
           </ThemePreviewStage>
           {isCustom && <button type="button" onClick={() => void retryPreview()} disabled={retryingPreview || formLocked}
-            className="mt-3 min-h-11 text-sm font-bold text-violet-700 disabled:opacity-50">{retryingPreview ? "이미지 불러오는 중..." : "이미지 다시 불러오기"}</button>}
+            className="mt-3 min-h-11 text-sm font-bold text-emerald-700 disabled:opacity-50">{retryingPreview ? "이미지 불러오는 중..." : "이미지 다시 불러오기"}</button>}
           <p className="mt-3 text-xs leading-5 text-slate-500">
-            {bodyOnly ? "선택한 저금통 모양과 저장한 투입구 위치" : draft.selectedDesignType === "AI" ? "선택한 AI 후보와 저장한 투입구 위치" : draft.selectedDesignType === "ORIGINAL" ? "정규화한 원본과 저장한 투입구 위치" : "기존 기본 Jar 생성 방식"}
+            {bodyOnly ? "선택한 저금통 모양과 저장한 투입구 위치" : draft.selectedDesignType === "AI" ? "선택한 AI 그림과 저장한 투입구 위치" : draft.selectedDesignType === "ORIGINAL" ? "선택한 원본과 저장한 투입구 위치" : "클래식 저금통"}
           </p>
         </div>
 
@@ -262,31 +262,31 @@ export default function JarDesignFinalizePanel({
               {resumeError && <p role="status" className="mb-2 text-sm text-amber-800">{resumeError}</p>}
               <input name="name" value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
                 maxLength="40" required disabled={formLocked} placeholder="예: 우리의 2026 추억 저금통"
-                className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 px-3 text-slate-800 outline-none focus:border-violet-400 disabled:bg-slate-50" />
+                className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 px-3 text-slate-800 outline-none focus:border-emerald-400 disabled:bg-slate-50" />
             </label>
             <label className="block text-sm font-bold text-slate-700 sm:col-span-2">설명
               <textarea name="description" value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
                 maxLength="200" rows="3" disabled={formLocked} placeholder="함께 담을 추억을 짧게 적어 주세요."
-                className="mt-2 w-full resize-none rounded-xl border border-slate-200 px-3 py-3 text-slate-800 outline-none focus:border-violet-400 disabled:bg-slate-50" />
+                className="mt-2 w-full resize-none rounded-xl border border-slate-200 px-3 py-3 text-slate-800 outline-none focus:border-emerald-400 disabled:bg-slate-50" />
             </label>
             {/* 기존 테마 분위기 선택은 이후 복구할 수 있도록 남겨둔다.
             <ThemeMoodPicker value={form.theme} onChange={(theme) => setForm((current) => ({ ...current, theme }))} disabled={formLocked} />
             */}
             <label className="block text-sm font-bold text-slate-700">최대 인원
               <input type="number" min="2" max="50" value={form.maxMembers} onChange={(event) => setForm((current) => ({ ...current, maxMembers: event.target.value }))}
-                required disabled={formLocked} className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 px-3 text-slate-800 outline-none focus:border-violet-400 disabled:bg-slate-50" />
+                required disabled={formLocked} className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 px-3 text-slate-800 outline-none focus:border-emerald-400 disabled:bg-slate-50" />
             </label>
             <label className="block text-sm font-bold text-slate-700 sm:col-span-2">오픈 날짜와 시간 (한국 시간)
               <input type="datetime-local" value={form.openAt} onChange={(event) => setForm((current) => ({ ...current, openAt: event.target.value }))}
-                required disabled={formLocked} className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 px-3 text-slate-800 outline-none focus:border-violet-400 disabled:bg-slate-50" />
-              <span className="mt-2 flex flex-wrap gap-2">{[[7, "일주일 뒤"], [30, "30일 뒤"], [100, "100일 뒤"]].map(([days, label]) => <button key={days} type="button" disabled={formLocked} onClick={() => setForm((current) => ({ ...current, openAt: jarOpenTimeAfterDays(days) }))} className="rounded-full bg-violet-50 px-3 py-2 text-xs font-bold text-violet-700">{label}</button>)}</span>
+                required disabled={formLocked} className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 px-3 text-slate-800 outline-none focus:border-emerald-400 disabled:bg-slate-50" />
+              <span className="mt-2 flex flex-wrap gap-2">{[[7, "일주일 뒤"], [30, "30일 뒤"], [100, "100일 뒤"]].map(([days, label]) => <button key={days} type="button" disabled={formLocked} onClick={() => setForm((current) => ({ ...current, openAt: jarOpenTimeAfterDays(days) }))} className="rounded-full bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">{label}</button>)}</span>
             </label>
           </div>
           <JarSceneryPicker value={form.scenery} onChange={(scenery) => setForm((current) => ({ ...current, scenery }))} disabled={formLocked} />
           {blockedReason && <p role="status" className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">{blockedReason}</p>}
           {error && <p role="alert" className="mt-5 rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{error}</p>}
           <button type="submit" disabled={submitLocked}
-            className="mt-6 min-h-12 w-full rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-500 px-4 py-3 text-sm font-black text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50">
+            className="mt-6 min-h-12 w-full rounded-xl bg-emerald-800 px-4 py-3 text-sm font-black text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50">
             {finalizing ? "저금통을 확정하는 중..." : "이 디자인으로 저금통 만들기"}
           </button>
         </form>
@@ -297,19 +297,19 @@ export default function JarDesignFinalizePanel({
 
 /** Finalize를 막는 이유를 API 호출 전에 구체적으로 안내한다. 서버도 같은 규칙을 최종 검증한다. */
 function getBlockedReason({ isCustom, slot, slotDirty, slotSaving, cutoutDirty, cutoutSaving, hasProcessing, previewReady }) {
-  if (hasProcessing) return "AI 후보를 만드는 중에는 최종화할 수 없어요. 생성이 끝난 뒤 다시 시도해 주세요.";
-  if (cutoutSaving) return "배경 제거 외곽선을 저장하는 중이에요. 저장이 끝난 뒤 최종화할 수 있어요.";
+  if (hasProcessing) return "AI 그림을 만드는 중에는 완성할 수 없어요. 생성이 끝난 뒤 다시 시도해 주세요.";
+  if (cutoutSaving) return "배경 제거 외곽선을 저장하는 중이에요. 저장이 끝난 뒤 완성할 수 있어요.";
   if (cutoutDirty) return "배경 제거 외곽선 편집 내용을 먼저 저장해 주세요.";
-  if (slotSaving) return "투입구 위치를 저장하는 중이에요. 저장이 끝난 뒤 최종화할 수 있어요.";
+  if (slotSaving) return "투입구 위치를 저장하는 중이에요. 저장이 끝난 뒤 완성할 수 있어요.";
   if (slotDirty) return "투입구 편집 내용을 먼저 저장해 주세요.";
-  if (isCustom && !slot) return "커스텀 디자인은 투입구 위치와 크기를 먼저 저장해야 해요.";
+  if (isCustom && !slot) return "직접 만든 저금통은 투입구 위치와 크기를 먼저 저장해야 해요.";
   if (!previewReady) return "최종 이미지를 확인한 뒤 저금통을 만들 수 있어요.";
   return "";
 }
 
 function toFinalizeMessage(failure) {
   if (failure.code === "DRAFT_SLOT_REQUIRED") return "투입구 위치와 크기를 먼저 저장해 주세요.";
-  if (failure.code === "DRAFT_PROCESSING_FINALIZE_BLOCKED") return "AI 후보 생성이 끝난 뒤 다시 시도해 주세요.";
+  if (failure.code === "DRAFT_PROCESSING_FINALIZE_BLOCKED") return "AI 그림 생성이 끝난 뒤 다시 시도해 주세요.";
   if (failure.code === "FINALIZE_TARGET_CHANGED" || failure.code === "DRAFT_SLOT_TARGET_CHANGED") return "다른 화면에서 디자인이 바뀌었어요. 최신 상태를 확인한 뒤 다시 시도해 주세요.";
   if (failure.code === "DRAFT_ALREADY_FINALIZED") return "이미 이 Draft로 저금통을 만들었어요. 새로고침해 결과를 확인해 주세요.";
   return failure.message;

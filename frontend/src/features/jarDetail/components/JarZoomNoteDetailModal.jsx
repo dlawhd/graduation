@@ -156,12 +156,13 @@ export default function JarZoomNoteDetailModal({
   // 사진 이동 때는 초점을 옮기지 않고, 확대창을 열고 닫을 때만 복구한다.
   useEffect(() => {
     if (!currentImage) return undefined;
-    const previous = imageReturnFocusRef.current, overflow = document.body.style.overflow;
+    const previous = imageReturnFocusRef.current;
     previous?.blur?.(); imageCloseRef.current?.focus();
-    document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = overflow;
-      if (previous?.isConnected) previous.focus();
+      // 부모 창의 초점 복구가 끝난 뒤 확대를 시작한 사진으로 돌아간다.
+      requestAnimationFrame(() => {
+        if (previous?.isConnected && !imageCloseRef.current) previous.focus({ preventScroll: true });
+      });
     };
   }, [Boolean(currentImage)]);
 

@@ -27,7 +27,7 @@ export function createJarKickPath(stage, jar, direction, random = Math.random, l
   const width = rightAt(1) - leftAt(1);
   const height = bottom - top;
   let x = 0, y = 0, angle = 0;
-  let vx = direction * width * (2.55 + random() * .7);
+  let vx = direction * width * (2.65 + random() * .7);
   let vy = -height * (1.15 + random() * .75);
   let spin = direction * (500 + random() * 150);
   const keyframes = [];

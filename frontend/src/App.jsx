@@ -17,23 +17,21 @@ import { useHeaderMenu } from "./utils/useHeaderMenu";
 import StatusNotice from "./components/feedback/StatusNotice";
 import FeedbackToast from "./components/feedback/FeedbackToast";
 import LoginSuccess from "./pages/LoginSuccess";
-import OperatorPasskeyPage from "./pages/OperatorPasskeyPage";
-import InvitePage from "./pages/InvitePage";
+const OperatorPasskeyPage = lazy(() => import("./pages/OperatorPasskeyPage"));
+const InvitePage = lazy(() => import("./pages/InvitePage"));
 import { useRequestGate } from "./api/useRequestGate";
 import { createCoalescedRefresh } from "./api/coalescedRefresh.mjs";
 import apiClient, { beginAuthChange, finishAuthChange, clearCsrf, fetchCsrf } from "./api/apiClient";
-import SignupPage from "./pages/SignupPage";
+const SignupPage = lazy(() => import("./pages/SignupPage"));
 /*
  * 자체 로그인 아이디 찾기 페이지
  */
-import FindLoginIdPage
-  from "./pages/FindLoginIdPage";
+const FindLoginIdPage = lazy(() => import("./pages/FindLoginIdPage"));
 import NicknameEditor from "./components/profile/NicknameEditor";
 /*
  * LOCAL 계정 비밀번호 찾기 / 재설정 페이지
  */
-import FindPasswordPage
-  from "./pages/FindPasswordPage";
+const FindPasswordPage = lazy(() => import("./pages/FindPasswordPage"));
 import {
   AUTH_SESSION_EXPIRED_EVENT,
 } from "./api/authSessionUtils";
@@ -1483,7 +1481,8 @@ useEffect(() => {
 
         {/* 페이지 본문 */}
         <main>
-        <Routes>
+        <Suspense fallback={<StatusNotice type="loading" title="화면을 준비하고 있어요." />}>
+      <Routes>
           {/*
            * App에서 이미 확인한 로그인 정보를 Home에 전달한다.
            *
@@ -1588,6 +1587,7 @@ useEffect(() => {
             </Link>
           </section>} />
         </Routes>
+      </Suspense>
       </main>
     </div>
     </OnboardingProvider>

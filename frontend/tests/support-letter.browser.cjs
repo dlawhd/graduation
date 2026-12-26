@@ -29,7 +29,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIH
    await context.routeWebSocket('**/*',s=>new URL(s.url()).host===new URL(base).host?s.connectToServer():s.close());
    const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
    await page.goto(base+'/support/login-help');
-   await page.getByRole('heading',{name:'어떤 어려움이 있었나요?',exact:true}).waitFor();
+   await page.getByRole('heading',{name:'로그인이 어려우신가요?',exact:true}).waitFor();
    await page.getByLabel('문의 제목',{exact:true}).waitFor();await page.evaluate(()=>document.fonts.ready);
    const header=page.locator('header').first(),submit=page.getByRole('button',{name:'문의 접수하기',exact:true});
    const headerTheme=()=>header.evaluate(el=>{
@@ -39,12 +39,12 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIH
     return {background,backgroundRgb:Array.from(paint.getImageData(0,0,1,1).data),brand:getComputedStyle(el.querySelector('a p')).color};
    });
    const originalHeader=await headerTheme();assert.equal(originalHeader.backgroundRgb.slice(0,3).every(value=>value>=250),true);
-   const background=await page.locator('.support-letter-page').evaluate(el=>getComputedStyle(el).backgroundColor);
+   const background=await page.locator('.support-center').evaluate(el=>getComputedStyle(el).backgroundColor);
    assert.equal(await page.getByRole('combobox').count(),0);
    assert.equal(await submit.isDisabled(),true);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-   assert.equal(await page.locator('.support-letter-art').isVisible(),width>=640);
-   await page.getByText('답변은 같은 브라우저에서 확인해 주세요.',{exact:true}).waitFor();
+   assert.equal(await page.locator('.sc-heading').isVisible(),true);
+   await page.getByText('문의와 답변은 접수한 브라우저에 연결돼요.',{exact:true}).waitFor();
    if(output)await page.screenshot({path:path.join(output,`guest-${width}.png`),fullPage:true});
 
    await page.getByLabel('문의 제목',{exact:true}).fill('로그인 문제');
@@ -68,20 +68,21 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIH
    await page.getByRole('navigation',{name:'도움말 메뉴'}).getByRole('link',{name:'도움말',exact:true}).click();
    await page.getByRole('heading',{name:'어떤 도움이 필요하세요?',exact:true}).waitFor();
    assert.deepEqual(await headerTheme(),originalHeader);
-   assert.equal(await page.locator('.support-letter-page').evaluate(el=>getComputedStyle(el).backgroundColor),background);
+   assert.equal(await page.locator('.support-center').evaluate(el=>getComputedStyle(el).backgroundColor),background);
    assert.equal(await page.locator('.support-letter-art').count(),0);
-   await page.getByText('로그인이 안 돼요',{exact:true}).click();
+   const question = page.locator('details').filter({hasText:'로그인이 안 돼요'});
+   if (!await question.evaluate(el => el.open)) await question.locator('summary').click();
    await page.getByText('아이디와 비밀번호를 확인하고, 문제가 계속되면 로그인 도움 문의를 이용해 주세요.',{exact:true}).waitFor();
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    if(output){await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:path.join(output,`help-${width}.png`),fullPage:true});}
    await page.getByRole('link',{name:'내 문의',exact:true}).click();
    await page.getByRole('heading',{name:'내 문의',exact:true}).waitFor();
-   await page.getByText('로그인 후 문의를 확인할 수 있어요.',{exact:true}).waitFor();
+   await page.getByText('로그인 후 내 문의를 확인할 수 있어요.',{exact:true}).waitFor();
    assert.deepEqual(await headerTheme(),originalHeader);
-   assert.equal(await page.locator('.support-letter-page').evaluate(el=>getComputedStyle(el).backgroundColor),background);
+   assert.equal(await page.locator('.support-center').evaluate(el=>getComputedStyle(el).backgroundColor),background);
    await page.getByRole('link',{name:'도움말',exact:true}).last().click();
    await page.getByRole('heading',{name:'어떤 도움이 필요하세요?',exact:true}).waitFor();
-   await page.getByRole('link',{name:'로그인 문제 도움',exact:true}).click();
+   await page.getByRole('link',{name:'로그인 문제 문의',exact:true}).click();
    await page.getByLabel('문의 제목',{exact:true}).waitFor();
    assert.deepEqual(await headerTheme(),originalHeader);
    assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);

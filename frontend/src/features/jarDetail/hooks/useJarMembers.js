@@ -1,3 +1,4 @@
+import { askUser, notifyUser } from "../../../components/userFeedback";
 import { useRequestGate } from "../../../api/useRequestGate";
 import { useCallback, useEffect, useMemo, useState, useRef, useLayoutEffect } from "react";
 import apiClient, { fetchCsrf } from "../../../api/apiClient";
@@ -107,16 +108,16 @@ export function useJarMembers({ jarId, jar, navigate, loadJarDetail }) {
   const handleLeaveJar = useCallback(async () => {
     if (mutationPending.current) return;
     if (!canLeaveJar) {
-      window.alert("방장은 저금통을 바로 나갈 수 없어요.");
+      notifyUser("방장은 저금통을 바로 나갈 수 없어요.");
       return;
     }
 
     if (jar?.favorite) {
-      window.alert("즐겨찾기에 추가한 저금통이에요. 즐겨찾기를 해제한 뒤 나갈 수 있어요.");
+      notifyUser("즐겨찾기에 추가한 저금통이에요. 즐겨찾기를 해제한 뒤 나갈 수 있어요.");
       return;
     }
 
-    const ok = window.confirm(
+    const ok = await askUser(
       "정말 이 저금통에서 나갈까요?\n나가면 다시 초대를 받아야 들어올 수 있어요."
     );
 
@@ -133,7 +134,7 @@ export function useJarMembers({ jarId, jar, navigate, loadJarDetail }) {
       await apiClient.post(`/api/v1/jars/${jarId}/leave`);
       if (!current()) return;
 
-      window.alert("저금통에서 나갔어요.");
+      notifyUser("저금통에서 나갔어요.");
       navigate("/jars", { replace: true });
     } catch (e) {
       if (!current()) return;
@@ -143,7 +144,7 @@ export function useJarMembers({ jarId, jar, navigate, loadJarDetail }) {
         e?.message ||
         "저금통 나가기에 실패했어요.";
 
-      window.alert(serverMessage);
+      notifyUser(serverMessage);
     } finally {
       if (current()) { mutationPending.current = false; setLeaveLoading(false); }
     }
@@ -156,11 +157,11 @@ export function useJarMembers({ jarId, jar, navigate, loadJarDetail }) {
     async (targetUserId, nextRole) => {
       if (mutationPending.current) return;
       if (!canChangeMemberRole) {
-        window.alert("멤버 역할 변경은 방장만 할 수 있어요.");
+        notifyUser("멤버 역할 변경은 방장만 할 수 있어요.");
         return;
       }
 
-      const ok = window.confirm(
+      const ok = await askUser(
         `이 멤버의 역할을 ${ROLE_LABEL[nextRole] || nextRole}(으)로 바꿀까요?`
       );
 
@@ -186,7 +187,7 @@ export function useJarMembers({ jarId, jar, navigate, loadJarDetail }) {
         await loadJarDetail();
         if (!current()) return;
 
-        window.alert("멤버 역할을 변경했어요.");
+        notifyUser("멤버 역할을 변경했어요.");
       } catch (e) {
         if (!current()) return;
         const serverMessage =
@@ -195,7 +196,7 @@ export function useJarMembers({ jarId, jar, navigate, loadJarDetail }) {
           e?.message ||
           "멤버 역할 변경에 실패했어요.";
 
-        window.alert(serverMessage);
+        notifyUser(serverMessage);
       } finally {
         if (current()) { mutationPending.current = false; setRoleUpdateLoadingId(null); }
       }
@@ -210,16 +211,16 @@ export function useJarMembers({ jarId, jar, navigate, loadJarDetail }) {
     async (targetUserId, targetName, targetRole) => {
       if (mutationPending.current) return;
       if (!canKickMembers) {
-        window.alert("멤버 강퇴는 방장 또는 관리자만 할 수 있어요.");
+        notifyUser("멤버 강퇴는 방장 또는 관리자만 할 수 있어요.");
         return;
       }
 
       if (targetRole === "OWNER") {
-        window.alert("방장은 강퇴할 수 없어요.");
+        notifyUser("방장은 강퇴할 수 없어요.");
         return;
       }
 
-      const ok = window.confirm(
+      const ok = await askUser(
         `${targetName || "이 멤버"}님을 저금통에서 내보낼까요?`
       );
 
@@ -241,7 +242,7 @@ export function useJarMembers({ jarId, jar, navigate, loadJarDetail }) {
         await loadJarDetail();
         if (!current()) return;
 
-        window.alert("멤버를 강퇴했어요.");
+        notifyUser("멤버를 강퇴했어요.");
       } catch (e) {
         if (!current()) return;
         const serverMessage =
@@ -250,7 +251,7 @@ export function useJarMembers({ jarId, jar, navigate, loadJarDetail }) {
           e?.message ||
           "멤버 강퇴에 실패했어요.";
 
-        window.alert(serverMessage);
+        notifyUser(serverMessage);
       } finally {
         if (current()) { mutationPending.current = false; setKickLoadingId(null); }
       }

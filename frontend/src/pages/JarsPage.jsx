@@ -74,12 +74,13 @@ const PAGE_SIZES = [1, 3, 9];
 const DEFAULT_PAGE_SIZE = 9;
 
 function readShelfPageSize(key) {
-  if (!key) return DEFAULT_PAGE_SIZE;
+  const fallback = window.matchMedia("(max-width: 639px)").matches ? 3 : DEFAULT_PAGE_SIZE;
+  if (!key) return fallback;
   try {
     const size = Number(window.localStorage.getItem(key));
-    return PAGE_SIZES.includes(size) ? size : DEFAULT_PAGE_SIZE;
+    return PAGE_SIZES.includes(size) ? size : fallback;
   } catch {
-    return DEFAULT_PAGE_SIZE;
+    return fallback;
   }
 }
 
@@ -1021,7 +1022,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
               {(search || shelfState !== "ALL" || favoritesOnly) && <button type="button" onClick={() => { setSearchInput(""); setSearch(""); setShelfState("ALL"); setFavoritesOnly(false); }} className="min-h-11 px-3 text-sm text-slate-600 underline">초기화</button>}
             </div>
             <div role="group" aria-label="한 페이지에 표시할 저금통 개수" className="jar-shelf-page-size ml-auto flex flex-wrap items-center gap-2">
-              <span aria-hidden="true" className="text-sm font-semibold">저금통 개수</span>
+              <span aria-hidden="true" className="text-sm font-semibold">페이지당 보기</span>
               <div className="inline-flex gap-1">
                 {PAGE_SIZES.map((size) => (
                   <button

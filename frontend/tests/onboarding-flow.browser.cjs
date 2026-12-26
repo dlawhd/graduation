@@ -1,3 +1,10 @@
+async function chooseClassic(page) {
+  await page.getByRole("link", { name: /준비된 모양 고르기/ }).click();
+  await page.getByRole("button", { name: "저금통 모양만 사용하기", exact:true }).click();
+  await page.getByRole("link", { name: "클래식", exact:true }).click();
+  await page.locator(".catalog-card .classic-particle").first().waitFor({state:"attached"});
+  await page.locator(".catalog-start").click();
+}
 /** 실제 앱에서 환영, 제작 방식, 쪽지 저장과 안내 다시 보기를 검증한다. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
@@ -120,10 +127,10 @@ async function replay(page, label) {
     await choices.waitFor();
     assert.equal(progress.get("WELCOME").status, "COMPLETED");
     const methods = page.getByRole("group", { name: "저금통 만들기 방식" });
-    assert.equal(await methods.getByRole("link").count(), 4);
+    assert.equal(await methods.getByRole("link").count(), 3);
     await page.getByRole("dialog", { name: "만들기 방식을 골라보세요" }).getByRole("button", { name: "확인" }).waitFor();
-    await methods.getByRole("link", { name: /기본 테마 고르기/ }).click();
-    await page.getByRole("heading", { name: "어떤 저금통을 만들고 싶어요?" }).waitFor();
+    await chooseClassic(page);
+    await page.locator('input[name="name"]').waitFor();
     assert.match(page.url(), /mode=default/);
     assert.equal(progress.get("JAR_CREATE").status, "COMPLETED");
     assert.equal(await page.getByRole("dialog").count(), 0);
@@ -134,7 +141,7 @@ async function replay(page, label) {
     await page.keyboard.press("Escape");
     await choices.waitFor({ state: "hidden" });
 
-    await methods.getByRole("link", { name: /기본 테마 고르기/ }).click();
+    await chooseClassic(page);
     await page.locator('input[name="name"]').fill("우리의 첫 저금통");
     await page.locator('input[name="openAt"]').fill("2099-12-25T12:00");
     await page.getByRole("button", { name: "저금통 만들기", exact: true }).click();
@@ -210,6 +217,7 @@ async function replay(page, label) {
     await inviteGuide.getByRole("button", { name: "다음", exact: true }).click();
     await inviteGuide.getByRole("heading", { name: "필요 없어진 코드는 폐기할 수 있어요" }).waitFor();
     await page.getByRole("button", { name: "초대코드 폐기", exact: true }).click();
+    await page.locator("dialog.jar-confirm").getByRole("button", { name: "확인" }).click();
     await inviteGuide.getByRole("heading", { name: "초대코드가 목록에서 사라졌어요" }).waitFor();
     assert.equal(await page.getByText(/\/invite\/(GUIDE1|REVOKED2)/).count(), 0);
     await inviteGuide.getByRole("button", { name: "안내 완료", exact: true }).click();
@@ -248,8 +256,8 @@ async function replay(page, label) {
     const mobileGuide = mobile.page.locator(".guide-spotlight-card");
     await mobileGuide.getByRole("button", { name: "확인", exact: true }).click();
     await mobileGuide.waitFor({ state: "hidden" });
-    await mobile.page.getByRole("link", { name: /기본 테마 고르기/ }).click();
-    await mobile.page.getByRole("heading", { name: "어떤 저금통을 만들고 싶어요?" }).waitFor();
+    await chooseClassic(mobile.page);
+    await mobile.page.locator('input[name="name"]').waitFor();
     assert.deepEqual(mobile.errors, []);
     console.log("PASS onboarding flow on desktop and mobile");
   } finally {

@@ -2,6 +2,7 @@
 /* ✅ Tailwind 전체 스타일 불러오기 */
 @import "tailwindcss";
 @import "./interactionFeedback.css";
+@import "./interface.css";
 
 /* 같은 폰트를 직접 제공해 기기별 설치 여부와 외부 CDN 연결에 의존하지 않는다. */
 @font-face {

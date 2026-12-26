@@ -36,18 +36,19 @@ async function setup(browser,width){
  try{for(const width of [1280,390]){
   const t=await setup(browser,width),{page,emit,ready}=t;
   await page.goto(base+'/tests/user-state-preview.html');
-  try {await page.getByRole('button',{name:'내가 넣은 쪽지',exact:true}).waitFor({timeout:10000});}
+  try {await page.getByRole('button',{name:'쪽지 확인',exact:true}).waitFor({timeout:10000});}
   catch(e){console.log(await page.locator('body').innerText(),t.errors,await page.evaluate(()=>window.fixture?.requests));throw e;}await ready();
   assert.equal(await page.evaluate(()=>window.fixture.requests.some(r=>/\/notes(?:\?|$)/.test(r.url))),false,JSON.stringify(await page.evaluate(()=>window.fixture.requests)));
-  await page.getByRole('button',{name:'내가 넣은 쪽지',exact:true}).click();
-  const modal=page.getByRole('dialog',{name:'내가 넣은 쪽지'});
+  await page.getByRole('button',{name:'쪽지 확인',exact:true}).click();
+  const modal=page.getByRole('dialog',{name:'쪽지 확인'});
   await modal.getByText('내 쪽지 11개',{exact:true}).waitFor();
   await modal.getByRole('button',{name:/나의 추억 1\s/}).click();
-  await modal.getByText('내가 남긴 본문 1',{exact:true}).waitFor();
-  assert.equal(await modal.getByRole('img').count(),1);
+  const detail=page.getByRole('dialog',{name:'쪽지 상세 보기'});
+  await detail.getByText('내가 남긴 본문 1',{exact:true}).waitFor();
+  assert.equal(await detail.getByRole('img').count(),1);
   require('node:fs').mkdirSync('../build/realtime-own-notes',{recursive:true});
   await page.screenshot({path:`../build/realtime-own-notes/own-notes-${width}.png`});
-  const photoButton=modal.getByRole('button',{name:'1번째 사진 크게 보기',exact:true});
+  const photoButton=detail.getByRole('button',{name:'1번째 사진 크게 보기',exact:true});
   const thumbnail=await photoButton.getByRole('img').getAttribute('src');
   const readsBefore=await page.evaluate(()=>window.fixture.requests.filter(r=>r.url.includes('/notes/')).length);
   await photoButton.click();
@@ -63,40 +64,41 @@ async function setup(browser,width){
   assert.equal(await imageViewer.getByRole('button',{name:'원본 사진 닫기',exact:true}).evaluate(b=>b===document.activeElement),true);
   await page.screenshot({path:`../build/realtime-own-notes/original-photo-${width}.png`});
   await page.keyboard.press('Escape');await imageViewer.waitFor({state:'hidden'});
-  await modal.waitFor();assert.equal(await photoButton.evaluate(b=>b===document.activeElement),true);
+  await detail.waitFor();assert.equal(await photoButton.evaluate(b=>b===document.activeElement),true);
   assert.equal(await page.evaluate(()=>document.body.style.overflow),'hidden');
   await photoButton.click();await original.waitFor();await imageViewer.getByRole('button',{name:'원본 사진 닫기',exact:true}).click();
-  await modal.waitFor();await photoButton.click();await original.waitFor();
-  await imageViewer.click({position:width===390?{x:195,y:100}:{x:5,y:300}});await imageViewer.waitFor({state:'hidden'});await modal.waitFor();
+  await detail.waitFor();await photoButton.click();await original.waitFor();
+  await imageViewer.click({position:width===390?{x:195,y:100}:{x:5,y:300}});await imageViewer.waitFor({state:'hidden'});await detail.waitFor();
   passed.push({width,test:'own-note-original-photo-not-thumbnail-escape-close-backdrop-focus-no-api'});
-  assert.equal(await modal.getByText('댓글',{exact:true}).count(),0);
-  await modal.getByRole('button',{name:'← 내 쪽지 목록',exact:true}).click();
-  await modal.getByRole('button',{name:'다음',exact:true}).click();await modal.getByText('내 쪽지 11개',{exact:true}).waitFor();
+  assert.equal(await detail.getByText('댓글',{exact:true}).count(),0);
+  await detail.getByRole('button',{name:'← 목록으로',exact:true}).click();
+  await modal.getByRole('button',{name:'다음 페이지',exact:true}).click();await modal.getByText('내 쪽지 11개',{exact:true}).waitFor();
   await modal.getByRole('button',{name:/나의 추억 11/}).waitFor();
-  await modal.getByLabel('내 쪽지 검색').fill('나의 추억 5');await modal.getByRole('button',{name:'검색',exact:true}).click();
+  await modal.getByLabel('제목, 내용, 태그 검색').fill('나의 추억 5');await page.keyboard.press('Enter');
   await modal.getByText('내 쪽지 1개',{exact:true}).waitFor();
-  await modal.getByLabel('내 쪽지 검색').fill('없는 내용');await modal.getByRole('button',{name:'검색',exact:true}).click();
-  await modal.getByText('검색 결과가 없어요.',{exact:true}).waitFor();
+  await modal.getByLabel('제목, 내용, 태그 검색').fill('없는 내용');await page.keyboard.press('Enter');
+  await modal.getByText('검색 조건에 맞는 쪽지가 없어요.',{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   await page.keyboard.press('Escape');await modal.waitFor({state:'hidden'});
-  assert.equal(await page.getByRole('button',{name:'내가 넣은 쪽지',exact:true}).evaluate(b=>b===document.activeElement),true);
+  assert.equal(await page.getByRole('button',{name:'쪽지 확인',exact:true}).evaluate(b=>b===document.activeElement),true);
   passed.push({width,test:'own-notes-list-detail-attachment-search-page-empty-focus'});
 
   await t.context.route('**/tests/own-note-missing.png',route=>route.fulfill({status:404,body:'missing'}));
   await page.evaluate(()=>window.fixture.notes[1].attachments[0].url=location.origin+'/tests/own-note-missing.png');
-  await page.getByRole('button',{name:'내가 넣은 쪽지',exact:true}).click();
+  await page.getByRole('button',{name:'쪽지 확인',exact:true}).click();
   await modal.getByRole('button',{name:/나의 추억 2\s/}).click();
-  await modal.getByRole('button',{name:'1번째 사진 크게 보기',exact:true}).click();
+  await detail.getByRole('button',{name:'1번째 사진 크게 보기',exact:true}).click();
   await imageViewer.getByRole('alert').filter({hasText:'원본 사진을 불러오지 못했어요.'}).waitFor();
-  await imageViewer.getByRole('button',{name:'원본 사진 닫기',exact:true}).click();await modal.waitFor();
-  await modal.getByText('내가 남긴 본문 2',{exact:true}).waitFor();await page.keyboard.press('Escape');
+  await imageViewer.getByRole('button',{name:'원본 사진 닫기',exact:true}).click();await detail.waitFor();
+  await detail.getByText('내가 남긴 본문 2',{exact:true}).waitFor();await page.keyboard.press('Escape');
+  await modal.waitFor(); await page.keyboard.press('Escape'); await modal.waitFor({state:'hidden'});
   passed.push({width,test:'own-note-original-photo-failure-keeps-note-readable'});
 
-  await page.evaluate(()=>window.fixture.failMine=true);await page.getByRole('button',{name:'내가 넣은 쪽지',exact:true}).click();
-  await modal.getByRole('alert').filter({hasText:'내 목록 시험 오류'}).waitFor();await modal.getByRole('button',{name:'다시 확인',exact:true}).click();
+  await page.evaluate(()=>window.fixture.failMine=true);await page.getByRole('button',{name:'쪽지 확인',exact:true}).click();
+  await modal.getByRole('alert').filter({hasText:'내 목록 시험 오류'}).waitFor();await modal.getByRole('alert').getByRole('button',{name:'다시 불러오기',exact:true}).click();
   await modal.getByText('내 쪽지 11개',{exact:true}).waitFor();
   await page.evaluate(()=>window.fixture.deferDetail=true);await modal.getByRole('button',{name:/나의 추억 1\s/}).click();
-  await page.waitForFunction(()=>window.fixture.pending.length===1);await modal.getByRole('button',{name:'← 내 쪽지 목록',exact:true}).click();
+  await page.waitForFunction(()=>window.fixture.pending.length===1);await detail.getByRole('button',{name:'← 목록으로',exact:true}).click();
   await page.evaluate(()=>window.fixture.pending.shift()());await page.waitForTimeout(80);
   assert.equal(await modal.getByText('내가 남긴 본문 1',{exact:true}).count(),0);await page.keyboard.press('Escape');
   passed.push({width,test:'own-notes-error-retry-stale-detail'});
@@ -128,10 +130,10 @@ async function setup(browser,width){
   await page.getByRole('link',{name:'내 저금통 시험',exact:true}).click();await ready();
   await page.getByText('실시간 변경된 이름',{exact:true}).first().waitFor();
   await page.evaluate(()=>window.fixture.jar.name='목록도 갱신');emit({type:'JAR_LIST_CHANGED',jarId:7});await page.getByText('목록도 갱신',{exact:true}).first().waitFor();
-  await page.getByRole('link',{name:'상세 시험',exact:true}).click();await page.getByRole('button',{name:'내가 넣은 쪽지',exact:true}).waitFor();await ready();
+  await page.getByRole('link',{name:'상세 시험',exact:true}).click();await page.getByRole('button',{name:'쪽지 확인',exact:true}).waitFor();await ready();
   await page.evaluate(()=>window.fixture.removed=true);emit({type:'JAR_ACCESS_REVOKED',jarId:7});
   await page.getByText('저금통 참여 상태가 변경됐어요.',{exact:true}).waitFor();
-  assert.equal(await page.getByRole('button',{name:'내가 넣은 쪽지',exact:true}).count(),0);
+  assert.equal(await page.getByRole('button',{name:'쪽지 확인',exact:true}).count(),0);
   passed.push({width,test:'jar-list-update-and-revocation-navigation'});
   assert.deepEqual(t.errors,[]);await t.context.close();
 
@@ -144,12 +146,12 @@ async function setup(browser,width){
   await p.evaluate(()=>{const f=window.fixture.state();f.tickets[0].status='WAITING_USER';f.messages.push({messageId:1,inquiryId:1,role:'OPERATOR',content:'운영자가 보낸 새 답변'});});
   s.emit({type:'SUPPORT_CHANGED',inquiryId:1});await p.getByText('운영자가 보낸 새 답변',{exact:true}).waitFor();
   assert.equal(await p.getByLabel('추가 문의 내용').inputValue(),'저장 전 작성 중인 글');assert.equal(await p.getByAltText('선택한 화면 자료 미리보기').count(),1);
-  await p.evaluate(()=>window.fixture.state().tickets[0].status='RESOLVED');s.emit({type:'SUPPORT_CHANGED',inquiryId:1});await p.getByText('해결된 문의예요.',{exact:false}).waitFor();
-  await p.getByRole('button',{name:'아직 문제가 있어요 · 다시 문의',exact:true}).click();await p.getByLabel('추가 문의 내용').waitFor();
+  await p.evaluate(()=>window.fixture.state().tickets[0].status='RESOLVED');s.emit({type:'SUPPORT_CHANGED',inquiryId:1});await p.getByText('해결된 문의예요. 문제가 계속되면 다시 열고 설명을 이어갈 수 있어요.',{exact:true}).waitFor();
+  await p.getByRole('button',{name:'이 문의 다시 열기',exact:true}).click();await p.getByLabel('추가 문의 내용').waitFor();
   assert.equal(await p.getByLabel('추가 문의 내용').inputValue(),'저장 전 작성 중인 글');
   assert.equal(await p.getByAltText('선택한 화면 자료 미리보기').count(),1);
   passed.push({width,test:'support-live-reply-resolve-reopen-preserves-draft-and-file'});
-  await p.getByRole('link',{name:'← 문의 목록',exact:true}).click();await s.ready();
+  await p.getByRole('link',{name:'← 내 문의 목록',exact:true}).click();await s.ready();
   await p.evaluate(()=>window.fixture.state().tickets[0].status='RESOLVED');s.emit({type:'SUPPORT_CHANGED',inquiryId:1});await p.getByText(/해결 완료/).waitFor();
   await p.getByRole('link',{name:'운영 문의함',exact:true}).first().click();
   // 운영 권한이 없는 계정에는 목록이나 실시간 구독을 열지 않는다.
@@ -162,8 +164,8 @@ async function setup(browser,width){
   await o.getByRole('button',{name:'문의 접수하기',exact:true}).click();await o.getByRole('heading',{name:'운영 상태 문의',exact:true}).waitFor();
   await o.getByRole('link',{name:'운영 문의함',exact:true}).first().click();await operator.ready(9);
   await o.evaluate(()=>window.fixture.state().tickets[0].status='RESOLVED');operator.emit({type:'SUPPORT_CHANGED',inquiryId:1},9);
-  await o.getByRole('link',{name:/운영 상태 문의/}).getByText(/해결 완료/).waitFor();
-  await o.getByRole('link',{name:/운영 상태 문의/}).click();await operator.ready(9);
+  await o.getByRole('complementary',{name:'운영 문의 목록'}).getByRole('button',{name:/운영 상태 문의/}).getByText(/해결 완료/).waitFor();
+  await o.getByRole('complementary',{name:'운영 문의 목록'}).getByRole('button',{name:/운영 상태 문의/}).click();await operator.ready(9);
   await o.evaluate(()=>window.fixture.state().tickets[0].status='IN_PROGRESS');operator.emit({type:'SUPPORT_CHANGED',inquiryId:1},9);
   await o.getByLabel('운영자 답변',{exact:true}).waitFor();
   await o.goto(base+'/tests/support-preview.html?realtime=1&entry='+encodeURIComponent('/support/login-help'));

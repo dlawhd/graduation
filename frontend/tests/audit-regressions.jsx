@@ -18,10 +18,10 @@ function Fixture() {
   const [notes, setNotes] = useState([]), [pagination, setPagination] = useState({});
   const [loading, setLoading] = useState(false), [error, setError] = useState("");
   const socket = useStompClient();
-  const loadNotes = useCallback(async ({ page = 0, q = "", tag = "" } = {}) => {
+  const loadNotes = useCallback(async ({ page = 0, q = "", tag = "", scope } = {}) => {
     setLoading(true);
     try {
-      const response = await apiClient.get("/api/v1/jars/10/notes", { params: { page, size: 3, q, tag } });
+      const response = await apiClient.get(scope === "MINE" ? "/api/v1/jars/10/notes/mine" : "/api/v1/jars/10/notes", { params: { page, size: 3, q, tag } });
       setNotes(response.data.data.items); setPagination(response.data.data);
     } finally { setLoading(false); }
   }, []);

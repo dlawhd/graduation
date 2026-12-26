@@ -69,7 +69,7 @@ export default function AiStudio({ draft, body, originalUrl, urls, busy, process
       <div className="ai-history">
         <div className="flex items-center justify-between gap-2 text-xs">
           <h3 className="font-black">만든 그림 {results.length}장{history.length > results.length && ` / 실패 ${history.length - results.length}건`}</h3>
-          <select aria-label="후보 필터" value={view.filter} onChange={e => setView({...view, filter:e.target.value, original:false})}>
+          <select aria-label="만든 그림 필터" value={view.filter} onChange={e => setView({...view, filter:e.target.value, original:false})}>
             <option value="ALL">모든 스타일</option>
             {AI_STYLE_PREVIEWS.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
           </select>

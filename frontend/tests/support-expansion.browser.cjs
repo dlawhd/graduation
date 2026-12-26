@@ -31,7 +31,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIH
    const photo=name=>picker.getByRole('button',{name:new RegExp(name+'[.]png')});
    for(const name of ['f','c','a','e','b'])await photo(name).click();
    await photo('d').click();
-   await picker.getByRole('alert').filter({hasText:'최대 5개'}).waitFor();
+   await picker.getByRole('alert').filter({hasText:'더 첨부할 수 있는 자리가 없어요'}).waitFor();
    await photo('c').click();
    assert.match(await photo('a').innerText(), /2/);
    await picker.getByRole('button',{name:'4개 첨부하기',exact:true}).click();

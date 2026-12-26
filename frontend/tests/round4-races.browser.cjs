@@ -87,7 +87,7 @@ const currentCard = {hasTodayDraw: true, dailyDraw: {drawId: 91, drawDate: "2026
       passed.push({width, scenario: "draw-navigation"});
 
       const startCreation = async () => {
-        await page.goto(base + "/tests/round4-races.html?body=CAT&step=image");
+        await page.goto(base + "/tests/round4-races.html?catalog=1&catalogMode=photo&body=CAT&step=image");
         await page.getByRole("tab", {name: "이미지 불러오기"}).click();
         const image = await page.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 64;
           c.getContext("2d").fillRect(0, 0, 64, 64); return c.toDataURL().split(",")[1]; });

@@ -30,3 +30,15 @@ export function resumableDesignStep(draft, confirmedSelection, savedStep) {
   const needsComposition = Boolean(draft.bodyStyle && !draft.photoFrame);
   return canEditDesignDetails(draft, confirmedSelection) && !needsComposition ? savedStep === 5 ? 5 : 4 : 3;
 }
+
+/** 한 번에 한 화면만 연다. 서버에 투입구가 없으면 오래된 5단계 기록을 무시한다. */
+export function designPanel({ draft, panel, composing, ready, hasBody, resumeName }) {
+  if (draft?.status === "FINALIZED" || draft?.selectedDesignType === "DEFAULT") return "name";
+  if (composing) return "composition";
+  if (!ready || panel === "studio") return "studio";
+
+  const saved = storedSlot(draft);
+  if (saved && (panel === "name" || (!panel && resumeName))) return "name";
+  if (!hasBody && (panel === "cutout" || (!panel && !saved))) return "cutout";
+  return "slot";
+}

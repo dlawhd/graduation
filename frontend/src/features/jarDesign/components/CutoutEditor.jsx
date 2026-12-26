@@ -23,7 +23,7 @@ function ToolIcon({free}) {
 }
 
 /** 선택 방식별 작업을 따로 유지하고, 적용할 때만 기존 외곽선 API에 저장한다. */
-export default function CutoutEditor({draft,previewUrl,disabled,needsSlot,onSaved,onBusyChange,onDirtyChange}) {
+export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSaved,onBusyChange,onDirtyChange}) {
   const [saved] = useState(()=>normalizeCutoutRegions(draft.cutoutRegions?.length ? draft.cutoutRegions : draft.cutoutPoints));
   const [choice,setChoice] = useState(saved.length ? "manual" : "keep");
   const [manual,setManual] = useState({regions:saved,points:[],tool:"POINT"});
@@ -40,7 +40,7 @@ export default function CutoutEditor({draft,previewUrl,disabled,needsSlot,onSave
   const detection = useRef(null);
   useEffect(()=>()=>detection.current?.abort(),[]);
   const {imageTextureUrl} = draftTextureUrls(draft);
-  const section = useRef(null);
+
   const requestInFlightRef = useRef(false);
   const url = retryUrl || previewUrl || "";
   const imageReady = Boolean(url && loadedUrl === url && failedUrl !== url);
@@ -162,8 +162,8 @@ export default function CutoutEditor({draft,previewUrl,disabled,needsSlot,onSave
         expectedDesignType: draft.selectedDesignType,
         expectedGenerationId: draft.selectedGenerationId,
       });
-      nextStep();
       onSaved(normalized);
+      onContinue();
     } catch (requestError) {
       setError(getJarDesignDraftError(requestError).message);
     } finally {
@@ -173,12 +173,7 @@ export default function CutoutEditor({draft,previewUrl,disabled,needsSlot,onSave
     }
   }
 
-  function nextStep() {
-    const current = section.current.closest('[data-design-step]');
-    // 아직 입구를 저장하지 않았다면 이름 단계에서 막히기 전에 편집 위치를 보여 준다.
-    const next = needsSlot ? current?.previousElementSibling : current?.nextElementSibling;
-    if (next?.dataset.designStep) next.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
-  }
+
   const {undo,redo} = history.current;
   const help = choice==="keep" ? "배경까지 지금 보이는 모습으로 담아요."
     : choice==="auto" ? "단색 배경에서 잘 작동해요. 가장자리까지 확인해 주세요."
@@ -188,11 +183,11 @@ export default function CutoutEditor({draft,previewUrl,disabled,needsSlot,onSave
   const label = saving ? "저장 중…" : pending ? "영역 완성하기" : !valid ? "남길 부분을 선택해 주세요"
     : choice==="keep" ? "이 모습으로 계속하기" : regions.length>1 ? "선택한 "+regions.length+"개 영역 적용하기" : "이 모양으로 계속하기";
 
-  return <section className="cut-editor" aria-label="배경 지우기" ref={section}>
+  return <section className="cut-editor" aria-label="배경 지우기">
     <h3>어떤 모습으로 담을까요?</h3>
     <div className="cut-options">
       {options.map(([id,title])=><button key={id} type="button" disabled={locked || drawing} aria-pressed={choice===id}
-        onClick={()=>choose(id)}>{title}</button>)}
+        onClick={()=>choose(id)}>{title}{id==="auto" && <small className="block">단색 배경에 추천</small>}</button>)}
     </div>
     <p className="cut-guide" role="status">{detecting ? "배경을 살펴보고 있어요…" : help}</p>
     <div className="cut-pair">
@@ -200,7 +195,7 @@ export default function CutoutEditor({draft,previewUrl,disabled,needsSlot,onSave
         <div className="cut-heading"><h4>내 그림</h4>
         </div>
         <CutoutCanvas enabled={editing&&!locked&&!full} regions={regions} points={points} tool={manual.tool}
-          onPoint={addPoint} onStroke={finish} onLive={setLive}>
+          onUndo={() => undo.length && restore(undo,redo)} onPoint={addPoint} onStroke={finish} onLive={setLive}>
           {url && <img key={url+retrying} src={url} draggable={false} alt="배경을 지울 선택 디자인"
             style={{imageRendering:rendering,opacity:mask?.maskImage ? .32 : 1}}
             onLoad={()=>{setFailedUrl("");setLoadedUrl(url)}} onError={()=>setFailedUrl(url)}/>}
@@ -230,10 +225,10 @@ export default function CutoutEditor({draft,previewUrl,disabled,needsSlot,onSave
             imageStyle={mask} allow3D viewControlsTarget={controls} viewDisabled={pending||locked}/>
             : <p role="status">{failedUrl===url && url ? "이미지를 불러오지 못했어요." : "그림을 준비하고 있어요…"}</p>}
         </div>
-        {error && <p className="cut-error" role="alert">{error}</p>}
+        {error && <p className="cut-error" role="alert">{error}{choice==="auto" && <button type="button" className="stage-back" onClick={()=>choose("manual")}>직접 오려내기로 전환</button>}</p>}
         {failedUrl===url && url ? <button className="cut-go" type="button" onClick={retryPreview} disabled={retrying||disabled}>이미지 다시 불러오기</button>
         : <button className="cut-go" type="button" disabled={locked||drawing||(pending ? points.length<3 : !valid)}
-          onClick={()=>pending ? finish(points) : dirty ? saveCutout() : nextStep()}>{label}</button>}
+          onClick={()=>pending ? finish(points) : dirty ? saveCutout() : onContinue()}>{label}</button>}
         {editing && <p className="cut-tip">{pending ? "현재 "+points.length+"개 점을 이었어요." : "떨어진 부분은 새로 둘러 그리면 추가돼요."}</p>}
       </div>
     </div>

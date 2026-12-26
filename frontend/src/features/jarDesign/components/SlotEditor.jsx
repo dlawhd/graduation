@@ -58,7 +58,7 @@ function BadgeChoice({entry, selected, onChoose}) {
 }
 
 /** 선택한 원본/AI 이미지 위에 투입구를 배치하고 Draft에 위치·크기·모양을 저장하는 편집기다. */
-export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled, onSaved, onBusyChange, onDirtyChange }) {
+export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled, onContinue, onSaved, onBusyChange, onDirtyChange }) {
   const [savedSlot, setSavedSlot] = useState(() => storedSlot(draft));
   const body = getJarBody(draft.bodyStyle, draft.customBody);
   const [initialSlot] = useState(() => {
@@ -158,6 +158,7 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
         expectedDesignType: draft.selectedDesignType, expectedGenerationId: draft.selectedGenerationId });
       setSavedSlot(snapshot);
       onSaved(snapshot);
+      onContinue();
     } catch (requestError) {
       const failure = getJarDesignDraftError(requestError);
       if (["DRAFT_SLOT_TARGET_CHANGED", "DRAFT_NOT_ACTIVE", "DRAFT_NOT_OWNER", "DRAFT_NOT_FOUND",
@@ -228,10 +229,10 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
                 onChoose={() => setSlot(current => normalizeSlot({ ...current, slotStyle: entry.id }))}/>
             ))}
           </div>
-          {pages > 1 && <nav aria-label="입구 페이지" className="mt-1 flex items-center justify-center gap-4 text-sm font-bold text-[#486551]">
-            <button type="button" aria-label="이전 입구 페이지" disabled={page === 1} onClick={() => setOffset((page - 2) * perPage)} className="size-11 rounded-full text-xl enabled:hover:bg-[#edf2e9] disabled:opacity-30">‹</button>
+          {pages > 1 && <nav aria-label="투입구 페이지" className="mt-1 flex items-center justify-center gap-4 text-sm font-bold text-[#486551]">
+            <button type="button" aria-label="이전 투입구 페이지" disabled={page === 1} onClick={() => setOffset((page - 2) * perPage)} className="size-11 rounded-full text-xl enabled:hover:bg-[#edf2e9] disabled:opacity-30">‹</button>
             <span role="status">{page} / {pages}</span>
-            <button type="button" aria-label="다음 입구 페이지" disabled={page === pages} onClick={() => setOffset(page * perPage)} className="size-11 rounded-full text-xl enabled:hover:bg-[#edf2e9] disabled:opacity-30">›</button>
+            <button type="button" aria-label="다음 투입구 페이지" disabled={page === pages} onClick={() => setOffset(page * perPage)} className="size-11 rounded-full text-xl enabled:hover:bg-[#edf2e9] disabled:opacity-30">›</button>
           </nav>}
           <div className="flex items-center gap-2 font-bold sm:gap-4">
             <span>크기</span>
@@ -244,9 +245,9 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
           <div className="mt-5 flex flex-wrap justify-end gap-2 text-sm font-bold">
             <button type="button" onClick={() => setSlot(current => normalizeSlot({ ...current, centerX: initialSlot.centerX, centerY: initialSlot.centerY }))}
               className="min-h-12 flex-auto rounded-2xl border border-[#cdd8cb] px-2 sm:flex-none sm:px-6">처음 위치로</button>
-            <button type="button" onClick={saveSlot} disabled={!needsSave}
+            <button type="button" onClick={needsSave ? saveSlot : onContinue} disabled={locked}
               className="min-h-12 flex-auto rounded-2xl bg-[#315e49] px-3 text-white shadow-sm enabled:hover:bg-[#254d3b] disabled:opacity-60 sm:flex-none sm:px-7">
-              {saving ? "저장 중..." : needsSave ? "투입구 저장" : "저장 완료 ✓"}
+              {saving ? "저장 중..." : needsSave ? "투입구 저장" : "이름 붙이기 →"}
             </button>
           </div>
         </fieldset>

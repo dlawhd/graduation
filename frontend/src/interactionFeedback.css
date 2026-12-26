@@ -1,7 +1,7 @@
 /* 기존 Tailwind hover·모션·인증 화면 효과는 유지하고, 효과가 없는 컨트롤에만 기본 피드백을 제공한다. */
 @layer base {
   /* 따로 모양을 지정한 펼침 버튼은 기존 스타일을 우선한다. */
-  :where(summary) { border-radius:12px; }
+  :where(button, summary, [role="button"], input[type="submit"], input[type="button"]) { border-radius:12px; }
 
   :where(button, [role="button"], a[href], summary, input[type="button"], input[type="submit"], input[type="reset"]):not(:disabled):not([disabled]):not([aria-disabled="true"]):not([tabindex="-1"]):not([class*="pointer-events-none"]) {
     cursor: pointer;
@@ -20,7 +20,7 @@
 @media (hover: hover) and (pointer: fine) {
   @layer base {
     :where(button, [role="button"], a[href], summary, input[type="button"], input[type="submit"], input[type="reset"]):not(:disabled):not([disabled]):not([aria-disabled="true"]):not([tabindex="-1"]):not([class*="pointer-events-none"]):not([class*="hover:"]):not([data-hover-feedback="custom"]):not(.naver-btn, .ghost-btn, .danger-btn, .toplink) {
-      transition: background-color 150ms ease, filter 150ms ease, outline-color 150ms ease;
+      transition: background-color var(--jar-fast) ease, filter var(--jar-fast) ease, outline-color var(--jar-fast) ease;
     }
     :where(button, [role="button"], a[href], summary, input[type="button"], input[type="submit"], input[type="reset"]):not(:disabled):not([disabled]):not([aria-disabled="true"]):not([tabindex="-1"]):not([class*="pointer-events-none"]):not([class*="hover:"]):not([data-hover-feedback="custom"]):not(.naver-btn, .ghost-btn, .danger-btn, .toplink):hover:not(:focus-visible) {
       background-color: rgb(17 120 95 / 6%);

@@ -23,7 +23,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
       const pending = () => page.evaluate(() => window.race.pending());
       const respond = (i, data, status = 200) => page.evaluate(({i, data, status}) => window.race.respond(i, data, status), {i, data, status});
       if (mode === "hooks") {
-        await page.waitForFunction(() => window.race.pending().length >= 4 && window.race.switchJar);
+        await page.waitForFunction(() => window.race.pending().length >= 3 && window.race.switchJar);
         const old = await pending();
         await page.evaluate(() => window.race.switchJar("2"));
         await page.waitForFunction(() => window.race.pending().some(r => r.url === "/api/v1/jars/2/invites"));

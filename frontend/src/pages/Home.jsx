@@ -240,7 +240,7 @@ export default function Home({
           {/* ==================================================
               오른쪽 저금통 모양 로그인 영역
              ================================================== */}
-          <section className="relative flex items-center justify-center py-4">
+          <section className="relative order-first flex items-center justify-center py-4 lg:order-none">
             {/* 저금통 뒤쪽의 은은한 장식 */}
             <div className="pointer-events-none absolute -right-6 top-10 h-36 w-36 rounded-full bg-emerald-200/45 blur-2xl" />
 

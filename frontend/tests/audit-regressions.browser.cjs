@@ -27,7 +27,8 @@ const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3001';
         if (refreshMode === 'network') return route.abort();
         return route.fulfill({ status: refreshMode === 'expired' ? 401 : 503, body: JSON.stringify({ error: { message: '시험 오류' } }) });
       }
-      if (p === '/api/v1/probe') return route.fulfill({ status: 401, body: '{}' });
+      if (p.endsWith('/notes/mine')) return ok({items:[],totalPages:0,totalElements:0,page:0});
+      if (p === '/api/v1/me' || p === '/api/v1/probe') return route.fulfill({ status: 401, body: '{}' });
       if (p.endsWith('/invites') && request.method() === 'POST') return route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ message: '초대 생성 제한 안내' }) });
       if (p.endsWith('/unread-count')) return ok({ unreadCount: 0 });
       if (p.endsWith('/daily-draw/today')) return ok({ hasTodayDraw: false, remainingCount: 25, hasRemainingNotes: true, totalDrawableCount: 50, drawnCount: 25 });
@@ -75,19 +76,18 @@ const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3001';
     await page.goto(base + '/tests/audit-regressions.html');
     await page.getByText('쪽지-1', { exact: true }).first().waitFor();
     for (let i = 0; i < 9; i++) {
-      await page.getByRole('button', { name: '다음', exact: true }).click();
+      await page.getByRole('button', { name: '다음 페이지', exact: true }).click();
       await page.getByText(`쪽지-${(i + 1) * 3 + 1}`, { exact: true }).first().waitFor();
     }
     assert.ok(noteCalls.some(item => item.page === 9));
-    await page.getByPlaceholder('제목이나 내용으로 찾아보기').fill('본문후반');
-    await page.getByRole('button', { name: '검색', exact: true }).click();
+    await page.getByPlaceholder('제목, 내용, 태그 검색').fill('본문후반');
+    await page.getByPlaceholder('제목, 내용, 태그 검색').press('Enter');
     await page.getByText('본문에서 검색됨', { exact: true }).first().waitFor();
     assert.ok(noteCalls.some(item => item.q === '본문후반' && item.page === 0));
-    await page.getByPlaceholder('제목이나 내용으로 찾아보기').fill('');
-    await page.getByPlaceholder('태그로 찾아보기').fill('태그후반');
-    await page.getByRole('button', { name: '검색', exact: true }).click();
-    await page.waitForFunction(() => !document.querySelector('button[type="submit"]')?.disabled);
-    assert.ok(noteCalls.some(item => item.tag === '태그후반' && item.page === 0));
+    await page.getByPlaceholder('제목, 내용, 태그 검색').fill('');
+    await page.getByPlaceholder('제목, 내용, 태그 검색').fill('태그후반');
+    await Promise.all([page.waitForResponse(response => new URL(response.url()).searchParams.get('q') === '태그후반'), page.getByPlaceholder('제목, 내용, 태그 검색').press('Enter')]);
+    assert.ok(noteCalls.some(item => item.q === '태그후반' && item.page === 0));
     const beforeLocked = noteCalls.length;
     await page.goto(base + '/tests/audit-regressions.html?view=locked');
     await page.getByText('LOCKED', { exact: true }).waitFor();
@@ -135,10 +135,8 @@ const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3001';
     await page.getByText('응답 유실 재시도', { exact: true }).waitFor();
     assert.equal(sends.at(-1).requestId, sends.at(-2).requestId);
     await page.goto(base + '/tests/audit-regressions.html?view=invite');
-    const dialogPromise = page.waitForEvent('dialog');
     await page.getByRole('button', { name: '초대 오류 시험' }).click();
-    const dialog = await dialogPromise;
-    assert.equal(dialog.message(), '초대 생성 제한 안내'); await dialog.dismiss();
+    await page.getByText('초대 생성 제한 안내', { exact: true }).waitFor();
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ result: 'PASS', width, notesPages: 10, historyPages: 5, cursors, sends: sends.length, browserErrors: errors.length }));
   } finally { await browser.close(); }

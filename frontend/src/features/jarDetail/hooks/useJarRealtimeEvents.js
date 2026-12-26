@@ -1,3 +1,4 @@
+import { notifyUser } from "../../../components/userFeedback";
 import { useEffect, useRef } from "react";
 import apiClient from "../../../api/apiClient";
 import { useUserStateRefresh } from "../../../realtime/useUserStateRefresh";
@@ -253,7 +254,7 @@ export function useJarRealtimeEvents({
             targetUserId === Number(currentUserId)
           ) {
             if (eventType === "MEMBER_KICKED") {
-              window.alert(
+              notifyUser(
                 "이 저금통에서 내보내졌어요."
               );
             }

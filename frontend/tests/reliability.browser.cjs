@@ -49,6 +49,7 @@ const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3004';
    await p.goto(base+'/tests/request-races.html?mode=mutations');await p.waitForFunction(()=>window.race.leave);
    const pending=()=>p.evaluate(()=>window.race.pending());const respond=r=>p.evaluate(i=>window.race.respond(i,{}),r.index);
    await p.evaluate(()=>{void window.race.leave();void window.race.leave()});
+   await p.locator('dialog.jar-confirm').getByRole('button',{name:'확인'}).click();
    await p.waitForFunction(()=>window.race.pending().some(r=>r.url.endsWith('/leave')));
    const oldLeave=(await pending()).filter(r=>r.url.endsWith('/leave'));assert.equal(oldLeave.length,1);
    await p.evaluate(()=>window.race.switchJar('2'));await p.waitForFunction(()=>JSON.parse(document.querySelector('#snapshot').textContent).id==='2');
@@ -59,6 +60,7 @@ const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3004';
    const oldCreate=(await pending()).filter(r=>r.url==='/api/v1/jars/2/invites'&&r.method==='post');assert.equal(oldCreate.length,1);
    await p.evaluate(()=>window.race.switchJar('3'));await p.waitForFunction(()=>JSON.parse(document.querySelector('#snapshot').textContent).id==='3');
    await respond(oldCreate[0]);await p.waitForTimeout(100);
+   assert.equal(await p.locator(".jar-notice").count(),0);
    assert.equal(dialogs.some(s=>s.includes('만들어졌어요')||s.includes('나갔어요')),false);
    console.log('PASS width '+width+': stale leave/create response suppressed; duplicate writes blocked');await ctx.close();
   }

@@ -1,3 +1,4 @@
+import { askUser } from "../../../components/userFeedback";
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getGenerationFailureGuidance } from "../generationFailure.mjs";
@@ -15,7 +16,7 @@ import AiStudio from "./AiStudio";
 import { AI_STYLE_LABELS, isSelectableStyle } from "../aiStylePreviews.mjs";
 import { samePhotoFrame } from "../photoFraming.mjs";
 import { getJarBody } from "../jarBodies.mjs";
-import { designSelectionKey, canEditDesignDetails } from "../designWorkflow.mjs";
+import { designSelectionKey, canEditDesignDetails, designPanel } from "../designWorkflow.mjs";
 import { getDraftInquiries } from "../../../api/supportApi";
 import { inquiryButtonLabel } from "../../support/supportView.mjs";
 import SupportInquiryModal from "../../support/SupportInquiryModal";
@@ -33,7 +34,7 @@ const CONNECTED_SAFETY_REFRESH_MS = 30_000;
 const DISCONNECTED_FALLBACK_REFRESH_MS = 3_000;
 
 /**
- * 하나의 Draft에 쌓인 AI 후보를 조회·생성·선택하는 보관함이다.
+ * 하나의 Draft에 쌓인 AI 그림을 조회·생성·선택하는 보관함이다.
  * 이미지 URL은 DB 응답에 저장하지 않고, 성공 후보를 렌더링할 때만 별도 Presigned URL을 요청한다.
  */
 export default function AiCandidateGallery({ draftId, userId, originalOnly = false, onStepChange, onBodyOnlyChange, navigationRef, onReturningChange }) {
@@ -68,8 +69,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
   const [confirmedSelectionKey, setConfirmedSelectionKey] = useState(null);
   const actionInFlight = useRef(false);
   const editorRef = useRef(null);
-  const scrollToEditorRef = useRef(false);
-  const resumePositioned = useRef(false);
+  const [panel, setPanel] = useState(null);
   const [slotSaving, setSlotSaving] = useState(false);
   const [slotDirty, setSlotDirty] = useState(false);
   const [cutoutSaving, setCutoutSaving] = useState(false);
@@ -88,17 +88,8 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
   const bodyArtworkAvailable = draft?.bodyArtworkAvailable;
   const bodyArtworkMissing = bodyOnly && bodyArtworkAvailable && !draft?.customBody?.artworkUrl;
   const body = getJarBody(draft?.bodyStyle, draft?.customBody);
-  useEffect(() => {
-    if (!loading && scrollToEditorRef.current && draft?.selectedDesignType) {
-      scrollToEditorRef.current = false;
-      editorRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-    }
-  }, [loading, draft, confirmedSelectionKey]);
-
-  function confirmDiscardEdits() {
-    if (!slotDirty && !cutoutDirty && !compositionDirty) return true;
-    return window.confirm("아직 저장하지 않은 사진 배치, 투입구 또는 배경 편집이 있어요. 편집 내용을 버리고 계속할까요?");
-  }
+  const hasEdits = slotDirty || cutoutDirty || compositionDirty;
+  const confirmDiscardEdits = () => askUser("아직 저장하지 않은 사진 배치, 투입구 또는 배경 편집이 있어요. 편집 내용을 버리고 계속할까요?");
 
   const loadDraft = useCallback(async ({ showLoading = true } = {}) => {
     if (showLoading) setLoading(true);
@@ -119,6 +110,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
 
   useEffect(() => {
     setDraft(null);
+    setPanel(null);
     setConfirmedSelectionKey(readDesignResume(userId, draftId, "selection"));
     previewUrlsRef.current = {};
     originalPreviewUrlRef.current = "";
@@ -277,7 +269,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
 
   /** 사용자가 누른 새로고침은 Draft와 현재 실패한 미리보기만 다시 요청한다. */
   async function handleManualRefresh() {
-    if (!confirmDiscardEdits()) return;
+    if (hasEdits && !await confirmDiscardEdits()) return;
     setError("");
     retriedPreviewUrlsRef.current.clear();
     setPreviewRefreshVersion((current) => current + 1);
@@ -302,39 +294,22 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
     }
   }
 
-  /** 성공·미정리 후보만 선택 API로 전달하며, 성공 뒤 서버 상태를 다시 읽는다. */
-  async function handleSelect(generationId) {
-    if (actionInFlight.current || finalizing || selectingGenerationId !== null || slotSaving || cutoutSaving || !confirmDiscardEdits()) return;
+  /** 같은 그림을 다시 고르면 기존 배치와 투입구를 지우는 선택 요청을 보내지 않는다. */
+  async function handleUsePreview(generationId) {
+    if (actionInFlight.current || finalizing || selectingGenerationId !== null || slotSaving || cutoutSaving) return;
     actionInFlight.current = true;
-    setSelectingGenerationId(generationId);
-    setError("");
     try {
-      await selectJarDesign(draftId, "AI", generationId);
-      setConfirmedSelectionKey(`AI:${generationId}`);
-      try { writeDesignResume(userId, draftId, "selection", `AI:${generationId}`); } catch { /* 서버 선택·현재 편집은 유지한다. */ }
-      scrollToEditorRef.current = true;
-      await loadDraft();
-    } catch (requestError) {
-      setError(getJarDesignDraftError(requestError).message);
-    } finally {
-      setSelectingGenerationId(null);
-      actionInFlight.current = false;
-    }
-  }
-
-  /** 정규화 원본도 AI 후보와 같은 Draft 선택 계약으로 저장한다. */
-  async function handleSelectOriginal() {
-    if (actionInFlight.current || finalizing || selectingGenerationId !== null || slotSaving || cutoutSaving || !confirmDiscardEdits()) return;
-    actionInFlight.current = true;
-    setSelectingGenerationId("original");
-    setError("");
-    try {
-      // 사진 배치를 위해 자동 선택한 원본을 다시 PATCH하면 저장한 배치/입구를 불필요하게 초기화할 수 있다.
-      if (draft?.selectedDesignType !== "ORIGINAL") await selectJarDesign(draftId, "ORIGINAL");
-      setConfirmedSelectionKey("ORIGINAL");
-      try { writeDesignResume(userId, draftId, "selection", "ORIGINAL"); } catch { /* 서버 선택·현재 편집은 유지한다. */ }
-      scrollToEditorRef.current = true;
-      await loadDraft();
+      if (hasEdits && !await confirmDiscardEdits()) return;
+      const type = generationId == null ? "ORIGINAL" : "AI";
+      const key = designSelectionKey({ selectedDesignType: type, selectedGenerationId: generationId });
+      const changed = designSelectionKey(draft) !== key;
+      setSelectingGenerationId(generationId ?? "original");
+      setError("");
+      if (changed) await selectJarDesign(draftId, type, generationId);
+      setConfirmedSelectionKey(key);
+      try { writeDesignResume(userId, draftId, "selection", key); } catch { /* 서버의 선택은 유지한다. */ }
+      setPanel(body ? "slot" : "cutout");
+      if (changed) await loadDraft();
     } catch (requestError) {
       setError(getJarDesignDraftError(requestError).message);
     } finally {
@@ -352,35 +327,31 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
   useEffect(() => {
     onBodyOnlyChange?.(bodyOnly);
   }, [bodyOnly, onBodyOnlyChange]);
-  // 이전 단계로 돌아오거나 저장된 Draft를 이어갈 때도 실제 편집 단계와 상단 표시를 맞춘다.
-  useEffect(() => {
-    const step = readDesignResume(userId, draftId, "step");
-    onStepChange?.(detailsReady && !needsComposition ? step === 5 ? 5 : 4 : 3);
-  }, [detailsReady, needsComposition, onStepChange, userId, draftId]);
+  // 서버에 저장된 투입구가 없으면 이름 단계로 건너뛸 수 없다.
+  const [resumeName] = useState(() => readDesignResume(userId, draftId, "step") === 5);
+  const active = designPanel({
+    draft, panel, composing: needsComposition, ready: detailsReady,
+    hasBody: Boolean(body || bodyOnly), resumeName,
+  });
+  const stepNumber = active === "name" ? 5 : active === "slot" || active === "cutout" ? 4 : 3;
   useLayoutEffect(() => {
-    if (loading || resumePositioned.current) return;
-    resumePositioned.current = true;
-    const step = readDesignResume(userId, draftId, "step");
-    if (detailsReady && step === 5) document.querySelector('[data-design-step="5"]')?.scrollIntoView({ block:"start" });
-  }, [loading, detailsReady, userId, draftId]);
-  // 사진 배치 단계가 열리거나 적용되어 AI 단계로 돌아오면 아래 슬롯 편집기가 아닌 첫 제목부터 읽는다.
-  useLayoutEffect(() => {
-    if (loading) return;
-    if (!needsComposition && scrollToEditorRef.current) return;
-    scrollToEditorRef.current = false;
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-  }, [needsComposition, loading]);
-  function handleUsePreview(id) {
-    if (id == null) return void handleSelectOriginal();
-    // 다시 열어 본 후보를 그대로 사용할 때 저장된 입구와 배치를 초기화하지 않는다.
-    if (draft.selectedDesignType === "AI" && draft.selectedGenerationId === id) {
-      if (detailsReady) editorRef.current?.scrollIntoView({ block: "start" });
-      else {
-        setConfirmedSelectionKey(designSelectionKey(draft));
-        scrollToEditorRef.current = true;
-      }
-    } else void handleSelect(id);
+    if (loading || !draftStatus) return;
+    onStepChange?.(stepNumber);
+    try { writeDesignResume(userId, draftId, "step", stepNumber); } catch { /* 저장소 차단 시에도 진행 가능 */ }
+    window.scrollTo({ top: 0, behavior: "instant" });
+    editorRef.current?.focus({ preventScroll: true });
+  }, [loading, draftStatus, active, stepNumber, userId, draftId, onStepChange]);
+
+  async function goBackTo(target) {
+    if (slotSaving || cutoutSaving || compositionSaving || finalizing || actionInFlight.current) return;
+    if (hasEdits && !await confirmDiscardEdits()) return;
+    if (target === "composition" || (target === "studio" && skipStudio)) setEditingComposition(true);
+    else {
+      setEditingComposition(false);
+      setPanel(target);
+    }
   }
+
 
   function compositionSaved(value) {
     setDraft((current) => samePhotoFrame(current.photoFrame ?? null, value.photoFrame) && current.bodyStyle === value.bodyStyle
@@ -389,20 +360,13 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
     setEditingComposition(false);
     setCompositionDirty(false);
     // 원본의 첫 배치는 AI 선택으로, 이미 확정한 후보의 배치는 다음 입구 단계로 이어진다.
-    scrollToEditorRef.current = detailsReady;
+    setPanel(detailsReady && value.bodyStyle ? "slot" : null);
   }
   useImperativeHandle(navigationRef, () => async (step) => {
     if (!draft || draft.status !== "ACTIVE" || loading || finalizing || actionInFlight.current ||
         slotSaving || cutoutSaving || compositionSaving || generatingStyle || selectingGenerationId !== null) return;
-    if (step >= 3) {
-      onStepChange?.(step);
-      try { writeDesignResume(userId, draftId, "step", step); } catch { /* 현재 화면은 계속 사용할 수 있다. */ }
-      if (step === 3 && skipStudio) setEditingComposition(true);
-      if (step === 3) window.scrollTo({ top: 0, behavior: "instant" });
-      else editorRef.current?.parentElement?.querySelector(`[data-design-step="${step}"]`)?.scrollIntoView({ block: "start" });
-      return;
-    }
-    if (!confirmDiscardEdits()) return;
+    if (step >= 3) return goBackTo(step === 3 ? "studio" : "slot");
+    if (hasEdits && !await confirmDiscardEdits()) return;
 
     // 이전 단계는 별도 편집을 준비한다. 기존 서버 초안의 후보·설정은 보존한다.
     actionInFlight.current = true;
@@ -453,7 +417,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
       if (window.location.href === startedUrl) onReturningChange?.(false);
     }
   });
-  if (!loading && needsComposition) return <div className="mt-8" ref={editorRef}>
+  if (!loading && needsComposition) return <div className="mt-8" ref={editorRef} tabIndex={-1}>
     {error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
     <PhotoFrameEditor key={`${draft.draftId}:${draft.selectedDesignType}:${draft.selectedGenerationId}:${draft.bodyStyle}:${JSON.stringify(draft.photoFrame)}`}
       draft={draft} previewUrl={selectedPreview} disabled={finalizing || Boolean(generatingStyle) || selectingGenerationId !== null}
@@ -478,11 +442,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
   }
 
   return (
-    <section inert={finalizing || undefined} onFocusCapture={(event) => {
-      const step = Number(event.target.closest("[data-design-step]")?.dataset.designStep || 3);
-      onStepChange?.(step);
-      try { writeDesignResume(userId, draftId, "step", step); } catch { /* 현재 단계 편집은 계속한다. */ }
-    }} className="mt-3 rounded-[24px] border border-[#e4ddcc] bg-[#fffdf7] p-3 text-[#284735] shadow-[0_12px_32px_#4b392610] sm:p-5">
+    <section inert={finalizing || undefined} ref={editorRef} tabIndex={-1} className="mt-3 rounded-[24px] border border-[#e4ddcc] bg-[#fffdf7] p-3 text-[#284735] shadow-[0_12px_32px_#4b392610] sm:p-5">
       {bodyOnly && draftStatus === "ACTIVE" && (
         <div className="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900">
           <p>고른 저금통의 색과 무늬를 살렸어요. 투입구를 정한 뒤 이름과 열리는 날짜를 골라요.</p>
@@ -499,7 +459,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
         onClose={() => setInquiryGeneration(null)}
         onSubmitted={(ticket) => setInquiries((current) => ({ ...current, [ticket.generationId]: ticket }))} />}
       {!draft && (loading ? <p role="status">그림을 불러오고 있어요.</p> : <p role="alert">{error} <button type="button" className="underline" onClick={handleManualRefresh}>다시 불러오기</button></p>)}
-      {draftStatus === "ACTIVE" && !skipStudio && <AiStudio
+      {draftStatus === "ACTIVE" && active === "studio" && !skipStudio && <AiStudio
         draft={draft} body={body} originalUrl={originalPreviewUrl} urls={previewUrls}
         busy={loading || slotSaving || cutoutSaving || selectingGenerationId !== null || Boolean(generatingStyle)}
         processing={generatingStyle || processingGeneration?.style} connected={connected}
@@ -518,19 +478,24 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
       {comparisonId !== null && (() => { const candidate = draft?.generations?.find((g) => g.generationId === comparisonId); return candidate && <CandidateComparison slot={draft ? storedSlot(draft) : null} bodyStyle={draft?.bodyStyle} customBody={draft?.customBody} photoFit={draft?.photoFrame?.fit} originalContentFrame={draft?.originalContentFrame} originalPhotoFrame={draft?.aiInputPhotoFrame} originalUrl={originalPreviewUrl} candidateUrl={previewUrls[comparisonId]} title={styleLabel(candidate.style)} style={candidate.style} disabled={selectingGenerationId !== null || slotSaving || cutoutSaving || hasProcessingGeneration}
         onClose={() => setComparisonId(null)} onSelect={() => { setComparisonId(null); handleUsePreview(comparisonId); }} />; })()}
       </>}
-      <div ref={editorRef} className="scroll-mt-24" />
+      {active !== "studio" && error && <p role="alert">{error}</p>}
       {!loading && draft?.status === "ACTIVE" && customSelected && !detailsReady && <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">
-        원본 또는 마음에 드는 AI 후보를 선택하면 다음으로 입구와 배경을 설정해요.
+        원본 또는 마음에 드는 AI 그림을 선택하면 다음 단계로 넘어가요.
         {draft.selectedDesignType === "AI" && <button type="button" disabled={Boolean(generatingStyle) || hasProcessingGeneration || selectingGenerationId !== null}
-          onClick={() => { setConfirmedSelectionKey(designSelectionKey(draft)); scrollToEditorRef.current = true; }}
-          className="mt-3 block min-h-11 rounded-xl bg-violet-600 px-4 text-sm font-bold text-white disabled:opacity-50">선택한 후보로 입구 설정하기 →</button>}
+          onClick={() => handleUsePreview(draft.selectedGenerationId)}
+          className="mt-3 block min-h-11 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white disabled:opacity-50">선택한 그림으로 계속하기 →</button>}
       </div>}
-      {!loading && detailsReady && (
+      {!loading && active === "slot" && (
         <div data-design-step="4">
+        {!bodyOnly && <button type="button" className="stage-back" onClick={() => goBackTo(body ? "studio" : "cutout")}>{body ? "← 그림 다시 고르기" : "← 배경 다시 편집하기"}</button>}
+        {body && customSelected && !skipStudio && (
+          <button type="button" className="stage-back ml-2" onClick={() => goBackTo("composition")}>사진 배치 수정하기</button>
+        )}
         <SlotEditor
+          onContinue={() => setPanel("name")}
           key={`${draft.draftId}:${draft.selectedDesignType}:${draft.selectedGenerationId}:${draft.slotCenterX}:${draft.slotCenterY}:${draft.slotSizeRatio}:${draft.slotStyle}`}
           draft={draft}
-          previewUrl={draft.selectedDesignType === "ORIGINAL" ? originalPreviewUrl : previewUrls[draft.selectedGenerationId]}
+          previewUrl={selectedPreview}
           cutoutRegions={draft.cutoutRegions?.length ? draft.cutoutRegions : draft.cutoutPoints}
           disabled={bodyArtworkMissing || Boolean(generatingStyle) || selectingGenerationId !== null || cutoutSaving || cutoutDirty}
           onBusyChange={setSlotSaving}
@@ -540,13 +505,14 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
         />
         </div>
       )}
-      {!loading && !body && detailsReady && (
+      {!loading && active === "cutout" && (
         <div data-design-step="4">
+        <button type="button" className="stage-back" onClick={() => goBackTo("studio")}>← 그림 다시 고르기</button>
         <CutoutEditor
-          needsSlot={slotDirty || !storedSlot(draft)}
+          onContinue={() => setPanel("slot")}
           key={`${draft.draftId}:${draft.selectedDesignType}:${draft.selectedGenerationId}:${JSON.stringify(draft.cutoutRegions || draft.cutoutPoints || [])}`}
           draft={draft}
-          previewUrl={draft.selectedDesignType === "ORIGINAL" ? originalPreviewUrl : previewUrls[draft.selectedGenerationId]}
+          previewUrl={selectedPreview}
           disabled={Boolean(generatingStyle) || selectingGenerationId !== null || slotSaving}
           onBusyChange={setCutoutSaving}
           onDirtyChange={setCutoutDirty}
@@ -555,13 +521,14 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
         />
         </div>
       )}
-      {!loading && draft && (draft.status === "FINALIZED" || detailsReady || (draft.status === "ACTIVE" && draft.selectedDesignType === "DEFAULT")) && (
+      {!loading && draft && active === "name" && (
         <div data-design-step="5">
+        {detailsReady && <button type="button" className="stage-back" onClick={() => goBackTo("slot")}>← 투입구 수정하기</button>}
         <JarDesignFinalizePanel
           key={`${userId}:${draft.draftId}`}
           userId={userId}
           draft={draft}
-          previewUrl={draft.selectedDesignType === "ORIGINAL" ? originalPreviewUrl : previewUrls[draft.selectedGenerationId]}
+          previewUrl={selectedPreview}
           slotDirty={slotDirty}
           slotSaving={slotSaving}
           cutoutDirty={cutoutDirty}

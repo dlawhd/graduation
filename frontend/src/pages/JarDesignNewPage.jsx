@@ -21,14 +21,14 @@ import {
   selectJarDesign,
 } from "../api/jarDesignDraftApi";
 
-/** Canvas 또는 외부 원본으로 Draft를 만들고 AI 후보 보관함으로 이어지는 별도 사전 디자인 화면이다. */
+/** Canvas 또는 외부 원본으로 Draft를 만들고 AI 그림 보관함으로 이어지는 별도 사전 디자인 화면이다. */
 export default function JarDesignNewPage({ userId }) {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const nextId = useRef(null);
   const serverId = parseDraftId(params.get("draft"));
   const localId = earlyDesignId(params.get("work"));
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (serverId || params.has("work")) return;
     // 새 제작 링크마다 새 작업을 발급한다. 저장 초안은 명시적인 work 주소로만 복구한다.
     if (nextId.current?.key !== location.key) nextId.current = { key: location.key, id: crypto.randomUUID() };
@@ -256,7 +256,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
       }
       await early.finish(draft.draftId);
       if (!isCurrent()) return;
-      // 본체를 쓸 때 먼저 원본으로 배치 화면을 연다. 배치는 비파괴 메타데이터이며 이후 AI 후보도 선택 가능하다.
+      // 본체를 쓸 때 먼저 원본으로 배치 화면을 연다. 배치는 비파괴 메타데이터이며 이후 AI 그림도 선택 가능하다.
       if (bodyStyle && !bodyOnly && !keepOriginal) {
         try { await selectJarDesign(draft.draftId, "ORIGINAL"); }
         catch (selectionError) { if (isCurrent()) setError(getJarDesignDraftError(selectionError).message); }
@@ -307,11 +307,11 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
       : ["우리의 그림에 분위기를 더해요", "원본을 그대로 쓰거나, 마음에 드는 AI 스타일을 골라보세요."]
     : imageStep
       ? imageOnly
-        ? ["어떤 사진이나 그림을 사용할까요?", "사진 한 장을 고르거나 직접 그린 그림을 저금통의 모습으로 사용해요."]
-        : ["이 저금통에 어떤 추억을 담을까요?", "직접 그리거나 사진을 골라 저금통을 채워요."]
+        ? ["사진이나 그림을 담아볼까요?", "사진 한 장을 고르거나 직접 그린 그림을 저금통의 모습으로 사용해요."]
+        : ["사진이나 그림을 담아볼까요?", "직접 그리거나 사진을 골라 저금통을 채워요."]
       : ["우리만의 저금통 틀 만들기", "기본 틀을 고르거나 테두리를 직접 그려보세요."];
   return (
-    <div style={{ overflowAnchor: "none" }} className={reviewing ? "scope-page relative" : catalogSelection ? "relative px-4 pt-2 pb-3 sm:px-6" : aiPage ? "relative px-2 py-2 sm:px-6" : "relative px-4 py-7 sm:px-6"}>
+    <div style={{ overflowAnchor: "none" }} className={reviewing ? "scope-page relative" : catalogSelection ? "relative px-4 pt-2 pb-3 sm:px-6" : aiPage ? "relative px-2 py-2 sm:px-6" : "relative px-4 py-2 sm:px-6 sm:py-7"}>
       <main className={studioPage ? "mx-auto max-w-[1440px]" : choosingMode ? "mx-auto max-w-5xl pt-2" : catalogSelection ? "mx-auto max-w-[1344px]" : "mx-auto max-w-6xl"}>
         {reviewing ? <>
           <button type="button" className="scope-back" disabled={saving} onClick={() => showReview(false)}>← 그림 수정하기</button>
@@ -324,7 +324,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
             }}
             onContinue={() => void handleCreateDraft(scopeChoice === "original" && !sourceImage)}/>
         </> : <>
-        <Link to="/jars/new" className={`text-sm font-bold text-emerald-900 hover:underline ${catalogSelection && !choosingMode && !previousDraftId ? "lg:absolute lg:top-6" : ""}`}>← 만들기 방식 다시 선택</Link>
+        <Link to="/jars/new" className={`inline-flex min-h-11 items-center rounded-xl text-sm font-bold text-emerald-900 hover:underline ${catalogSelection && !choosingMode && !previousDraftId ? "lg:absolute lg:top-6" : ""}`}>← 만들기 방식 다시 선택</Link>
         {!draftId && previousDraftId && (
           <Link to={`?draft=${previousDraftId}`} className="ml-4 text-sm font-bold text-emerald-800 underline">기존 초안으로 돌아가기</Link>
         )}
@@ -425,19 +425,19 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
               )}
               <aside className={`${directDrawing ? "direct-preview " : ""}studio-preview h-fit rounded-[18px] border border-slate-200 bg-white p-5`}>
                 <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-black text-slate-800">저금통에 담긴 모습</h2><div ref={setPreviewControlsTarget} data-studio-preview-controls /></div>
-                <p className="mt-2 text-xs leading-5 text-slate-500">{directDrawing && !sourceImage ? "지금 그린 틀만으로도 변환할 수 있어요. 더 그렸다면 ‘이 그림 사용하기’를 눌러 주세요." : "그림을 수정했다면 ‘이 그림 사용하기’를 다시 눌러 미리보기에 반영해 주세요."}</p>
+                <p className="mt-2 text-xs leading-5 text-slate-500">{directDrawing && !sourceImage ? "지금 그린 틀만으로도 변환할 수 있어요. 더 그렸다면 ‘미리보기 갱신’을 눌러 주세요." : "그림을 수정했다면 ‘미리보기 갱신’을 다시 눌러 미리보기에 반영해 주세요."}</p>
                 <div className="studio-preview-stage mt-3 aspect-square rounded-2xl bg-[#f3f7f5]">{(body || previewUrl) && <JarDesignImage key={previewUrl} bodyStyle={body?.id} customBody={customBody} imageUrl={previewUrl} previewEmptyFrame alt="선택한 저금통과 그림 미리보기" allow3D viewControlsTarget={previewControlsTarget} viewDisabled={readingSource || saving}
                   onImageLoad={() => setLoadedPreviewUrl(previewUrl)} onImageError={() => { setLoadedPreviewUrl(""); setError("이 사진의 미리보기를 읽지 못했어요. JPEG 또는 PNG로 다시 저장한 사진을 선택해 주세요."); }} />}</div>
                 {!previewUrl && !directDrawing && <p className="mt-2 text-center text-xs leading-5 text-slate-500">그림을 확정하거나 이미지를 골라<br />저금통 안을 채워주세요.</p>}
                 {imageOnly && previewUrl && <p className="mt-2 text-xs leading-5 text-slate-500">3D는 이미지 윤곽에 두께를 더해 돌려보는 미리보기예요. 사진 속 대상을 입체 모델로 바꾸지는 않아요.</p>}
-                {pendingDrawing && (sourceImage || directDrawing) && <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">그림이 바뀌었어요. ‘이 그림 사용하기’를 눌러 최신 그림을 반영해 주세요.</p>}
+                {pendingDrawing && (sourceImage || directDrawing) && <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">그림이 바뀌었어요. ‘미리보기 갱신’을 눌러 최신 그림을 반영해 주세요.</p>}
                 {inputMode === "DRAW" && sourceImage && previewReady && !sourceDirty && <p role="status" className="mt-3 text-xs leading-5 text-emerald-800">
                   {sourceMode === "DRAW" ? "그린 그림을 사용할 수 있어요." : "선택한 사진을 사용할 수 있어요."}
                   {sourceMode === "UPLOAD" && sourceImage?.name && <span className="block break-all">{sourceImage.name}</span>}
                 </p>}
                 <button type="button" disabled={!canContinue || readingSource || saving} onClick={() => directDrawing ? showReview(true) : void handleCreateDraft()}
                   className="mt-4 min-h-12 w-full rounded-xl bg-emerald-800 px-4 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50">{saving ? "그림을 준비하고 있어요…" : directDrawing ? "그림 완성하기" : "이 그림으로 다음 단계 →"}</button>
-                <p className="mt-3 text-xs leading-5 text-slate-500">{directDrawing ? "다음 화면에서 AI로 꾸밀 부분을 고르거나 지금 모습 그대로 사용할 수 있어요." : body ? "다음 화면에서 사진이 빈틈없이 들어가도록 위치와 확대 비율을 조절할 수 있어요. 모양을 바꾸거나 이미지만 사용하는 방식으로 돌아갈 수도 있어요." : "다음 화면에서 원본이나 AI 후보를 고른 뒤 이미지를 자르거나 배경을 지울 수 있어요."}</p>
+                <p className="mt-3 text-xs leading-5 text-slate-500">{directDrawing ? "다음 화면에서 AI로 꾸밀 부분을 고르거나 지금 모습 그대로 사용할 수 있어요." : body ? "다음 화면에서 사진이 빈틈없이 들어가도록 위치와 확대 비율을 조절할 수 있어요. 모양을 바꾸거나 이미지만 사용하는 방식으로 돌아갈 수도 있어요." : "다음 화면에서 원본이나 AI 그림을 고른 뒤 이미지를 자르거나 배경을 지울 수 있어요."}</p>
               </aside>
             </div>
           </section>

@@ -17,7 +17,7 @@ function pinch(pointers) {
 }
 
 /** 확대된 원본에서만 좌표를 읽고, 두 손가락 제스처를 그리기 기록과 분리한다. */
-export default function CutoutCanvas({children,enabled,tool,regions,points,onPoint,onStroke,onLive}) {
+export default function CutoutCanvas({children,enabled,tool,regions,points,onUndo,onPoint,onStroke,onLive}) {
   const frame = useRef(null);
   const layer = useRef(null);
   const pointers = useRef(new Map());
@@ -95,9 +95,27 @@ export default function CutoutCanvas({children,enabled,tool,regions,points,onPoi
       else onPoint(p);
     }
   }
+  const [cursor, setCursor] = useState({ x: .5, y: .5 });
+  const [keyboard, setKeyboard] = useState(false);
+  function moveCursor(event) {
+    if (!enabled || free || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "Backspace") { event.preventDefault(); onUndo(); return; }
+    const direction = { ArrowLeft: [-1,0], ArrowRight: [1,0], ArrowUp: [0,-1], ArrowDown: [0,1] }[event.key];
+    if (!direction && event.key !== "Enter") return;
+    event.preventDefault();
+    setKeyboard(true);
+    if (!direction) {
+      if (!event.repeat) onPoint(cursor);
+      return;
+    }
+    const step = (event.shiftKey ? .05 : .01) / view.z;
+    const next = (position, delta) => Math.max(0, Math.min(1, position + step * delta));
+    setCursor(current => ({ x: next(current.x, direction[0]), y: next(current.y, direction[1]) }));
+  }
   return <div className="cut-square">
     <div ref={frame} className="cut-frame" data-active={enabled} data-pan={moving}
-      role="application" aria-label="저금통 본체 선택 영역" onPointerDown={start} onPointerMove={move}
+      role="application" aria-label="저금통 본체 선택 영역" tabIndex={enabled && !free ? 0 : undefined}
+      aria-description="방향키로 이동, Enter로 점 추가, Backspace로 취소, 영역 완성하기로 닫기" onKeyDown={moveCursor} onFocus={() => setKeyboard(true)} onBlur={() => setKeyboard(false)} onPointerDown={start} onPointerMove={move}
       onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}>
       <div ref={layer} style={{transform:`translate(${view.x*100}%,${view.y*100}%) scale(${view.z})`}}>
         {children}
@@ -105,6 +123,7 @@ export default function CutoutCanvas({children,enabled,tool,regions,points,onPoi
           {regions.map((r,i) => <polygon key={i} points={positions(r)}/>)}
           {points.length>1 && <polyline points={positions(points)}/>}
           {!free && points.map((p,i) => <circle key={i} cx={p.x} cy={p.y} r={(i ? .009 : .016)/view.z}/>)}
+        {keyboard && enabled && !free && <circle cx={cursor.x} cy={cursor.y} r={.015/view.z} style={{fill:"#fff",stroke:"#065f46",strokeWidth:.007/view.z}}/>}
         </svg>
       </div>
     </div>

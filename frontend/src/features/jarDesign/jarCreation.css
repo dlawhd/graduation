@@ -169,7 +169,7 @@
 .design-progress { margin-top:22px; border:1px solid #dedee8; border-radius:18px; padding:15px; background:#ffffffd9; }
 .design-progress-heading { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; margin:0 3px 12px; font-size:13px; font-weight:800; color:#50615c; }
 .design-progress-toggle { display:none; }
-.design-progress-current { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; color:#5b3890; }
+.design-progress-current { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; color:var(--jar-primary); }
 .design-progress-total { font-size:11px; font-weight:600; opacity:.86; white-space:nowrap; }
 .design-progress ol { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
 @media(min-width:701px) { .design-progress[data-body-only] ol { grid-template-columns:repeat(3,minmax(0,1fr)); } }
@@ -179,16 +179,16 @@
 .design-progress-state { display:block; font-size:11px; font-weight:600; opacity:.9; }
 .design-progress li[data-status=complete] { border-color:#bcd9ca; background:#e8f4ed; color:#1f6048; }
 .design-progress li[data-status=complete] .design-progress-number { border-color:#2c7055; background:#2c7055; color:#fff; }
-.design-progress li[data-status=current] { border-color:#654093; background:#654093; color:white; box-shadow:0 4px 12px #65409326; }
-.design-progress li[data-status=current] .design-progress-number { border-color:#fff8; background:white; color:#593582; }
+.design-progress li[data-status=current] { border-color:var(--jar-primary); background:var(--jar-primary); color:white; box-shadow:0 4px 12px #08634826; }
+.design-progress li[data-status=current] .design-progress-number { border-color:#fff8; background:white; color:var(--jar-primary); }
 @media(max-width:700px) {
   .design-progress { padding:12px; }
   .design-progress ol { grid-template-columns:1fr; gap:6px; }
   .design-progress ol:not(.is-expanded) { display:none; }
   .design-progress-heading { display:block; margin-bottom:4px; }
   .design-progress-heading > span:first-child { display:none; }
-  .design-progress-current { display:flex; border-radius:10px; background:#654093; color:white; padding:12px; }
-  .design-progress-toggle { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:44px; padding:8px 4px; font-size:13px; font-weight:700; color:#593582; }
+  .design-progress-current { display:flex; border-radius:10px; background:var(--jar-primary); color:white; padding:12px; }
+  .design-progress-toggle { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:44px; padding:8px 4px; font-size:13px; font-weight:700; color:var(--jar-primary); }
   .design-progress li { padding:7px 10px; }
   .design-progress-label { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:1; font-size:12px; }
   .design-progress-number { width:24px; height:24px; }
