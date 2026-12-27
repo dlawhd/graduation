@@ -106,7 +106,20 @@ const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3002';
     const before = await page.evaluate(() => window.writeAuditFrames.visual);
     await page.clock.fastForward(10000);
     assert.equal(await page.evaluate(() => window.writeAuditFrames.visual), before);
+    // Profiler에는 사진 로드와 React의 지연 반영도 포함되므로 입자 타이머 자체를 함께 확인한다.
+    await page.evaluate(() => {
+      const schedule = window.setInterval.bind(window);
+      window.writeAuditFrames.particleTicks = 0;
+      window.setInterval = (callback, delay, ...args) => {
+        if (delay !== 650) return schedule(callback, delay, ...args);
+        return schedule((...values) => {
+          window.writeAuditFrames.particleTicks++;
+          callback(...values);
+        }, delay, ...args);
+      };
+    });
     await page.getByRole('button', { name: '외형 전환', exact: true }).click();
+    await page.locator('.jar-snowball-particle').first().waitFor({ state: 'attached' });
     const basic = await page.evaluate(() => window.writeAuditFrames.visual);
     await page.clock.fastForward(1300);
     assert.ok(await page.evaluate(() => window.writeAuditFrames.visual) > basic);
@@ -114,9 +127,11 @@ const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3002';
     await page.waitForFunction(() => [...document.images].every(img => img.complete && img.naturalWidth > 0));
     await page.clock.fastForward(1000);
     await page.clock.runFor(100);
-    const switched = await page.evaluate(() => window.writeAuditFrames.visual);
+    const switched = await page.evaluate(() => window.writeAuditFrames.particleTicks);
+    assert.ok(switched > 0, '기본 저금통에서 입자 타이머가 실행돼야 한다');
     await page.clock.fastForward(10000);
-    assert.equal(await page.evaluate(() => window.writeAuditFrames.visual), switched);
+    assert.equal(await page.evaluate(() => window.writeAuditFrames.particleTicks), switched, '외형 변경 후 입자 타이머가 계속 실행됨');
+    assert.equal(await page.locator('.jar-snowball-particle').count(), 0);
     assert.deepEqual(unexpected, []); assert.deepEqual(errors, []);
     console.log(JSON.stringify({ width, passed: true, commentPages: reads, tests: ['paging', 'retry-preserves-comments', 'deep-reply', 'notification-path', 'create-reply', '300-character-limit', 'custom-particle-stop', 'basic-particle-preserved'] }));
   } finally { await browser.close(); }

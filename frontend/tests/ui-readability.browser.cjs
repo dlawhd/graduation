@@ -136,7 +136,8 @@ const output = path.resolve(__dirname, '../../build/ui-readability');
       assert.equal(await page.getByPlaceholder('예: 서울숲').isVisible(), false);
       await dialog.locator('summary').click(); await page.getByPlaceholder('예: 서울숲').fill('서울숲');
       await dialog.getByRole('button', { name: '지도에서 장소 선택' }).click();
-      await page.getByText(/네이버 지도를 불러오지 못했어요/).waitFor();
+      // CI에는 지도 키가 없고 로컬에서는 외부 SDK 요청을 차단한다. 두 경우 모두 직접 입력을 안내해야 한다.
+      await page.getByText(/^(지도 선택을 준비하고 있어요\. 지금은|네이버 지도를 불러오지 못했어요\. 다시 시도하거나) 장소를 직접 적어 주세요\.$/).waitFor();
       assert.equal(await page.getByPlaceholder('예: 서울숲').inputValue(), '서울숲');
       await page.getByRole('button', { name: '취소', exact: true }).last().click();
       await page.getByPlaceholder('예: 여행, 봄, 웃음').fill('추억, 행복');
