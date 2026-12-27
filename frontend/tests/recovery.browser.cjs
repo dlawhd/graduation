@@ -1,6 +1,6 @@
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
-const base = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
+const { base } = require("./test-server.cjs");
 
 // 실제 홈과 회원가입 라우트를 사용한다. 인증 요청은 로컬에서 종료한다.
 (async () => {

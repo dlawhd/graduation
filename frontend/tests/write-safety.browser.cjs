@@ -1,7 +1,7 @@
 /** 운영·유료 API를 차단하고 실제 React 화면에서 댓글 페이지, 깊은 답글, 300자 입력, 입자 정지를 검증한다. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
-const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3002';
+const { base } = require("./test-server.cjs");
 (async () => {
   const browser = await chromium.launch({ headless: true, channel: 'chrome' });
   const width = Number(process.env.TEST_VIEWPORT_WIDTH) || 1440;

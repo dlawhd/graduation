@@ -53,3 +53,11 @@ src/main/resources/application-local.yml
 frontend/node_modules
 frontend/build
 frontend/.env
+
+# 재생성 가능한 로컬 빌드 및 테스트 결과
+/frontend/dist/
+/node_modules/
+/output/
+/.archify/
+/frontend/test-results/
+/frontend/playwright-report/

@@ -30,28 +30,8 @@ import NoteAttachmentPicker, {
 import NoteAttachmentCarousel from "../features/note/components/NoteAttachmentCarousel";
 
 // 리액션 enum 값을 화면용 이모지/이름으로 바꿔주는 표
-const REACTION_META = {
-  LOVE: { emoji: "❤️", label: "사랑해" },
-  SMILE: { emoji: "😊", label: "좋아" },
-  LAUGH: { emoji: "😂", label: "웃겨" },
-  TOUCHING: { emoji: "🥹", label: "감동" },
-  MISS_YOU: { emoji: "🫶", label: "보고 싶어" },
-  PROUD: { emoji: "🥰", label: "뿌듯해" },
-  CHEER: { emoji: "👏", label: "응원해" },
-  THANKFUL: { emoji: "🙏", label: "고마워" },
-};
-
-// 버튼 보여줄 순서
-const REACTION_ORDER = [
-  "LOVE",
-  "SMILE",
-  "LAUGH",
-  "TOUCHING",
-  "MISS_YOU",
-  "PROUD",
-  "CHEER",
-  "THANKFUL",
-];
+import ReactionBar from "../features/jarDetail/components/ReactionBar";
+import { mergeReactionSummary } from "../features/note/noteUpdates.mjs";
 
 // 쪽지 태그는 서버 DTO 기준 최대 10개까지 보낼 수 있다.
 // 프론트에서도 같은 숫자를 사용해서 안내 문구와 검증 기준을 맞춘다.
@@ -255,34 +235,6 @@ function formatDateOnly(value) {
     month: "2-digit",
     day: "2-digit",
   });
-}
-
-// reactionCounts 배열을 안전하게 정리
-function normalizeReactionCounts(counts) {
-  if (!Array.isArray(counts)) return [];
-  return counts.filter((item) => item && item.emoji);
-}
-
-// 특정 리액션 개수 찾기
-function getReactionCount(note, emoji) {
-  const counts = normalizeReactionCounts(note?.reactionCounts);
-  const found = counts.find((item) => item.emoji === emoji);
-  return found?.count ?? 0;
-}
-
-// 리액션 응답을 기존 note 객체에 합쳐주는 함수
-function mergeReactionSummary(note, summary) {
-  if (!note) return note;
-
-  return {
-    ...note,
-    myReaction: summary?.myReaction ?? null,
-    reactionCounts: Array.isArray(summary?.counts)
-      ? summary.counts
-      : Array.isArray(summary?.reactionCounts)
-      ? summary.reactionCounts
-      : [],
-  };
 }
 
 // 작성 요청용 payload 만들기
@@ -819,60 +771,6 @@ function PaperComposeModal({
     </div>
     </div>,
     document.body
-  );
-}
-
-/*
- * 이 컴포넌트는 리액션 버튼들을 한 줄로 보여주는 역할을 해.
- * - 현재 내가 누른 리액션은 강조해서 보여주고
- * - 각 리액션 개수도 같이 보여줘.
- */
-function ReactionBar({
-  note,
-  palette,
-  disabled = false,
-  loading = false,
-  onReact,
-}) {
-  const currentReaction = note?.myReaction ?? null;
-
-  return (
-    <div className="mt-4">
-      <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-slate-400">
-        리액션
-      </p>
-
-      <div className="flex flex-wrap gap-2">
-        {REACTION_ORDER.map((reactionKey) => {
-          const meta = REACTION_META[reactionKey];
-          const isActive = currentReaction === reactionKey;
-          const count = getReactionCount(note, reactionKey);
-
-          return (
-            <button
-              key={reactionKey}
-              type="button"
-              disabled={disabled || loading}
-              onClick={(e) => {
-                e.stopPropagation();
-                onReact?.(reactionKey);
-              }}
-              title={meta.label}
-              className={`rounded-2xl border px-3 py-2 text-sm font-bold transition ${
-                isActive ? palette.primaryButton : palette.outlineButton
-              } ${
-                disabled || loading
-                  ? "cursor-not-allowed opacity-60"
-                  : "hover:scale-[1.02]"
-              }`}
-            >
-              <span className="mr-1">{meta.emoji}</span>
-              <span>{count}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }
 

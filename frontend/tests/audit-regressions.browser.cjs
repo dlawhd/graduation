@@ -1,7 +1,7 @@
 /** 실제 React·Axios·STOMP 코드의 조회/전송/갱신 회귀 시험. 운영·유료 서비스 요청은 전부 차단한다. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
-const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3001';
+const { base } = require("./test-server.cjs");
 (async () => {
   const browser = await chromium.launch({ headless: true, channel: 'chrome' });
   const width = Number(process.env.TEST_VIEWPORT_WIDTH) || 1440;

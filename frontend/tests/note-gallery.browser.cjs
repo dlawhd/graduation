@@ -2,7 +2,7 @@
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
 const { mkdirSync } = require('node:fs');
-const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3004';
+const { base } = require("./test-server.cjs");
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true }), passed = [];
   try {

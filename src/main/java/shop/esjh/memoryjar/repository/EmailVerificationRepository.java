@@ -1,6 +1,7 @@
 package shop.esjh.memoryjar.repository;
 
 import jakarta.persistence.LockModeType;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -97,4 +98,17 @@ public interface EmailVerificationRepository
             @Param("purpose")
             EmailVerificationPurpose purpose
     );
+
+    /** 코드와 후속 인증 토큰이 모두 만료되고 재발급·시도·소비 이력도 오래된 행만 제거한다. */
+    @Transactional
+    @Modifying
+    @Query(value = """
+            DELETE FROM email_verifications
+            WHERE code_expires_at < :cutoff
+              AND (verification_expires_at IS NULL OR verification_expires_at < :cutoff)
+              AND updated_at < :cutoff AND last_sent_at < :cutoff
+              AND (consumed_at IS NULL OR consumed_at < :cutoff)
+            ORDER BY code_expires_at, verification_id LIMIT 500
+            """, nativeQuery = true)
+    int deleteExpiredBatch(@Param("cutoff") LocalDateTime cutoff);
 }

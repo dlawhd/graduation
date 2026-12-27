@@ -1,7 +1,7 @@
 /** 실제 두 탭의 Web Locks·Axios와 화면 이탈 중의 멤버/초대 Hook을 로컬 대역 응답만으로 검증한다. */
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
-const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3004';
+const { base } = require("./test-server.cjs");
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true});
  try{

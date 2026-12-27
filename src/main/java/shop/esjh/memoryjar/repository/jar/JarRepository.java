@@ -91,17 +91,16 @@ public interface JarRepository extends JpaRepository<Jar, Long> {
     Optional<Jar> findByJarIdForUpdate(@Param("jarId") Long jarId);
 
     @Query("""
-            select j
+            select new shop.esjh.memoryjar.repository.jar.DueJar(j.jarId, j.openAt)
             from Jar j
             where j.openAt <= :now
-              and not exists (
-                  select 1
-                  from JarOpenEvent e
-                  where e.jar = j
-              )
-            order by j.openAt asc
+              and (:afterTime is null or j.openAt > :afterTime
+                   or (j.openAt = :afterTime and j.jarId > :afterId))
+              and not exists (select 1 from JarOpenEvent e where e.jar = j)
+            order by j.openAt, j.jarId
             """)
-    List<Jar> findDueJarsWithoutOpenEvent(@Param("now") LocalDateTime now);
+    List<DueJar> findDueJarsWithoutOpenEvent(@Param("now") LocalDateTime now,
+            @Param("afterTime") LocalDateTime afterTime, @Param("afterId") long afterId, Pageable limit);
 
     /*
      * 조회 시점 보정 오픈 전에 해당 저금통의 오픈 시간이 지났는지만 가볍게 확인한다.

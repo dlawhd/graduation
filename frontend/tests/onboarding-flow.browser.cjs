@@ -8,7 +8,7 @@ async function chooseClassic(page) {
 /** 실제 앱에서 환영, 제작 방식, 쪽지 저장과 안내 다시 보기를 검증한다. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
-const base = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
+const { base } = require("./test-server.cjs");
 
 const jar = {
   jarId: 7, name: "우리의 첫 저금통", description: "", theme: "SPRING",

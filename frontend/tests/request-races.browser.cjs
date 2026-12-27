@@ -1,7 +1,7 @@
 /** 실제 React Hook·App·Axios 인터셉터에 늦은 응답을 주입한다. 네트워크와 WebSocket은 외부로 보내지 않는다. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
-const base = process.env.TEST_BASE_URL || "http://127.0.0.1:3001";
+const { base } = require("./test-server.cjs");
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true,

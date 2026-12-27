@@ -1,6 +1,7 @@
 package shop.esjh.memoryjar.service.jar;
 
-import shop.esjh.memoryjar.entity.jar.Jar;
+import shop.esjh.memoryjar.repository.jar.DueJar;
+import org.springframework.data.domain.PageRequest;
 import shop.esjh.memoryjar.enums.jar.JarOpenReason;
 import shop.esjh.memoryjar.repository.jar.JarOpenEventRepository;
 import shop.esjh.memoryjar.repository.jar.JarRepository;
@@ -35,6 +36,7 @@ public class JarOpenService {
     private static final Logger log =
             LoggerFactory.getLogger(JarOpenService.class);
 
+    private static final int OPEN_BATCH_SIZE = 100;
     private static final ZoneId KST =
             ZoneId.of("Asia/Seoul");
 
@@ -101,15 +103,28 @@ public class JarOpenService {
 
         LocalDateTime now = LocalDateTime.now(KST);
 
-        // 오픈 시간이 지났고
-        // 아직 오픈 기록이 없는 저금통 목록을 조회한다.
-        List<Jar> dueJars =
-                jarRepository.findDueJarsWithoutOpenEvent(now);
-
+        var limit = PageRequest.of(0, OPEN_BATCH_SIZE);
+        LocalDateTime afterTime = null;
+        long afterId = 0;
         int openedCount = 0;
+        while (true) {
+            List<DueJar> batch = jarRepository.findDueJarsWithoutOpenEvent(now, afterTime, afterId, limit);
+            openedCount += openBatch(batch);
+            if (batch.size() < OPEN_BATCH_SIZE) {
+                return openedCount;
+            }
+            // 성공한 행은 조회 대상에서 빠진다. 마지막으로 시도한 위치부터 이어야 누락과 실패 행 재시도를 피한다.
+            DueJar last = batch.get(batch.size() - 1);
+            afterTime = last.openAt();
+            afterId = last.jarId();
+        }
+    }
 
-        for (Jar jar : dueJars) {
-            Long jarId = jar.getJarId();
+    /** 한 건의 실패가 다음 저금통이나 다음 묶음을 막지 않도록 건별 처리한다. */
+    private int openBatch(List<DueJar> dueJars) {
+        int openedCount = 0;
+        for (DueJar jar : dueJars) {
+            Long jarId = jar.jarId();
 
             try {
                 // 저금통 한 개마다 새로운 트랜잭션을 시작한다.

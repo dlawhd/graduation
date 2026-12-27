@@ -155,3 +155,9 @@
   .jar-body-choice-stage.classic-stage { aspect-ratio: 1; }
   .catalog-tools { row-gap: 4px; }
 }
+
+.jar-catalog .catalog-pages button { min-width: 44px; min-height: 44px; }
+@media (forced-colors: active) {
+  .jar-catalog button[aria-pressed="true"] { border: 3px solid Highlight; }
+  .catalog-search:focus-within, .jar-catalog button:focus-visible { outline-color: Highlight; }
+}

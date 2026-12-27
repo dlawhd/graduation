@@ -1,0 +1,16 @@
+name: Public OIDC discovery
+on:
+  schedule:
+    - cron: '25 21 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 tools/verify-oidc.py

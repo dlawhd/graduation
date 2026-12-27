@@ -3,12 +3,10 @@ import PasswordChecklist from "../components/PasswordChecklist";
 // src/pages/SignupPage.jsx
 
 import {
-  useEffect,
   useState,
 } from "react";
 import { Link } from "react-router-dom";
 import { useOAuthRedirectState } from "../components/auth/useOAuthRedirectState";
-import MemoryJarLogoIcon from "../components/icons/MemoryJarLogoIcon";
 import {
   validateNickname,
 } from "../utils/nicknamePolicy";
@@ -37,147 +35,10 @@ import {
   getAuthErrorMessage,
 } from "../api/authApi";
 
-/*
- * 백엔드의 KST LocalDateTime을
- * JavaScript 밀리초 시간으로 변환한다.
- *
- * 예:
- * 2026-08-28T16:30:00
- *        ↓
- * 2026-08-28T16:30:00+09:00
- */
-function parseKstDateTime(
-  dateTime
-) {
-  if (!dateTime) {
-    return null;
-  }
-
-  /*
-   * Java LocalDateTime에서 마이크로초 6자리까지
-   * 내려올 수 있으므로 밀리초 3자리까지만 사용한다.
-   */
-  const millisecondsNormalized =
-    dateTime.replace(
-      /(\.\d{3})\d+/,
-      "$1"
-    );
-
-  /*
-   * 이미 timezone 정보가 있으면
-   * 별도로 +09:00을 붙이지 않는다.
-   */
-  const alreadyHasTimezone =
-    /(?:Z|[+-]\d{2}:\d{2})$/.test(
-      millisecondsNormalized
-    );
-
-  const valueWithTimezone =
-    alreadyHasTimezone
-      ? millisecondsNormalized
-      : `${millisecondsNormalized}+09:00`;
-
-  const time =
-    new Date(
-      valueWithTimezone
-    ).getTime();
-
-  return Number.isNaN(time)
-    ? null
-    : time;
-}
-
-
-/*
- * 남은 초를 MM:SS 문자열로 변환한다.
- *
- * 300 → 05:00
- * 59  → 00:59
- */
-function formatRemainingTime(
-  totalSeconds
-) {
-  const safeSeconds =
-    Math.max(
-      0,
-      totalSeconds
-    );
-
-  const minutes =
-    Math.floor(
-      safeSeconds / 60
-    );
-
-  const seconds =
-    safeSeconds % 60;
-
-  return `${String(minutes).padStart(
-    2,
-    "0"
-  )}:${String(seconds).padStart(
-    2,
-    "0"
-  )}`;
-}
-
-
-/*
- * PasswordVisibilityIcon 역할
- *
- * 비밀번호가 현재 보이는 상태인지에 따라
- * 눈 아이콘 모양을 바꿔준다.
- */
-function PasswordVisibilityIcon({
-  visible,
-}) {
-  /*
-   * 비밀번호가 보이는 상태
-   * → 눈에 사선이 있는 아이콘
-   */
-  if (visible) {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M3 3l18 18" />
-        <path d="M10.6 10.7a2 2 0 0 0 2.7 2.7" />
-        <path d="M9.9 4.2A10.7 10.7 0 0 1 12 4c6.5 0 9.5 8 9.5 8a15 15 0 0 1-2.1 3.3" />
-        <path d="M6.6 6.6C3.8 8.4 2.5 12 2.5 12S5.5 20 12 20a9.8 9.8 0 0 0 4-.8" />
-      </svg>
-    );
-  }
-
-  /*
-   * 비밀번호가 숨겨진 상태
-   * → 일반 눈 아이콘
-   */
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-5 w-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M2.5 12S5.5 4 12 4s9.5 8 9.5 8-3 8-9.5 8-9.5-8-9.5-8Z" />
-      <circle
-        cx="12"
-        cy="12"
-        r="2.5"
-      />
-    </svg>
-  );
-}
+import AuthHeader from "../components/auth/AuthHeader";
+import { useVerificationTimers } from "../components/auth/useVerificationTimers";
+import { parseKstDateTime, formatRemainingTime, normalizeLoginMethods } from "../components/auth/verification.mjs";
+import PasswordVisibilityIcon from "../components/auth/PasswordVisibilityIcon";
 
 /*
  * SignupPage 역할
@@ -310,38 +171,10 @@ export default function SignupPage() {
    *
    * Date.now()처럼 밀리초 숫자로 보관한다.
    */
-  const [
-    verificationExpiresAt,
-    setVerificationExpiresAt,
-  ] = useState(null);
-
-  /*
-   * 화면에 표시할 인증번호 남은 시간.
-   *
-   * 단위는 초.
-   *
-   * 예:
-   *
-   * 300
-   * 299
-   * 298
-   */
-  const [
-    verificationRemainingSeconds,
-    setVerificationRemainingSeconds,
-  ] = useState(0);
-
-  /*
-   * 재전송 가능까지 남은 시간.
-   *
-   * 백엔드에서도 동일 이메일의 너무 빠른 재전송을
-   * 60초 동안 막고 있기 때문에
-   * 프론트에서도 버튼을 비활성화한다.
-   */
-  const [
-    resendRemainingSeconds,
-    setResendRemainingSeconds,
-  ] = useState(0);
+  const {
+    verificationRemainingSeconds, resendRemainingSeconds,
+    startVerification, clearVerification, resetTimers,
+  } = useVerificationTimers();
 
   // 사용자가 이메일로 받은 6자리 인증번호
   const [
@@ -690,120 +523,6 @@ export default function SignupPage() {
     setRedirectingProvider(null);
   }
 
-  /*
-   * =========================================================
-   * 이메일 인증번호 만료 타이머
-   * =========================================================
-   *
-   * verificationExpiresAt이 생기면
-   * 1초마다:
-   *
-   * 서버 만료 시각 - 현재 시각
-   *
-   * 을 다시 계산한다.
-   *
-   * 단순히 300, 299, 298을 빼는 방식보다
-   * 실제 시각 차이를 계산하는 방식이 정확하다.
-   */
-  useEffect(() => {
-    if (!verificationExpiresAt) {
-      setVerificationRemainingSeconds(
-        0
-      );
-
-      return undefined;
-    }
-
-    let timerId = null;
-
-    function updateRemainingTime() {
-      const remainingMilliseconds =
-        verificationExpiresAt -
-        Date.now();
-
-      const remainingSeconds =
-        Math.max(
-          0,
-
-          /*
-           * 1.1초가 남아 있다면 화면에는
-           * 아직 2초 정도로 표시하는 편이 자연스럽다.
-           */
-          Math.ceil(
-            remainingMilliseconds /
-              1000
-          )
-        );
-
-      setVerificationRemainingSeconds(
-        remainingSeconds
-      );
-
-      /*
-       * 만료됐다면 더 이상 interval을
-       * 계속 실행할 필요가 없다.
-       */
-      if (
-        remainingSeconds === 0 &&
-        timerId
-      ) {
-        clearInterval(timerId);
-      }
-    }
-
-    /*
-     * 화면에 진입하자마자 한 번 계산한다.
-     */
-    updateRemainingTime();
-
-    /*
-     * 이후 1초마다 다시 계산한다.
-     */
-    timerId = window.setInterval(
-      updateRemainingTime,
-      1000
-    );
-
-    /*
-     * SignupPage를 벗어나거나
-     * 새로운 expiresAt으로 변경되면
-     * 기존 interval을 제거한다.
-     *
-     * 이 처리가 없으면 사용하지 않는 타이머가
-     * 계속 메모리에 남을 수 있다.
-     */
-    return () => {
-      if (timerId) {
-        clearInterval(timerId);
-      }
-    };
-  }, [verificationExpiresAt]);
-
-  /*
-   * 인증번호 재전송 제한 타이머
-   */
-  useEffect(() => {
-    if (
-      resendRemainingSeconds <= 0
-    ) {
-      return undefined;
-    }
-
-    const timeoutId =
-      window.setTimeout(() => {
-        setResendRemainingSeconds(
-          (current) =>
-            Math.max(
-              0,
-              current - 1
-            )
-        );
-      }, 1000);
-
-    return () => {
-      clearTimeout(timeoutId);
-    };
-  }, [resendRemainingSeconds]);
 
   /*
    * =========================================================
@@ -1052,8 +771,7 @@ export default function SignupPage() {
      * 새 번호 발송에 성공하면
      * 서버가 내려준 새로운 expiresAt으로 다시 시작한다.
      */
-    setVerificationExpiresAt(null);
-    setVerificationRemainingSeconds(0);
+    clearVerification();
 
     setEmailSendStatus("sending");
 
@@ -1109,22 +827,10 @@ export default function SignupPage() {
       /*
        * 서버가 알려준 실제 만료 시각 저장.
        *
-       * 저장되는 순간 위에서 만든 useEffect가
+       * 공통 타이머가 서버 시각을 기준으로
        * 5분 타이머를 시작한다.
        */
-      setVerificationExpiresAt(
-        expiresAt
-      );
-
-      /*
-       * 같은 이메일로 바로 재전송하지 못하도록
-       * 60초 동안 버튼을 비활성화한다.
-       *
-       * 실제 제한은 백엔드에서도 다시 검사한다.
-       */
-      setResendRemainingSeconds(
-        60
-      );
+      startVerification(expiresAt);
     } catch (error) {
       setEmailSendStatus("error");
 
@@ -1316,55 +1022,7 @@ export default function SignupPage() {
        * 화면이 깨지지 않도록
        * 기본값은 빈 배열로 사용한다.
        */
-      const rawLoginMethods =
-        Array.isArray(
-          result?.loginMethods
-        )
-          ? result.loginMethods
-          : [];
-
-
-      /*
-       * Memory Jar에서 지원하는
-       * 로그인 방법만 허용한다.
-       */
-      const supportedLoginMethods =
-        new Set([
-          "LOCAL",
-          "NAVER",
-          "GOOGLE",
-          "KAKAO",
-        ]);
-
-
-      /*
-       * Provider 이름을 대문자로 통일하고
-       * 중복값도 제거한다.
-       *
-       * 예:
-       *
-       * ["naver", "NAVER"]
-       *
-       *     ↓
-       *
-       * ["NAVER"]
-       */
-      const normalizedLoginMethods = [
-        ...new Set(
-          rawLoginMethods
-            .map(
-              (method) =>
-                String(method)
-                  .trim()
-                  .toUpperCase()
-            )
-            .filter(
-              (method) =>
-                supportedLoginMethods
-                  .has(method)
-            )
-        ),
-      ];
+      const normalizedLoginMethods = normalizeLoginMethods(result?.loginMethods);
 
 
       /*
@@ -1868,27 +1526,9 @@ export default function SignupPage() {
            ===================================================== */}
         <div className="overflow-hidden rounded-[32px] border border-white bg-white/90 shadow-[0_24px_70px_rgba(15,23,42,0.10)] backdrop-blur-xl">
 
-          {/* 상단 브랜드 영역 */}
-          <div className="border-b border-slate-100 bg-gradient-to-br from-emerald-50 via-white to-violet-50 px-6 py-7 text-center sm:px-8 sm:py-8">
-
-            {/* Memory Jar 아이콘 */}
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-white shadow-sm ring-1 ring-emerald-100">
-              <MemoryJarLogoIcon className="h-12 w-12" />
-            </div>
-
-            <p className="mt-4 text-[11px] font-black uppercase tracking-[0.24em] text-emerald-600">
-              Memory Jar
-            </p>
-
-            <h1 className="mt-2 text-2xl font-black tracking-[-0.04em] text-slate-900 sm:text-3xl">
-              새로운 추억을 시작해요
-            </h1>
-
-            <p className="mx-auto mt-3 max-w-sm text-sm font-medium leading-6 text-slate-500">
-              사용할 계정 정보와 이메일을 입력하면
-              Memory Jar를 바로 시작할 수 있어요.
-            </p>
-          </div>
+          <AuthHeader title="새로운 추억을 시작해요">
+            사용할 계정 정보와 이메일을 입력하면 Memory Jar를 바로 시작할 수 있어요.
+          </AuthHeader>
 
           {/* =====================================================
               회원가입 입력 폼
@@ -2407,13 +2047,7 @@ export default function SignupPage() {
                     /*
                      * 기존 만료 타이머 초기화
                      */
-                    setVerificationExpiresAt(null);
-                    setVerificationRemainingSeconds(0);
-
-                    /*
-                     * 재전송 제한 역시 새 이메일에는 적용하지 않는다.
-                     */
-                    setResendRemainingSeconds(0);
+                    resetTimers();
 
                     /*
                      * 이전 이메일에서 받은 인증번호도 지운다.

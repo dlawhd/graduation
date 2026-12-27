@@ -1,7 +1,7 @@
 /** 실제 제작 화면·추억 뽑기 Hook에 늦은 응답을 넣어 PC와 모바일에서 회귀를 검사한다. */
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
-const base = process.env.TEST_BASE_URL || "http://127.0.0.1:3001";
+const { base } = require("./test-server.cjs");
 const delay = ms => new Promise(r => setTimeout(r, ms));
 const currentCard = {hasTodayDraw: true, dailyDraw: {drawId: 91, drawDate: "2026-11-01"}};
 (async () => {

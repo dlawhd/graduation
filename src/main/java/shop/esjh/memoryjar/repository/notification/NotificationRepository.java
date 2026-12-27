@@ -4,6 +4,7 @@ import shop.esjh.memoryjar.entity.notification.Notification;
 import shop.esjh.memoryjar.enums.notification.NotificationType;
 import java.util.Collection;
 import jakarta.transaction.Transactional;
+import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -89,4 +90,13 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
                and n.deletedAt is null
             """)
     int markAllAsRead(Long userId, LocalDateTime now);
+
+    /** 읽음 여부와 무관하게 사용자가 이미 삭제한 알림만 유예 기간 뒤 물리 삭제한다. */
+    @Transactional
+    @Modifying
+    @Query(value = """
+            DELETE FROM notifications WHERE deleted_at < :cutoff
+            ORDER BY deleted_at, notification_id LIMIT 500
+            """, nativeQuery = true)
+    int deleteRemovedBatch(@Param("cutoff") LocalDateTime cutoff);
 }

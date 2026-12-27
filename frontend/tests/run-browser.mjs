@@ -4,7 +4,7 @@ import { createServer, preview } from "vite";
 
 // CI와 로컬 모두 하나의 서버에서 같은 순서로 실행한다. 운영 주소는 받지 않는다.
 const built = process.argv[2] === "--built";
-const address = { host: "127.0.0.1", port: 5398, strictPort: true };
+import { address } from "./test-server.cjs";
 const server = built ? await preview({ preview: address }) : await createServer({ server: { ...address, watch: null } });
 try {
   if (!built) await server.listen();

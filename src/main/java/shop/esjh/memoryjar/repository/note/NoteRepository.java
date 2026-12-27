@@ -7,16 +7,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface NoteRepository extends JpaRepository<Note, Long> {
     Optional<Note> findByJar_JarIdAndAuthor_IdAndClientRequestId(Long jarId, Long authorId, String requestId);
-    /** 작성자 조건을 목록과 전체 개수 조회에 모두 적용해 다른 사람의 작성 여부도 노출하지 않는다. */
-    @Query(value=LIST_ROW_SELECT+SEARCH_FILTER+" and n.author.id = :authorId order by case when n.noteDate is null then 1 else 0 end, n.noteDate asc, n.createdAt asc, n.noteId asc",
-            countQuery="select count(n) from Note n "+SEARCH_FILTER+" and n.author.id = :authorId")
-    Page<NoteListRow> searchOwnListRows(@Param("jarId") Long jarId,@Param("authorId") Long authorId,
-            @Param("q") String q,@Param("tag") String tag,Pageable pageable);
-
     // API 응답 DTO와 분리한 목록 전용 값 조회다. 작성자 엔티티 전체나 변경 감지 상태를 읽지 않는다.
     String LIST_ROW_SELECT = """
             select new shop.esjh.memoryjar.repository.note.NoteListRow(
@@ -32,13 +27,23 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
               and (:tag = '' or function('json_search', lower(cast(n.tags as string)), 'one', :tag, '!') is not null)
             """;
 
+    // 날짜가 없는 쪽지는 마지막에 둔다. 같은 날짜·시각에도 페이지 순서가 고정되도록 PK로 마무리한다.
+    String MEMORY_ORDER = " order by case when n.noteDate is null then 1 else 0 end, n.noteDate asc, n.createdAt asc, n.noteId asc";
+    String OWN_SEARCH_FILTER = SEARCH_FILTER + " and n.author.id = :authorId";
+
+    /** 작성자 조건을 목록과 전체 개수 조회에 모두 적용해 다른 사람의 작성 여부도 노출하지 않는다. */
+    @Query(value = LIST_ROW_SELECT + OWN_SEARCH_FILTER + MEMORY_ORDER,
+            countQuery = "select count(n) from Note n " + OWN_SEARCH_FILTER)
+    Page<NoteListRow> searchOwnListRows(@Param("jarId") Long jarId, @Param("authorId") Long authorId,
+            @Param("q") String q, @Param("tag") String tag, Pageable pageable);
+
     /** 추억 날짜순 정렬을 적용하고 기존 전체 개수·soft delete 규칙은 유지한다. */
-    @Query(value = LIST_ROW_SELECT + "where n.jar.jarId = :jarId order by case when n.noteDate is null then 1 else 0 end, n.noteDate asc, n.createdAt asc, n.noteId asc",
+    @Query(value = LIST_ROW_SELECT + "where n.jar.jarId = :jarId" + MEMORY_ORDER,
             countQuery = "select count(n) from Note n where n.jar.jarId = :jarId")
     Page<NoteListRow> findListRowsByJarId(@Param("jarId") Long jarId, Pageable pageable);
 
     /** 검색은 미리보기 앞부분이 아니라 전체 본문에서 수행한다. 목록·개수 조회가 같은 조건을 공유한다. */
-    @Query(value = LIST_ROW_SELECT + SEARCH_FILTER + "order by case when n.noteDate is null then 1 else 0 end, n.noteDate asc, n.createdAt asc, n.noteId asc",
+    @Query(value = LIST_ROW_SELECT + SEARCH_FILTER + MEMORY_ORDER,
             countQuery = "select count(n) from Note n " + SEARCH_FILTER)
     Page<NoteListRow> searchListRowsByJarId(@Param("jarId") Long jarId, @Param("q") String q,
                                           @Param("tag") String tag, Pageable pageable);
@@ -52,7 +57,7 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
     Optional<Note> findByNoteId(Long noteId);
 
     // 컬렉션 fetch join 없이 작성자만 함께 읽어 페이지 크기와 전체 개수를 정확하게 유지한다.
-    @Query(value = "select n from Note n join fetch n.author " + SEARCH_FILTER + "order by case when n.noteDate is null then 1 else 0 end, n.noteDate asc, n.createdAt asc, n.noteId asc",
+    @Query(value = "select n from Note n join fetch n.author " + SEARCH_FILTER + MEMORY_ORDER,
             countQuery = "select count(n) from Note n " + SEARCH_FILTER)
     Page<Note> searchByJarId(@Param("jarId") Long jarId, @Param("q") String q,
             @Param("tag") String tag, Pageable pageable);
@@ -76,8 +81,7 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
                 from Note n
                 join fetch n.author
                 where n.jar.jarId = :jarId
-                order by case when n.noteDate is null then 1 else 0 end, n.noteDate asc, n.createdAt asc, n.noteId asc
-                """,
+                """ + MEMORY_ORDER,
             countQuery = """
                 select count(n)
                 from Note n
@@ -147,7 +151,7 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
     );
 
     /*
-     * Daily Draw 후보 쪽지 목록 조회
+     * 후보 수는 무작위 위치를 정할 때 이미 계산했다. List로 받아 Page의 추가 count 쿼리를 막는다.
      *
      * 이 메서드는 PageRequest.of(randomOffset, 1)과 같이 사용한다.
      *
@@ -182,20 +186,9 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
                             and d.note.noteId = n.noteId
                       )
                     order by n.noteId asc
-                    """,
-            countQuery = """
-                    select count(n)
-                    from Note n
-                    where n.jar.jarId = :jarId
-                      and not exists (
-                          select d.drawId
-                          from JarDailyDraw d
-                          where d.jar.jarId = :jarId
-                            and d.note.noteId = n.noteId
-                      )
                     """
     )
-    Page<Note> findDailyDrawCandidatesByJarId(
+    List<Note> findDailyDrawCandidatesByJarId(
             @Param("jarId") Long jarId,
             Pageable pageable
     );

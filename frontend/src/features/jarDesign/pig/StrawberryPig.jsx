@@ -1,10 +1,12 @@
 import { useId } from "react";
+import smallFrame from "../thumbnails/pig-frame.webp";
+import smallFriend from "../thumbnails/pig-friend.webp";
 import PigParts from "./PigParts";
 import { crownUrl, pigPose } from "./pigArtwork.mjs";
 import "./pig.css";
 
 /** 캐릭터와 왕관을 따로 움직이고 몸통과 배지의 이동은 바깥 무대에서 처리한다. */
-export default function StrawberryPig({withPhoto,onError}) {
+export default function StrawberryPig({withPhoto,onError,thumbnail=false}) {
   const id = "pig-"+useId().replace(/:/g,"");
   const {src,rect:[x,y,w,h],cx,cy,size,angle}=pigPose(withPhoto);
   return <svg onAnimationEnd={event=>{
@@ -12,7 +14,7 @@ export default function StrawberryPig({withPhoto,onError}) {
   }} className="strawberry-pig absolute inset-0 h-full w-full pointer-events-none" aria-hidden="true" viewBox="0 0 480 480">
     <ellipse cx="240" cy={withPhoto?425:447} rx="146" ry="10" fill="#844022" opacity=".13"/>
     <g transform={`translate(${x} ${y}) scale(${w/1254} ${h/1254})`}>
-      <PigParts {...{id,src,withPhoto,onError}}/>
+      <PigParts {...{id,withPhoto,onError}} src={thumbnail ? (withPhoto ? smallFrame : smallFriend) : src}/>
     </g>
     <g transform={`translate(${cx} ${cy}) rotate(${angle})`}>
       <g className="pig-crown">

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const output = path.resolve(__dirname, '../../build/design-studio');
-const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3000';
+const { base } = require("./test-server.cjs");
 
 (async () => {
   await fs.mkdir(output, { recursive: true });

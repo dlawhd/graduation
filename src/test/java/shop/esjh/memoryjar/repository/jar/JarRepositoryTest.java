@@ -199,17 +199,19 @@ class JarRepositoryTest extends AbstractMariaDbRepositoryTest {
     void findDueJarsWithoutOpenEvent_returnsOnlyDueJarsWithoutEvent() {
         User owner = saveUser("owner-jar-due", "owner-due@example.com", "owner");
         Jar dueJar = saveJar(owner, "due-jar", LocalDateTime.now().minusHours(1));
+        Jar tied = saveJar(owner, "tied", dueJar.getOpenAt());
         Jar dueButOpenedJar = saveJar(owner, "opened-jar", LocalDateTime.now().minusHours(2));
         Jar futureJar = saveJar(owner, "future-jar", LocalDateTime.now().plusHours(2));
         saveJarOpenEvent(dueButOpenedJar, LocalDateTime.now().minusMinutes(30), JarOpenReason.SCHEDULED);
 
         flushAndClear();
 
-        List<Jar> result = jarRepository.findDueJarsWithoutOpenEvent(LocalDateTime.now());
-
-        assertThat(result).extracting(Jar::getName).containsExactly("due-jar");
-        assertThat(result).extracting(Jar::getJarId)
-                .doesNotContain(dueButOpenedJar.getJarId(), futureJar.getJarId());
+        var now = LocalDateTime.now();
+        var first = jarRepository.findDueJarsWithoutOpenEvent(now, null, 0L, PageRequest.of(0, 1));
+        assertThat(first).extracting(DueJar::jarId).containsExactly(dueJar.getJarId());
+        var next = jarRepository.findDueJarsWithoutOpenEvent(now, first.get(0).openAt(),
+                first.get(0).jarId(), PageRequest.of(0, 10));
+        assertThat(next).extracting(DueJar::jarId).containsExactly(tied.getJarId());
     }
 
     @Test

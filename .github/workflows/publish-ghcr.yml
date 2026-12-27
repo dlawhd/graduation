@@ -8,6 +8,8 @@ permissions:
   contents: read
 
 jobs:
+  frontend:
+    uses: ./.github/workflows/frontend.yml
   security:
     # 게시하려는 커밋과 같은 SHA에서 CodeQL·프론트 의존성 검사를 실행한다.
     uses: ./.github/workflows/security.yml
@@ -108,7 +110,7 @@ jobs:
           retention-days: 1
 
   build-and-push:
-    needs: [security, backend]
+    needs: [security, backend, frontend]
     runs-on: ubuntu-latest
     permissions:
       contents: read

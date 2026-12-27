@@ -40,6 +40,7 @@ import SessionExpiredPage from "../components/auth/SessionExpiredPage";
 import StatusNotice from "../components/feedback/StatusNotice";
 import MemoryJarPageBackground from "../components/layout/MemoryJarPageBackground";
 import JarCustomDesignVisual from "../features/jarDetail/components/JarCustomDesignVisual";
+import { ROLE_LABEL, THEME_LABEL } from "../features/jarDetail/constants/jarDetailLabels";
 import "../features/jarDesign/jarShelf.css";
 
 /*
@@ -50,25 +51,6 @@ import "../features/jarDesign/jarShelf.css";
   - 즉, 목록에서도 저금통 서비스 느낌이 바로 나도록 만든 페이지야.
 */
 
-// 영어 enum 값을 화면용 한글로 바꿔주는 작은 사전
-
-const ROLE_LABEL = {
-  OWNER: "방장",
-  ADMIN: "관리자",
-  MEMBER: "멤버",
-};
-
-const THEME_LABEL = {
-  // 새 테마 값
-  SPRING: "봄",
-  SUMMER: "여름",
-  AUTUMN: "가을",
-  WINTER: "겨울",
-  LAVENDER: "라벤더",
-  DEW: "이슬",
-  SAND: "모래",
-  MOONLIGHT: "달빛",
-};
 
 // 한 페이지에서 보여줄 저금통 개수
 const PAGE_SIZES = [1, 3, 9];

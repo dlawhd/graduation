@@ -5,7 +5,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3000';
+const { base } = require("./test-server.cjs");
 const output = path.resolve(__dirname, '../../build/creation-shelf');
 
 (async () => {
@@ -135,6 +135,9 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     assert.equal(await page.locator('nav[aria-label="준비된 모양 종류"]').count(), 0);
     const cards = page.locator('.catalog-card');
     assert.equal(await cards.count(), 6);
+    // 카드만 축소 리소스를 사용하고 선택한 원화는 별도로 유지한다.
+    assert.equal(await cards.locator('image[href*="/thumbnails/"]').count(), 6);
+    assert.equal(await page.locator('.jar-body-choice-preview image[href*="/thumbnails/"]').count(), 0);
     assert.equal(await page.locator('.catalog-card .plush-stage[data-framed="true"]').count(), 6);
     await page.setViewportSize({width: 1280, height: 720});
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 720);

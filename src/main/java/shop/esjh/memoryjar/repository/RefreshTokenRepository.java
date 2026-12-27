@@ -1,6 +1,7 @@
 package shop.esjh.memoryjar.repository;
 
 import jakarta.persistence.LockModeType;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -97,4 +98,19 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
             @Param("revokedAt")
             LocalDateTime revokedAt
     );
+
+    /** 만료·폐기 유예가 끝나도 같은 세션이 살아 있다면 늦게 도착한 로그아웃을 위해 이력을 남긴다. */
+    @Transactional
+    @Modifying
+    @Query(value = """
+            DELETE FROM refresh_tokens
+            WHERE expires_at < :cutoff AND (revoked_at IS NULL OR revoked_at < :cutoff)
+              AND NOT EXISTS (
+                  SELECT 1 FROM refresh_tokens live
+                  WHERE live.user_id = refresh_tokens.user_id AND live.session_id = refresh_tokens.session_id
+                    AND live.revoked_at IS NULL AND live.deleted_at IS NULL AND live.expires_at > :now
+              )
+            ORDER BY expires_at, token_id LIMIT 500
+            """, nativeQuery = true)
+    int deleteExpiredBatch(@Param("cutoff") LocalDateTime cutoff, @Param("now") LocalDateTime now);
 }

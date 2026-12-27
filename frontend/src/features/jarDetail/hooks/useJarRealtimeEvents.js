@@ -59,8 +59,7 @@ export function useJarRealtimeEvents({
   handleOpenJarZoomNoteDetail,
   loadJarZoomComments,
   patchCommentCountEverywhere,
-  patchJarZoomDetailNote,
-  patchJarZoomNoteInList,
+  patchZoomReaction,
   loadDailyDrawToday,
   loadDailyDrawHistory,
   dailyDrawRealtimeMessageTimerRef,
@@ -101,8 +100,7 @@ export function useJarRealtimeEvents({
         const response=await apiClient.get(`/api/v1/jars/${jarId}/notes/${jarZoomDetailNoteId}/reactions`);
         const latest=noteEventLatestRef.current;
         if(!current()||!latest?.jarZoomDetailOpen||Number(latest.jarZoomDetailNoteId)!==Number(jarZoomDetailNoteId))return;
-        latest.patchJarZoomDetailNote(jarZoomDetailNoteId,response.data?.data);
-        latest.patchJarZoomNoteInList(jarZoomDetailNoteId,response.data?.data);
+        latest.patchZoomReaction(jarZoomDetailNoteId,response.data?.data);
       };
       // 재연결·탭 복귀에도 같은 재조회를 사용한다. 잠긴 쪽지의 목록/댓글은 읽지 않는다.
       await Promise.allSettled([loadJarDetail({silent:true}),loadMembers(),
@@ -207,8 +205,7 @@ export function useJarRealtimeEvents({
       jarZoomDetailNoteId,
       loadJarZoomComments,
       patchCommentCountEverywhere,
-      patchJarZoomDetailNote,
-      patchJarZoomNoteInList,
+      patchZoomReaction,
     };
   }, [
     jarId,
@@ -216,8 +213,7 @@ export function useJarRealtimeEvents({
     jarZoomDetailNoteId,
     loadJarZoomComments,
     patchCommentCountEverywhere,
-    patchJarZoomDetailNote,
-    patchJarZoomNoteInList,
+    patchZoomReaction,
   ]);
 
   /*
@@ -793,18 +789,14 @@ export function useJarRealtimeEvents({
           const summary = response.data?.data;
 
           /*
-           * 두 함수 내부에서 noteId를 비교하기 때문에
+           * 함수 내부에서 noteId를 비교하기 때문에
            * 이벤트가 발생한 쪽지 한 개만 변경된다.
            */
-          latest.patchJarZoomDetailNote(
+          latest.patchZoomReaction(
             eventNoteId,
             summary
           );
 
-          latest.patchJarZoomNoteInList(
-            eventNoteId,
-            summary
-          );
         }
       },
 

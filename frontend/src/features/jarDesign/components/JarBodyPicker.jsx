@@ -90,6 +90,7 @@ export default function JarBodyPicker({ classicTheme, value, onChange, onContinu
         <input type="search" aria-label="모양 검색" placeholder="모양 검색" disabled={disabled} value={query} onChange={event => search(event.target.value)}/>
       </label>
     </div>
+    <span role="status" className="sr-only">{bodies.length ? `모양 ${bodies.length}개 중 ${page+1} / ${pages} 페이지` : "검색 결과 없음"}</span>
     <div className="catalog-layout">
       <div className="min-w-0">
         <div className="catalog-grid">
@@ -102,14 +103,14 @@ export default function JarBodyPicker({ classicTheme, value, onChange, onContinu
             <span className="sr-only" id={`${searchId}-${body.id}-description`}>{body.description}</span>
           </button>)}
         </div>
-        {!pages && <div role="status" className="my-6 rounded-3xl bg-white/70 p-6 text-center">
+        {!pages && <div className="my-6 rounded-3xl bg-white/70 p-6 text-center">
           <p>일치하는 모양이 없어요.</p>
           <button type="button" className="mt-3 min-h-11 font-bold underline" disabled={disabled} onClick={() => search("")}>모든 모양 다시 보기</button>
         </div>}
       </div>
       {pages > 1 && <nav className="catalog-pages" aria-label="모양 목록 페이지">
           <button type="button" aria-label="이전 페이지" disabled={disabled || page === 0} onClick={() => setPage(page - 1)}>‹</button>
-          <span aria-live="polite">{page + 1} / {pages}</span>
+          <span>{page + 1} / {pages}</span>
           <button type="button" aria-label="다음 페이지" disabled={disabled || page + 1 >= pages} onClick={() => setPage(page + 1)}>›</button>
       </nav>}
       <aside aria-label="선택한 저금통 미리보기" className="jar-body-choice-preview">

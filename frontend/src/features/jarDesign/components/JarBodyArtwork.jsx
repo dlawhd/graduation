@@ -11,7 +11,7 @@ import { AnimalBodyDecorations, AnimalBodyEmblem } from "./AnimalBodyArtwork";
 import JarBodyMarkings from "./JarBodyMarkings";
 
 /** 480 좌표의 저금통·사진 창·장식을 겹쳐 모든 화면에서 같은 완성 모습을 만든다. */
-export default function JarBodyArtwork({ bodyStyle, imageUrl, photoFrame, bodyOnly = false, previewEmptyFrame = false, imageRendering = "auto", className = "", alt = "선택한 저금통", onImageLoad, onImageError, showDefaultSlot = false, slot = null, imageStyle }) {
+export default function JarBodyArtwork({ thumbnail = false, bodyStyle, imageUrl, photoFrame, bodyOnly = false, previewEmptyFrame = false, imageRendering = "auto", className = "", alt = "선택한 저금통", onImageLoad, onImageError, showDefaultSlot = false, slot = null, imageStyle }) {
   const id = useId().replace(/:/g, "");
   const [failedBody, setFailedBody] = useState(null);
   const motionRef = useRef(null);
@@ -31,8 +31,8 @@ export default function JarBodyArtwork({ bodyStyle, imageUrl, photoFrame, bodyOn
     {/* 배지와 몸통을 같은 좌표계에서 한 번만 움직여 애니메이션 중에도 투입 목표가 따라간다. */}
     {plush ? <div className="plush-stage absolute inset-0" data-character={body.friend?.key || "pig"} data-framed={framed}>
       {body.friend
-        ? <PlushFriend key={body.id} friend={body.friend} withPhoto={framed} onError={()=>setFailedBody(body.id)}/>
-        : <StrawberryPig withPhoto={framed} onError={()=>setFailedBody(body.id)}/>}
+        ? <PlushFriend thumbnail={thumbnail} key={body.id} friend={body.friend} withPhoto={framed} onError={()=>setFailedBody(body.id)}/>
+        : <StrawberryPig thumbnail={thumbnail} withPhoto={framed} onError={()=>setFailedBody(body.id)}/>}
       {!framed && opening && <JarSlotOverlay slot={opening}/>}
     </div> : <svg aria-hidden="true" viewBox="0 0 480 480" className="pointer-events-none absolute inset-0 h-full w-full">
       <defs>

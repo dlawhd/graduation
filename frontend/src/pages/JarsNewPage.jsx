@@ -30,31 +30,7 @@ import MoonlightParticleIcon from "../components/icons/MoonlightParticleIcon";
 // ==============================
 // 백엔드 JarTheme enum 값과 프론트 한글 이름을 연결하는 역할이야.
 // 예: 서버에는 "SPRING"으로 보내고, 화면에는 "봄"이라고 보여준다.
-const THEME_LABEL = {
-  // 봄 테마: 벚꽃, 분홍 느낌
-  SPRING: "봄",
-
-  // 여름 테마: 햇살, 잎, 초록 느낌
-  SUMMER: "여름",
-
-  // 가을 테마: 노을빛 단풍, 주황/분홍 느낌
-  AUTUMN: "가을",
-
-  // 겨울 테마: 눈, 파랑/하양 느낌
-  WINTER: "겨울",
-
-  // 라벤더 테마: 보라빛 꽃밭 느낌
-  LAVENDER: "라벤더",
-
-  // 이슬 테마: 아침 물방울, 민트/연하늘 느낌
-  DEW: "이슬",
-
-  // 모래 테마: 해변/사막, 베이지 느낌
-  SAND: "모래",
-
-  // 달빛 테마: 밤하늘, 남색/은색 느낌
-  MOONLIGHT: "달빛",
-};
+import { THEME_LABEL } from "../features/jarDetail/constants/jarDetailLabels";
 
 // ==============================
 // 왼쪽 템플릿 카드의 선택 색상

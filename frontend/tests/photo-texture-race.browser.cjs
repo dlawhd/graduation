@@ -3,7 +3,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
-const base = process.env.TEST_BASE_URL || "http://127.0.0.1:3001";
+const { base } = require("./test-server.cjs");
 const output = path.resolve(__dirname, "../../build/safety-fixes-browser");
 const gate = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
 

@@ -120,7 +120,7 @@ class JarDailyDrawServiceTest {
 
         // 후보 쪽지 1장을 반환
         when(noteRepository.findDailyDrawCandidatesByJarId(eq(jarId), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(selectedNote)));
+                .thenReturn(List.of(selectedNote));
 
         // 저장하면 savedDraw가 반환된다고 가정
         when(jarDailyDrawRepository.saveAndFlush(any(JarDailyDraw.class))).thenReturn(savedDraw);

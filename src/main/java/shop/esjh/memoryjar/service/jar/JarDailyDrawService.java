@@ -231,7 +231,6 @@ public class JarDailyDrawService {
         Pageable oneRandomNotePage = PageRequest.of(randomOffset, 1);
 
         Note selectedNote = noteRepository.findDailyDrawCandidatesByJarId(jarId, oneRandomNotePage)
-                .getContent()
                 .stream()
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(

@@ -9,7 +9,7 @@ const gifts = {
 };
 
 /** 한 장의 원화에서 자세를 선택하고 관절을 분리한다. 사진은 바깥의 공통 사진 창에 남긴다. */
-export default function PlushFriend({ friend, withPhoto, onError }) {
+export default function PlushFriend({ thumbnail = false, friend, withPhoto, onError }) {
   const uid = useId().replace(/:/g, "");
   const key = friend.key;
   const parts = withPhoto ? [portraits[key]] : gestures[key];
@@ -34,7 +34,7 @@ export default function PlushFriend({ friend, withPhoto, onError }) {
     }}>
     <defs>
       <svg id={uid+"-cell"} width={CELL} height={CELL} overflow="hidden">
-        <image href={new URL(`./${key}.webp`, import.meta.url).href} x={withPhoto ? -CELL : 0}
+        <image href={thumbnail ? new URL(`../thumbnails/${key}.webp`, import.meta.url).href : new URL(`./${key}.webp`, import.meta.url).href} x={withPhoto ? -CELL : 0}
           width={2*CELL} height={CELL} onError={onError}/>
       </svg>
       {cut.length > 0 && <mask id={uid+"-base"} maskUnits="userSpaceOnUse" x="0" y="0" width={CELL} height={CELL}>

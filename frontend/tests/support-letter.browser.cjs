@@ -3,7 +3,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
-const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3002';
+const { base } = require("./test-server.cjs");
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==','base64');
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true});const passed=[];

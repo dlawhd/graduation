@@ -1,7 +1,7 @@
 /** 실제 목록 화면과 이용 안내 Provider에 계정 변경·늦은 오류를 전달하는 로컬 Chrome 검사다. */
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
-const base = process.env.TEST_BASE_URL || "http://127.0.0.1:3001";
+const { base } = require("./test-server.cjs");
 const delay = ms => new Promise(r => setTimeout(r, ms));
 const progress = {version: 1, items: [{tutorialKey: "WELCOME", handled: false, status: null}]};
 const item = name => ({jarId: 1, name, description: "계정의 비공개 설명", theme: "SPRING", myRole: "OWNER", memberCount: 1, maxMembers: 5, openAt: "2027-01-01T00:00:00+09:00"});

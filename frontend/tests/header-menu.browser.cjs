@@ -1,7 +1,7 @@
 /** 실제 헤더에서 닫는 순서, 빠른 재열기와 동작 줄이기를 확인한다. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
-const base = process.env.TEST_BASE_URL || "http://127.0.0.1:3001";
+const { base } = require("./test-server.cjs");
 
 // 모든 행이 동시에 사라지지 않고 마지막 행부터 사라지는 프레임이 있어야 한다.
 async function checkReverse(page, selector) {

@@ -2,7 +2,6 @@ import { tabStorage } from "../browserStorage.mjs";
 // src/pages/FindPasswordPage.jsx
 
 import {
-  useEffect,
   useState,
 } from "react";
 
@@ -11,8 +10,6 @@ import {
   useNavigate,
 } from "react-router-dom";
 
-import MemoryJarLogoIcon
-  from "../components/icons/MemoryJarLogoIcon";
 
 import {
   checkPasswordResetLoginId,
@@ -22,128 +19,11 @@ import {
   getAuthErrorMessage,
 } from "../api/authApi";
 
-/*
- * 백엔드 KST LocalDateTime을
- * JavaScript가 계산할 수 있는 시간으로 바꾼다.
- *
- * 예:
- * 2026-09-03T20:10:00
- *      ↓
- * 2026-09-03T20:10:00+09:00
- */
-function parseKstDateTime(
-  dateTime
-) {
-  if (!dateTime) {
-    return null;
-  }
-
-  const millisecondsNormalized =
-    dateTime.replace(
-      /(\.\d{3})\d+/,
-      "$1"
-    );
-
-  const alreadyHasTimezone =
-    /(?:Z|[+-]\d{2}:\d{2})$/.test(
-      millisecondsNormalized
-    );
-
-  const valueWithTimezone =
-    alreadyHasTimezone
-      ? millisecondsNormalized
-      : `${millisecondsNormalized}+09:00`;
-
-  const time =
-    new Date(
-      valueWithTimezone
-    ).getTime();
-
-  return Number.isNaN(time)
-    ? null
-    : time;
-}
-
-/*
- * 남은 초를 MM:SS 형태로 보여준다.
- *
- * 300 → 05:00
- * 59  → 00:59
- */
-function formatRemainingTime(
-  totalSeconds
-) {
-  const safeSeconds =
-    Math.max(
-      0,
-      totalSeconds
-    );
-
-  const minutes =
-    Math.floor(
-      safeSeconds / 60
-    );
-
-  const seconds =
-    safeSeconds % 60;
-
-  return `${String(minutes).padStart(
-    2,
-    "0"
-  )}:${String(seconds).padStart(
-    2,
-    "0"
-  )}`;
-}
-
-/*
- * 비밀번호 보기 / 숨기기 버튼에서 사용하는 눈 아이콘.
- *
- * SignupPage와 같은 방식으로 동작한다.
- */
-function PasswordVisibilityIcon({
-  visible,
-}) {
-  if (visible) {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M3 3l18 18" />
-        <path d="M10.6 10.7a2 2 0 0 0 2.7 2.7" />
-        <path d="M9.9 4.2A10.7 10.7 0 0 1 12 4c6.5 0 9.5 8 9.5 8a15 15 0 0 1-2.1 3.3" />
-        <path d="M6.6 6.6C3.8 8.4 2.5 12 2.5 12S5.5 20 12 20a9.8 9.8 0 0 0 4-.8" />
-      </svg>
-    );
-  }
-
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-5 w-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M2.5 12S5.5 4 12 4s9.5 8 9.5 8-3 8-9.5 8-9.5-8-9.5-8Z" />
-      <circle
-        cx="12"
-        cy="12"
-        r="2.5"
-      />
-    </svg>
-  );
-}
+import AuthHeader from "../components/auth/AuthHeader";
+import { useVerificationTimers } from "../components/auth/useVerificationTimers";
+import { parseKstDateTime, formatRemainingTime } from "../components/auth/verification.mjs";
+import PasswordVisibilityIcon from "../components/auth/PasswordVisibilityIcon";
+import ResetSteps from "../components/auth/ResetSteps";
 
 /*
  * FindPasswordPage 역할
@@ -201,14 +81,10 @@ export default function FindPasswordPage() {
   const [emailSendMessage, setEmailSendMessage] =
     useState("");
 
-  const [verificationExpiresAt, setVerificationExpiresAt] =
-    useState(null);
-
-  const [verificationRemainingSeconds, setVerificationRemainingSeconds] =
-    useState(0);
-
-  const [resendRemainingSeconds, setResendRemainingSeconds] =
-    useState(0);
+  const {
+    verificationRemainingSeconds, resendRemainingSeconds,
+    startVerification, clearVerification, resetTimers,
+  } = useVerificationTimers();
 
   /*
    * =========================================================
@@ -360,101 +236,6 @@ export default function FindPasswordPage() {
         ? 2
         : 1;
 
-  /*
-   * =========================================================
-   * 이메일 인증번호 05:00 타이머
-   * =========================================================
-   *
-   * 서버가 내려준 expiresAt을 기준으로 계산한다.
-   */
-  useEffect(() => {
-    if (!verificationExpiresAt) {
-      setVerificationRemainingSeconds(
-        0
-      );
-
-      return undefined;
-    }
-
-    let timerId = null;
-
-    function updateRemainingTime() {
-      const remainingMilliseconds =
-        verificationExpiresAt -
-        Date.now();
-
-      const remainingSeconds =
-        Math.max(
-          0,
-          Math.ceil(
-            remainingMilliseconds /
-              1000
-          )
-        );
-
-      setVerificationRemainingSeconds(
-        remainingSeconds
-      );
-
-      if (
-        remainingSeconds === 0 &&
-        timerId
-      ) {
-        window.clearInterval(
-          timerId
-        );
-      }
-    }
-
-    updateRemainingTime();
-
-    timerId =
-      window.setInterval(
-        updateRemainingTime,
-        1000
-      );
-
-    return () => {
-      if (timerId) {
-        window.clearInterval(
-          timerId
-        );
-      }
-    };
-  }, [verificationExpiresAt]);
-
-  /*
-   * =========================================================
-   * 인증번호 재전송 60초 타이머
-   * =========================================================
-   */
-  useEffect(() => {
-    if (
-      resendRemainingSeconds <= 0
-    ) {
-      return undefined;
-    }
-
-    const timeoutId =
-      window.setTimeout(
-        () => {
-          setResendRemainingSeconds(
-            (current) =>
-              Math.max(
-                0,
-                current - 1
-              )
-          );
-        },
-        1000
-      );
-
-    return () => {
-      window.clearTimeout(
-        timeoutId
-      );
-    };
-  }, [resendRemainingSeconds]);
 
   /*
    * 아이디가 바뀌면
@@ -468,9 +249,7 @@ export default function FindPasswordPage() {
     setEmailSendStatus("idle");
     setEmailSendMessage("");
 
-    setVerificationExpiresAt(null);
-    setVerificationRemainingSeconds(0);
-    setResendRemainingSeconds(0);
+    resetTimers();
     setVerificationCode("");
     setVerificationStatus("idle");
     setVerificationMessage("");
@@ -492,9 +271,7 @@ export default function FindPasswordPage() {
     setEmailSendStatus("idle");
     setEmailSendMessage("");
 
-    setVerificationExpiresAt(null);
-    setVerificationRemainingSeconds(0);
-    setResendRemainingSeconds(0);
+    resetTimers();
     setVerificationCode("");
     setVerificationStatus("idle");
     setVerificationMessage("");
@@ -653,16 +430,7 @@ export default function FindPasswordPage() {
         "입력한 정보가 가입 정보와 일치하면 인증번호가 도착해요. 메일함을 확인해 주세요."
       );
 
-      setVerificationExpiresAt(
-        expiresAt
-      );
-
-      /*
-       * 백엔드 재전송 제한과 맞춘다.
-       */
-      setResendRemainingSeconds(
-        60
-      );
+      startVerification(expiresAt);
     } catch (error) {
       setEmailSendStatus("error");
       setEmailSendMessage(
@@ -765,8 +533,7 @@ export default function FindPasswordPage() {
        * 6자리 인증번호 단계는 끝났으므로
        * 05:00 타이머를 종료한다.
        */
-      setVerificationExpiresAt(null);
-      setVerificationRemainingSeconds(0);
+      clearVerification();
     } catch (error) {
       setVerificationStatus("error");
       setPasswordResetToken("");
@@ -913,75 +680,9 @@ export default function FindPasswordPage() {
         </Link>
 
         <div className="overflow-hidden rounded-[32px] border border-white bg-white/90 shadow-[0_24px_70px_rgba(15,23,42,0.10)] backdrop-blur-xl">
-          {/* 상단 브랜드 영역 */}
-          <div className="border-b border-slate-100 bg-gradient-to-br from-emerald-50 via-white to-violet-50 px-6 py-7 text-center sm:px-8 sm:py-8">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-white shadow-sm ring-1 ring-emerald-100">
-              <MemoryJarLogoIcon
-                className="h-12 w-12"
-              />
-            </div>
-
-            <p className="mt-4 text-[11px] font-black uppercase tracking-[0.24em] text-emerald-600">
-              Memory Jar
-            </p>
-
-            <h1 className="mt-2 text-2xl font-black tracking-[-0.04em] text-slate-900 sm:text-3xl">
-              비밀번호를 다시 설정할게요
-            </h1>
-
-            <p className="mx-auto mt-3 max-w-md text-sm font-medium leading-6 text-slate-500">
-              아이디를 확인한 뒤 가입한 이메일로 본인 인증을 완료하면
-              새 비밀번호를 설정할 수 있어요.
-            </p>
-
-            {/* 단계 안내 */}
-            <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-2">
-              {[
-                [1, "아이디"],
-                [2, "본인 인증"],
-                [3, "재설정"],
-              ].map(([step, label]) => {
-                const completed =
-                  currentStep > step;
-
-                const active =
-                  currentStep === step;
-
-                return (
-                  <div
-                    key={step}
-                    className="text-center"
-                  >
-                    <div
-                      className={[
-                        "mx-auto flex h-8 w-8 items-center justify-center rounded-full text-xs font-black transition",
-                        completed
-                          ? "bg-emerald-500 text-white"
-                          : active
-                            ? "bg-emerald-100 text-emerald-700 ring-2 ring-emerald-200"
-                            : "bg-slate-100 text-slate-400",
-                      ].join(" ")}
-                    >
-                      {completed
-                        ? "✓"
-                        : step}
-                    </div>
-
-                    <p
-                      className={[
-                        "mt-1.5 text-[11px] font-black",
-                        active || completed
-                          ? "text-emerald-700"
-                          : "text-slate-400",
-                      ].join(" ")}
-                    >
-                      {label}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <AuthHeader title="비밀번호를 다시 설정할게요" steps={<ResetSteps currentStep={currentStep} />}>
+            아이디를 확인한 뒤 가입한 이메일로 본인 인증을 완료하면 새 비밀번호를 설정할 수 있어요.
+          </AuthHeader>
 
           <div className="space-y-6 px-6 py-7 sm:px-8 sm:py-8">
             {/* =================================================

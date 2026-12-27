@@ -11,7 +11,7 @@ import { tabStorage } from "./browserStorage.mjs";
 // ------------------------------------------------------------
 
 import RecoveryBoundary, { lazyPage } from "./components/RecoveryBoundary";
-import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Routes, Route, Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Home from "./pages/Home";
 import { toggleJoinedJars, revealMenuItems } from "./utils/revealMenu";
@@ -21,7 +21,9 @@ import FeedbackToast from "./components/feedback/FeedbackToast";
 import LoginSuccess from "./pages/LoginSuccess";
 const OperatorPasskeyPage = lazyPage(() => import("./pages/OperatorPasskeyPage"));
 const InvitePage = lazyPage(() => import("./pages/InvitePage"));
-import { useRequestGate } from "./api/useRequestGate";
+import { ROLE_LABEL } from "./features/jarDetail/constants/jarDetailLabels";
+import { useHeaderNotifications } from "./components/layout/useHeaderNotifications";
+import { formatNotificationBadge, formatNotificationTime, buildNotificationFallbackMessage, getNotificationEmoji } from "./components/layout/notificationView.mjs";
 import { createCoalescedRefresh } from "./api/coalescedRefresh.mjs";
 import apiClient, { beginAuthChange, finishAuthChange, clearCsrf, fetchCsrf } from "./api/apiClient";
 const SignupPage = lazyPage(() => import("./pages/SignupPage"));
@@ -38,12 +40,8 @@ import {
   AUTH_SESSION_EXPIRED_EVENT,
 } from "./api/authSessionUtils";
 import {
-  getNotifications,
-  getUnreadCount,
   readAllNotifications,
   readNotification,
-  readSupportInquiryNotifications,
-  readJarTargetNotifications,
 } from "./api/notificationApi";
 
 import {
@@ -75,19 +73,7 @@ const SupportInquiriesPage = lazyPage(() => import("./pages/SupportInquiriesPage
 const SupportNewPage = lazyPage(() => import("./pages/SupportNewPage"));
 const SupportHelpPage = lazyPage(() => import("./pages/SupportHelpPage"));
 const SupportLoginHelpPage = lazyPage(() => import("./pages/SupportLoginHelpPage"));
-// 작은 enum 한글화
-const ROLE_LABEL = {
-  OWNER: "방장",
-  ADMIN: "관리자",
-  MEMBER: "멤버",
-};
 
-// 알림 개수 숫자를 뱃지에 예쁘게 보여주기 위한 함수
-function formatNotificationBadge(count) {
-  if (!count || count <= 0) return "";
-  if (count > 99) return "99+";
-  return String(count);
-}
 
 /*
  * 로그인 사용자 정보에서 userId만 안전하게 꺼내는 함수
@@ -99,85 +85,6 @@ function getCurrentUserId(me) {
   return me?.userId ?? me?.id ?? null;
 }
 
-// 알림 종류에 맞는 작은 아이콘(이모지) 고르기
-function getNotificationEmoji(type) {
-  switch (type) {
-    case "NOTE_COMMENTED":
-      return "💬";
-    case "COMMENT_REPLIED":
-      return "↪️";
-    case "NOTE_REACTED":
-      return "❤️";
-    case "JAR_MEMBER_JOINED":
-      return "🎉";
-    case "SUPPORT_REPLIED":
-      return "✉️";
-    case "SUPPORT_INQUIRY_RECEIVED":
-    case "SUPPORT_FOLLOWED_UP":
-      return "📨";
-    default:
-      return "🔔";
-  }
-}
-
-// 혹시 서버 message가 없을 때를 대비한 예비 문구 만들기
-function buildNotificationFallbackMessage(item) {
-  const actorName = item?.actorName || "누군가";
-
-  switch (item?.type) {
-    case "NOTE_COMMENTED":
-      return `${actorName}님이 내 쪽지에 댓글을 남겼어요.`;
-    case "COMMENT_REPLIED":
-      return `${actorName}님이 내 댓글에 답글을 남겼어요.`;
-    case "NOTE_REACTED":
-      return `${actorName}님이 내 쪽지에 ${item?.emoji || "❤️"} 반응을 남겼어요.`;
-    case "JAR_MEMBER_JOINED":
-      return `${actorName}님이 저금통에 새로 들어왔어요.`;
-    case "SUPPORT_REPLIED":
-      return "문의에 운영자 답변이 도착했어요.";
-    case "SUPPORT_INQUIRY_RECEIVED":
-      return "새 문의가 접수됐어요.";
-    case "SUPPORT_FOLLOWED_UP":
-      return "문의에 추가 내용이나 재개 요청이 도착했어요.";
-    default:
-      return "새 알림이 도착했어요.";
-  }
-}
-
-// createdAt을 사람이 보기 쉬운 시간으로 바꿔주는 함수
-function formatNotificationTime(value) {
-  if (!value) return "";
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-
-  const minute = 60 * 1000;
-  const hour = 60 * minute;
-  const day = 24 * hour;
-
-  if (diffMs < minute) {
-    return "방금 전";
-  }
-
-  if (diffMs < hour) {
-    return `${Math.floor(diffMs / minute)}분 전`;
-  }
-
-  if (diffMs < day) {
-    return `${Math.floor(diffMs / hour)}시간 전`;
-  }
-
-  return date.toLocaleDateString("ko-KR", {
-    month: "numeric",
-    day: "numeric",
-  });
-}
 
 
 export default function App() {
@@ -196,7 +103,15 @@ export default function App() {
 
   // 현재 로그인한 사용자 정보
   const [me, setMe] = useState(null);
-  const notificationRequests = useRequestGate(getCurrentUserId(me));
+  const {
+    notificationRequests, notificationSaving, setNotificationSaving,
+    notificationWrite, notificationOpen, setNotificationOpen,
+    unreadCount, setUnreadCount, supportCounts,
+    setSupportCounts, notifications, setNotifications,
+    notificationsLoading, notificationsError, setNotificationsError,
+    loadUnreadCount, loadNotifications, invalidateNotificationReads,
+    handleSupportInquiryViewed, handleJarTargetViewed,
+  } = useHeaderNotifications(me, getCurrentUserId(me));
   const [supportPermission, setSupportPermission] = useState(null);
   const supportUserId = getCurrentUserId(me);
   const isSupportOperator = supportPermission?.userId === supportUserId && supportPermission?.operator === true;
@@ -220,8 +135,6 @@ export default function App() {
   // 로그인 직후 목적지 화면 위에 잠깐 보여줄 완료 알림
   const [loginToastMessage, setLoginToastMessage] = useState("");
   const [headerError, setHeaderError] = useState("");
-  const [notificationSaving, setNotificationSaving] = useState(false);
-  const notificationWrite = useRef(false);
 
   // 내정보 패널 열림 상태
   const [profileOpen, setProfileOpen] = useState(false);
@@ -258,22 +171,7 @@ export default function App() {
   // 내정보 패널 DOM 참조
   const profileBoxRef = useRef(null);
 
-    // 알림 패널 열림 상태
-    const [notificationOpen, setNotificationOpen] = useState(false);
-
-    // 안 읽은 알림 개수
-    const [unreadCount, setUnreadCount] = useState(0);
-    const [supportCounts, setSupportCounts] = useState({ customer: 0, operator: 0 });
-    const supportUnreadCount = isSupportOperator ? supportCounts.operator : supportCounts.customer;
-
-    // 헤더 드롭다운에 보여줄 알림 목록
-    const [notifications, setNotifications] = useState([]);
-
-    // 알림 목록 불러오는 중인지
-    const [notificationsLoading, setNotificationsLoading] = useState(false);
-
-    // 알림 목록 에러 문구
-    const [notificationsError, setNotificationsError] = useState("");
+  const supportUnreadCount = isSupportOperator ? supportCounts.operator : supportCounts.customer;
 
     // 알림 패널 DOM 참조
     const notificationBoxRef = useRef(null);
@@ -543,125 +441,6 @@ useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-
-
-      // --------------------------------------------------------
-      // 안 읽은 알림 개수 불러오기
-      // --------------------------------------------------------
-      const loadUnreadCount = useCallback(async () => {
-        if (!me) {
-          setUnreadCount(0);
-          setSupportCounts({ customer: 0, operator: 0 });
-          return;
-        }
-
-        const isCurrent = notificationRequests.begin("count");
-        try {
-          const data = await getUnreadCount();
-          if (!isCurrent()) return;
-          setUnreadCount(Number(data?.unreadCount || 0));
-          setSupportCounts({
-            customer: Number(data?.supportUnreadCount || 0),
-            operator: Number(data?.operatorSupportUnreadCount || 0),
-          });
-        } catch (e) {
-          if (!isCurrent()) return;
-          // 통신 실패만으로 이미 확인한 숫자를 0으로 바꾸지 않는다.
-        }
-      }, [me, notificationRequests]);
-
-      // --------------------------------------------------------
-      // 알림 목록 불러오기
-      // --------------------------------------------------------
-      const loadNotifications = useCallback(
-        async (page = 0, size = 10, { silent = false } = {}) => {
-          if (!me) {
-            setNotifications([]);
-            return;
-          }
-
-          const isCurrent = notificationRequests.begin("list");
-          try {
-            if (!silent) setNotificationsLoading(true);
-            setNotificationsError("");
-
-            const data = await getNotifications(page, size);
-            if (!isCurrent()) return;
-            const items = data?.items || [];
-
-            setNotifications(items);
-          } catch (e) {
-            if (!isCurrent()) return;
-            const serverMessage =
-              e?.response?.data?.error?.message ||
-              e?.response?.data?.message ||
-              "알림을 불러오지 못했어요.";
-
-            setNotificationsError(serverMessage);
-            setNotifications([]);
-          } finally {
-            if (isCurrent()) setNotificationsLoading(false);
-          }
-        },
-        [me, notificationRequests]
-      );
-
-      const invalidateNotificationReads = useCallback(() => {
-        notificationRequests.begin("count");
-        notificationRequests.begin("list");
-        setNotificationsLoading(false);
-      }, [notificationRequests]);
-
-      const handleSupportInquiryViewed = useCallback(async (inquiryId, operator) => {
-        const isCurrent = notificationRequests.captureScope();
-        try {
-          const result = await readSupportInquiryNotifications(inquiryId, operator, isCurrent);
-          if (!isCurrent() || !result?.updatedCount) return;
-          invalidateNotificationReads();
-          await Promise.all([loadUnreadCount(), loadNotifications(0, 10, { silent: true })]);
-        } catch {
-          // 알림 갱신 실패는 문의 열람을 막지 않는다. 다음 상세 조회 때 다시 시도한다.
-        }
-      }, [notificationRequests, invalidateNotificationReads, loadUnreadCount, loadNotifications]);
-
-      const handleJarTargetViewed = useCallback(async (jarId, noteId = 0, commentIds = []) => {
-        const isCurrent = notificationRequests.captureScope();
-        try {
-          const result = await readJarTargetNotifications(jarId, noteId, commentIds, isCurrent);
-          if (!isCurrent() || !result.updatedCount) return;
-          invalidateNotificationReads();
-          await Promise.all([loadUnreadCount(), loadNotifications(0, 10, { silent: true })]);
-        } catch {
-          // 알림 동기화가 실패해도 저금통과 쪽지는 계속 볼 수 있다.
-        }
-      }, [notificationRequests, invalidateNotificationReads, loadUnreadCount, loadNotifications]);
-
-      // 계정이 바뀐 직후에는 이전 알림을 한 프레임도 새 계정 화면에 남기지 않는다.
-      useLayoutEffect(() => {
-        setNotifications([]);
-        setUnreadCount(0);
-        setSupportCounts({ customer: 0, operator: 0 });
-        setNotificationOpen(false);
-        setNotificationsLoading(false);
-        setNotificationsError("");
-        notificationWrite.current = false;
-        setNotificationSaving(false);
-      }, [notificationRequests]);
-
-      // --------------------------------------------------------
-      // 로그인된 상태면 unread count 먼저 불러오기
-      // --------------------------------------------------------
-      useEffect(() => {
-        if (!me) {
-          setUnreadCount(0);
-          setSupportCounts({ customer: 0, operator: 0 });
-          setNotifications([]);
-          setNotificationOpen(false);
-          return;
-        }
-
-        loadUnreadCount();
-      }, [me, loadUnreadCount]);
 
       /*
        * 알림 WebSocket topic 구독

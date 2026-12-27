@@ -33,6 +33,28 @@ class NoteRepositoryTest extends AbstractMariaDbRepositoryTest {
     private NoteRepository noteRepository;
 
     @Test
+    void drawAtNonzeroOffsetOnlyReadsOneNoteAndItsAuthor() {
+        var owner = saveUser("draw-offset", "draw-offset@example.invalid", "작성자");
+        var jar = saveJar(owner, "draw", LocalDateTime.now().minusDays(1));
+        saveNote(jar, owner, "첫 장", LocalDateTime.now());
+        var second = saveNote(jar, owner, "둘째 장", LocalDateTime.now());
+        flushAndClear();
+        var stats = entityManager.getEntityManagerFactory().unwrap(org.hibernate.SessionFactory.class).getStatistics();
+        boolean enabled = stats.isStatisticsEnabled();
+        try {
+            stats.setStatisticsEnabled(true);
+            long before = stats.getPrepareStatementCount();
+            var notes = noteRepository.findDailyDrawCandidatesByJarId(jar.getJarId(), PageRequest.of(1, 1));
+            assertThat(notes).hasSize(1);
+            assertThat(notes.get(0).getNoteId()).isEqualTo(second.getNoteId());
+            assertThat(notes.get(0).getAuthor().getName()).isEqualTo("작성자");
+            assertThat(stats.getPrepareStatementCount() - before).isOne();
+        } finally {
+            stats.setStatisticsEnabled(enabled);
+        }
+    }
+
+    @Test
     void memoryDatesSortAscendingAcrossPagesWithUndatedLastForAllOwnAndSearch() {
         var owner = saveUser("date-sort", "date-sort@example.invalid", "작성자");
         var jar = saveJar(owner, "sort", LocalDateTime.now().minusDays(1));

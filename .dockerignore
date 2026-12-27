@@ -10,3 +10,8 @@ out
 **/.env.*
 **/application-local*.yml
 **/application-local*.yaml
+frontend
+node_modules
+output
+.archify
+docs

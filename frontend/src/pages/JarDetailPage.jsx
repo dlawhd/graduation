@@ -75,68 +75,8 @@ import {
 } from "../features/onboarding/constants/dailyDrawTutorialSteps";
 
 // 오픈 상태를 사람이 읽기 쉽게 정리해주는 함수
-function getOpenStatus(jar) {
-  if (!jar) {
-    return {
-      label: "확인 중",
-      description: "저금통 상태를 불러오는 중이에요.",
-      chipClass: "bg-slate-100 text-slate-600",
-    };
-  }
-
-  if (jar.isOpen) {
-    return {
-      label: "OPEN",
-      description: "기다리던 순간이 찾아왔어요!\n함께 쌓아온 추억을 하나씩 꺼내보세요.",
-      chipClass: "bg-emerald-100 text-emerald-700",
-    };
-  }
-
-  return {
-    label: "LOCKED",
-    description: "차곡차곡 담아둔 추억은 소중히 간직해둘게요.\n오픈일이 되면 함께 꺼내볼 수 있어요!",
-    chipClass: "bg-amber-100 text-amber-700",
-  };
-}
-
-// 초대코드 상태를 판단해서, 각 저금통 테마에 맞는 색까지 같이 돌려주는 함수
-function getInviteStatus(invite, palette) {
-  if (!invite) {
-    return {
-      label: "확인 중",
-      className: "bg-slate-100 text-slate-600",
-    };
-  }
-
-  // 최대 사용 횟수를 다 채운 코드
-  if (invite.usedCount >= invite.maxUses) {
-    return {
-      label: "사용 완료",
-      className: palette.inviteStatusUsed,
-    };
-  }
-
-  // 시간이 지나서 만료된 코드
-  if (invite.expiresAt && new Date(invite.expiresAt).getTime() < Date.now()) {
-    return {
-      label: "만료됨",
-      className: palette.inviteStatusExpired,
-    };
-  }
-
-  // 지금 바로 사용할 수 있는 코드
-  if (invite.isActive) {
-    return {
-      label: "사용 가능",
-      className: palette.inviteStatusActive,
-    };
-  }
-
-  return {
-    label: "종료됨",
-    className: "bg-slate-100 text-slate-600",
-  };
-}
+import { getOpenStatus, getInviteStatus } from "../features/jarDetail/jarStatus.mjs";
+import { updateMatchingNote, mergeReactionSummary } from "../features/note/noteUpdates.mjs";
 
 export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
   const { feedback, notify, dismiss } = useFeedback();
@@ -1294,8 +1234,7 @@ useEffect(() => {
     handleOpenJarZoomNoteDetail,
     loadJarZoomComments,
     patchCommentCountEverywhere,
-    patchJarZoomDetailNote,
-    patchJarZoomNoteInList,
+    patchZoomReaction,
     loadDailyDrawToday,
     loadDailyDrawHistory,
     dailyDrawRealtimeMessageTimerRef,
@@ -1869,8 +1808,7 @@ async function handleReactInJarZoomDetail(noteId, emoji) {
 
     const summary = res.data?.data;
 
-    patchJarZoomDetailNote(noteId, summary);
-    patchJarZoomNoteInList(noteId, summary);
+    patchZoomReaction(noteId, summary);
   } catch (e) {
     const serverMessage =
       e?.response?.data?.error?.message ||
@@ -1885,113 +1823,18 @@ async function handleReactInJarZoomDetail(noteId, emoji) {
 }
 
 // 쪽지 목록에서 특정 쪽지 한 개의 리액션 정보만 변경한다.
-function patchJarZoomNoteInList(noteId, summary) {
-  const targetNoteId = Number(noteId);
-
-  setJarZoomNotes((prev) =>
-    (prev || []).map((item) => {
-      const currentNoteId =
-        Number(item?.noteId ?? item?.id);
-
-      /*
-       * 이벤트가 발생한 쪽지가 아니라면
-       * 기존 데이터를 그대로 유지한다.
-       */
-      if (currentNoteId !== targetNoteId) {
-        return item;
-      }
-
-      /*
-       * noteId가 같은 쪽지만 최신 리액션 정보로 변경한다.
-       */
-      return {
-        ...item,
-        myReaction: summary?.myReaction ?? null,
-        reactionCounts: Array.isArray(summary?.counts)
-          ? summary.counts
-          : Array.isArray(summary?.reactionCounts)
-            ? summary.reactionCounts
-            : [],
-      };
-    })
-  );
+function patchZoomReaction(noteId, summary) {
+  patchZoomNote(noteId, (note) => mergeReactionSummary(note, summary));
 }
 
-// 현재 열려 있는 쪽지 상세가 이벤트가 발생한 쪽지일 때만 리액션을 변경한다.
-function patchJarZoomDetailNote(noteId, summary) {
-  const targetNoteId = Number(noteId);
-
-  setJarZoomDetailNote((prev) => {
-    if (!prev) {
-      return prev;
-    }
-
-    const currentNoteId =
-      Number(prev?.noteId ?? prev?.id);
-
-
-    // 현재 상세로 보고 있는 쪽지가 다르면 아무것도 변경하지 않는다.
-
-    if (currentNoteId !== targetNoteId) {
-      return prev;
-    }
-
-    return {
-      ...prev,
-      myReaction: summary?.myReaction ?? null,
-      reactionCounts: Array.isArray(summary?.counts)
-        ? summary.counts
-        : Array.isArray(summary?.reactionCounts)
-          ? summary.reactionCounts
-          : [],
-    };
-  });
+function patchCommentCountEverywhere(noteId, count) {
+  patchZoomNote(noteId, (note) => ({ ...note, commentCount: Number(count) }));
 }
 
-// 이벤트가 발생한 쪽지 한 개의 댓글 개수를 목록과 상세 화면에서 함께 변경한다.
-function patchCommentCountEverywhere(
-  noteId,
-  nextCount
-) {
-  const targetNoteId = Number(noteId);
-  const normalizedCount = Number(nextCount);
-
-
-  // 저금통 안 들여다보기 목록의 댓글 숫자 변경
-  setJarZoomNotes((prev) =>
-    (prev || []).map((item) => {
-      const currentNoteId =
-        Number(item?.noteId ?? item?.id);
-
-      if (currentNoteId !== targetNoteId) {
-        return item;
-      }
-
-      return {
-        ...item,
-        commentCount: normalizedCount,
-      };
-    })
-  );
-
-  // 현재 열려 있는 상세 쪽지가 같은 쪽지라면 상세 화면의 댓글 숫자도 함께 변경
-  setJarZoomDetailNote((prev) => {
-    if (!prev) {
-      return prev;
-    }
-
-    const currentNoteId =
-      Number(prev?.noteId ?? prev?.id);
-
-    if (currentNoteId !== targetNoteId) {
-      return prev;
-    }
-
-    return {
-      ...prev,
-      commentCount: normalizedCount,
-    };
-  });
+function patchZoomNote(noteId, update) {
+  const patch = (note) => updateMatchingNote(note, noteId, update);
+  setJarZoomNotes((notes) => (notes ?? []).map(patch));
+  setJarZoomDetailNote(patch);
 }
 
 /*

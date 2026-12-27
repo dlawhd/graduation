@@ -1,6 +1,7 @@
 package shop.esjh.memoryjar.service.jar;
 
-import shop.esjh.memoryjar.entity.jar.Jar;
+import shop.esjh.memoryjar.repository.jar.DueJar;
+import org.springframework.data.domain.PageRequest;
 import shop.esjh.memoryjar.entity.jar.JarOpenEvent;
 import shop.esjh.memoryjar.enums.jar.JarOpenReason;
 import shop.esjh.memoryjar.repository.jar.JarOpenEventRepository;
@@ -140,11 +141,11 @@ class JarOpenServiceTest {
     @DisplayName("스케줄러 오픈 - 모든 저금통이 성공하면 성공 개수를 반환한다")
     void openDueJars_allSuccess_returnsOpenedCount() {
         // given
-        Jar firstJar = createJarWithId(10L);
-        Jar secondJar = createJarWithId(20L);
+        DueJar firstJar = new DueJar(10L, LocalDateTime.now());
+        DueJar secondJar = new DueJar(20L, LocalDateTime.now());
 
         when(jarRepository.findDueJarsWithoutOpenEvent(
-                any(LocalDateTime.class)
+                any(LocalDateTime.class), isNull(), eq(0L), eq(PageRequest.of(0, 100))
         )).thenReturn(List.of(firstJar, secondJar));
 
         when(jarOpenProcessor.openIfDue(
@@ -168,11 +169,11 @@ class JarOpenServiceTest {
     @DisplayName("스케줄러 오픈 - 한 저금통이 실패해도 다른 저금통은 정상 처리한다")
     void openDueJars_oneJarFails_continuesOtherJars() {
         // given
-        Jar failedJar = createJarWithId(10L);
-        Jar successJar = createJarWithId(20L);
+        DueJar failedJar = new DueJar(10L, LocalDateTime.now());
+        DueJar successJar = new DueJar(20L, LocalDateTime.now());
 
         when(jarRepository.findDueJarsWithoutOpenEvent(
-                any(LocalDateTime.class)
+                any(LocalDateTime.class), isNull(), eq(0L), eq(PageRequest.of(0, 100))
         )).thenReturn(List.of(failedJar, successJar));
 
         // 첫 번째 저금통은 독립 트랜잭션에서 실패한다.
@@ -205,14 +206,18 @@ class JarOpenServiceTest {
         );
     }
 
-    /*
-     * jarId만 필요한 스케줄러 테스트용 저금통 Mock이다.
-     */
-    private Jar createJarWithId(Long jarId) {
-        Jar jar = mock(Jar.class);
-
-        when(jar.getJarId()).thenReturn(jarId);
-
-        return jar;
+    @Test
+    void fullBatchAdvancesPastFailedLastJarWithoutOffset() {
+        var time = LocalDateTime.now().minusHours(1);
+        var batch = java.util.stream.LongStream.rangeClosed(1, 100)
+                .mapToObj(id -> new DueJar(id, time)).toList();
+        var limit = PageRequest.of(0, 100);
+        when(jarRepository.findDueJarsWithoutOpenEvent(any(), isNull(), eq(0L), eq(limit))).thenReturn(batch);
+        when(jarRepository.findDueJarsWithoutOpenEvent(any(), eq(time), eq(100L), eq(limit)))
+                .thenReturn(List.of(new DueJar(101L, time)));
+        when(jarOpenProcessor.openIfDue(100L, JarOpenReason.SCHEDULED)).thenThrow(new IllegalStateException());
+        when(jarOpenProcessor.openIfDue(101L, JarOpenReason.SCHEDULED)).thenReturn(true);
+        assertThat(jarOpenService.openDueJars()).isEqualTo(1);
+        verify(jarOpenProcessor).openIfDue(100L, JarOpenReason.SCHEDULED);
     }
 }

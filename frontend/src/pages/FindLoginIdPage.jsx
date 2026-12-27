@@ -2,7 +2,6 @@ import { tabStorage } from "../browserStorage.mjs";
 // src/pages/FindLoginIdPage.jsx
 
 import {
-  useEffect,
   useState,
 } from "react";
 
@@ -11,8 +10,6 @@ import {
 } from "react-router-dom";
 
 import { useOAuthRedirectState } from "../components/auth/useOAuthRedirectState";
-import MemoryJarLogoIcon
-  from "../components/icons/MemoryJarLogoIcon";
 
 import {
   sendLoginIdRecoveryEmailVerification,
@@ -21,178 +18,9 @@ import {
 } from "../api/authApi";
 
 
-/*
- * =========================================================
- * 백엔드 KST 시간을 JavaScript 시간으로 바꾸는 함수
- * =========================================================
- *
- * 백엔드:
- *
- * 2026-09-03T18:00:00
- *
- * ↓
- *
- * 브라우저에서는:
- *
- * 2026-09-03T18:00:00+09:00
- *
- * 로 해석하도록 만든다.
- *
- * SignupPage에서 사용하고 있는 시간 처리 방식과
- * 같은 원리다.
- */
-function parseKstDateTime(
-  dateTime
-) {
-
-  if (!dateTime) {
-    return null;
-  }
-
-
-  /*
-   * Java LocalDateTime이
-   * 마이크로초 6자리까지 내려오는 경우를 대비한다.
-   */
-  const millisecondsNormalized =
-    dateTime.replace(
-      /(\.\d{3})\d+/,
-      "$1"
-    );
-
-
-  /*
-   * 서버가 이미 timezone을 붙여줬다면
-   * +09:00을 다시 붙이지 않는다.
-   */
-  const alreadyHasTimezone =
-    /(?:Z|[+-]\d{2}:\d{2})$/.test(
-      millisecondsNormalized
-    );
-
-
-  const valueWithTimezone =
-    alreadyHasTimezone
-      ? millisecondsNormalized
-      : `${millisecondsNormalized}+09:00`;
-
-
-  const time =
-    new Date(
-      valueWithTimezone
-    ).getTime();
-
-
-  return Number.isNaN(
-    time
-  )
-    ? null
-    : time;
-}
-
-
-/*
- * =========================================================
- * 초 단위를 MM:SS 형태로 바꾸는 함수
- * =========================================================
- *
- * 300
- * ↓
- * 05:00
- *
- * 59
- * ↓
- * 00:59
- */
-function formatRemainingTime(
-  totalSeconds
-) {
-
-  const safeSeconds =
-    Math.max(
-      0,
-      totalSeconds
-    );
-
-
-  const minutes =
-    Math.floor(
-      safeSeconds / 60
-    );
-
-
-  const seconds =
-    safeSeconds % 60;
-
-
-  return `${String(minutes).padStart(
-    2,
-    "0"
-  )}:${String(seconds).padStart(
-    2,
-    "0"
-  )}`;
-}
-
-
-/*
- * =========================================================
- * 로그인 방법 정리
- * =========================================================
- *
- * 백엔드에서 내려오는 loginMethods 중
- * Memory Jar에서 실제 지원하는:
- *
- * LOCAL
- * NAVER
- * GOOGLE
- * KAKAO
- *
- * 만 남긴다.
- *
- * 중복값도 제거한다.
- */
-function normalizeLoginMethods(
-  loginMethods
-) {
-
-  const supported =
-    new Set([
-      "LOCAL",
-      "NAVER",
-      "GOOGLE",
-      "KAKAO",
-    ]);
-
-
-  if (
-    !Array.isArray(
-      loginMethods
-    )
-  ) {
-    return [];
-  }
-
-
-  return [
-    ...new Set(
-      loginMethods
-        .map(
-          (method) =>
-            String(method)
-              .trim()
-              .toUpperCase()
-        )
-        .filter(
-          (method) =>
-            supported.has(
-              method
-            )
-        )
-    ),
-  ];
-}
-
+import AuthHeader from "../components/auth/AuthHeader";
+import { useVerificationTimers } from "../components/auth/useVerificationTimers";
+import { parseKstDateTime, formatRemainingTime, normalizeLoginMethods } from "../components/auth/verification.mjs";
 
 /*
  * FindLoginIdPage 역할
@@ -280,37 +108,10 @@ export default function FindLoginIdPage() {
    *
    * JavaScript 밀리초 형태로 저장한다.
    */
-  const [
-    verificationExpiresAt,
-    setVerificationExpiresAt,
-  ] =
-    useState(null);
-
-
-  /*
-   * 인증번호 남은 시간.
-   *
-   * 단위:
-   * 초
-   */
-  const [
-    verificationRemainingSeconds,
-    setVerificationRemainingSeconds,
-  ] =
-    useState(0);
-
-
-  /*
-   * 인증번호 재전송까지 남은 시간.
-   *
-   * 현재 백엔드와 동일하게
-   * 60초 제한을 화면에서도 보여준다.
-   */
-  const [
-    resendRemainingSeconds,
-    setResendRemainingSeconds,
-  ] =
-    useState(0);
+  const {
+    verificationRemainingSeconds, resendRemainingSeconds,
+    startVerification, clearVerification, resetTimers,
+  } = useVerificationTimers();
 
 
   /*
@@ -395,158 +196,6 @@ export default function FindLoginIdPage() {
     "verified";
 
 
-  /*
-   * =========================================================
-   * 인증번호 05:00 타이머
-   * =========================================================
-   *
-   * 단순하게:
-   *
-   * 300
-   * 299
-   * 298
-   *
-   * 을 빼는 것이 아니라
-   *
-   * 서버 만료 시각 - 현재 시각
-   *
-   * 을 매초 다시 계산한다.
-   *
-   * 브라우저가 잠깐 백그라운드에 있어도
-   * 시간이 크게 어긋나지 않는다.
-   */
-  useEffect(() => {
-
-    if (
-      !verificationExpiresAt
-    ) {
-
-      setVerificationRemainingSeconds(
-        0
-      );
-
-      return undefined;
-    }
-
-
-    let timerId =
-      null;
-
-
-    function updateRemainingTime() {
-
-      const remainingMilliseconds =
-        verificationExpiresAt -
-        Date.now();
-
-
-      const remainingSeconds =
-        Math.max(
-          0,
-          Math.ceil(
-            remainingMilliseconds /
-              1000
-          )
-        );
-
-
-      setVerificationRemainingSeconds(
-        remainingSeconds
-      );
-
-
-      /*
-       * 시간이 끝났다면
-       * 더 이상 interval을 실행하지 않는다.
-       */
-      if (
-        remainingSeconds ===
-          0 &&
-        timerId
-      ) {
-
-        window.clearInterval(
-          timerId
-        );
-      }
-    }
-
-
-    /*
-     * 화면에 바로 한 번 계산한다.
-     */
-    updateRemainingTime();
-
-
-    /*
-     * 이후 1초마다 다시 계산한다.
-     */
-    timerId =
-      window.setInterval(
-        updateRemainingTime,
-        1000
-      );
-
-
-    /*
-     * 페이지를 나가면 Timer 제거.
-     */
-    return () => {
-
-      if (timerId) {
-        window.clearInterval(
-          timerId
-        );
-      }
-    };
-
-  }, [
-    verificationExpiresAt,
-  ]);
-
-
-  /*
-   * =========================================================
-   * 인증번호 재전송 60초 타이머
-   * =========================================================
-   */
-  useEffect(() => {
-
-    if (
-      resendRemainingSeconds <=
-      0
-    ) {
-      return undefined;
-    }
-
-
-    const timeoutId =
-      window.setTimeout(
-        () => {
-
-          setResendRemainingSeconds(
-            (current) =>
-              Math.max(
-                0,
-                current - 1
-              )
-          );
-
-        },
-        1000
-      );
-
-
-    return () => {
-
-      window.clearTimeout(
-        timeoutId
-      );
-    };
-
-  }, [
-    resendRemainingSeconds,
-  ]);
 
 
   /*
@@ -571,17 +220,7 @@ export default function FindLoginIdPage() {
 
     setEmailSendMessage("");
 
-    setVerificationExpiresAt(
-      null
-    );
-
-    setVerificationRemainingSeconds(
-      0
-    );
-
-    setResendRemainingSeconds(
-      0
-    );
+    resetTimers();
 
     setVerificationCode("");
 
@@ -690,13 +329,7 @@ export default function FindLoginIdPage() {
       null
     );
 
-    setVerificationExpiresAt(
-      null
-    );
-
-    setVerificationRemainingSeconds(
-      0
-    );
+    clearVerification();
 
 
     setEmailSendStatus(
@@ -757,17 +390,7 @@ export default function FindLoginIdPage() {
       /*
        * 05:00 타이머 시작
        */
-      setVerificationExpiresAt(
-        expiresAt
-      );
-
-
-      /*
-       * 인증번호 재전송은 60초 뒤 가능.
-       */
-      setResendRemainingSeconds(
-        60
-      );
+      startVerification(expiresAt);
 
     } catch (error) {
 
@@ -992,13 +615,7 @@ export default function FindLoginIdPage() {
        * 인증이 끝났으므로
        * 05:00 타이머를 종료한다.
        */
-      setVerificationExpiresAt(
-        null
-      );
-
-      setVerificationRemainingSeconds(
-        0
-      );
+      clearVerification();
 
     } catch (error) {
 
@@ -1178,35 +795,9 @@ export default function FindLoginIdPage() {
            ===================================================== */}
         <div className="overflow-hidden rounded-[32px] border border-white bg-white/90 shadow-[0_24px_70px_rgba(15,23,42,0.10)] backdrop-blur-xl">
 
-          {/* 상단 브랜드 영역 */}
-          <div className="border-b border-slate-100 bg-gradient-to-br from-emerald-50 via-white to-violet-50 px-6 py-7 text-center sm:px-8 sm:py-8">
-
-            {/* Memory Jar 로고 */}
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-white shadow-sm ring-1 ring-emerald-100">
-
-              <MemoryJarLogoIcon
-                className="h-12 w-12"
-              />
-
-            </div>
-
-
-            <p className="mt-4 text-[11px] font-black uppercase tracking-[0.24em] text-emerald-600">
-              Memory Jar
-            </p>
-
-
-            <h1 className="mt-2 text-2xl font-black tracking-[-0.04em] text-slate-900 sm:text-3xl">
-              아이디를 찾아드릴게요
-            </h1>
-
-
-            <p className="mx-auto mt-3 max-w-sm text-sm font-medium leading-6 text-slate-500">
-              가입할 때 사용한 이메일을 인증하면
-              Memory Jar 아이디를 확인할 수 있어요.
-            </p>
-
-          </div>
+          <AuthHeader title="아이디를 찾아드릴게요">
+            가입할 때 사용한 이메일을 인증하면 Memory Jar 아이디를 확인할 수 있어요.
+          </AuthHeader>
 
 
           {/* =====================================================

@@ -1,7 +1,7 @@
 /** 실제 저금통 상세의 REST 오픈 감지·확인 기록·다시 보기·쪽지 이동을 검증한다. 외부 요청은 차단한다. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
-const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3004';
+const { base } = require("./test-server.cjs");
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true }), passed = [];
   try {

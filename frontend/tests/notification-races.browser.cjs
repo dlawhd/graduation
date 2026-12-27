@@ -1,7 +1,7 @@
 /** 실제 App에 읽음 응답과 가짜 STOMP 알림을 역순으로 전달한다. 외부 서비스에는 연결하지 않는다. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
-const base = process.env.TEST_BASE_URL || "http://127.0.0.1:3001";
+const { base } = require("./test-server.cjs");
 const delay = ms => new Promise(r => setTimeout(r, ms));
 async function until(test) {
   const deadline = Date.now() + 10000;
