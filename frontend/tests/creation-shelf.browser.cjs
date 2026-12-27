@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { base } = require("./test-server.cjs");
+const { shelfCards } = require("./shelf-cards.cjs");
 const output = path.resolve(__dirname, '../../build/creation-shelf');
 
 (async () => {
@@ -290,7 +291,7 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     await capture('styles-desktop');
     await page.getByRole('group', { name: 'AI 스타일 선택', exact: true }).screenshot({ path: path.join(output, 'style-picker-desktop.png') });
     await page.goto(base + '/jars');
-    await page.locator('.jar-shelf-card').first().waitFor();
+    await shelfCards(page).first().waitFor();
     await page.getByRole('heading', { name: '내 저금통', exact: true }).waitFor();
     await page.getByText('총 11개', { exact: true }).waitFor();
     const panelBackgrounds = await page.locator('.jar-shelf-heading, .jar-shelf-controls').evaluateAll(panels => panels.map(panel => {
@@ -298,31 +299,32 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
       return [style.backgroundColor, style.backgroundImage];
     }));
     assert.deepEqual(panelBackgrounds, [['rgb(255, 253, 248)', 'none'], ['rgb(255, 253, 248)', 'none']]);
-    assert.equal(await page.locator('.jar-shelf-card').count(), 9);
-    const shelfRows = await page.locator('.jar-shelf-card').evaluateAll(nodes => nodes.slice(0, 3).map(node => node.getBoundingClientRect().top));
+    assert.equal(await shelfCards(page).count(), 9);
+    const shelfRows = await shelfCards(page).evaluateAll(nodes => nodes.slice(0, 3).map(node => node.getBoundingClientRect().top));
     assert.ok(shelfRows.every(y => Math.abs(y - shelfRows[0]) < 2), 'PC 3열 카드');
     // 공통 헤더의 기존 목록 조회는 별도이며, 보관함 페이지가 9개 단위로 요청하는지 확인한다.
     assert.ok(listRequests.some(search => new URLSearchParams(search).get('size') === '9'));
-    assert.equal(await page.locator('.jar-shelf-card a,.jar-shelf-card button').count(), 0, '중첩 링크/버튼 없음');
+    assert.equal(await shelfCards(page).locator('a, button').count(), 0, '중첩 링크/버튼 없음');
     await noOverflow(); await capture('shelf-desktop');
     await page.getByRole('button', { name: '다음', exact: true }).click();
     await page.getByText('2 / 2', { exact: true }).waitFor();
-    assert.equal(await page.locator('.jar-shelf-card').count(), 2);
+    await shelfCards(page).nth(1).waitFor();
+    assert.equal(await shelfCards(page).count(), 2);
     const pageSize = page.getByRole('group', { name: '한 페이지에 표시할 저금통 개수' });
     for (const size of [1, 3, 9]) {
       const choice = pageSize.getByRole('button', { name: `${size}개`, exact: true });
       await choice.click();
-      const matchingGrid = page.locator(`.jar-shelf-grid[data-page-size="${size}"]:not([aria-busy])`);
-      await matchingGrid.locator('.jar-shelf-card').first().waitFor();
+      const matchingCards = shelfCards(page, size);
+      await matchingCards.first().waitFor();
       assert.equal(await choice.getAttribute('aria-pressed'), 'true');
-      assert.equal(await matchingGrid.locator('.jar-shelf-card').count(), size);
+      assert.equal(await matchingCards.count(), size);
     }
     for (const width of [768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto(base + '/jars'); await page.locator('.jar-shelf-card').first().waitFor();
+      await page.goto(base + '/jars'); await shelfCards(page).first().waitFor();
       await noOverflow(); await capture('shelf-' + width);
       if (width < 560) {
-        const positions = await page.locator('.jar-shelf-card').evaluateAll(nodes => nodes.slice(0, 2).map(n => n.getBoundingClientRect().top));
+        const positions = await shelfCards(page).evaluateAll(nodes => nodes.slice(0, 2).map(n => n.getBoundingClientRect().top));
         assert.ok(positions[1] > positions[0], '모바일 1열 카드');
       }
       await page.goto(base + '/jars/new'); await creationCards.first().waitFor();

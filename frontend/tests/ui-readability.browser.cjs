@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { base } = require("./test-server.cjs");
+const { shelfCards } = require("./shelf-cards.cjs");
 const output = path.resolve(__dirname, '../../build/ui-readability');
 
 (async () => {
@@ -66,7 +67,7 @@ const output = path.resolve(__dirname, '../../build/ui-readability');
   try {
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto(base + '/jars'); await page.locator('.jar-shelf-card').first().waitFor();
+      await page.goto(base + '/jars'); await shelfCards(page).first().waitFor();
       assert.equal(await page.locator('.jar-shelf-progress').count(), 0);
       assert.equal((await page.locator('.jar-shelf-action').first().innerText()).replace(/\s+/g, ' '), '저금통 보기 →');
       assert.equal(await page.locator('.jar-shelf-description').first().evaluate(n => getComputedStyle(n).fontSize), '14px');
