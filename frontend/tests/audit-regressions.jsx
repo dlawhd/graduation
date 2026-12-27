@@ -37,7 +37,8 @@ function Fixture() {
   };
   if (view === "chat") return <JarChatPanel jarId={10} currentUserId={1} />;
   if (view === "invite") return <button onClick={invites.handleCreateInvite}>초대 오류 시험</button>;
-  if (view === "history") return <MemoryDrawModal open jar={jar} palette={palette} today={history.dailyDrawToday}
+  if (view === "empty-draw") return <MemoryDrawModal open jar={jar} today={{ totalDrawableCount: 0 }} history={[]} onClose={() => {}} />;
+  if (view === "history") return <MemoryDrawModal open jar={jar} today={history.dailyDrawToday}
     history={history.dailyDrawHistory} historyPagination={history.dailyDrawHistoryPagination}
     onHistoryPageChange={(page) => history.loadDailyDrawHistory({ page })}
     loading={history.dailyDrawLoading} error={history.dailyDrawError} onClose={() => {}} />;

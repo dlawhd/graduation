@@ -5,6 +5,20 @@ import { getNoteDetail } from "../../../api/noteApi";
 import MemoryDrawNoteIcon from "../../../components/icons/MemoryDrawNoteIcon";
 import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
 
+// 저금통 배경과 관계없이 공통 대화상자의 색상과 버튼을 사용한다.
+const outlineButton = "min-h-11 border-emerald-200 bg-white text-[var(--jar-primary)] hover:bg-[var(--jar-tint)]";
+const drawStyles = {
+  panel: "border-emerald-100 bg-white text-[var(--jar-ink)]",
+  softCard: "border-emerald-100 bg-white hover:bg-emerald-50",
+  emptyBox: "border-emerald-100 bg-[var(--jar-tint)] text-[var(--jar-ink)]",
+  hintBox: "border-emerald-100 bg-emerald-50 text-emerald-900",
+  floating: "bg-emerald-200/50",
+  infoBox: "bg-[var(--jar-tint)] text-[var(--jar-ink)]",
+  countChip: "bg-[var(--jar-tint)] text-[var(--jar-primary)]",
+  activeChip: "bg-[var(--jar-primary)] text-white",
+  primaryButton: "min-h-11 bg-[var(--jar-primary)] text-white hover:bg-emerald-900",
+};
+
 /*
  * MemoryDrawModal 역할
  *
@@ -20,7 +34,6 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
  export default function MemoryDrawModal({
    open,
    jar,
-   palette,
    today,
    history,
    historyPagination,
@@ -43,11 +56,11 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
      <nav aria-label="추억 뽑기 기록 페이지" className="mt-4 flex items-center justify-center gap-3 text-sm">
        <button type="button" disabled={loading || historyPage === 0}
          onClick={() => onHistoryPageChange?.(historyPage - 1)}
-         className="rounded-xl border px-3 py-2 disabled:opacity-40">이전</button>
+         className={`rounded-2xl border px-3 py-2 disabled:opacity-40 ${outlineButton}`}>이전</button>
        <span>{historyPage + 1} / {historyPageCount}</span>
        <button type="button" disabled={loading || historyPage + 1 >= historyPageCount}
          onClick={() => onHistoryPageChange?.(historyPage + 1)}
-         className="rounded-xl border px-3 py-2 disabled:opacity-40">다음</button>
+         className={`rounded-2xl border px-3 py-2 disabled:opacity-40 ${outlineButton}`}>다음</button>
      </nav>
    ) : null;
    // 추억 쪽지 뽑기 애니메이션이 재생 중인지 저장한다.
@@ -379,17 +392,17 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
        </style>
 
        <div
-         className="memory-draw-pop relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-[36px] border border-white/70 bg-white/95 shadow-[0_35px_100px_rgba(0,0,0,0.35)] sm:max-h-[calc(100dvh-3rem)]"
+         className="memory-draw-pop relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-[36px] border border-emerald-100 bg-[#fffdf8] shadow-[0_35px_100px_rgba(0,0,0,0.35)] sm:max-h-[calc(100dvh-3rem)]"
          onMouseDown={(e) => e.stopPropagation()}
        >
          {/* 상단 영역 */}
-         <div className="shrink-0 border-b border-slate-100/80 bg-white/95 px-6 pb-4 pt-6">
+         <div className="shrink-0 border-b border-emerald-100 bg-white px-4 py-4 sm:px-6 sm:pt-6">
          {/* 추억 쪽지 뽑기 버튼을 눌렀을 때만 보이는 애니메이션 오버레이 */}
          {drawAnimationPlaying && (
            <div className="absolute inset-0 z-40 flex items-center justify-center bg-white/88 px-6 backdrop-blur-sm">
              <div className="relative flex h-[360px] w-full max-w-xl items-center justify-center text-center">
                {/* 가운데에서 퍼지는 빛 */}
-               <div className={`memory-draw-glow absolute h-72 w-72 rounded-full blur-3xl ${palette.floating}`} />
+               <div className={`memory-draw-glow absolute h-72 w-72 rounded-full blur-3xl ${drawStyles.floating}`} />
                <div className="memory-draw-glow absolute h-48 w-48 rounded-full bg-amber-200/35 blur-2xl" />
 
                {/* 작은 쪽지들이 뽑히는 듯 날아가는 효과 */}
@@ -402,7 +415,7 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                ].map((item, index) => (
                  <div
                    key={`${item.text}-${index}`}
-                   className="memory-draw-mini-note absolute left-1/2 top-1/2 z-20 flex h-[58px] w-[72px] items-center justify-center rounded-[16px] border-2 border-sky-300 bg-white/95 text-[11px] font-black text-slate-700 shadow-[0_12px_28px_rgba(15,23,42,0.18)]"
+                   className="memory-draw-mini-note absolute left-1/2 top-1/2 z-20 flex h-[58px] w-[72px] items-center justify-center rounded-[16px] border-2 border-emerald-300 bg-white/95 text-[11px] font-black text-slate-700 shadow-[0_12px_28px_rgba(15,23,42,0.18)]"
                    style={{
                      "--note-x": item.x,
                      "--note-y": item.y,
@@ -413,7 +426,7 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                    {item.text}
 
                    {/* 쪽지 모서리 접힌 느낌 */}
-                   <span className="absolute right-0 top-0 h-4 w-4 rounded-bl-[10px] border-b-2 border-l-2 border-sky-300 bg-sky-50" />
+                   <span className="absolute right-0 top-0 h-4 w-4 rounded-bl-[10px] border-b-2 border-l-2 border-emerald-300 bg-emerald-50" />
                  </div>
                ))}
 
@@ -421,7 +434,7 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                <div className="relative z-30 flex flex-col items-center">
                  <MemoryDrawNoteIcon className="memory-draw-note-pick !mb-2 scale-125" />
 
-                 <p className="memory-draw-text-up mt-5 text-2xl font-black text-slate-800">
+                 <p className="memory-draw-text-up mt-5 text-2xl font-black text-[var(--jar-ink)]">
                    추억 쪽지를 고르는 중...
                  </p>
 
@@ -435,23 +448,23 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
          )}
            <div className="flex items-start justify-between gap-3">
              <div>
-               <p className="text-sm font-black uppercase tracking-[0.24em] text-slate-400">
+               <p className="text-sm font-black uppercase tracking-[0.24em] text-[var(--jar-primary)]">
                  MEMORY DRAW
                </p>
 
-               <h2 className="mt-2 text-2xl font-black text-slate-800">
+               <h2 className="mt-2 text-2xl font-black text-[var(--jar-ink)]">
                  오늘의 추억 한 장
                </h2>
 
-               <p className="mt-2 text-sm leading-7 text-slate-500">
-                 저금통에 담겨 있던 추억 중 아직 열어보지 않은 한 장을 오늘의 추억으로 받아볼 수 있어요.
+               <p className="mt-2 break-keep text-sm leading-6 text-slate-600">
+                 아직 열어보지 않은 쪽지를 하루에 한 장씩 만나보세요.
                </p>
              </div>
 
              <button
                type="button"
                onClick={onClose}
-               className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm font-bold text-slate-500 transition hover:bg-slate-50"
+               className={`shrink-0 rounded-full border px-4 py-1 text-sm font-bold transition ${outlineButton}`}
              >
                닫기
              </button>
@@ -459,17 +472,17 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
          </div>
 
          {/* 내용 영역 */}
-         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-5">
+         <div className="min-h-0 flex-1 overflow-y-auto break-keep px-4 py-4 sm:px-6 sm:pb-6 sm:pt-5">
            {/* 실시간 안내 */}
            {jar?.isOpen && realtimeMessage && (
-             <div className={`mb-5 rounded-2xl border px-4 py-3 text-sm font-bold ${palette.hintBox}`}>
+             <div className={`mb-5 rounded-2xl border px-4 py-3 text-sm font-bold ${drawStyles.hintBox}`}>
                ✨ {realtimeMessage}
              </div>
            )}
 
            {/* 저금통이 아직 열리지 않았을 때 */}
            {!jar?.isOpen && (
-             <div className={`rounded-[30px] border border-dashed px-6 py-10 text-center ${palette.emptyBox}`}>
+             <div className={`rounded-[30px] border px-6 py-10 text-center ${drawStyles.emptyBox}`}>
                <div className="mb-4 text-5xl">🔒</div>
 
                <h3 className="text-xl font-black">
@@ -486,12 +499,12 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
            {/* 로딩 중 */}
            {jar?.isOpen && loading && (
              <div className="grid gap-5 lg:grid-cols-[1fr_0.8fr]">
-               <div className={`animate-pulse rounded-[30px] border p-5 ${palette.softCard}`}>
+               <div className={`animate-pulse rounded-[30px] border p-5 ${drawStyles.softCard}`}>
                  <div className="mb-4 h-5 w-40 rounded-full bg-slate-200" />
                  <div className="h-56 rounded-[24px] bg-slate-100" />
                </div>
 
-               <div className={`animate-pulse rounded-[30px] border p-5 ${palette.softCard}`}>
+               <div className={`animate-pulse rounded-[30px] border p-5 ${drawStyles.softCard}`}>
                  <div className="mb-4 h-5 w-32 rounded-full bg-slate-200" />
                  <div className="space-y-3">
                    <div className="h-14 rounded-2xl bg-slate-100" />
@@ -504,13 +517,13 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
 
            {/* 에러 */}
            {jar?.isOpen && !loading && error && (
-             <div className={`rounded-[30px] border border-dashed px-6 py-8 text-center text-sm ${palette.emptyBox}`}>
+             <div role="alert" className="rounded-[30px] border border-rose-200 bg-rose-50 px-6 py-8 text-center text-sm text-rose-800">
                <p>{error}</p>
 
                <button
                  type="button"
                  onClick={onReload}
-                 className={`mt-4 rounded-2xl border px-4 py-2 text-sm font-bold transition ${palette.outlineBtn}`}
+                 className={`mt-4 rounded-2xl border px-4 py-2 text-sm font-bold transition ${outlineButton}`}
                >
                  다시 불러오기
                </button>
@@ -519,10 +532,10 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
 
            {/* 열린 저금통 + 오늘 아직 받은 추억이 없고 + 남은 쪽지가 있을 때 */}
            {jar?.isOpen && !loading && !error && canReceiveTodayMemory && (
-             <div className={`relative overflow-hidden rounded-[30px] border p-8 text-center ${palette.panel}`}>
-               <MemoryDrawNoteIcon palette={palette} />
+             <div className={`relative overflow-hidden rounded-[30px] border p-8 text-center ${drawStyles.panel}`}>
+               <MemoryDrawNoteIcon />
 
-               <h3 className="text-2xl font-black text-slate-800">
+               <h3 className="text-2xl font-black text-[var(--jar-ink)]">
                  아직 오늘 받은 추억이 없어요
                </h3>
 
@@ -532,11 +545,11 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                </p>
 
                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                 <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette.countChip}`}>
+                 <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.countChip}`}>
                    남은 추억 {remainingCount}개
                  </span>
 
-                 <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette.activeChip}`}>
+                 <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.activeChip}`}>
                    받은 추억 {drawnCount}개
                  </span>
                </div>
@@ -545,7 +558,7 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                  type="button"
                  onClick={handleMemoryDrawClick}
                  disabled={drawing || drawAnimationPlaying}
-                 className={`mt-6 rounded-2xl px-6 py-3 text-sm font-black shadow-lg transition hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-60 ${palette.primaryButton}`}
+                 className={`mt-6 rounded-2xl px-6 py-3 text-sm font-black shadow-lg transition hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-60 ${drawStyles.primaryButton}`}
                >
                  {drawing || drawAnimationPlaying ? "오늘의 추억 고르는 중..." : "오늘의 추억 받기"}
                </button>
@@ -554,22 +567,21 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
 
            {/* 열린 저금통 + 애초에 담긴 쪽지가 하나도 없을 때 */}
            {jar?.isOpen && !loading && !error && hasNoDrawableNotes && (
-             <div className={`rounded-[30px] border border-dashed px-6 py-10 text-center ${palette.emptyBox}`}>
-               <div className="mb-4 text-5xl">💌</div>
+             <div className={`rounded-[30px] border px-6 py-10 text-center ${drawStyles.emptyBox}`}>
+               <MemoryDrawNoteIcon sizeClass="h-20 w-20" />
 
                <h3 className="text-xl font-black">
                  담긴 추억 쪽지가 없어요
                </h3>
 
                <p className="mx-auto mt-3 max-w-md text-sm leading-7">
-                 이 저금통에는 오픈 전에 담긴 쪽지가 없어서
-                 오늘의 추억을 받을 수 없어요.
+                 저금통이 열리기 전에 담긴 쪽지만 뽑을 수 있어요.
                </p>
 
                <button
                  type="button"
                  onClick={onClose}
-                 className={`mt-6 rounded-2xl border px-5 py-3 text-sm font-black transition ${palette.outlineButton}`}
+                 className={`mt-6 rounded-2xl px-5 py-3 text-sm font-black transition ${drawStyles.primaryButton}`}
                >
                  전체 화면으로 돌아가기
                </button>
@@ -579,10 +591,10 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
            {/* 열린 저금통 + 더 이상 받을 쪽지가 없을 때 */}
            {jar?.isOpen && !loading && !error && isAllMemoriesReceived && (
              <div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
-               <article className={`rounded-[30px] border p-8 text-center ${palette.panel}`}>
+               <article className={`rounded-[30px] border p-8 text-center ${drawStyles.panel}`}>
                  <div className="mb-4 text-5xl">🎉</div>
 
-                 <h3 className="text-2xl font-black text-slate-800">
+                 <h3 className="text-2xl font-black text-[var(--jar-ink)]">
                    모든 추억을 다 열어봤어요
                  </h3>
 
@@ -593,11 +605,11 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                  </p>
 
                  <div className="mt-4 flex flex-wrap justify-center gap-2">
-                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette.countChip}`}>
+                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.countChip}`}>
                      전체 추억 {totalDrawableCount}개
                    </span>
 
-                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette.activeChip}`}>
+                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.activeChip}`}>
                      받은 추억 {drawnCount}개
                    </span>
                  </div>
@@ -608,7 +620,7 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                    <button
                      type="button"
                      onClick={onOpenAllNotes}
-                     className={`rounded-2xl px-4 py-2 text-sm font-bold shadow-sm transition hover:scale-[1.01] ${palette.primaryButton}`}
+                     className={`rounded-2xl px-4 py-2 text-sm font-bold shadow-sm transition hover:scale-[1.01] ${drawStyles.primaryButton}`}
                    >
                      전체 추억 보러가기
                    </button>
@@ -616,7 +628,7 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                    <button
                      type="button"
                      onClick={onOpenChat}
-                     className={`rounded-2xl border px-4 py-2 text-sm font-bold transition ${palette.outlineButton}`}
+                     className={`rounded-2xl border px-4 py-2 text-sm font-bold transition ${outlineButton}`}
                    >
                      채팅하러가기
                    </button>
@@ -625,11 +637,11 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
 
                <aside
                  ref={historyPanelRef}
-                 className={`rounded-[30px] border p-5 ${palette.panel}`}
+                 className={`rounded-[30px] border p-5 ${drawStyles.panel}`}
                >
                  <div className="mb-4 flex items-center justify-between">
                    <div>
-                     <p className="text-sm font-black text-slate-800">
+                     <p className="text-sm font-black text-[var(--jar-ink)]">
                        뽑기 기록
                      </p>
                      <p className="mt-1 text-xs text-slate-500">
@@ -637,13 +649,13 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                      </p>
                    </div>
 
-                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette.countChip}`}>
+                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.countChip}`}>
                      {historyPagination?.totalElements ?? history.length}개
                    </span>
                  </div>
 
                  {history.length === 0 && (
-                   <div className={`rounded-2xl border border-dashed px-4 py-6 text-center text-sm ${palette.emptyBox}`}>
+                   <div className={`rounded-2xl border px-4 py-6 text-center text-sm ${drawStyles.emptyBox}`}>
                      아직 뽑기 기록이 없어요.
                    </div>
                  )}
@@ -655,21 +667,21 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                          key={item.drawId}
                          type="button"
                          onClick={() => handleSelectHistoryItem(item)}
-                         className={`w-full rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md ${palette.softCard}`}
+                         className={`w-full rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md ${drawStyles.softCard}`}
                        >
                          <div className="mb-2 flex flex-wrap items-center gap-2">
-                           <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${palette.activeChip}`}>
+                           <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${drawStyles.activeChip}`}>
                              {item.drawDate}
                            </span>
 
                            {item.noteDate && (
-                             <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${palette.countChip}`}>
+                             <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${drawStyles.countChip}`}>
                                {formatNoteDateOnly(item.noteDate)}
                              </span>
                            )}
                          </div>
 
-                         <p className="text-sm font-black text-slate-800">
+                         <p className="text-sm font-black text-[var(--jar-ink)]">
                            {item.title || "제목 없는 추억"}
                          </p>
 
@@ -688,16 +700,16 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
 
            {/* 열린 저금통 + 오늘 뽑은 쪽지가 있을 때 */}
            {jar?.isOpen && !loading && !error && !note && !isAllMemoriesReceived && history.length > 0 && (
-             <aside className={`mt-5 rounded-[30px] border p-6 ${palette.panel}`}>
-               <h3 className="mb-3 text-sm font-black text-slate-800">
+             <aside className={`mt-5 rounded-[30px] border p-6 ${drawStyles.panel}`}>
+               <h3 className="mb-3 text-sm font-black text-[var(--jar-ink)]">
                  이전 뽑기 기록 ({historyPagination?.totalElements ?? history.length}개)
                </h3>
                <div className="space-y-3">
                  {history.map((item) => (
                    <button key={item.drawId} type="button" onClick={() => handleSelectHistoryItem(item)}
-                     className={`w-full rounded-2xl border p-4 text-left ${palette.softCard}`}>
+                     className={`w-full rounded-2xl border p-4 text-left ${drawStyles.softCard}`}>
                      <p className="text-xs text-slate-500">{item.drawDate}</p>
-                     <p className="text-sm font-black text-slate-800">{item.title || "제목 없는 추억"}</p>
+                     <p className="text-sm font-black text-[var(--jar-ink)]">{item.title || "제목 없는 추억"}</p>
                    </button>
                  ))}
                </div>
@@ -708,7 +720,7 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
            {jar?.isOpen && !loading && !error && note && (
              <div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
                {/* 결과 카드 */}
-               <article className={`overflow-hidden rounded-[30px] border ${palette.panel}`}>
+               <article className={`overflow-hidden rounded-[30px] border ${drawStyles.panel}`}>
                  {coverImage ? (
                    <img
                      src={coverImage.thumbnailUrl || coverImage.url}
@@ -716,7 +728,7 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                      className="h-64 w-full object-cover"
                    />
                  ) : (
-                   <div className={`flex h-64 items-center justify-center ${palette.infoBox}`}>
+                   <div className={`flex h-64 items-center justify-center ${drawStyles.infoBox}`}>
                      <div className="text-center">
                        <p className="text-sm font-bold text-slate-500">
                          이미지 없이 공개된 추억이에요
@@ -728,19 +740,19 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                  <div className="p-5">
                    <div className="mb-3 flex flex-wrap items-center gap-2">
                      {selectedDrawItem?.drawDate && (
-                       <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette.countChip}`}>
+                       <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.countChip}`}>
                          {dailyDraw?.drawDate}
                        </span>
                      )}
 
                      {note.noteDate && (
-                       <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette.activeChip}`}>
+                       <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.activeChip}`}>
                          추억 날짜 {formatNoteDateOnly(note.noteDate)}
                        </span>
                      )}
 
                      {note.location && (
-                       <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette.countChip}`}>
+                       <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.countChip}`}>
                          {note.location}
                        </span>
                      )}
@@ -750,7 +762,7 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                      오늘 받은 추억
                    </p>
 
-                   <h3 className="text-2xl font-black text-slate-800">
+                   <h3 className="text-2xl font-black text-[var(--jar-ink)]">
                      {note.title || "제목 없는 추억"}
                    </h3>
 
@@ -766,7 +778,7 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                      <button
                        type="button"
                        onClick={() => onOpenNoteDetail?.(note.noteId)}
-                       className={`rounded-2xl px-4 py-2 text-sm font-bold shadow-sm transition hover:scale-[1.01] ${palette.primaryButton}`}
+                       className={`rounded-2xl px-4 py-2 text-sm font-bold shadow-sm transition hover:scale-[1.01] ${drawStyles.primaryButton}`}
                      >
                        자세히 보기
                      </button>
@@ -774,7 +786,7 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                      <button
                        type="button"
                        onClick={onReload}
-                       className={`rounded-2xl border px-4 py-2 text-sm font-bold transition ${palette.outlineButton}`}
+                       className={`rounded-2xl border px-4 py-2 text-sm font-bold transition ${outlineButton}`}
                      >
                        새로고침
                      </button>
@@ -785,11 +797,11 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                {/* 공개 기록 */}
                <aside
                  ref={historyPanelRef}
-                 className={`rounded-[30px] border p-5 ${palette.panel}`}
+                 className={`rounded-[30px] border p-5 ${drawStyles.panel}`}
                >
                  <div className="mb-4 flex items-center justify-between">
                    <div>
-                     <p className="text-sm font-black text-slate-800">
+                     <p className="text-sm font-black text-[var(--jar-ink)]">
                        뽑기 기록
                      </p>
                      <p className="mt-1 text-xs text-slate-500">
@@ -797,13 +809,13 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                      </p>
                    </div>
 
-                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette.countChip}`}>
+                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.countChip}`}>
                      {historyPagination?.totalElements ?? history.length}개
                    </span>
                  </div>
 
                  {history.length === 0 && (
-                   <div className={`rounded-2xl border border-dashed px-4 py-6 text-center text-sm ${palette.emptyBox}`}>
+                   <div className={`rounded-2xl border px-4 py-6 text-center text-sm ${drawStyles.emptyBox}`}>
                      아직 뽑기 기록이 없어요.
                    </div>
                  )}
@@ -815,21 +827,21 @@ import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
                          key={item.drawId}
                          type="button"
                          onClick={() => handleSelectHistoryItem(item)}
-                         className={`w-full rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md ${palette.softCard}`}
+                         className={`w-full rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md ${drawStyles.softCard}`}
                        >
                          <div className="mb-2 flex flex-wrap items-center gap-2">
-                           <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${palette.activeChip}`}>
+                           <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${drawStyles.activeChip}`}>
                              {item.drawDate}
                            </span>
 
                            {item.noteDate && (
-                             <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${palette.countChip}`}>
+                             <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${drawStyles.countChip}`}>
                                {formatNoteDateOnly(item.noteDate)}
                              </span>
                            )}
                          </div>
 
-                         <p className="text-sm font-black text-slate-800">
+                         <p className="text-sm font-black text-[var(--jar-ink)]">
                            {item.title || "제목 없는 추억"}
                          </p>
 

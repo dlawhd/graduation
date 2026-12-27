@@ -194,7 +194,6 @@ export default function JarDesignFinalizePanel({
     return (
       <section className="mt-8 rounded-[24px] border border-emerald-200 bg-emerald-50 p-6" aria-label="저금통 완성">
         <h3 className="text-lg font-black text-emerald-900">이미 저금통을 만들었어요</h3>
-        <p className="mt-2 text-sm text-emerald-800">같은 Draft로 새 저금통을 중복 생성하지 않습니다.</p>
         {draft.finalizedJarId && <Link to={`/jars/${draft.finalizedJarId}`} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 text-sm font-black text-white">만든 저금통 보기</Link>}
       </section>
     );

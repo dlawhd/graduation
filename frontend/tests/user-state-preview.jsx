@@ -31,7 +31,19 @@ apiClient.defaults.adapter=async config=>{
   if(url==="/api/v1/me")data=me;
   else if(url==="/api/v1/me/onboarding")data={version:1,items:["WELCOME","JAR_LIST","JAR_CREATE","JAR_DETAIL","JAR_INVITE","DAILY_DRAW"].map(tutorialKey=>({tutorialKey,handled:true,status:"COMPLETED"}))};
   else if(url==="/api/v1/jars")data={items:window.fixture.removed?[]:[{...jar}],page:0,size:6,totalElements:window.fixture.removed?0:1,totalPages:1};
-  else if(url==="/api/v1/jars/7")data={...jar};
+  else if(url==="/api/v1/jars/7"){
+    if(window.fixture.failOpenCheck){
+      window.fixture.failOpenCheck=false;
+      throw Object.assign(new Error("일시적인 상세 조회 실패"),{response:{status:503},config});
+    }
+    data={...jar};
+    if(window.fixture.failNextPoll){window.fixture.failNextPoll=false;window.fixture.failOpenCheck=true;}
+  } else if(url==="/api/v1/jars/7/design/texture?part=IMAGE"){
+    const canvas=document.createElement("canvas");
+    canvas.width=canvas.height=128;
+    canvas.getContext("2d").fillRect(8,8,112,112);
+    return {data:await new Promise(resolve=>canvas.toBlob(resolve)),status:200,headers:{},config};
+  }
   else if(url==="/api/v1/jars/7/members")data={items:[{userId:1,name:"나",role:"OWNER"},{userId:2,name:"친구",role:"MEMBER"}]};
   else if(url==="/api/v1/jars/7/invites")data={items:[...window.fixture.invites]};
   else if(url.endsWith("/chat/unread"))data={unreadCount:0};

@@ -1,3 +1,4 @@
+import { useJarOpenCheck, isTemporaryOpenFailure } from "../features/jarDetail/hooks/useJarOpenCheck";
 import { deviceStorage } from "../browserStorage.mjs";
 import { findJarScenery } from "../features/jarDetail/scenery/jarScenery";
 import DesignDraftResumePrompt from "../features/jarDesign/components/DesignDraftResumePrompt";
@@ -102,7 +103,7 @@ function getDdayText(openAt, isOpen) {
   const diff = openDate.getTime() - Date.now();
   const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
 
-  if (days <= 0) return "오늘 열려요";
+  if (diff <= 0) return "열림 확인 중";
   if (days === 1) return "D-1";
 
   return `D-${days}`;
@@ -588,7 +589,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
   const [totalElements, setTotalElements] = useState(0);
 
   // 저금통 목록 불러오는 함수
-  const loadJars = useCallback(async (targetPage = 0,{silent=false}={}) => {
+  const loadJars = useCallback(async (targetPage = 0,{silent=false, openingCheck=false}={}) => {
     if (checkingAuth || !userId) return;
     const isCurrent = requests.begin("list");
     if (!isCurrent()) return;
@@ -598,6 +599,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
 
     try {
       const res = await apiClient.get("/api/v1/jars", {
+        ...(openingCheck ? { timeout: 10000 } : {}),
         params: {
           page: targetPage,
           size: pageSize, q: search, state: shelfState, favoritesOnly,
@@ -633,6 +635,8 @@ export default function JarsPage({ me, checkingAuth = false }) {
         return;
       }
 
+      if (openingCheck && isTemporaryOpenFailure(e)) return;
+
       const serverMessage =
         e?.response?.data?.error?.message ||
         e?.response?.data?.message ||
@@ -650,7 +654,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
   useUserStateRefresh({userId,scope:"jars-list",enabled:!checkingAuth,
     accepts:event=>["JAR_CHANGED","JAR_LIST_CHANGED","JAR_ACCESS_REVOKED"].includes(event.type),
     onEvent:event=>{if(event.type==="JAR_ACCESS_REVOKED")setItems(previous=>previous.filter(item=>Number(item.jarId)!==Number(event.jarId)));},
-    refresh:()=>loadJars(page,{silent:true})});
+    refresh:()=>loadJars(page,{silent:true, openingCheck: items.length > 0})});
 
   function changePageSize(size) {
     if (size === pageSize) return;
@@ -751,6 +755,17 @@ export default function JarsPage({ me, checkingAuth = false }) {
   useEffect(() => {
     loadJars(0);
   }, [loadJars]);
+
+  // 같은 화면의 여러 저금통이 동시에 열려도 목록은 한 번만 갱신한다.
+  const nextOpen = items.reduce((next, item) => {
+    const time = !item.isOpen && parseDate(item.openAt)?.getTime();
+    return time ? Math.min(next, time) : next;
+  }, Infinity);
+  const checkShelfOpening = useCallback(
+    () => loadJars(page, { silent: true, openingCheck: true }),
+    [loadJars, page]
+  );
+  useJarOpenCheck(loading ? Infinity : nextOpen, checkShelfOpening);
 
   /*
    * 다른 화면에서 내정보의 이용 방법을 선택하고

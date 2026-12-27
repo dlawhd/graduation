@@ -100,6 +100,22 @@ const { base } = require("./test-server.cjs");
     assert.equal(await page.evaluate(() => window.expiredEvents), 0);
     refreshMode = 'expired'; assert.equal(await page.evaluate(() => window.auditApiProbe()), 'SESSION_EXPIRED');
     assert.equal(await page.evaluate(() => window.expiredEvents), 1);
+    await page.mouse.move(0, 0);
+    await page.goto(base + '/tests/audit-regressions.html?view=empty-draw');
+    await page.getByRole('heading', { name: '담긴 추억 쪽지가 없어요' }).waitFor();
+    const back = page.getByRole('button', { name: '전체 화면으로 돌아가기' });
+    assert.deepEqual(await back.evaluate(button => {
+      const box = button.parentElement;
+      const probe = document.createElement('span');
+      // 한 요소의 배경색을 연속 변경하면 전환 중의 색을 읽을 수 있어 두 기준색을 동시에 계산한다.
+      probe.style.cssText = 'background-color:var(--jar-tint);color:var(--jar-primary)';
+      box.append(probe);
+      const colors = getComputedStyle(probe);
+      const sameTint = getComputedStyle(box).backgroundColor === colors.backgroundColor;
+      const sameButton = getComputedStyle(button).backgroundColor === colors.color;
+      probe.remove();
+      return { sameTint, sameButton, fits: box.scrollWidth <= box.clientWidth };
+    }), { sameTint: true, sameButton: true, fits: true });
     await page.goto(base + '/tests/audit-regressions.html?view=history');
     await page.getByText('기록-1', { exact: true }).waitFor();
     for (let i = 1; i <= 4; i++) {

@@ -16,11 +16,10 @@ import NoteIntoJarIcon from "../components/icons/NoteIntoJarIcon";
 import FlyingNote from "../features/note/components/FlyingNote";
 import { createNoteFlight, NOTE_FLIGHT_DURATION } from "../features/jarDetail/utils/noteFlightGeometry.mjs";
 import { createPortal } from "react-dom";
+import { prepareNoteMedia } from "../features/note/prepareNoteMedia.mjs";
 import NoteAttachmentPicker, {
   NOTE_ATTACHMENT_LIMIT,
   NOTE_ATTACHMENT_CAPTION_LIMIT,
-  NOTE_IMAGE_MAX_SIZE,
-  NOTE_VIDEO_MAX_SIZE,
 } from "../features/note/components/NoteAttachmentPicker";
 
 /*
@@ -101,74 +100,6 @@ function createAttachmentClientId() {
   return `attachment-${Date.now()}-${Math.random()
     .toString(16)
     .slice(2)}`;
-}
-
-/*
- * 새 쪽지 첨부파일의 용량을 검사하는 함수
- *
- * 역할:
- * 사용자가 파일을 선택하자마자 브라우저에서
- * 사진 10MB / 영상 30MB 제한을 먼저 확인한다.
- *
- * 반환값:
- *
- * 정상 파일
- * → 빈 문자열 ""
- *
- * 용량 초과 파일
- * → 사용자에게 보여줄 오류 문구
- *
- * 예:
- * 사진 12MB
- * → "사진은 1개당 최대 10MB까지 가능해요."
- *
- * 영상 35MB
- * → "영상은 1개당 최대 30MB까지 가능해요."
- */
-function getAttachmentSizeError(file) {
-  if (!file) {
-    return "";
-  }
-
-  const contentType =
-    file.type || "";
-
-  // 사진 파일인지 확인한다.
-  const isImage =
-    contentType.startsWith("image/");
-
-  // 영상 파일인지 확인한다.
-  const isVideo =
-    contentType.startsWith("video/");
-
-  /*
-   * 사진은 최대 10MB까지 허용한다.
-   *
-   * 정확히 10MB는 허용하고,
-   * 10MB보다 클 때만 제외한다.
-   */
-  if (
-    isImage &&
-    file.size > NOTE_IMAGE_MAX_SIZE
-  ) {
-    return "사진은 1개당 최대 10MB까지 가능해요.";
-  }
-
-  /*
-   * 영상은 최대 30MB까지 허용한다.
-   *
-   * 정확히 30MB는 허용하고,
-   * 30MB보다 클 때만 제외한다.
-   */
-  if (
-    isVideo &&
-    file.size > NOTE_VIDEO_MAX_SIZE
-  ) {
-    return "영상은 1개당 최대 30MB까지 가능해요.";
-  }
-
-  // 용량 문제가 없으면 빈 문자열을 반환한다.
-  return "";
 }
 
 // 입력값이 문자열이면 앞뒤 공백을 정리해줘.
@@ -1487,43 +1418,10 @@ async function handleCreateNote() {
   }
 }
 
-   /*
-    * 새 쪽지에서 여러 사진/영상을 선택했을 때
-    * 파일을 안전하게 업로드하는 함수
-    *
-    * 처리 순서:
-    *
-    * 1. 첨부 가능한 남은 개수를 확인한다.
-    *
-    * 2. 파일 선택 즉시 용량을 검사한다.
-    *    - 사진 최대 10MB
-    *    - 영상 최대 30MB
-    *
-    * 3. 용량 초과 파일만 제외한다.
-    *
-    * 4. 정상 파일은 선택한 순서대로
-    *    한 개씩 S3에 업로드한다.
-    *
-    * 5. 특정 파일 하나가 업로드에 실패해도
-    *    전체 업로드를 멈추지 않고 다음 파일을 계속 처리한다.
-    *
-    * 6. 성공한 파일만 첨부 목록에 넣는다.
-    *
-    * 7. 마지막에 성공 / 실패 개수를 한 번에 알려준다.
-    *
-    * 예:
-    *
-    * 1~5번 사진 성공
-    * 6번 영상 35MB → 제외
-    * 7~10번 사진 성공
-    *
-    * 결과:
-    * → 사진 9개 정상 추가
-    * → 영상 1개만 제외
-    */
+   // 한 파일의 압축이나 업로드에 실패해도 다음 파일은 계속 처리한다.
    async function handleAttachFiles(files) {
      // 아무 파일도 선택하지 않았다면 끝낸다.
-     if (files.length === 0) {
+     if (uploading || files.length === 0) {
        return;
      }
 
@@ -1571,216 +1469,34 @@ async function handleCreateNote() {
        return;
      }
 
-     /*
-      * ------------------------------------------------
-      * 1차 검사
-      * ------------------------------------------------
-      *
-      * S3에 보내기 전에 브라우저에서
-      * 사진 10MB / 영상 30MB를 먼저 검사한다.
-      */
-
-     // 실제 업로드를 진행할 정상 파일들
-     const uploadCandidates = [];
-
-     /*
-      * 실패하거나 제외된 파일을 저장한다.
-      *
-      * 형태:
-      *
-      * [
-      *   {
-      *     fileName: "video.mp4",
-      *     reason: "영상은 최대 30MB..."
-      *   }
-      * ]
-      */
      const failedFiles = [];
-
-     for (const file of files) {
-       // 이 파일에 용량 문제가 있는지 확인한다.
-       const sizeError =
-         getAttachmentSizeError(file);
-
-       if (sizeError) {
-         /*
-          * 용량을 초과했다면 업로드 목록에는 넣지 않고
-          * 실패 목록에만 저장한다.
-          *
-          * 중요한 점:
-          * 여기서 return이나 throw를 하지 않는다.
-          *
-          * 따라서 다음 파일 검사를 계속 진행한다.
-          */
-         failedFiles.push({
-           fileName:
-             file.name || "이름 없는 파일",
-           reason: sizeError,
-         });
-
-         continue;
-       }
-
-       // 용량이 정상이라면 실제 업로드 대상으로 넣는다.
-       uploadCandidates.push(file);
-     }
-
-     /*
-      * 선택한 파일이 전부 용량 초과라면
-      * S3 요청을 하나도 보내지 않고 바로 안내한다.
-      */
-     if (uploadCandidates.length === 0) {
-       /*
-        * 실패한 파일을 한 줄에 하나씩 보여준다.
-        *
-        * 예:
-        * - video1.mp4
-        * - video2.mp4
-        * - video3.mp4
-        */
-       const failedFileNames =
-         failedFiles
-           .map(
-             (failed) =>
-               `- ${failed.fileName}`
-           )
-           .join("\n");
-
-       /*
-        * 같은 실패 이유는 한 번만 보여주기 위해
-        * Set으로 중복을 제거한다.
-        */
-       const uniqueFailureReasons = [
-         ...new Set(
-           failedFiles
-             .map(
-               (failed) =>
-                 failed.reason
-             )
-             .filter(Boolean)
-         ),
-       ];
-
-       const failureReasonMessage =
-         uniqueFailureReasons.join(" ");
-
-       /*
-        * 파일 이름들을 먼저 보여주고,
-        * 마지막에 공통 실패 이유를 한 번만 보여준다.
-        */
-       const resultMessage =
-         `선택한 ${files.length}개 파일을 모두 추가하지 못했어요.\n\n` +
-         `통과하지 못한 파일:\n` +
-         `${failedFileNames}\n\n` +
-         failureReasonMessage;
-
-       setUploadError(
-         resultMessage
-       );
-
-       showToast(
-         "error",
-         `파일 ${failedFiles.length}개를 추가하지 못했어요.`
-       );
-
-
-       return;
-     }
-
-     // 이전 업로드 오류 문구는 새로운 작업을 시작할 때 지운다.
-     setUploadError("");
-
-     /*
-      * 진행 상태에는 "실제로 업로드를 시도할 파일 수"를 넣는다.
-      *
-      * 예:
-      * 10개 선택
-      * 영상 1개가 프론트 용량 검사에서 제외됨
-      *
-      * → total = 9
-      */
-     setUploadProgress({
-       completed: 0,
-       total: uploadCandidates.length,
-       currentFileName:
-         uploadCandidates[0]?.name || "",
-     });
-
-     setUploading(true);
-
-     /*
-      * 실제 업로드까지 성공한 첨부파일들.
-      *
-      * 파일을 for...of로 순서대로 처리하기 때문에
-      * 성공한 파일끼리는 사용자가 선택한 순서가 유지된다.
-      */
      const uploadedAttachments = [];
      const isUploadCurrent = requests.begin("upload");
-     const stagedFiles = new Map(uploadCandidates.map(file => [file, {
-       clientId: createAttachmentClientId(), sourceFile: file, fileName: file.name,
-       contentType: file.type, size: file.size, lastModified: file.lastModified, caption: "", pending: true,
-     }]));
-     // 업로드 중 새로고침되어도 선택한 원본을 되찾도록 서버 전송 전에 기기에 보관한다.
-     await draft.stage([...stagedFiles.values()]);
+     setUploadError("");
+     setUploading(true);
+     setUploadProgress({ total: files.length, completed: 0, currentFileName: files[0].name });
 
      try {
-       /*
-        * ------------------------------------------------
-        * 순차 업로드
-        * ------------------------------------------------
-        *
-        * Promise.all을 사용하지 않고 for...of를 사용해서
-        * 첫 번째 → 두 번째 → 세 번째 순서로 처리한다.
-        */
-       for (const file of uploadCandidates) {
+       // 고해상도 파일을 동시에 풀면 모바일 메모리가 부족해질 수 있어 순서대로 처리한다.
+       for (const original of files) {
          if (!isUploadCurrent()) break;
-         setUploadProgress(
-           (prev) => ({
-             ...prev,
-             currentFileName:
-               file.name,
-           })
-         );
-
-         /*
-          * ★ 가장 중요한 변경점
-          *
-          * try/catch를 for문 "안쪽"에 둔다.
-          *
-          * 예전:
-          *
-          * try {
-          *   for (...) {
-          *     ...
-          *   }
-          * } catch {
-          * }
-          *
-          * → 6번째 실패 시 for문 전체 종료
-          *
-          *
-          * 변경 후:
-          *
-          * for (...) {
-          *   try {
-          *     ...
-          *   } catch {
-          *     ...
-          *   }
-          * }
-          *
-          * → 6번째 실패해도 7번째 계속 진행
-          */
+         const report = preparation => {
+           if (isUploadCurrent()) setUploadProgress(prev => ({
+             ...prev, currentFileName: original.name, preparation,
+           }));
+         };
+         report(null);
          try {
-           /*
-            * 1. 백엔드에서 Presigned URL을 받는다.
-            *
-            * 백엔드에서도 다시
-            * 사진 10MB / 영상 30MB를 검증한다.
-            *
-            * 즉 프론트 검사는 편의성,
-            * 백엔드 검사는 최종 보안장치 역할을 한다.
-            */
+           const file = await prepareNoteMedia(original, report, isUploadCurrent);
+           if (!isUploadCurrent()) break;
+           report(null);
+           const clientId = createAttachmentClientId();
+           // 새로고침 후에도 실제 전송할 파일과 같은 크기와 형식으로 복구한다.
+           await draft.stage([{
+             clientId, sourceFile: file, fileName: file.name, contentType: file.type,
+             size: file.size, lastModified: file.lastModified, caption: "", pending: true,
+           }]);
+           if (!isUploadCurrent()) break;
            const presignData =
              await fileApi.presignNoteFile({
                fileName:
@@ -1835,10 +1551,10 @@ async function handleCreateNote() {
              sourceFile: file, uploadedAt: Date.now(), pending: false,
 
              // React에서 같은 파일명도 구별하기 위한 임시 ID
-             clientId:
-               stagedFiles.get(file).clientId,
+             clientId,
 
-             // 사용자가 선택한 원본 파일명
+
+             // 압축 결과에 따라 영상 확장자가 바뀔 수 있다.
              fileName:
                file.name,
 
@@ -1881,7 +1597,7 @@ async function handleCreateNote() {
 
            failedFiles.push({
              fileName:
-               file.name ||
+               original.name ||
                "이름 없는 파일",
 
              reason:
@@ -1894,7 +1610,7 @@ async function handleCreateNote() {
             *
             * 따라서 진행 숫자를 1 증가시킨다.
             */
-           setUploadProgress(
+           if (isUploadCurrent()) setUploadProgress(
              (prev) => ({
                ...prev,
                completed:
@@ -1943,7 +1659,7 @@ async function handleCreateNote() {
         *
         * 여기에는:
         *
-        * - 프론트 용량 검사에서 제외된 파일
+        * - 크기 조정에 실패한 파일
         * - Presign 실패
         * - S3 업로드 실패
         * - complete 실패

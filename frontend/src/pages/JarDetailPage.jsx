@@ -30,6 +30,7 @@ import JarOpenCelebrationModal from "../features/jarDetail/components/JarOpenCel
 import JarZoomNoteDetailModal from "../features/jarDetail/components/JarZoomNoteDetailModal";
 import JarZoomModal from "../features/jarDetail/components/JarZoomModal";
 import MemoryDrawModal from "../features/jarDetail/components/MemoryDrawModal";
+import { useJarOpenCheck } from "../features/jarDetail/hooks/useJarOpenCheck";
 import { useJarDetail } from "../features/jarDetail/hooks/useJarDetail";
 import JarDetailUnavailable from "../features/jarDetail/components/JarDetailUnavailable";
 import { useJarMembers } from "../features/jarDetail/hooks/useJarMembers";
@@ -557,158 +558,13 @@ useEffect(() => {
     showJarOpenCelebration,
   ]);
 
-  /*
-   * 오픈 시간 REST 보정 조회 역할
-   *
-   * 저금통이 아직 잠겨 있다면 openAt 시간까지 기다렸다가
-   * GET /api/v1/jars/{jarId}를 다시 호출한다.
-   *
-   * WebSocket을 놓쳐도 이 REST 요청으로
-   * 서버의 최신 isOpen 상태를 가져올 수 있다.
-   */
-  useEffect(() => {
-    if (!jarId) {
-      return;
-    }
-
-    if (!jar?.openAt) {
-      return;
-    }
-
-    /*
-     * 이미 열린 저금통은 더 확인할 필요가 없다.
-     */
-    if (jar.isOpen) {
-      return;
-    }
-
-    const openAtTime = new Date(jar.openAt).getTime();
-
-    /*
-     * 날짜 값이 잘못된 경우 타이머를 만들지 않는다.
-     */
-    if (!Number.isFinite(openAtTime)) {
-      return;
-    }
-
-    let stopped = false;
-    let timeoutId = null;
-
-    /*
-     * 브라우저 setTimeout이 한 번에 기다릴 수 있는
-     * 안전한 최대 시간은 약 24일 정도다.
-     *
-     * 오픈일이 더 멀면 최대 시간만 기다린 뒤
-     * 남은 시간을 다시 계산한다.
-     */
-    const MAX_SAFE_TIMEOUT = 2_147_000_000;
-
-    /*
-     * 오픈 시간이 지난 뒤 조회가 실패하거나
-     * 서버 시간이 아직 도달하지 않은 경우에는 5초 뒤 다시 확인한다.
-     */
-    let checkedAfterOpenTime = false;
-
-    async function checkJarOpenState() {
-      /*
-       * GET 상세 API 안에서 서버가 오픈 시간을 다시 확인한다.
-       *
-       * 서버의 ensureOpenedIfDue()가 실행되므로
-       * 스케줄러가 늦어도 이 조회가 저금통을 보정 오픈할 수 있다.
-       */
-      await loadJarDetail({ silent: true });
-    }
-
-    function scheduleNextCheck() {
-      if (stopped) {
-        return;
-      }
-
-      const remainingTime = openAtTime - Date.now();
-
-      let delay;
-
-      if (remainingTime > 0) {
-        /*
-         * 오픈 시간보다 약 0.5초 뒤에 조회한다.
-         * 너무 정확히 같은 순간 요청하면 서버 시간과 미세하게 어긋날 수 있기 때문이다.
-         */
-        delay = Math.min(
-          remainingTime + 500,
-          MAX_SAFE_TIMEOUT
-        );
-      } else if (!checkedAfterOpenTime) {
-        /*
-         * 이미 오픈 시간이 지났다면 처음에는 빠르게 확인한다.
-         */
-        delay = 500;
-      } else {
-        /*
-         * 일시적인 네트워크 문제 등이 있으면 5초 뒤 다시 확인한다.
-         */
-        delay = 5000;
-      }
-
-      timeoutId = window.setTimeout(async () => {
-        if (Date.now() >= openAtTime) {
-          checkedAfterOpenTime = true;
-        }
-
-        await checkJarOpenState();
-
-        /*
-         * REST 응답으로 jar.isOpen=true가 되면
-         * 이 Effect가 다시 실행되면서 cleanup이 호출된다.
-         *
-         * 아직 잠겨 있으면 다음 확인을 예약한다.
-         */
-        if (!stopped) {
-          scheduleNextCheck();
-        }
-      }, delay);
-    }
-
-    /*
-     * 탭을 다른 곳에 두었다가 돌아온 경우에도
-     * 즉시 서버 상태를 다시 확인한다.
-     */
-    function refreshWhenReturningToPage() {
-      if (document.visibilityState === "visible") {
-        checkJarOpenState();
-      }
-    }
-
-    scheduleNextCheck();
-
-    window.addEventListener("focus", refreshWhenReturningToPage);
-    document.addEventListener(
-      "visibilitychange",
-      refreshWhenReturningToPage
-    );
-
-    return () => {
-      stopped = true;
-
-      if (timeoutId) {
-        window.clearTimeout(timeoutId);
-      }
-
-      window.removeEventListener(
-        "focus",
-        refreshWhenReturningToPage
-      );
-
-      document.removeEventListener(
-        "visibilitychange",
-        refreshWhenReturningToPage
-      );
-    };
-  }, [
-    jarId,
-    jar?.openAt,
-    jar?.isOpen,
-    loadJarDetail,
-  ]);
+  const checkDetailOpening = useCallback(
+    () => loadJarDetail({ silent: true, openingCheck: true }),
+    [loadJarDetail]
+  );
+  const openTime = jar?.openAt && !jar.isOpen && Number(jar.jarId) === Number(jarId)
+    ? Date.parse(jar.openAt) : Infinity;
+  useJarOpenCheck(openTime, checkDetailOpening);
 
   // useJarMembers: 멤버 목록/강퇴/역할 변경/나가기
   const {
@@ -3020,7 +2876,6 @@ async function handleViewOpenedJarNotes() {
         <MemoryDrawModal
           open={memoryDrawOpen}
           jar={jar}
-          palette={palette}
           today={dailyDrawToday}
           history={dailyDrawHistory}
           historyPagination={dailyDrawHistoryPagination}

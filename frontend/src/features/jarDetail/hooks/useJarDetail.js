@@ -1,3 +1,4 @@
+import { isTemporaryOpenFailure } from "./useJarOpenCheck";
 import { useRequestGate } from "../../../api/useRequestGate";
 import { useCallback, useEffect, useState } from "react";
 import apiClient from "../../../api/apiClient";
@@ -44,6 +45,7 @@ export function useJarDetail(jarId) {
   const loadJarDetail = useCallback(
     async ({
       silent = false,
+      openingCheck = false,
       keepCurrentOnError = false,
       suppressError = false,
     } = {}) => {
@@ -58,7 +60,7 @@ export function useJarDetail(jarId) {
       setFailure(null);
 
       try {
-        const res = await apiClient.get(`/api/v1/jars/${jarId}`);
+        const res = await apiClient.get(`/api/v1/jars/${jarId}`, openingCheck ? { timeout: 10000 } : undefined);
         const data = res.data?.data;
         if (!isCurrent()) return false;
 
@@ -78,6 +80,9 @@ export function useJarDetail(jarId) {
 
           return false;
         }
+
+        // 일시적인 오픈 확인 실패로 jar를 지우면 다음 타이머도 해제된다. 권한 오류는 기존대로 처리한다.
+        if (openingCheck && isTemporaryOpenFailure(e)) return false;
 
         const serverMessage =
           e?.response?.data?.error?.message ||

@@ -522,7 +522,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
         </div>
       )}
       {!loading && draft && active === "name" && (
-        <div data-design-step="5">
+        <div data-design-step="5" className={bodyOnly && draftStatus === "ACTIVE" ? "pt-4" : undefined}>
         {detailsReady && <button type="button" className="stage-back" onClick={() => goBackTo("slot")}>← 투입구 수정하기</button>}
         <JarDesignFinalizePanel
           key={`${userId}:${draft.draftId}`}

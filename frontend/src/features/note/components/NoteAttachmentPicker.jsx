@@ -34,27 +34,7 @@ import {
 // 프론트에서 사용하는 최대 첨부파일 개수다.
 export const NOTE_ATTACHMENT_LIMIT = 10;
 
-/*
- * 새 쪽지 첨부파일 용량 제한
- *
- * 백엔드 application.yml / S3PresignService와
- * 같은 기준으로 맞춘다.
- *
- * 사진:
- * 10 * 1024 * 1024 = 10MB
- *
- * 영상:
- * 30 * 1024 * 1024 = 30MB
- *
- * 프론트에서 먼저 검사하는 이유:
- * 용량을 초과한 파일을 굳이 백엔드와 S3까지
- * 보내지 않고 파일 선택 즉시 알려주기 위해서야.
- */
-export const NOTE_IMAGE_MAX_SIZE =
-  10 * 1024 * 1024;
-
-export const NOTE_VIDEO_MAX_SIZE =
-  30 * 1024 * 1024;
+const sizeGuide = "사진은 10MB, 영상은 30MB를 넘으면 자동 압축을 시도해요. 해상도가 높은 사진은 비율을 유지해 줄여요.";
 
 /*
  * 첨부 순서 변경용 PointerSensor 설정
@@ -579,7 +559,7 @@ export default function NoteAttachmentPicker({
 
             {/* 백엔드 파일 용량 정책을 사용자에게 미리 알려준다. */}
             <p>
-              사진은 1개당 최대 10MB, 영상은 1개당 최대 30MB까지 가능해요.
+              {sizeGuide}
             </p>
           </div>
         </div>
@@ -749,7 +729,7 @@ export default function NoteAttachmentPicker({
           앞으로, 뒤로 버튼으로 바꿀 수 있어요.
         </p>
       </div>}
-      {compact && attachmentCount > 0 && <p className="text-xs text-slate-500">파일 하나당 사진은 10MB, 영상은 30MB까지 올릴 수 있어요. 사진과 영상을 합해 최대 10개까지 담을 수 있어요.</p>}
+      {compact && <p className="text-xs text-slate-500">{sizeGuide}</p>}
 
       {/* 10개를 모두 채웠을 때 보여주는 안내 */}
       {isLimitReached && (
@@ -762,18 +742,21 @@ export default function NoteAttachmentPicker({
 
       {/* 파일 업로드 진행 상태 */}
       {uploading && (
-        <div className="rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3">
-          <p className="text-sm font-semibold text-emerald-700">
-            파일을 올리고 있어요
-          </p>
-
-          {uploadProgress?.total > 0 && (
-            <p className="mt-1 text-xs font-semibold text-emerald-700">
-              {uploadProgress.total}개 중 {uploadProgress.completed ?? 0}개 처리 완료
-            </p>
+        <div className="rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          <p className="break-all font-bold">{uploadProgress?.currentFileName}</p>
+          <p role="status" className="mt-1">{uploadProgress?.preparation?.message ?? "파일을 올리고 있어요."}</p>
+          {uploadProgress?.preparation && (
+            <>
+              <div className="my-2 flex items-center gap-3">
+                <progress aria-label="첨부파일 크기 조정" max={100} value={uploadProgress.preparation.percent}
+                  className="h-2 min-w-0 flex-1 overflow-hidden rounded-full accent-emerald-700" />
+                <span className="text-xs font-bold tabular-nums">{uploadProgress.preparation.percent}%</span>
+              </div>
+              <p className="text-xs">기기에 있는 원본 파일은 그대로 유지돼요.</p>
+            </>
           )}
-          {uploadProgress?.currentFileName && (
-            <p className="mt-1 break-all text-xs text-emerald-700">{uploadProgress.currentFileName}</p>
+          {uploadProgress?.total > 1 && (
+            <p className="mt-1 text-xs">{uploadProgress.total}개 중 {uploadProgress.completed}개 처리 완료</p>
           )}
         </div>
       )}

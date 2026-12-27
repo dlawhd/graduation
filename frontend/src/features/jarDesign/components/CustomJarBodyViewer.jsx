@@ -54,7 +54,9 @@ export default function CustomJarBodyViewer({ customBody,imageUrl,photoFrame,ima
   const body=useMemo(()=>imageOnly?Boolean(imageUrl):preparedBody || customJarBody(customBody),[customBody,preparedBody,imageOnly,imageUrl]);
   const onFailure=useCallback(message=>{setMode("2D");setFailure(message || BODY_3D_FAILURE);},[]);
   // 쪽지 작성 창을 열기 전에 정면으로 복귀한다. 기존 입구 위치 측정/애니메이션을 그대로 사용한다.
-  useEffect(()=>{setMode("2D");setFailure("");},[frontViewRequest,imageUrl]);
+  // 상세 재조회로 서명만 갱신되면 같은 저금통의 3D 보기를 유지한다.
+  const imageIdentity = imageUrl && imageTextureUrl?.startsWith("/api/v1/jars/") ? imageTextureUrl : imageUrl;
+  useEffect(()=>{setMode("2D");setFailure("");},[frontViewRequest,imageIdentity]);
   useEffect(()=>{if(disabled)setMode("2D");},[disabled]);
   // 상세 화면의 장식 레이어는 pointer-events:none이다. 실제 조작 영역만 다시 활성화한다.
   const sceneryControls=viewControlsTarget?.classList.contains("jar-scenery-view-options");
@@ -78,7 +80,7 @@ export default function CustomJarBodyViewer({ customBody,imageUrl,photoFrame,ima
     {loading && <span role="status" className="sr-only">저금통을 3D로 준비하고 있어요.</span>}
     {mode==="3D" && phase!=="paint" && <div className="pointer-events-auto absolute inset-0" data-jar-rendered={ready} inert={loading}>
       <ViewerBoundary onFailure={onFailure}><Suspense fallback={null}>
-        <CustomJarBody3D {...{ready,setReady,offsetX,customBody,imageUrl,photoFrame,imageStyle,imageRendering,outlineOnly,slot,resetKey,uprightRequest,onFailure,preparedBody,imageTextureUrl,bodyArtworkTextureUrl,imageOnly}} timing={timingRef.current}/>
+        <CustomJarBody3D imageUrl={imageIdentity} {...{ready,setReady,offsetX,customBody,photoFrame,imageStyle,imageRendering,outlineOnly,slot,resetKey,uprightRequest,onFailure,preparedBody,imageTextureUrl,bodyArtworkTextureUrl,imageOnly}} timing={timingRef.current}/>
       </Suspense></ViewerBoundary>
     </div>}
     {!viewControlsTarget && !controlsOutside && controls}

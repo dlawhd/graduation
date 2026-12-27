@@ -99,7 +99,7 @@ export default function JarCustomDesignVisual({
   return (
     <div className={`relative aspect-square overflow-visible bg-transparent ${className}`}>
       <JarDesignImage
-        key={`${design.imageUrl}-${reloadAttempt}`}
+        key={`${design.imageTextureUrl || design.imageUrl}-${reloadAttempt}`}
         imageUrl={design.imageUrl}
         fillEmptyBody={bodyOnly}
         imageTextureUrl={design.imageTextureUrl}

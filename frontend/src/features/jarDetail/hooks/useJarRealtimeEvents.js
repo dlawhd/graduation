@@ -103,7 +103,7 @@ export function useJarRealtimeEvents({
         latest.patchZoomReaction(jarZoomDetailNoteId,response.data?.data);
       };
       // 재연결·탭 복귀에도 같은 재조회를 사용한다. 잠긴 쪽지의 목록/댓글은 읽지 않는다.
-      await Promise.allSettled([loadJarDetail({silent:true}),loadMembers(),
+      await Promise.allSettled([loadJarDetail({ silent: true, openingCheck: Boolean(jar && !jar.isOpen) }), loadMembers(),
         ...(jar?.isOpen&&jarZoomOpen?[loadJarZoomNotes()]:[]),
         ...(jar?.isOpen&&jarZoomDetailOpen?[loadJarZoomComments(jarZoomDetailNoteId),refreshReaction()]:[])]);
     }});
