@@ -29,6 +29,7 @@ import { findJarScenery, JAR_SCENERY } from "../features/jarDetail/scenery/jarSc
 import JarOpenCelebrationModal from "../features/jarDetail/components/JarOpenCelebrationModal";
 import JarZoomNoteDetailModal from "../features/jarDetail/components/JarZoomNoteDetailModal";
 import JarZoomModal from "../features/jarDetail/components/JarZoomModal";
+import JarDeletionDialog from "../features/jarDetail/components/JarDeletionDialog";
 import MemoryDrawModal from "../features/jarDetail/components/MemoryDrawModal";
 import { useJarOpenCheck } from "../features/jarDetail/hooks/useJarOpenCheck";
 import { useJarDetail } from "../features/jarDetail/hooks/useJarDetail";
@@ -228,6 +229,8 @@ export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
   const handledNotificationLocationKeyRef = useRef(null);
 
   // 삭제 버튼 눌렀을 때 따로 로딩 표시
+  const [deletingJar, setDeletingJar] = useState(null);
+  useEffect(() => setDeletingJar(null), [jarId, me?.userId]);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   // NoteSection에게 보내는 열기 신호
@@ -1320,18 +1323,23 @@ useEffect(() => {
     }, [jar]);
 
   // 삭제 버튼 클릭
-  async function handleDelete() {
+  function handleDelete() {
+    if (deleteLoading || !canDelete || String(jar?.jarId) !== jarId) return;
     if (jar?.favorite) {
       notify("즐겨찾기에 추가한 저금통이에요. 즐겨찾기를 해제한 뒤 삭제할 수 있어요.");
       return;
     }
 
-    const ok = await askUser(
-      "이 저금통을 삭제하면 되돌리기 어려울 수 있어요.\n정말 삭제할까요?"
-    );
+    setDeletingJar(jarId);
+  }
 
-    if (!ok) return;
-
+  async function confirmDeletion() {
+    if (deleteLoading || deletingJar !== jarId || !canDelete) return;
+    setDeletingJar(null);
+    if (jar.favorite) {
+      notify("즐겨찾기를 해제한 뒤 삭제할 수 있어요.");
+      return;
+    }
     setDeleteLoading(true);
 
     try {
@@ -2403,6 +2411,9 @@ async function handleViewOpenedJarNotes() {
 
   return (
     <>
+      {deletingJar === jarId && canDelete && String(jar.jarId) === jarId && (
+        <JarDeletionDialog jarId={jarId} onCancel={() => setDeletingJar(null)} onConfirm={confirmDeletion} />
+      )}
       <TutorialSpotlight
         isOpen={showNoteGuide && readyForReplay && !noteComposerOpen}
         targetRef={didSaveNote ? firstNoteButtonRef : currentDetailStep.ref}

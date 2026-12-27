@@ -17,6 +17,10 @@ import shop.esjh.memoryjar.dto.note.request.NoteAttachmentSortUpdateRequest;
 import shop.esjh.memoryjar.service.note.NoteAttachmentService;
 
 import java.time.LocalDateTime;
+import shop.esjh.memoryjar.enums.jar.JarRole;
+import shop.esjh.memoryjar.service.jar.JarDeletionPreviewService;
+import shop.esjh.memoryjar.service.jar.JarOpenService;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,9 +34,52 @@ import static org.assertj.core.api.Assertions.tuple;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({
         JpaAuditConfig.class,
+        JarDeletionPreviewService.class,
         NoteAttachmentService.class
 })
 class NoteAttachmentRepositoryTest extends AbstractMariaDbRepositoryTest {
+
+    @MockitoBean JarOpenService opening;
+    @Autowired JarDeletionPreviewService preview;
+
+    @Test
+    void deletionPreviewRespectsOpeningAndSamplesDifferentNotes() {
+        var owner = saveUser("preview-owner", "preview@example.com", "owner");
+        var now = LocalDateTime.now();
+        var jar = saveJar(owner, "preview", now.plusDays(1));
+        var id = jar.getJarId();
+        saveJarMember(jar, owner, JarRole.OWNER, now);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> preview.preview(owner.getId()+1, id))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        assertThat(preview.preview(owner.getId(), id).noteCount()).isZero();
+        var first = saveNote(jar, owner, "one", now);
+        var a = saveAttachment(first, 0, "a.jpg");
+        var b = saveAttachment(first, 1, "b.jpg");
+        var locked = preview.preview(owner.getId(), id);
+        assertThat(locked.media()).isEmpty();
+        assertThat(locked.memberCount()).isOne();
+        assertThat(locked.days()).isOne();
+        org.mockito.Mockito.when(opening.isOpened(id)).thenReturn(true);
+        assertThat(preview.preview(owner.getId(), id).media()).extracting("attachmentId")
+                .containsExactlyInAnyOrder(a.getId(), b.getId());
+        var second = saveNote(jar, owner, "two", now);
+        assertThat(preview.preview(owner.getId(), id).media()).hasSize(1);
+        var c = saveAttachment(second, 0, "c.jpg");
+        assertThat(preview.preview(owner.getId(), id).media()).extracting("attachmentId")
+                .hasSize(2).contains(c.getId());
+        entityManager.remove(c);
+        // 첨부가 남은 상태에서 쪽지만 소프트 삭제된 경우도 표본에서 제외한다.
+        entityManager.createNativeQuery("update notes set deleted_at = now() where note_id = :id")
+                .setParameter("id", first.getNoteId()).executeUpdate();
+        flushAndClear();
+        var after = preview.preview(owner.getId(), id);
+        assertThat(after.noteCount()).isOne();
+        assertThat(after.media()).isEmpty();
+        entityManager.createNativeQuery("update note_attachments set deleted_at = null, content_type = 'video/mp4' where attachment_id = :id")
+                .setParameter("id", c.getId()).executeUpdate();
+        assertThat(preview.preview(owner.getId(), id).media()).singleElement()
+                .satisfies(file -> assertThat(file.video()).isTrue());
+    }
 
     @Autowired
     private NoteAttachmentService noteAttachmentService;

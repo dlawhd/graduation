@@ -53,6 +53,9 @@ class JarControllerTest {
     private JarService jarService;
 
     @MockitoBean
+    private shop.esjh.memoryjar.service.jar.JarDeletionPreviewService deletionPreview;
+
+    @MockitoBean
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @MockitoBean

@@ -31,7 +31,13 @@ apiClient.defaults.adapter=async config=>{
   if(url==="/api/v1/me")data=me;
   else if(url==="/api/v1/me/onboarding")data={version:1,items:["WELCOME","JAR_LIST","JAR_CREATE","JAR_DETAIL","JAR_INVITE","DAILY_DRAW"].map(tutorialKey=>({tutorialKey,handled:true,status:"COMPLETED"}))};
   else if(url==="/api/v1/jars")data={items:window.fixture.removed?[]:[{...jar}],page:0,size:6,totalElements:window.fixture.removed?0:1,totalPages:1};
-  else if(url==="/api/v1/jars/7"){
+  else if(url==="/api/v1/jars/7/deletion-preview"){
+    if(window.fixture.previewError) throw new Error("기록 조회 실패");
+    data=window.fixture.preview;
+  } else if(url==="/api/v1/jars/7" && config.method==="delete"){
+    window.fixture.deleteCount=(window.fixture.deleteCount||0)+1;
+    data=null;
+  } else if(url==="/api/v1/jars/7"){
     if(window.fixture.failOpenCheck){
       window.fixture.failOpenCheck=false;
       throw Object.assign(new Error("일시적인 상세 조회 실패"),{response:{status:503},config});

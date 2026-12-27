@@ -1,0 +1,134 @@
+.jar-keepsake {
+  margin: auto;
+  width: min(530px, 94vw);
+  max-width: none;
+  max-height: 96dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  padding: 0;
+  border-radius: clamp(22px, 4vw, 36px);
+  background: #fff8ec;
+  color: #4b311f;
+  box-shadow: 0 24px 70px #27170c45;
+  text-align: center;
+  word-break: keep-all;
+  line-height: 1.5;
+}
+.jar-keepsake::backdrop { background: #231e19a8; backdrop-filter: blur(6px); }
+.jar-keepsake section {
+  --gap: clamp(10px, 2dvh, 18px);
+  position: relative;
+  padding: var(--gap) clamp(14px, 4vw, 32px) 32px;
+  background: repeating-linear-gradient(0deg,#ae72400a 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg,#ae724009 0 1px, transparent 1px 3px), radial-gradient(#fffaf3, #f8ecdc);
+}
+.jar-keepsake section::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 16px;
+  background: repeating-linear-gradient(90deg,#db865342 0 9px, transparent 9px 18px),
+    repeating-linear-gradient(#db865342 0 9px, transparent 9px 18px);
+  clip-path: polygon(0 12%,24% 24%,46% 5%,68% 28%,91% 0,100% 15%,100% 100%,0 100%);
+}
+.jar-keepsake .keepsake-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font: 32px/1 sans-serif;
+  background: transparent;
+  color: inherit;
+}
+.keepsake-flower {
+  position: absolute;
+  top: 0;
+  height: 49%;
+  filter: drop-shadow(1px 2px 2px #61351038);
+  pointer-events: none;
+}
+.keepsake-prints {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: clamp(106px, min(26dvh, 42vw), 204px);
+}
+.keepsake-prints > img { height: 100%; object-fit: contain; }
+.keepsake-prints figure {
+  --tilt: -10deg;
+  position: relative;
+  height: 83%;
+  aspect-ratio: 0.91;
+  min-width: 0;
+  background: #fffcf4;
+  margin: 0 -2%;
+  padding: 7px;
+  padding-bottom: clamp(13px, 2.6dvh, 22px);
+  box-shadow: 0 4px 10px #59300532;
+  transform: rotate(var(--tilt));
+}
+.keepsake-prints figure + figure { --tilt: 10deg; top: 3%; }
+.keepsake-prints figure::before {
+  content: "";
+  position: absolute;
+  width: 44%;
+  height: 10%;
+  left: 28%;
+  top: -4%;
+  background: #e9c597b8;
+  transform: rotate(-5deg);
+}
+.keepsake-prints figure :is(img,video) { width: 100%; height: 100%; object-fit: cover; background: #f5e8d5; }
+.keepsake-prints figure .keepsake-letter { object-fit: contain; }
+.jar-keepsake h2 { font-size: clamp(19px, 5.25vw, 28px); font-weight: 900; letter-spacing: -.055em; }
+.jar-keepsake :is(h2,p,dl,figure) { margin-block: 0; }
+.jar-keepsake .keepsake-stats {
+  display: grid;
+  place-items: center;
+  min-height: 5.1em;
+  margin: var(--gap) auto;
+  font-size: clamp(15px, 4vw, 19px);
+  font-weight: 750;
+}
+.jar-keepsake dl { width: min(82%, 314px); }
+.jar-keepsake dl div { display: flex; align-items: baseline; gap: 10px; }
+.jar-keepsake dl div::before { content: ""; order: 1; flex: 1; border-bottom: 2px dotted #c7ac90; }
+.jar-keepsake dd { order: 2; font-size: 1.12em; font-weight: 850; font-variant-numeric: tabular-nums; }
+.jar-keepsake .keepsake-message { white-space: pre-line; font-weight: 600; font-size: clamp(15px, 3.7vw, 18px); }
+.jar-keepsake #keepsake-warning { margin-block: var(--gap); font-weight: 700; color: #a53c24; }
+.jar-keepsake footer { display: flex; gap: 10px; }
+.jar-keepsake footer button {
+  flex: 1;
+  min-height: 46px;
+  padding: 8px 4px;
+  border-radius: 999px;
+  font-size: clamp(14px, 3.65vw, 18px);
+  font-weight: 800;
+  background: #285337;
+  color: #fffdf7;
+}
+.jar-keepsake footer button + button { border: 2px solid #b8402d; background: #fffaf3; color: #ab3522; }
+.jar-keepsake button:focus-visible { outline: 3px solid #987034; outline-offset: 2px; }
+.jar-keepsake button:hover { filter: brightness(.94); }
+@keyframes keepsake-enter { from { opacity: 0; translate: 0 8px; } }
+@keyframes keepsake-place { from { opacity: 0; transform: translateY(-9px) rotate(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .jar-keepsake[open], .jar-keepsake::backdrop { animation: keepsake-enter .25s ease-out both; }
+  .keepsake-prints figure, .keepsake-prints > img { animation: keepsake-place .4s .2s ease-out both; }
+  .keepsake-prints figure + figure { animation-delay: .4s; }
+  .keepsake-flower { animation: keepsake-enter .3s .55s both; }
+  .jar-keepsake h2 { animation: keepsake-enter .35s .6s both; }
+  .jar-keepsake .keepsake-stats { animation: keepsake-enter .3s .8s both; }
+  .jar-keepsake :is(.keepsake-message,#keepsake-warning) { animation: keepsake-enter .35s 1.2s both; }
+}
+@media (max-height: 640px) {
+  .jar-keepsake section { --gap: 8px; }
+  .keepsake-prints { height: 104px; }
+  .jar-keepsake .keepsake-stats { font-size: 15px; }
+  .jar-keepsake footer { position: sticky; bottom: 0; background: #faf0e1; }
+}

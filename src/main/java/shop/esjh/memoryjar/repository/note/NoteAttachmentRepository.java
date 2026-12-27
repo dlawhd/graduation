@@ -9,6 +9,26 @@ import java.util.Optional;
 
 public interface NoteAttachmentRepository extends JpaRepository<NoteAttachment, Long> {
 
+    interface PreviewFile {
+        Long getFileId();
+    }
+
+    // 각 쪽지의 사진 중 하나를 먼저 뽑는다. 쪽지가 하나뿐일 때만 첨부별로 나눠 두 장을 허용한다.
+    // 네이티브 SQL에는 엔티티의 삭제 필터가 적용되지 않으므로 두 테이블 모두 직접 검사한다.
+    @org.springframework.data.jpa.repository.Query(value = """
+        select fileId from (
+            select a.attachment_id as fileId,
+                   row_number() over (
+                       partition by case when :single = true then a.attachment_id else n.note_id end
+                       order by rand()
+                   ) as positionInNote
+            from notes n join note_attachments a on n.note_id = a.note_id
+            where n.jar_id = :jarId and n.deleted_at is null and a.deleted_at is null
+              and a.content_type like :mimePattern
+        ) candidates where positionInNote = 1 order by rand() limit 2
+        """, nativeQuery = true)
+    List<PreviewFile> sampleForDeletion(Long jarId, boolean single, String mimePattern);
+
     @org.springframework.data.jpa.repository.Query("SELECT a FROM NoteAttachment a JOIN FETCH a.note n JOIN FETCH n.jar JOIN FETCH n.author WHERE a.id=:id")
     Optional<NoteAttachment> findForRead(@org.springframework.data.repository.query.Param("id") Long id);
 

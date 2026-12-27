@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface NoteRepository extends JpaRepository<Note, Long> {
+    long countByJar_JarId(Long jarId);
     Optional<Note> findByJar_JarIdAndAuthor_IdAndClientRequestId(Long jarId, Long authorId, String requestId);
     // API 응답 DTO와 분리한 목록 전용 값 조회다. 작성자 엔티티 전체나 변경 감지 상태를 읽지 않는다.
     String LIST_ROW_SELECT = """

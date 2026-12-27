@@ -4,6 +4,7 @@ import shop.esjh.memoryjar.dto.jar.request.*;
 import shop.esjh.memoryjar.dto.jar.response.*;
 import shop.esjh.memoryjar.dto.response.ApiResponse;
 import shop.esjh.memoryjar.service.jar.JarService;
+import shop.esjh.memoryjar.service.jar.JarDeletionPreviewService;
 import shop.esjh.memoryjar.monitoring.LoginDiagnostics;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -28,7 +29,10 @@ public class JarController {
 
     private final JarService jarService;
 
-    public JarController(JarService jarService) {
+    private final JarDeletionPreviewService deletionPreview;
+
+    public JarController(JarService jarService, JarDeletionPreviewService deletionPreview) {
+        this.deletionPreview = deletionPreview;
         this.jarService = jarService;
     }
 
@@ -105,8 +109,14 @@ public class JarController {
         return ApiResponse.of(response);
     }
 
-    // GET /api/v1/jars/{jarId}/members
-    // 저금통 멤버 목록 조회 API
+    // 삭제창을 열 때마다 새로운 표본을 받도록 브라우저에 저장하지 않는다.
+    @GetMapping("/{jarId}/deletion-preview")
+    public ResponseEntity<ApiResponse<JarDeletionPreview>> previewDeletion(Authentication authentication,
+                                                                          @PathVariable Long jarId) {
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(ApiResponse.of(deletionPreview.preview(extractCurrentUserId(authentication), jarId)));
+    }
+
     @GetMapping("/{jarId}/members")
     public ApiResponse<JarMemberListResponse> listMembers(
             Authentication authentication,
