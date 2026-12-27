@@ -2,7 +2,7 @@ import { useModalFocus } from "../hooks/useModalFocus";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getNoteDetail } from "../../../api/noteApi";
-import MemoryDrawNoteIcon from "../../../components/icons/MemoryDrawNoteIcon";
+import "./memoryDraw.css";
 import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
 
 // 저금통 배경과 관계없이 공통 대화상자의 색상과 버튼을 사용한다.
@@ -12,7 +12,6 @@ const drawStyles = {
   softCard: "border-emerald-100 bg-white hover:bg-emerald-50",
   emptyBox: "border-emerald-100 bg-[var(--jar-tint)] text-[var(--jar-ink)]",
   hintBox: "border-emerald-100 bg-emerald-50 text-emerald-900",
-  floating: "bg-emerald-200/50",
   infoBox: "bg-[var(--jar-tint)] text-[var(--jar-ink)]",
   countChip: "bg-[var(--jar-tint)] text-[var(--jar-primary)]",
   activeChip: "bg-[var(--jar-primary)] text-white",
@@ -92,34 +91,18 @@ const drawStyles = {
      });
    }
 
-   /*
-    * 추억 쪽지 뽑기 버튼 클릭 함수
-    *
-    * 역할:
-    * - 사용자가 버튼을 누르면 바로 결과를 보여주지 않는다.
-    * - 먼저 쪽지 아이콘이 흔들리고, 작은 쪽지들이 날아다니는 애니메이션을 보여준다.
-    * - 최소 1.6초 동안 연출을 보여준 뒤 결과 화면으로 전환한다.
-    */
+   // 응답이 먼저 와도 편지가 펼쳐질 때까지 결과를 가린다. 모션 축소 시에는 즉시 표시한다.
    async function handleMemoryDrawClick() {
-     // 이미 뽑는 중이면 중복 클릭을 막는다.
-     if (drawing || drawAnimationPlaying) {
-       return;
-     }
-
+     if (drawing || drawAnimationPlaying) return;
      setDrawAnimationPlaying(true);
-
      try {
-       // API 요청과 애니메이션 시간을 같이 기다린다.
-       // API가 빨리 끝나도 최소 1.6초는 연출이 보인다.
+       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
        await Promise.all([
-         Promise.resolve(onDraw?.()),
-         new Promise((resolve) => window.setTimeout(resolve, 1600)),
+         onDraw?.(),
+         reduced ? Promise.resolve() : new Promise(resolve => window.setTimeout(resolve, 1600)),
        ]);
      } finally {
-       // 결과 카드가 너무 갑자기 보이지 않도록 아주 살짝 늦게 닫는다.
-       window.setTimeout(() => {
-         setDrawAnimationPlaying(false);
-       }, 180);
+       setDrawAnimationPlaying(false);
      }
    }
 
@@ -267,212 +250,30 @@ const drawStyles = {
      totalDrawableCount > 0 &&
      !hasRemainingNotes &&
      drawnCount > 0;
+   const showLetter = jar?.isOpen && !loading && !error && (canReceiveTodayMemory || hasNoDrawableNotes);
+   // 뽑기 기록이 있으면 아래 목록을 읽을 공간을 확보한다.
+   const compact = drawAnimationPlaying || (showLetter && !history.length);
 
    return createPortal(
      <div
        role="dialog" aria-modal="true" aria-label="오늘의 추억 한 장" ref={dialogRef} tabIndex={-1}
-       className="memory-draw-dialog fixed inset-0 z-[9993] flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-950/70 px-4 py-4 backdrop-blur-sm sm:py-6"
+       className="memory-draw-dialog fixed inset-0 z-[9993] flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/70 px-4 py-4 backdrop-blur-sm sm:py-6"
        onMouseDown={onClose}
      >
-       <style>
-         {`
-           @keyframes memoryDrawModalPop {
-             0% {
-               opacity: 0;
-               transform: translateY(20px) scale(0.9);
-             }
-             100% {
-               opacity: 1;
-               transform: translateY(0) scale(1);
-             }
-           }
-
-           @keyframes memoryDrawGiftBounce {
-             0%, 100% {
-               transform: translateY(0) rotate(0deg);
-             }
-             35% {
-               transform: translateY(-8px) rotate(-4deg);
-             }
-             70% {
-               transform: translateY(4px) rotate(4deg);
-             }
-           }
-
-           /* 버튼을 눌렀을 때 쪽지 아이콘이 통통 흔들리는 효과 */
-           @keyframes memoryDrawNotePick {
-             0% {
-               transform: translateY(0) rotate(-5deg) scale(1);
-             }
-             25% {
-               transform: translateY(-10px) rotate(7deg) scale(1.08);
-             }
-             50% {
-               transform: translateY(3px) rotate(-6deg) scale(1.02);
-             }
-             75% {
-               transform: translateY(-7px) rotate(5deg) scale(1.08);
-             }
-             100% {
-               transform: translateY(0) rotate(0deg) scale(1);
-             }
-           }
-
-           /* 작은 쪽지들이 가운데에서 바깥으로 날아가는 효과 */
-           @keyframes memoryDrawMiniNoteBurst {
-             0% {
-               opacity: 0;
-               transform: translate(0, 0) rotate(0deg) scale(0.45);
-             }
-             35% {
-               opacity: 1;
-             }
-             100% {
-               opacity: 1;
-               transform:
-                 translate(var(--note-x), var(--note-y))
-                 rotate(var(--note-rotate))
-                 scale(1);
-             }
-           }
-
-           /* 가운데 빛이 확 퍼지는 효과 */
-           @keyframes memoryDrawGlowPulse {
-             0% {
-               opacity: 0;
-               transform: scale(0.65);
-             }
-             45% {
-               opacity: 1;
-               transform: scale(1.12);
-             }
-             100% {
-               opacity: 0.72;
-               transform: scale(1);
-             }
-           }
-
-           /* 아래 안내 문구가 살짝 올라오는 효과 */
-           @keyframes memoryDrawTextUp {
-             0% {
-               opacity: 0;
-               transform: translateY(14px);
-             }
-             100% {
-               opacity: 1;
-               transform: translateY(0);
-             }
-           }
-
-           .memory-draw-pop {
-             animation: memoryDrawModalPop 260ms cubic-bezier(0.22, 1, 0.36, 1);
-           }
-
-           .memory-draw-gift {
-             animation: memoryDrawGiftBounce 1.8s ease-in-out infinite;
-           }
-
-           .memory-draw-note-pick {
-             animation: memoryDrawNotePick 950ms ease-in-out infinite;
-             transform-origin: center;
-           }
-
-           .memory-draw-mini-note {
-             animation: memoryDrawMiniNoteBurst 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
-           }
-
-           .memory-draw-glow {
-             animation: memoryDrawGlowPulse 1100ms ease-out both;
-           }
-
-           .memory-draw-text-up {
-             animation: memoryDrawTextUp 520ms 260ms ease-out both;
-           }
-         `}
-       </style>
-
-       <div
-         className="memory-draw-pop relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-[36px] border border-emerald-100 bg-[#fffdf8] shadow-[0_35px_100px_rgba(0,0,0,0.35)] sm:max-h-[calc(100dvh-3rem)]"
-         onMouseDown={(e) => e.stopPropagation()}
-       >
-         {/* 상단 영역 */}
-         <div className="shrink-0 border-b border-emerald-100 bg-white px-4 py-4 sm:px-6 sm:pt-6">
-         {/* 추억 쪽지 뽑기 버튼을 눌렀을 때만 보이는 애니메이션 오버레이 */}
-         {drawAnimationPlaying && (
-           <div className="absolute inset-0 z-40 flex items-center justify-center bg-white/88 px-6 backdrop-blur-sm">
-             <div className="relative flex h-[360px] w-full max-w-xl items-center justify-center text-center">
-               {/* 가운데에서 퍼지는 빛 */}
-               <div className={`memory-draw-glow absolute h-72 w-72 rounded-full blur-3xl ${drawStyles.floating}`} />
-               <div className="memory-draw-glow absolute h-48 w-48 rounded-full bg-amber-200/35 blur-2xl" />
-
-               {/* 작은 쪽지들이 뽑히는 듯 날아가는 효과 */}
-               {[
-                 { x: "-150px", y: "-95px", r: "-18deg", text: "추억" },
-                 { x: "145px", y: "-90px", r: "16deg", text: "쪽지" },
-                 { x: "-135px", y: "80px", r: "14deg", text: "마음" },
-                 { x: "135px", y: "78px", r: "-12deg", text: "기억" },
-                 { x: "-35px", y: "-145px", r: "8deg", text: "우리" },
-               ].map((item, index) => (
-                 <div
-                   key={`${item.text}-${index}`}
-                   className="memory-draw-mini-note absolute left-1/2 top-1/2 z-20 flex h-[58px] w-[72px] items-center justify-center rounded-[16px] border-2 border-emerald-300 bg-white/95 text-[11px] font-black text-slate-700 shadow-[0_12px_28px_rgba(15,23,42,0.18)]"
-                   style={{
-                     "--note-x": item.x,
-                     "--note-y": item.y,
-                     "--note-rotate": item.r,
-                     animationDelay: `${index * 90}ms`,
-                   }}
-                 >
-                   {item.text}
-
-                   {/* 쪽지 모서리 접힌 느낌 */}
-                   <span className="absolute right-0 top-0 h-4 w-4 rounded-bl-[10px] border-b-2 border-l-2 border-emerald-300 bg-emerald-50" />
-                 </div>
-               ))}
-
-               {/* 가운데 메인 쪽지 아이콘 */}
-               <div className="relative z-30 flex flex-col items-center">
-                 <MemoryDrawNoteIcon className="memory-draw-note-pick !mb-2 scale-125" />
-
-                 <p className="memory-draw-text-up mt-5 text-2xl font-black text-[var(--jar-ink)]">
-                   추억 쪽지를 고르는 중...
-                 </p>
-
-                 <p className="memory-draw-text-up mt-3 text-sm font-semibold leading-7 text-slate-500">
-                   저금통 안에서 오늘 보여줄 쪽지 한 장을 찾고 있어요.
-                 </p>
-               </div>
-
-             </div>
-           </div>
-         )}
-           <div className="flex items-start justify-between gap-3">
-             <div>
-               <p className="text-sm font-black uppercase tracking-[0.24em] text-[var(--jar-primary)]">
-                 MEMORY DRAW
-               </p>
-
-               <h2 className="mt-2 text-2xl font-black text-[var(--jar-ink)]">
-                 오늘의 추억 한 장
-               </h2>
-
-               <p className="mt-2 break-keep text-sm leading-6 text-slate-600">
-                 아직 열어보지 않은 쪽지를 하루에 한 장씩 만나보세요.
-               </p>
-             </div>
-
-             <button
-               type="button"
-               onClick={onClose}
-               className={`shrink-0 rounded-full border px-4 py-1 text-sm font-bold transition ${outlineButton}`}
-             >
-               닫기
-             </button>
-           </div>
-         </div>
-
-         {/* 내용 영역 */}
-         <div className="min-h-0 flex-1 overflow-y-auto break-keep px-4 py-4 sm:px-6 sm:pb-6 sm:pt-5">
+       <div className={`memory-paper ${compact ? "is-letter" : ""}`} onMouseDown={event => event.stopPropagation()}>
+         <header>
+           <p>MEMORY DRAW</p>
+           <h2>오늘의 추억 한 장</h2>
+           <button type="button" onClick={onClose} aria-label="닫기">
+             <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+               <path d="M5 5l14 14M19 5L5 19" />
+             </svg>
+           </button>
+         </header>
+         <div className="memory-paper-body">
+           {drawAnimationPlaying ? (
+             <DrawLetter opening />
+           ) : <>
            {/* 실시간 안내 */}
            {jar?.isOpen && realtimeMessage && (
              <div className={`mb-5 rounded-2xl border px-4 py-3 text-sm font-bold ${drawStyles.hintBox}`}>
@@ -530,62 +331,9 @@ const drawStyles = {
              </div>
            )}
 
-           {/* 열린 저금통 + 오늘 아직 받은 추억이 없고 + 남은 쪽지가 있을 때 */}
-           {jar?.isOpen && !loading && !error && canReceiveTodayMemory && (
-             <div className={`relative overflow-hidden rounded-[30px] border p-8 text-center ${drawStyles.panel}`}>
-               <MemoryDrawNoteIcon />
-
-               <h3 className="text-2xl font-black text-[var(--jar-ink)]">
-                 아직 오늘 받은 추억이 없어요
-               </h3>
-
-               <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-slate-500">
-                 버튼을 누르면 저금통에 담겨 있던 추억 중
-                 아직 열어보지 않은 한 장을 오늘의 추억으로 받아볼 수 있어요.
-               </p>
-
-               <div className="mt-4 flex flex-wrap justify-center gap-2">
-                 <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.countChip}`}>
-                   남은 추억 {remainingCount}개
-                 </span>
-
-                 <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.activeChip}`}>
-                   받은 추억 {drawnCount}개
-                 </span>
-               </div>
-
-               <button
-                 type="button"
-                 onClick={handleMemoryDrawClick}
-                 disabled={drawing || drawAnimationPlaying}
-                 className={`mt-6 rounded-2xl px-6 py-3 text-sm font-black shadow-lg transition hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-60 ${drawStyles.primaryButton}`}
-               >
-                 {drawing || drawAnimationPlaying ? "오늘의 추억 고르는 중..." : "오늘의 추억 받기"}
-               </button>
-             </div>
-           )}
-
-           {/* 열린 저금통 + 애초에 담긴 쪽지가 하나도 없을 때 */}
-           {jar?.isOpen && !loading && !error && hasNoDrawableNotes && (
-             <div className={`rounded-[30px] border px-6 py-10 text-center ${drawStyles.emptyBox}`}>
-               <MemoryDrawNoteIcon sizeClass="h-20 w-20" />
-
-               <h3 className="text-xl font-black">
-                 담긴 추억 쪽지가 없어요
-               </h3>
-
-               <p className="mx-auto mt-3 max-w-md text-sm leading-7">
-                 저금통이 열리기 전에 담긴 쪽지만 뽑을 수 있어요.
-               </p>
-
-               <button
-                 type="button"
-                 onClick={onClose}
-                 className={`mt-6 rounded-2xl px-5 py-3 text-sm font-black transition ${drawStyles.primaryButton}`}
-               >
-                 전체 화면으로 돌아가기
-               </button>
-             </div>
+           {showLetter && (
+             <DrawLetter empty={hasNoDrawableNotes} remaining={remainingCount} received={drawnCount}
+               busy={drawing} onDraw={handleMemoryDrawClick} onClose={onClose} />
            )}
 
            {/* 열린 저금통 + 더 이상 받을 쪽지가 없을 때 */}
@@ -741,7 +489,7 @@ const drawStyles = {
                    <div className="mb-3 flex flex-wrap items-center gap-2">
                      {selectedDrawItem?.drawDate && (
                        <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.countChip}`}>
-                         {dailyDraw?.drawDate}
+                         {selectedDrawItem.drawDate}
                        </span>
                      )}
 
@@ -758,8 +506,8 @@ const drawStyles = {
                      )}
                    </div>
 
-                   <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-orange-400">
-                     오늘 받은 추억
+                   <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[var(--jar-primary)]">
+                     {selectedHistoryItem ? "이전에 받은 추억" : "오늘 받은 추억"}
                    </p>
 
                    <h3 className="text-2xl font-black text-[var(--jar-ink)]">
@@ -857,9 +605,37 @@ const drawStyles = {
                </aside>
              </div>
            )}
+           </>}
          </div>
        </div>
      </div>,
      document.body
+   );
+ }
+
+ // 빈 저금통과 뽑기 전후에 같은 그림을 사용하고, 개봉할 때만 덮개와 편지를 따로 움직인다.
+ function DrawLetter({ empty, opening, remaining, received, busy, onDraw, onClose }) {
+   return (
+     <section className="draw-letter" data-state={opening ? "opening" : empty ? "empty" : "ready"}>
+       <div className="draw-art" aria-hidden="true">
+         <img src="/images/memory-draw-letter.webp" width="900" height="600" alt="" />
+         {opening && <><div className="draw-flap" /><div className="draw-sheet">♥</div></>}
+         <i /><i /><i /><i />
+       </div>
+       {opening ? (
+         <h3 role="status">오늘의 추억을 펼치고 있어요</h3>
+       ) : (
+         <>
+           <h3>{empty ? "담긴 추억 쪽지가 없어요" : "오늘의 쪽지를 열어볼까요?"}</h3>
+           <p>{empty ? "저금통이 열리기 전에 담긴 쪽지만 뽑을 수 있어요." : "아직 열어보지 않은 쪽지를 하루에 한 장씩 만나보세요."}</p>
+           {!empty && <div className="mt-3 flex justify-center gap-3 text-sm font-semibold">
+             <span>남은 추억 {remaining}개</span><span>받은 추억 {received}개</span>
+           </div>}
+           <button type="button" disabled={!empty && busy} onClick={empty ? onClose : onDraw}>
+             {empty ? "저금통으로 돌아가기" : busy ? "오늘의 추억 고르는 중..." : "오늘의 추억 받기"}
+           </button>
+         </>
+       )}
+     </section>
    );
  }

@@ -9,6 +9,8 @@ const { base } = require("./test-server.cjs");
   await context.addInitScript(() => { window.__MEMORYJAR_AUDIT_TEST__ = true; });
   const errors = [], noteCalls = [], cursors = [], reads = [], sends = [], historyCalls = [];
   let socket, subscription, latest = 100, failAfterSave = false, failSend = false, refreshMode = 'network';
+  let drawRequests = 0;
+  const drawn = { drawId: 44, note: { noteId: 9, title: "들꽃이 핀 날", content: "봄 산책" } };
   const savedMessages = new Map(), savedRequests = new Map();
   const message = id => savedMessages.get(id) || ({ messageId: id, jarId: 10, senderId: 2, senderName: '친구', type: 'TEXT', content: `메시지-${id}`, createdAt: '2026-10-04T10:00:00', mine: false });
   await context.routeWebSocket(/.*/, ws => {
@@ -31,6 +33,11 @@ const { base } = require("./test-server.cjs");
       if (p === '/api/v1/me' || p === '/api/v1/probe') return route.fulfill({ status: 401, body: '{}' });
       if (p.endsWith('/invites') && request.method() === 'POST') return route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ message: '초대 생성 제한 안내' }) });
       if (p.endsWith('/unread-count')) return ok({ unreadCount: 0 });
+      if (p.endsWith('/daily-draw') && request.method() === 'POST') {
+        drawRequests++;
+        return ok(drawn);
+      }
+      if (p.endsWith('/daily-draw/today') && drawRequests) return ok({ hasTodayDraw: true, dailyDraw: drawn, totalDrawableCount: 50 });
       if (p.endsWith('/daily-draw/today')) return ok({ hasTodayDraw: false, remainingCount: 25, hasRemainingNotes: true, totalDrawableCount: 50, drawnCount: 25 });
       if (p.endsWith('/daily-draw/history')) {
         const page = Number(url.searchParams.get('page')); historyCalls.push(page);
@@ -103,19 +110,17 @@ const { base } = require("./test-server.cjs");
     await page.mouse.move(0, 0);
     await page.goto(base + '/tests/audit-regressions.html?view=empty-draw');
     await page.getByRole('heading', { name: '담긴 추억 쪽지가 없어요' }).waitFor();
-    const back = page.getByRole('button', { name: '전체 화면으로 돌아가기' });
-    assert.deepEqual(await back.evaluate(button => {
-      const box = button.parentElement;
+    const back = page.getByRole('button', { name: '저금통으로 돌아가기' });
+    await page.locator('.draw-art img').evaluate(img => img.decode());
+    assert.ok(await back.evaluate(button => {
+      const paper = button.closest('.memory-paper');
       const probe = document.createElement('span');
-      // 한 요소의 배경색을 연속 변경하면 전환 중의 색을 읽을 수 있어 두 기준색을 동시에 계산한다.
-      probe.style.cssText = 'background-color:var(--jar-tint);color:var(--jar-primary)';
-      box.append(probe);
-      const colors = getComputedStyle(probe);
-      const sameTint = getComputedStyle(box).backgroundColor === colors.backgroundColor;
-      const sameButton = getComputedStyle(button).backgroundColor === colors.color;
+      probe.style.color = 'var(--jar-primary)';
+      paper.append(probe);
+      const matches = getComputedStyle(button).backgroundColor === getComputedStyle(probe).color;
       probe.remove();
-      return { sameTint, sameButton, fits: box.scrollWidth <= box.clientWidth };
-    }), { sameTint: true, sameButton: true, fits: true });
+      return matches && paper.scrollWidth <= paper.clientWidth && paper.scrollHeight <= paper.clientHeight;
+    }));
     await page.goto(base + '/tests/audit-regressions.html?view=history');
     await page.getByText('기록-1', { exact: true }).waitFor();
     for (let i = 1; i <= 4; i++) {
@@ -123,6 +128,12 @@ const { base } = require("./test-server.cjs");
       await page.getByText(`기록-${i * 5 + 1}`, { exact: true }).waitFor();
     }
     assert.ok(historyCalls.includes(4));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.getByRole('button', { name: '오늘의 추억 받기' }).dblclick();
+    await page.getByRole('status').filter({ hasText: '오늘의 추억을 펼치고 있어요' }).waitFor();
+    await page.getByRole('heading', { name: '들꽃이 핀 날' }).waitFor();
+    assert.equal(drawRequests, 1);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(base + '/tests/audit-regressions.html?view=chat');
     await page.getByText('메시지-30', { exact: true }).waitFor();
     await page.waitForFunction(() => !document.body.textContent.includes('WebSocket 연결 전에는'));

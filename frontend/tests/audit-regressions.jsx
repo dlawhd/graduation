@@ -39,6 +39,7 @@ function Fixture() {
   if (view === "invite") return <button onClick={invites.handleCreateInvite}>초대 오류 시험</button>;
   if (view === "empty-draw") return <MemoryDrawModal open jar={jar} today={{ totalDrawableCount: 0 }} history={[]} onClose={() => {}} />;
   if (view === "history") return <MemoryDrawModal open jar={jar} today={history.dailyDrawToday}
+    drawing={history.dailyDrawDrawing} onDraw={history.handleDrawDailyDrawToday}
     history={history.dailyDrawHistory} historyPagination={history.dailyDrawHistoryPagination}
     onHistoryPageChange={(page) => history.loadDailyDrawHistory({ page })}
     loading={history.dailyDrawLoading} error={history.dailyDrawError} onClose={() => {}} />;
