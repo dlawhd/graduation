@@ -166,7 +166,7 @@ async function setup(browser,width){
   await o.getByRole('button',{name:'문의 접수하기',exact:true}).click();await o.getByRole('heading',{name:'운영 상태 문의',exact:true}).waitFor();
   await o.getByRole('link',{name:'운영 문의함',exact:true}).first().click();await operator.ready(9);
   await o.evaluate(()=>window.fixture.state().tickets[0].status='RESOLVED');operator.emit({type:'SUPPORT_CHANGED',inquiryId:1},9);
-  await o.getByRole('complementary',{name:'운영 문의 목록'}).getByRole('button',{name:/운영 상태 문의/}).getByText(/해결 완료/).waitFor();
+  await o.getByRole('complementary',{name:'운영 문의 목록'}).getByRole('button',{name:/운영 상태 문의/}).getByText(/종료/).waitFor();
   await o.getByRole('complementary',{name:'운영 문의 목록'}).getByRole('button',{name:/운영 상태 문의/}).click();await operator.ready(9);
   await o.evaluate(()=>window.fixture.state().tickets[0].status='IN_PROGRESS');operator.emit({type:'SUPPORT_CHANGED',inquiryId:1},9);
   await o.getByLabel('운영자 답변',{exact:true}).waitFor();

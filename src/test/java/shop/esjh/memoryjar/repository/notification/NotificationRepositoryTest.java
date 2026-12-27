@@ -32,6 +32,43 @@ class NotificationRepositoryTest extends AbstractMariaDbRepositoryTest {
     @Autowired
     private NotificationRepository notificationRepository;
 
+    @Autowired
+    private shop.esjh.memoryjar.repository.support.SupportInquiryRepository inquiries;
+
+    @Test
+    void inboxCountsTicketsAndKeepsLateMessagesUnreadForEachOperator() {
+        var user = saveUser("inbox-owner", "owner@example.com", "owner");
+        var other = saveUser("inbox-other", "other@example.com", "other");
+        var now = LocalDateTime.now();
+        var ticket = inquiries.saveAndFlush(shop.esjh.memoryjar.entity.support.SupportInquiry.openGeneral(
+                user.getId(), null, shop.esjh.memoryjar.enums.support.SupportCategory.OTHER,
+                "문의", "내용", "inbox-test", "a".repeat(64), null, null, null, null, null, now));
+        var id = ticket.getInquiryId();
+        var data = new NotificationPayload(null, null, null, null, "operator", null, id);
+        saveNotification(user, null, NotificationType.SUPPORT_INQUIRY_RECEIVED, data);
+        saveNotification(other, null, NotificationType.SUPPORT_INQUIRY_RECEIVED, data);
+        var states = List.of("OPEN");
+        var viewer = user.getId();
+        assertThat(inquiries.operatorRows(viewer, states, Long.MAX_VALUE, true)).singleElement()
+                .satisfies(row -> assertThat(row.getBadge()).isEqualTo("NEW"));
+        long through = notificationRepository.lastUnreadOperatorNotification(viewer, id);
+        saveNotification(user, null, NotificationType.SUPPORT_FOLLOWED_UP, data);
+        assertThat(notificationRepository.countUnreadOperatorTickets(viewer)).isEqualTo(1);
+        assertThat(inquiries.operatorGroups(viewer, states)).singleElement().satisfies(group -> {
+            assertThat(group.getTotal()).isEqualTo(1);
+            assertThat(group.getUnread()).isEqualTo(1);
+            assertThat(group.getState()).isEqualTo("OPEN");
+        });
+        assertThat(notificationRepository.markSupportInquiryAsRead(viewer, id, true, now, through)).isEqualTo(1);
+        assertThat(inquiries.operatorRows(viewer, states, Long.MAX_VALUE, true)).singleElement()
+                .satisfies(row -> assertThat(row.getBadge()).isEqualTo("MESSAGE"));
+        assertThat(inquiries.operatorRows(viewer, states, id, true)).isEmpty();
+        assertThat(notificationRepository.markSupportInquiryAsRead(viewer, id, true, now)).isEqualTo(1);
+        assertThat(inquiries.operatorRows(viewer, states, Long.MAX_VALUE, true)).isEmpty();
+        assertThat(inquiries.operatorRows(other.getId(), states, Long.MAX_VALUE, true)).hasSize(1);
+        assertThat(inquiries.operatorRows(viewer, states, Long.MAX_VALUE, false)).hasSize(1);
+    }
+
     @Test
     void marksOnlyNotificationsForOpenedJarNoteAndVisibleComment() {
         var user = saveUser("jar-reader", "jar-reader@example.com", "reader");

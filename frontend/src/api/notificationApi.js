@@ -56,11 +56,11 @@ export async function readNotification(notificationId) {
 }
 
 /** 문의 상세에 연결된 내 알림만 읽음 처리한다. */
-export async function readSupportInquiryNotifications(inquiryId, operator, isCurrent) {
+export async function readSupportInquiryNotifications(inquiryId, operator, isCurrent, throughId) {
   await fetchCsrf();
   if (!isCurrent()) return null;
   return extractData(await apiClient.post(`/api/v1/notifications/support/${inquiryId}/read`, null, {
-    params: { operator },
+    params: { operator, throughId },
   }));
 }
 

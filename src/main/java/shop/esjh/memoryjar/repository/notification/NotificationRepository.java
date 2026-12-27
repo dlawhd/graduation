@@ -37,6 +37,24 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             """)
     List<UnreadByType> countUnreadByType(Long userId);
 
+    /** 같은 문의에 여러 알림이 쌓여도 운영 배지는 문의 하나로 센다. */
+    @Query(value = """
+            select count(distinct json_value(payload_json, '$.inquiryId'))
+            from notifications
+            where user_id = :userId and is_read = false and deleted_at is null
+              and type in ('SUPPORT_INQUIRY_RECEIVED','SUPPORT_FOLLOWED_UP')
+            """, nativeQuery = true)
+    long countUnreadOperatorTickets(Long userId);
+
+    /** 상세 조회 이후 도착한 메시지까지 읽음 처리하지 않도록 조회 시점의 마지막 번호를 보낸다. */
+    @Query(value = """
+            select coalesce(max(notification_id), 0) from notifications
+            where user_id = :userId and is_read = false and deleted_at is null
+              and type in ('SUPPORT_INQUIRY_RECEIVED','SUPPORT_FOLLOWED_UP')
+              and json_value(payload_json, '$.inquiryId') = :inquiryId
+            """, nativeQuery = true)
+    long lastUnreadOperatorNotification(Long userId, Long inquiryId);
+
     // 안 읽은 알림 개수를 세는 메서드
     long countByUser_IdAndIsReadFalseAndDeletedAtIsNull(Long userId);
 
@@ -49,11 +67,16 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             update notifications
                set is_read = true, read_at = :now
              where user_id = :userId and is_read = false and deleted_at is null
+               and notification_id <= :throughId
                and json_value(payload_json, '$.inquiryId') = :inquiryId
                and ((:operator = true and type in ('SUPPORT_INQUIRY_RECEIVED', 'SUPPORT_FOLLOWED_UP'))
                  or (:operator = false and type = 'SUPPORT_REPLIED'))
             """, nativeQuery = true)
-    int markSupportInquiryAsRead(Long userId, Long inquiryId, boolean operator, LocalDateTime now);
+    int markSupportInquiryAsRead(Long userId, Long inquiryId, boolean operator, LocalDateTime now, long throughId);
+
+    default int markSupportInquiryAsRead(Long userId, Long inquiryId, boolean operator, LocalDateTime now) {
+        return markSupportInquiryAsRead(userId, inquiryId, operator, now, Long.MAX_VALUE);
+    }
 
     /** 열린 저금통, 쪽지 또는 화면에 펼쳐진 댓글과 일치하는 내 알림만 처리한다. */
     @Modifying

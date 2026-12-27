@@ -32,6 +32,21 @@ export default function SupportInquiryDetail({ inquiryId, operator = false, gues
   const filePending=useRef(false),updatedPending=useRef(false),updatedCallback=useRef(onUpdated);
   updatedCallback.current=onUpdated;
   const viewedCallback=useRef(onInquiryViewed);viewedCallback.current=onInquiryViewed;
+  const readThrough = useRef(null);
+  // 상세가 화면에 반영된 뒤에만 확인한다. 숨은 탭에서 온 새 메시지는 탭 복귀까지 남긴다.
+  useEffect(() => {
+    if (!ticket || loading || String(ticket.inquiryId) !== String(inquiryId) || guest ||
+        (!operator && ticket.contentExpired) || (operator && readThrough.current === 0)) return;
+    const throughId = readThrough.current;
+    function markVisible() {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", markVisible);
+      viewedCallback.current?.(inquiryId, operator, throughId);
+    }
+    if (document.hidden) document.addEventListener("visibilitychange", markVisible);
+    else markVisible();
+    return () => document.removeEventListener("visibilitychange", markVisible);
+  }, [ticket, loading, inquiryId, operator, guest]);
   const loadedCallback=useRef(onLoaded);loadedCallback.current=onLoaded;
   const draftCallback=useRef(onDraftChange),busyCallback=useRef(onBusyChange),deniedCallback=useRef(onAccessDenied);
   draftCallback.current=onDraftChange;busyCallback.current=onBusyChange;deniedCallback.current=onAccessDenied;
@@ -48,7 +63,7 @@ export default function SupportInquiryDetail({ inquiryId, operator = false, gues
     getSupportView(inquiryId,{operator,guest,signal:controller.signal}).then(data=>{if(!current())return;
       loadedScope.current=gate;setTicket(data.inquiry);
       loadedCallback.current?.(data.inquiry);
-      if(!data.inquiry.contentExpired)viewedCallback.current?.(inquiryId,operator);
+      readThrough.current = data.readThroughId;
       setMessages(previous=>!silent||data.inquiry.contentExpired?data.messages?.items||[]:Array.from(new Map([...previous,...(data.messages?.items||[])].map(m=>[m.messageId,m])).values()));
       setNextBefore(data.messages?.nextBefore||null);setAttachments(data.attachments||[]);
       if(data.inquiry.contentExpired){setPreviews({});setImage(null);setContent("");setFiles([]);setWaiting(false);setShared(false);}
@@ -128,7 +143,7 @@ export default function SupportInquiryDetail({ inquiryId, operator = false, gues
     {loading&&<p role="status" className="text-sm text-slate-500">문의 내용을 불러오고 있어요.</p>}
     {error&&<div role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}<button type="button" onClick={()=>setRefresh(n=>n+1)} className="ml-3 min-h-11 underline">다시 확인</button></div>}
     {ticket&&<>
-      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="break-words text-xl font-black">{supportTitle(ticket, operator)}</h2><SupportStatusBadge status={ticket.status}/></div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="break-words text-xl font-black">{supportTitle(ticket, operator)}</h2><SupportStatusBadge status={ticket.status} operator={operator}/></div>
       {embedded&&<p className="text-xs text-slate-500">{supportTime(ticket.createdAt)}</p>}
       <DetailDisclosure embedded={embedded} label="접수 정보 자세히 보기">
       <dl className="support-letter-metadata grid gap-3 rounded-2xl p-4 text-sm sm:grid-cols-2"><div><dt className="text-xs text-slate-500">{operator ? "문의 번호와 유형" : "문의 유형"}</dt>

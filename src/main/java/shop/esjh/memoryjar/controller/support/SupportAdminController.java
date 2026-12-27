@@ -35,9 +35,10 @@ public class SupportAdminController {
     }
 
     @GetMapping
-    public ApiResponse<SupportInquiryResponse.InquiryPage> list(Authentication auth,
-            @RequestParam(required = false) Long before, @RequestParam(required = false) SupportInquiryStatus status) {
-        return ApiResponse.of(persistence.list(currentUserId(auth), before, status, true));
+    public ApiResponse<SupportInquiryResponse.OperatorPage> list(Authentication auth,
+            @RequestParam(required = false) Long before, @RequestParam(required = false) SupportInquiryStatus status,
+            @RequestParam(defaultValue = "ALL") SupportInquiryResponse.InboxFilter filter) {
+        return ApiResponse.of(persistence.operatorInbox(currentUserId(auth), before, status, filter));
     }
     @GetMapping("/{id}")
     public ApiResponse<SupportInquiryResponse> detail(Authentication auth, @PathVariable Long id) {

@@ -66,3 +66,25 @@
   .operator-inbox-filters button { padding:8px 12px; font-size:12px; }
   .operator-inbox-caption time { display:none; }
 }
+
+.operator-inbox-filters strong { margin-left:4px; font-variant-numeric:tabular-nums; }
+.operator-inbox-filters select {
+  margin-left:auto; min-height:44px; border:1px solid #d9e3d9; border-radius:14px;
+  padding:8px 14px; background:#fff; color:#345842; font-size:14px;
+}
+.operator-inbox-item[data-unread="NEW"] { background:#e6f8ed; }
+.operator-inbox-item[data-unread="MESSAGE"] { background:#eaf5ff; }
+.operator-inbox-item[data-unread] h3 { font-weight:850; }
+.operator-inbox-unread {
+  display:inline-flex; align-items:center; gap:5px; margin:2px 7px 2px 0;
+  padding:3px 8px; border-radius:999px; font-size:11px; font-weight:800;
+  background:#ffead0; color:#94410a;
+}
+.operator-inbox-unread::before { content:""; width:7px; height:7px; background:#e57119; border-radius:50%; }
+.operator-inbox-item[data-unread="MESSAGE"] .operator-inbox-unread { background:#d4eaff; color:#184985; }
+.operator-inbox-item[data-unread="MESSAGE"] .operator-inbox-unread::before { background:#2572c8; }
+@media (max-width: 600px) {
+  .operator-inbox-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .operator-inbox-filters button { padding-inline:6px; }
+  .operator-inbox-filters select { grid-column:1/-1; width:100%; }
+}

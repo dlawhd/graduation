@@ -95,6 +95,7 @@ public class NotificationService {
                 default -> bell += entry.getTotal();
             }
         }
+        if (operator > 1) operator = notificationRepository.countUnreadOperatorTickets(currentUserId);
         return new NotificationUnreadCountResponse(bell, customer, operator);
     }
 
@@ -119,11 +120,16 @@ public class NotificationService {
         );
     }
 
+    public long lastUnreadOperatorNotification(Long userId, Long inquiryId) {
+        return notificationRepository.lastUnreadOperatorNotification(userId, inquiryId);
+    }
+
     /** 문의 상세에서 확인한 알림만 해당 수신자 기준으로 처리한다. */
     @Transactional
-    public NotificationReadAllResponse markSupportInquiryAsRead(Long userId, Long inquiryId, boolean operator) {
+    public NotificationReadAllResponse markSupportInquiryAsRead(Long userId, Long inquiryId, boolean operator, Long throughId) {
         LocalDateTime now = LocalDateTime.now();
-        int updated = notificationRepository.markSupportInquiryAsRead(userId, inquiryId, operator, now);
+        int updated = notificationRepository.markSupportInquiryAsRead(userId, inquiryId, operator, now,
+                throughId == null ? Long.MAX_VALUE : throughId);
         return new NotificationReadAllResponse(updated, now);
     }
 

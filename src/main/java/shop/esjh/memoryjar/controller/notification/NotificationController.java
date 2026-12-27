@@ -79,10 +79,11 @@ public class NotificationController {
     @PostMapping("/support/{inquiryId}/read")
     public ResponseEntity<ApiResponse<NotificationReadAllResponse>> markSupportInquiryAsRead(
             Authentication authentication, @PathVariable Long inquiryId,
-            @RequestParam(defaultValue = "false") boolean operator
+            @RequestParam(defaultValue = "false") boolean operator,
+            @RequestParam(required = false) Long throughId
     ) {
         Long userId = extractCurrentUserId(authentication);
-        return ResponseEntity.ok(ApiResponse.of(notificationService.markSupportInquiryAsRead(userId, inquiryId, operator)));
+        return ResponseEntity.ok(ApiResponse.of(notificationService.markSupportInquiryAsRead(userId, inquiryId, operator, throughId)));
     }
 
     /** 실제로 열린 저금통과 쪽지 화면에서 로그인한 사람의 알림을 정리한다. */

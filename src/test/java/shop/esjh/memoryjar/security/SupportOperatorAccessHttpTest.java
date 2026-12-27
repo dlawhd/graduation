@@ -58,6 +58,6 @@ class SupportOperatorAccessHttpTest {
     @Test void operatorCanEnterWithoutMfaConfiguration() throws Exception {
         mvc.perform(get("/api/v1/admin/support/inquiries").principal(auth())).andExpect(status().isOk());
         verify(authorization).requireOperator(1L);
-        verify(persistence).list(1L, null, null, true);
+        verify(persistence).operatorInbox(1L, null, null, shop.esjh.memoryjar.dto.support.SupportInquiryResponse.InboxFilter.ALL);
     }
 }

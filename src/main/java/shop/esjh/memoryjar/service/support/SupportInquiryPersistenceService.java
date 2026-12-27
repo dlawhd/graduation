@@ -20,6 +20,9 @@ import shop.esjh.memoryjar.service.notification.NotificationService;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import static shop.esjh.memoryjar.dto.support.SupportInquiryResponse.*;
 import java.util.UUID;
 
 /** 짧은 트랜잭션 안에서 문의를 예약/확정한다. 외부 파일 복사와 삭제는 이 클래스 밖에서 수행한다. */
@@ -108,6 +111,45 @@ public class SupportInquiryPersistenceService {
         if (!drafts.existsByDraftIdAndOwner_Id(draftId, userId)) throw problem(HttpStatus.NOT_FOUND, "디자인을 찾을 수 없습니다.");
         return inquiries.findByOwnerIdAndDraftIdOrderByInquiryIdDesc(userId, draftId, PageRequest.of(0, 200))
                 .stream().map(i -> SupportInquiryResponse.from(i, false, now())).toList();
+    }
+
+    private static final List<SupportInquiryStatus> PENDING = List.of(SupportInquiryStatus.OPEN, SupportInquiryStatus.IN_PROGRESS);
+    private static final List<SupportInquiryStatus> COMPLETED = List.of(SupportInquiryStatus.ANSWERED, SupportInquiryStatus.RESOLVED);
+
+    /** 전체 건수와 현재 페이지를 같은 스냅샷에서 읽고, 본문은 화면에 표시할 12건만 조회한다. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public OperatorPage operatorInbox(Long userId, Long before, SupportInquiryStatus status, InboxFilter filter) {
+        authorization.requireOperator(userId);
+        if (before != null && before <= 0) throw problem(HttpStatus.BAD_REQUEST, "페이지 번호가 올바르지 않습니다.");
+        if (status != null && (!SUBMITTED.contains(status) || filter != InboxFilter.ALL))
+            throw problem(HttpStatus.BAD_REQUEST, "문의 상태를 확인해 주세요.");
+
+        var statuses = switch (filter) {
+            case PENDING -> PENDING;
+            case COMPLETED -> COMPLETED;
+            default -> status == null ? SUBMITTED : List.of(status);
+        };
+        var rows = inquiries.operatorRows(userId, statuses.stream().map(Enum::name).toList(),
+                before == null ? Long.MAX_VALUE : before, filter == InboxFilter.UNREAD);
+        var ids = rows.stream().limit(12).map(row -> row.getTicketId()).toList();
+        Map<Long, String> badges = new LinkedHashMap<>();
+        rows.stream().limit(12).filter(row -> row.getBadge() != null)
+                .forEach(row -> badges.put(row.getTicketId(), row.getBadge()));
+        var timestamp = now();
+        var items = inquiries.findAllById(ids).stream()
+                .sorted(java.util.Comparator.comparing(SupportInquiry::getInquiryId).reversed())
+                .map(i -> SupportInquiryResponse.from(i, false, timestamp)).toList();
+
+        long all = 0, unread = 0, pending = 0, completed = 0;
+        for (var group : inquiries.operatorGroups(userId, SUBMITTED.stream().map(Enum::name).toList())) {
+            var state = SupportInquiryStatus.valueOf(group.getState());
+            all += group.getTotal();
+            unread += group.getUnread();
+            if (PENDING.contains(state)) pending += group.getTotal();
+            if (COMPLETED.contains(state)) completed += group.getTotal();
+        }
+        return new OperatorPage(items, rows.size() > 12 ? ids.get(11) : null, badges,
+                new InboxCounts(all, unread, pending, completed));
     }
 
     public InquiryPage list(Long userId, Long before, SupportInquiryStatus status, boolean operator) {

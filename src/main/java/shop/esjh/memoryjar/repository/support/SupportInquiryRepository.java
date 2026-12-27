@@ -13,6 +13,44 @@ import java.util.Optional;
 
 /** 문의 목록은 제한된 페이지로 읽고, 접수/답변/정리의 상태 전이는 같은 행 잠금을 사용한다. */
 public interface SupportInquiryRepository extends JpaRepository<SupportInquiry, Long> {
+    // 운영자별 미확인 알림을 문의별로 먼저 묶어 추가 메시지가 여러 개여도 한 행만 반환한다.
+    String OPERATOR_ROWS = """
+             from support_inquiries i
+             left join (
+                 select cast(json_value(payload_json, '$.inquiryId') as unsigned) as ticket_id,
+                        max(case when type = 'SUPPORT_FOLLOWED_UP' then 1 else 0 end) as followup
+                 from notifications
+                 where user_id = :userId and is_read = false and deleted_at is null
+                   and type in ('SUPPORT_INQUIRY_RECEIVED','SUPPORT_FOLLOWED_UP')
+                 group by ticket_id
+             ) u on u.ticket_id = i.inquiry_id
+             where i.status in (:statuses)
+            """;
+
+    interface InboxRow {
+        Long getTicketId();
+        String getBadge();
+    }
+
+    @Query(value = """
+            select i.inquiry_id as ticketId,
+                   case when u.followup = 1 then 'MESSAGE' when u.followup = 0 then 'NEW' end as badge
+            """ + OPERATOR_ROWS + """
+             and i.inquiry_id < :before and (:onlyUnread = false or u.ticket_id is not null)
+             order by i.inquiry_id desc limit 13
+            """, nativeQuery = true)
+    List<InboxRow> operatorRows(Long userId, List<String> statuses, long before, boolean onlyUnread);
+
+    interface InboxGroup {
+        String getState();
+        long getTotal();
+        long getUnread();
+    }
+
+    @Query(value = "select i.status as state, count(*) as total, count(u.ticket_id) as unread "
+            + OPERATOR_ROWS + " group by i.status", nativeQuery = true)
+    List<InboxGroup> operatorGroups(Long userId, List<String> statuses);
+
     Optional<SupportInquiry> findByGenerationId(Long generationId);
     Optional<SupportInquiry> findByOwnerIdAndClientRequestId(Long ownerId, String requestId);
     Optional<SupportInquiry> findByGuestSessionIdAndClientRequestId(Long guestId, String requestId);

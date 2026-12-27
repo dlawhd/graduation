@@ -91,13 +91,15 @@ export function useHeaderNotifications(me, userId) {
     setNotificationsLoading(false);
   }, [notificationRequests]);
 
-  const handleSupportInquiryViewed = useCallback(async (inquiryId, operator) => {
+  const handleSupportInquiryViewed = useCallback(async (inquiryId, operator, throughId) => {
     const isCurrent = notificationRequests.captureScope();
     try {
-      const result = await readSupportInquiryNotifications(inquiryId, operator, isCurrent);
-      if (!isCurrent() || !result?.updatedCount) return;
+      const result = await readSupportInquiryNotifications(inquiryId, operator, isCurrent, throughId);
+      if (!isCurrent() || !result) return;
+      if (!result.updatedCount && !throughId) return;
       invalidateNotificationReads();
       await Promise.all([loadUnreadCount(), loadNotifications(0, 10, { silent: true })]);
+      return isCurrent();
     } catch {
       // 알림 갱신 실패는 문의 열람을 막지 않는다. 다음 상세 조회 때 다시 시도한다.
     }

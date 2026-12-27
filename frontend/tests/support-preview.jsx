@@ -18,6 +18,17 @@ const image = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www
 const now = new Date().toISOString();
 let failOnce = false, creates = 0, replies = 0;
 const tickets = [];
+const checkInbox = operator && new URLSearchParams(location.search).has("inbox");
+const badges = {1:"NEW",2:"MESSAGE"};
+if (checkInbox) {
+  for (const [index,status] of ["OPEN","IN_PROGRESS","RESOLVED"].entries()) {
+    tickets.push({inquiryId:index+1,status,title:"검증 문의 "+(index+1),description:"대화 본문",createdAt:now,category:"OTHER"});
+  }
+}
+async function acknowledge(id, admin, throughId) {
+  const {readSupportInquiryNotifications} = await import("../src/api/notificationApi");
+  return readSupportInquiryNotifications(id, admin, () => true, throughId);
+}
 const messages=[],attachments=[];
 let guestActive=false;
 window.fixture={requests:[],failUpload:false,deferCreate:false,pending:[],state:()=>({creates,replies,tickets,messages,attachments,guestActive})};
@@ -44,6 +55,12 @@ apiClient.defaults.adapter = async (config) => {
   else if (url === "/api/v1/support/permissions") data = { operator };
   else if (url === "/api/v1/design-drafts/44") data = draft;
   else if (url === "/api/v1/design-drafts/44/original/preview") data = { previewUrl:image };
+  else if (checkInbox && url.startsWith("/api/v1/notifications/support/")) {
+    const id = Number(url.split("/").at(-2));
+    if (!config.params.operator || config.params.throughId !== 100+id) reject(config,400,"읽음 범위 오류");
+    delete badges[id];
+    data = {updatedCount:1};
+  }
   else if (url.endsWith("/for-draft/44")) data = tickets;
   else if (url === "/api/v1/support/inquiries" && method === "post") {
     creates++;
@@ -55,7 +72,7 @@ apiClient.defaults.adapter = async (config) => {
     if (url.includes("/admin/") && !operator) reject(config,403,"운영자만 이용할 수 있습니다.");
     const ticket = tickets.find((t) => t.inquiryId === Number(match[1]));
     if (!ticket) reject(config,404,"문의를 찾을 수 없습니다.");
-    if(match[2]==='view')data={inquiry:{...ticket},messages:{items:messages.filter(m=>m.inquiryId===ticket.inquiryId),nextBefore:null},attachments:attachments.filter(a=>a.inquiryId===ticket.inquiryId)};
+    if(match[2]==='view')data={readThroughId:checkInbox && badges[ticket.inquiryId] ? 100+ticket.inquiryId : 0,inquiry:{...ticket},messages:{items:messages.filter(m=>m.inquiryId===ticket.inquiryId),nextBefore:null},attachments:attachments.filter(a=>a.inquiryId===ticket.inquiryId)};
     else if(match[2]==='messages'&&method==='post'){
       replies++;data=messages.find(m=>m.requestId===input.requestId);
       if(!data){data={...input,messageId:messages.length+1,inquiryId:ticket.inquiryId,role:operator?'OPERATOR':'USER',createdAt:now};messages.push(data);}
@@ -88,6 +105,10 @@ apiClient.defaults.adapter = async (config) => {
       const direction=config.params.sort==="ASC"?1:-1;
       matches.sort((a,b)=>direction*(a.inquiryId-b.inquiryId));
       data={items:matches.slice(offset,offset+5),totalPages:Math.ceil(matches.length/5)};
+    } else if (checkInbox) {
+      const filter=config.params?.filter;
+      data={items:items.filter(t=>filter==="UNREAD"?badges[t.inquiryId]:filter==="COMPLETED"?t.status==="RESOLVED":filter==="PENDING"?t.status!=="RESOLVED":true),
+        badges:{...badges},counts:{all:3,unread:Object.keys(badges).length,pending:2,completed:1},nextBefore:null};
     } else data={items,nextBefore:null};
   } else throw new Error(`로컬에서 검증하지 않은 요청 차단: ${method} ${url}`);
   return {data:{data},status:200,statusText:"OK",headers:{},config};
@@ -111,8 +132,8 @@ function Preview() {
       <Route path="/" element={<AiCandidateGallery draftId={44}/>} />
       <Route path="/support/inquiries" element={<SupportInquiriesPage me={me} checkingAuth={false}/>} />
       <Route path="/support/inquiries/:inquiryId" element={<SupportInquiriesPage me={me} checkingAuth={false}/>} />
-      <Route path="/admin/support/inquiries" element={<SupportInquiriesPage me={me} checkingAuth={false} operator/>} />
-      <Route path="/admin/support/inquiries/:inquiryId" element={<SupportInquiriesPage me={me} checkingAuth={false} operator/>} />
+      <Route path="/admin/support/inquiries" element={<SupportInquiriesPage me={me} checkingAuth={false} operator onInquiryViewed={checkInbox ? acknowledge : undefined}/>} />
+      <Route path="/admin/support/inquiries/:inquiryId" element={<SupportInquiriesPage me={me} checkingAuth={false} operator onInquiryViewed={checkInbox ? acknowledge : undefined}/>} />
     </Routes></main>
   </StompClientProvider></MemoryRouter>;
 }

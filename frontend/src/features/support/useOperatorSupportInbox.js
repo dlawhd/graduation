@@ -9,6 +9,7 @@ export function useOperatorSupportInbox({ userId, checkingAuth }) {
   const [permission, setPermission] = useState(null);
   const [permissionError, setPermissionError] = useState("");
   const [permissionVersion, setPermissionVersion] = useState(0);
+  const [filter, setFilter] = useState("ALL");
   const [status, setStatus] = useState("");
   const [cursors, setCursors] = useState([undefined]);
   const [page, setPage] = useState(0);
@@ -19,7 +20,7 @@ export function useOperatorSupportInbox({ userId, checkingAuth }) {
   const [updatedAt, setUpdatedAt] = useState(null);
   const refreshPending = useRef(false);
   const before = cursors[page];
-  const scope = `${userId}:${status}:${before ?? "first"}`;
+  const scope = `${userId}:${filter}:${status}:${before ?? "first"}`;
   const gate = useRequestGate(scope);
   const allowed = canViewSupportInquiries(true, userId, permission);
 
@@ -39,9 +40,14 @@ export function useOperatorSupportInbox({ userId, checkingAuth }) {
     if (!allowed || checkingAuth) return;
     const controller = new AbortController(), current = gate.begin("list");
     refreshPending.current = true; setPendingScope(scope); setFailure(null);
-    getSupportInquiries({ operator: true, status: status || undefined, before, signal: controller.signal })
+    getSupportInquiries({ operator: true, filter, status: status || undefined, before, signal: controller.signal })
       .then(data => {
         if (!current()) return;
+        // 읽음 처리로 마지막 페이지가 비면 직전 페이지로 돌아간다.
+        if (page > 0 && !data.items.length) {
+          setPage(page - 1);
+          return;
+        }
         setSnapshot({ scope, data }); setUpdatedAt(new Date());
       }).catch(error => {
         if (!current()) return;
@@ -54,20 +60,21 @@ export function useOperatorSupportInbox({ userId, checkingAuth }) {
         if (current()) { refreshPending.current = false; setPendingScope(null); }
       });
     return () => controller.abort();
-  }, [allowed, checkingAuth, gate, scope, userId, status, before, version]);
+  }, [allowed, checkingAuth, gate, scope, userId, filter, status, before, page, version]);
 
   function refresh() { setVersion(value => value + 1); }
   useUserStateRefresh({ userId, scope: "operator-support-inbox", enabled: allowed && !checkingAuth,
     accepts: event => event.type === "SUPPORT_CHANGED", refresh });
 
   return {
-    allowed, permission, permissionError, status, page, updatedAt,
+    allowed, permission, permissionError, status, filter, page, updatedAt,
+    counts: allowed ? snapshot?.data?.counts : null,
     result: snapshot?.scope === scope && allowed ? snapshot.data : null,
     loading: pendingScope === scope,
     error: failure?.scope === scope ? failure.message : "",
     refresh,
     retryPermission: () => setPermissionVersion(value => value + 1),
-    changeStatus(value) { setStatus(value); setCursors([undefined]); setPage(0); },
+    changeFilter(value, state = "") { setFilter(value); setStatus(state); setCursors([undefined]); setPage(0); },
     previous() { if (!refreshPending.current && page > 0) { refreshPending.current = true; setPage(value => value - 1); } },
     next() {
       const cursor = snapshot?.scope === scope ? snapshot.data?.nextBefore : null;

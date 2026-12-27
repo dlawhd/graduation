@@ -1,9 +1,11 @@
-import { SUPPORT_STATUS, supportStatusPresentation } from "./supportView.mjs";
+import { OPERATOR_STATUS, SUPPORT_STATUS, supportStatusPresentation } from "./supportView.mjs";
 
 /** 문의 목록과 상세가 동일한 상태 이름·아이콘·색을 사용하게 하는 표시 전용 컴포넌트다. */
-export default function SupportStatusBadge({ status }) {
+export default function SupportStatusBadge({ status, operator = false }) {
   const presentation = supportStatusPresentation(status);
-  return <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${presentation.className}`}>
-    <span aria-hidden="true">{presentation.icon}</span>{SUPPORT_STATUS[status] || status || "상태 확인 중"}
+  const label = operator ? OPERATOR_STATUS[status] : SUPPORT_STATUS[status];
+  const color = operator && status === "RESOLVED" ? "border-slate-200 bg-slate-100 text-slate-600" : presentation.className;
+  return <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${color}`}>
+    <span aria-hidden="true">{presentation.icon}</span>{label || status || "상태 확인 중"}
   </span>;
 }
