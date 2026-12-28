@@ -328,7 +328,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
         {!draftId && previousDraftId && (
           <Link to={`?draft=${previousDraftId}`} className="ml-4 text-sm font-bold text-emerald-800 underline">기존 초안으로 돌아가기</Link>
         )}
-        {!catalogSelection && <section className={aiPage ? "ai-intro" : studioPage ? "studio-intro mt-4 py-3" : "mt-4 rounded-[28px] border border-white bg-gradient-to-br from-[#e7f2ec] via-[#fffdf7] to-[#f8e9dc] p-6 shadow-[0_12px_36px_rgba(42,74,57,0.06)] sm:p-8"}>
+        {!catalogSelection && <section className={aiPage ? "ai-intro" : studioPage ? "studio-intro mt-4 py-3" : (bodyOnlyDraft ? "studio-intro " : "") + "mt-4 rounded-[28px] border border-white bg-gradient-to-br from-[#e7f2ec] via-[#fffdf7] to-[#f8e9dc] p-6 shadow-[0_12px_36px_rgba(42,74,57,0.06)] sm:p-8"}>
           {aiPage ? <h1 className="sr-only">저금통 디자인 편집</h1> : <><span className="inline-flex rounded-full bg-white/80 px-4 py-2 text-xs font-black tracking-wide text-emerald-800">Memory Jar의 작은 저금통 공방</span>
           <h1 className="mt-4 text-3xl font-black tracking-tight text-slate-800 sm:text-4xl">{stepIntro[0]}</h1>
           <p className="mt-3 text-sm leading-6 text-slate-600">{stepIntro[1]}</p></>}

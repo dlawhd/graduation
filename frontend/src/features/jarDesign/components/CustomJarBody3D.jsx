@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from "react";
+import FieldLetter from "../../onboarding/components/FieldLetter";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPhotoTextureLoader } from "../photoTextureLoader.mjs";
 import { BufferGeometry, DirectionalLight, Group, HemisphereLight, Mesh,
   MeshStandardMaterial, OrthographicCamera, Scene, Vector3, WebGLRenderer,CanvasTexture,SRGBColorSpace,NearestFilter,LinearFilter,LinearMipmapLinearFilter } from "three";
@@ -43,6 +44,7 @@ function paintBodyFinish(context, customBody) {
 export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl, photoFrame, imageStyle, imageRendering,
   outlineOnly, slot, resetKey, uprightRequest, onFailure, preparedBody = null, imageTextureUrl, bodyArtworkTextureUrl, imageOnly=false, offsetX=0, timing:devTiming=null }) {
   const timing=import.meta.env.DEV?devTiming:null;
+  const [rotated, setRotated] = useState(false);
   const stageRef=useRef(null), surfaceRef=useRef(null), slotRef=useRef(null), controllerRef=useRef(null);
   const slotValueRef=useRef(slot);
   // 곡선과 안전한 사진 창 탐색은 틀이 바뀔 때만 수행한다. 회전/사진 배치 변경에서는 재사용한다.
@@ -194,9 +196,14 @@ export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl,
       } catch { fail(); }
     }
     function schedule() { if (!disposed && !frame) frame=requestAnimationFrame(draw); }
+    let turned = false;
     function rotate(nextYaw,nextPitch) {
       uprightMotion=null;
       ({yaw,pitch}=bodyRotation(nextYaw,nextPitch));
+      if (!turned && Math.abs(yaw) + Math.abs(pitch) > .08) {
+        turned = true;
+        setRotated(true);
+      }
       schedule();
     }
     try {
@@ -424,6 +431,7 @@ export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl,
       style={{width:480,height:480,transformOrigin:"0 0",visibility:"hidden"}}>
       {slot && <div ref={slotRef} data-3d-front-slot className="absolute inset-0" style={{visibility:"hidden"}}><JarSlotOverlay slot={slot}/></div>}
     </div>
+    {ready && <FieldLetter topic="turn" rotated={rotated} />}
     <div data-rotation-controls className="pointer-events-auto absolute bottom-2 left-1/2 flex max-w-[calc(100%-16px)] -translate-x-1/2 gap-0.5 rounded-full bg-white/90 p-0.5 shadow-sm">
       <button type="button" aria-label="3D 왼쪽으로 돌리기" disabled={!ready} onClick={()=>controllerRef.current?.turn(-.3)} className="h-8 w-8 shrink-0 rounded-full text-sm text-stone-700">←</button>
       <span className="self-center whitespace-nowrap text-[9px] font-bold text-stone-500">드래그로 돌려보기</span>

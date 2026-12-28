@@ -528,6 +528,7 @@ export function OnboardingProvider({
    */
   const contextValue = useMemo(
     () => ({
+      userId,
       version,
       progressItems,
       progressByKey,
@@ -548,6 +549,7 @@ export function OnboardingProvider({
       skipActiveTutorial,
     }),
     [
+      userId,
       version,
       progressItems,
       progressByKey,

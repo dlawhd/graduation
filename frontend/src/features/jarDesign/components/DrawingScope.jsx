@@ -1,3 +1,4 @@
+import FieldLetter from "../../onboarding/components/FieldLetter";
 import { useEffect, useState } from "react";
 import { customJarBody } from "../customJarBody.mjs";
 import { coverPhotoFrame } from "../photoFraming.mjs";
@@ -118,7 +119,7 @@ export default function DrawingScope({ body, source, composite, value, onChange,
   return <section className="scope-review" aria-labelledby="scope-title">
     <header>
       <h1 id="scope-title">어디까지 꾸며볼까요?</h1>
-      <p>완성한 그림을 보며 골라보세요.</p>
+      {ready && <FieldLetter topic="scope">{source && composite.inner ? null : "테두리까지 꾸미려면 전체 변환을, 원본을 쓰려면 ‘지금 모습 그대로’를 골라요."}</FieldLetter>}
     </header>
     <div className="scope-layout">
       <figure>

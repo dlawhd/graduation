@@ -1,3 +1,4 @@
+import FieldLetter from "../../onboarding/components/FieldLetter";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { draftImageRendering } from "../imageRendering.mjs";
 import { CUTOUT_MAX_TOTAL_POINTS, CUTOUT_MAX_POINTS_PER_REGION, CUTOUT_MAX_REGIONS, normalizeCutoutRegions, sameCutoutRegions, toCutoutMaskStyle } from "../cutoutGeometry.mjs";
@@ -25,6 +26,7 @@ function ToolIcon({free}) {
 /** 선택 방식별 작업을 따로 유지하고, 적용할 때만 기존 외곽선 API에 저장한다. */
 export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSaved,onBusyChange,onDirtyChange}) {
   const [saved] = useState(()=>normalizeCutoutRegions(draft.cutoutRegions?.length ? draft.cutoutRegions : draft.cutoutPoints));
+  const [showResult, setShowResult] = useState(false);
   const [choice,setChoice] = useState(saved.length ? "manual" : "keep");
   const [manual,setManual] = useState({regions:saved,points:[],tool:"POINT"});
   const [automatic,setAutomatic] = useState(null);
@@ -99,6 +101,7 @@ export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSav
   async function choose(id) {
     if (detection.current) return;
     setError("");
+    setShowResult(false);
     setChoice(id);
     if (id!=="auto" || automatic) return;
     // 서명된 미리보기 주소는 픽셀 읽기가 제한될 수 있어 3D와 같은 인증 경로를 사용한다.
@@ -185,12 +188,17 @@ export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSav
 
   return <section className="cut-editor" aria-label="배경 지우기">
     <h3>어떤 모습으로 담을까요?</h3>
+    {!editing && <FieldLetter topic="cut" />}
     <div className="cut-options">
       {options.map(([id,title])=><button key={id} type="button" disabled={locked || drawing} aria-pressed={choice===id}
         onClick={()=>choose(id)}>{title}{id==="auto" && <small className="block">단색 배경에 추천</small>}</button>)}
     </div>
     <p className="cut-guide" role="status">{detecting ? "배경을 살펴보고 있어요…" : help}</p>
-    <div className="cut-pair">
+    <div className="cut-compare" role="group" aria-label="배경 제거 비교">
+      <button type="button" aria-pressed={!showResult} onClick={() => setShowResult(false)}>내 그림</button>
+      <button type="button" aria-pressed={showResult} onClick={() => setShowResult(true)} disabled={drawing}>완성될 모습</button>
+    </div>
+    <div className="cut-pair" data-result={showResult}>
       <div className="cut-column">
         <div className="cut-heading"><h4>내 그림</h4>
         </div>

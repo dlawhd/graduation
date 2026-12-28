@@ -86,6 +86,12 @@ export default function TutorialSpotlight({
         observedCard = card;
       }
       let next = getLayout(target, card, preferredPlacement);
+      // 초안 목록 로딩이나 회전으로 선택지가 고정 헤더 아래로 밀린 경우에만 위치를 복구한다.
+      const topInset = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+      if (reveal && topInset && next?.placement === "bottom" && target.getBoundingClientRect().top < topInset) {
+        target.scrollIntoView({ block:"start", inline:"nearest", behavior:"instant" });
+        next = getLayout(target, card, preferredPlacement);
+      }
       const rect = target.getBoundingClientRect();
       if (reveal && next?.placement === "bottom" && rect.bottom > next.sheetTop - 16) {
         // 하단 카드가 실제 버튼을 덮지 않도록 스크롤 영역 안에서 먼저 대상을 올린다.

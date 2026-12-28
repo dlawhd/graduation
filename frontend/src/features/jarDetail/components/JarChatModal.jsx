@@ -1,3 +1,4 @@
+import FieldLetter from "../../onboarding/components/FieldLetter";
 import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import JarChatPanel from "../../../pages/JarChatPanel";
@@ -92,6 +93,7 @@ export default function JarChatModal({
         </div>
 
         <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <FieldLetter topic="chat" />
             <JarChatPanel
               jarId={jar?.jarId}
               currentUserId={currentUserId}

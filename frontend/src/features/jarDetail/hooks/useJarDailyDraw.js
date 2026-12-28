@@ -274,6 +274,7 @@ export function useJarDailyDraw({ jarId, jar, memoryDrawOpen, loadJarZoomNotes }
       ]);
 
       if (isCurrent()) await loadJarZoomNotes();
+      return isCurrent() && Boolean(data);
     } catch (e) {
       if (!isCurrent()) return;
       const serverMessage =

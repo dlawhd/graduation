@@ -67,3 +67,13 @@
 @media(prefers-reduced-motion:reduce){
  .cut-editor * {animation:none!important;transition:none!important}
 }
+
+.cut-compare { display:none; }
+@media(max-width:700px) {
+  .cut-compare { display:flex; background:#edf3ed; padding:4px; border-radius:24px; margin:0 auto 8px; max-width:400px; }
+  .cut-compare button { flex:1; min-height:44px; border-radius:22px; font-weight:700; }
+  .cut-compare [aria-pressed=true] { background:#205842; color:white; }
+  /* 비교 중에도 저장 버튼과 오류 안내는 같은 위치에 남긴다. */
+  .cut-pair[data-result=true] > .cut-column:first-child,
+  .cut-pair[data-result=false] > .cut-column:last-child > :is(.cut-heading,.cut-result) { display:none; }
+}

@@ -57,7 +57,7 @@ export default function CreationChoices({ userId }) {
   }
 
   return (
-    <main className="creation-choice-page relative">
+    <main className="creation-choice-page relative" data-guided={showGuide || undefined}>
       <MemoryJarPageBackground />
       <div className="creation-choice-inner relative">
         <DesignDraftShelf key={userId} userId={userId} />
@@ -72,7 +72,7 @@ export default function CreationChoices({ userId }) {
           preferredPlacement="bottom"
           eyebrow="새 저금통 만들기 안내"
           title="만들기 방식을 골라보세요"
-          description="직접 그리거나 준비된 모양을 골라보세요. 사진이나 그림만으로도 만들 수 있어요."
+          description="직접 그리거나 준비된 동물과 클래식을 골라요. 사진 자체를 저금통으로 쓰려면 ‘이미지만 사용하기’를 눌러요."
           isSaving={savingTutorialKey !== null}
           error={guideError}
           completeLabel="확인"

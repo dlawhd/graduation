@@ -444,7 +444,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
   return (
     <section inert={finalizing || undefined} ref={editorRef} tabIndex={-1} className="mt-3 rounded-[24px] border border-[#e4ddcc] bg-[#fffdf7] p-3 text-[#284735] shadow-[0_12px_32px_#4b392610] sm:p-5">
       {bodyOnly && draftStatus === "ACTIVE" && (
-        <div className="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900">
+        <div className={(bodyArtworkMissing ? "" : "hidden md:block ") + "rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900"}>
           <p>고른 저금통의 색과 무늬를 살렸어요. 투입구를 정한 뒤 이름과 열리는 날짜를 골라요.</p>
           {bodyArtworkMissing && (
             <button type="button" onClick={() => void refreshOriginalPreview()} className="mt-2 min-h-11 font-bold underline">

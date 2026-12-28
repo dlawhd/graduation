@@ -1,3 +1,4 @@
+import FieldLetter from "../../onboarding/components/FieldLetter";
 import { recommendedSlot } from "../pig/pigArtwork.mjs";
 import { useEffect, useRef, useState } from "react";
 import { draftImageRendering } from "../imageRendering.mjs";
@@ -76,7 +77,7 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
   const selected = getSlotAppearance(slot.slotStyle);
   const [collection, setCollection] = useState("전체");
   const [wide, setWide] = useState(() => window.matchMedia(desktop).matches);
-  const perPage = wide ? 10 : 9;
+  const perPage = wide ? 10 : 6;
   const [offset, setOffset] = useState(() => Math.max(0, all.indexOf(selected)));
   const page = Math.floor(offset / perPage) + 1;
   const pages = Math.ceil(groups[collection].length / perPage);
@@ -176,12 +177,13 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
   }
 
   return (
-    <section aria-label="동전 투입구 편집" className="mt-6 rounded-[28px] border border-[#e7dece] bg-[#fffcf6] p-4 text-[#233b30] shadow-[0_12px_36px_#6b50300c] sm:p-7">
+    <section aria-label="동전 투입구 편집" className="slot-editor mt-6 rounded-[28px] border border-[#e7dece] bg-[#fffcf6] p-4 text-[#233b30] shadow-[0_12px_36px_#6b50300c] sm:p-7">
       <div className="grid items-start gap-5 md:grid-cols-[.94fr_1fr] lg:gap-9">
         <div className="min-w-0">
           <h3 className="text-2xl font-black tracking-tight sm:text-3xl">투입구 꾸미기</h3>
           <div aria-hidden="true" className="my-3 w-28 border-t-[3px] border-dashed border-[#d5b996]"/>
           <p id="slot-editor-help" className="mb-4 text-sm leading-6 text-[#645f51]">배지를 끌어 원하는 곳에 놓아 보세요.<span className="sr-only">방향키로도 움직일 수 있어요.</span></p>
+          <FieldLetter topic="slot" />
           <div role="group" aria-label="투입구 위치 편집 영역" aria-describedby="slot-editor-help" tabIndex={locked ? -1 : 0}
             className="relative mx-auto aspect-square w-full max-w-[min(35dvh,320px)] touch-none overflow-hidden rounded-3xl bg-[#f3eee5] outline-offset-4 focus-visible:outline-emerald-700 md:max-w-[480px] cursor-move"
             onKeyDown={moveWithKeyboard}
@@ -222,7 +224,7 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
               </button>
             ))}
           </div>
-          <p className="mt-3 text-xs leading-5 text-[#6a604f]">배지에 마우스를 올리거나 눌러서 쪽지가 들어가는 모습을 미리 보세요.</p>
+          <p className="mt-3 text-xs leading-5 text-[#6a604f]"><span className="md:hidden">배지를 눌러 쪽지가 들어가는 모습을 확인해요.</span><span className="hidden md:inline">배지에 마우스를 올리거나 눌러서 쪽지가 들어가는 모습을 미리 보세요.</span></p>
           <div className={pages > 1 ? "mt-3 grid grid-cols-3 gap-2 md:grid-cols-5" : "my-3 grid grid-cols-3 gap-2"}>
             {entries.map(entry => (
               <BadgeChoice key={entry.id} entry={entry} selected={entry.id === selected.id}
@@ -234,7 +236,7 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
             <span role="status">{page} / {pages}</span>
             <button type="button" aria-label="다음 투입구 페이지" disabled={page === pages} onClick={() => setOffset(page * perPage)} className="size-11 rounded-full text-xl enabled:hover:bg-[#edf2e9] disabled:opacity-30">›</button>
           </nav>}
-          <div className="flex items-center gap-2 font-bold sm:gap-4">
+          <div className="slot-size flex items-center gap-2 font-bold sm:gap-4">
             <span>크기</span>
             <button type="button" aria-label="배지 작게" disabled={slot.sizeRatio <= -.5} onClick={() => resize(slot.sizeRatio - .05)} className="size-11 rounded-xl bg-[#edf2e9] text-xl disabled:opacity-40">−</button>
             <input aria-label="투입구 크기" type="range" min="-50" max="100" step="1" value={slot.sizeRatio * 100}

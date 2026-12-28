@@ -70,7 +70,6 @@ import useOnboarding from "../features/onboarding/hooks/useOnboarding";
 import useOnboardingReplay from "../features/onboarding/hooks/useOnboardingReplay";
 import {
   JAR_INVITE_TUTORIAL_STEPS,
-  JAR_INVITE_TUTORIAL_TARGET,
 } from "../features/onboarding/constants/jarInviteTutorialSteps";
 import {
   DAILY_DRAW_TUTORIAL_STEP,
@@ -104,7 +103,6 @@ export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
   } = useOnboarding();
 
   const firstNoteButtonRef = useRef(null);
-  const chatGuideButtonRef = useRef(null);
 
   /*
    * DAILY_DRAW 안내에서 강조할
@@ -120,39 +118,9 @@ export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
    * JAR_INVITE 안내에서 초대 관리 모달 안의
    * 실제 입력칸과 버튼 위치를 찾기 위한 Ref들이다.
    */
-  const inviteExpiresTutorialRef =
-    useRef(null);
-
-  const inviteMaxUsesTutorialRef =
-    useRef(null);
-
-  const inviteCreateTutorialRef =
-    useRef(null);
-
+  const inviteFormTutorialRef = useRef(null);
   const inviteListTutorialRef = useRef(null);
-  const inviteResultTutorialRef =
-    useRef(null);
-
-  const inviteShareTutorialRef =
-    useRef(null);
-
-  const inviteRevokeTutorialRef =
-    useRef(null);
-
-  /*
-   * 초대 관리 튜토리얼의 현재 단계 번호
-   *
-   * 0: 유효 시간
-   * 1: 최대 사용 횟수
-   * 2: 만들기
-   * 3: 생성 결과
-   * 4: 링크 공유
-   * 5: 폐기
-   */
-  const [
-    jarInviteTutorialStepIndex,
-    setJarInviteTutorialStepIndex,
-  ] = useState(0);
+  const inviteShareTutorialRef = useRef(null);
 
   /*
    * 튜토리얼을 진행하면서 실제로 새 초대코드를 만들었다면
@@ -167,7 +135,6 @@ export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
   ] = useState(null);
 
   const [noteGuideResult, setNoteGuideResult] = useState(null);
-  const [detailGuideStep, setDetailGuideStep] = useState(0);
   const [noteComposerOpen, setNoteComposerOpen] = useState(false);
 
   // 지금 어떤 댓글 아래에 답글 입력창을 열었는지 저장
@@ -630,156 +597,14 @@ useEffect(() => {
     savingTutorialKey ===
     ONBOARDING_TUTORIAL_KEY.JAR_INVITE;
 
-  /*
-   * 현재 초대 관리 안내 단계
-   */
-  const currentJarInviteTutorialStep =
-    JAR_INVITE_TUTORIAL_STEPS[
-      jarInviteTutorialStepIndex
-    ] ?? JAR_INVITE_TUTORIAL_STEPS[0];
-
-  const isFirstJarInviteTutorialStep =
-    jarInviteTutorialStepIndex === 0;
-
-  const isLastJarInviteTutorialStep =
-    jarInviteTutorialStepIndex ===
-    JAR_INVITE_TUTORIAL_STEPS.length - 1;
-
-  /*
-   * 방금 만든 초대코드가 있다면 그 코드를 우선 사용한다.
-   *
-   * 그렇지 않고 이미 초대코드가 존재한다면
-   * 현재 첫 번째 코드를 안내 대상으로 사용한다.
-   */
-  const inviteTutorialTargetInviteId =
-    inviteTutorialCreatedInviteId ??
-    pagedInvites[0]?.inviteId ??
-    null;
-
-  /*
-   * 현재 단계에 맞는 실제 DOM Ref 선택
-   */
-  let jarInviteTutorialTargetRef =
-    inviteExpiresTutorialRef;
-
-  if (
-    currentJarInviteTutorialStep?.targetKey ===
-    JAR_INVITE_TUTORIAL_TARGET.MAX_USES
-  ) {
-    jarInviteTutorialTargetRef =
-      inviteMaxUsesTutorialRef;
-  }
-
-  if (
-    currentJarInviteTutorialStep?.targetKey ===
-    JAR_INVITE_TUTORIAL_TARGET.CREATE
-  ) {
-    jarInviteTutorialTargetRef =
-      inviteCreateTutorialRef;
-  }
-
-  if (
-    currentJarInviteTutorialStep?.targetKey ===
-    JAR_INVITE_TUTORIAL_TARGET.RESULT
-  ) {
-    jarInviteTutorialTargetRef =
-      inviteResultTutorialRef;
-  }
-
-  if (
-    currentJarInviteTutorialStep?.targetKey ===
-    JAR_INVITE_TUTORIAL_TARGET.SHARE
-  ) {
-    jarInviteTutorialTargetRef =
-      inviteShareTutorialRef;
-  }
-
-  if (
-    currentJarInviteTutorialStep?.targetKey ===
-    JAR_INVITE_TUTORIAL_TARGET.REVOKE
-  ) {
-    jarInviteTutorialTargetRef =
-      inviteRevokeTutorialRef;
-  }
-
-  const inviteStepTarget = currentJarInviteTutorialStep?.targetKey;
-  const isInviteResultStep = inviteStepTarget === JAR_INVITE_TUTORIAL_TARGET.RESULT;
-  const needsCreatedInvite = isInviteResultStep ||
-    inviteStepTarget === JAR_INVITE_TUTORIAL_TARGET.SHARE ||
-    inviteStepTarget === JAR_INVITE_TUTORIAL_TARGET.REVOKE;
-  const inviteTargetRemoved = needsCreatedInvite && !pagedInvites.some(
-    (invite) => Number(invite.inviteId) === Number(inviteTutorialTargetInviteId)
+  // 생성 성공 응답의 ID만 다음 단계의 기준으로 사용한다. 기존 초대 링크를 잘못 강조하지 않는다.
+  const isInviteResultStep = inviteTutorialCreatedInviteId != null;
+  const currentJarInviteTutorialStep = JAR_INVITE_TUTORIAL_STEPS[isInviteResultStep ? 1 : 0];
+  const inviteTargetRemoved = isInviteResultStep && !pagedInvites.some(
+    invite => Number(invite.inviteId) === Number(inviteTutorialCreatedInviteId) && invite.isActive
   );
-  if (inviteTargetRemoved) jarInviteTutorialTargetRef = inviteListTutorialRef;
-
-  /*
-   * 초대 관리 튜토리얼의 다음 단계 또는 완료 처리
-   */
-  const handleJarInviteTutorialNext =
-    useCallback(async () => {
-      if (
-        !isJarInviteTutorialOpen ||
-        isJarInviteTutorialSaving
-      ) {
-        return;
-      }
-
-      /*
-       * 마지막 단계가 아니면
-       * 단순히 다음 안내로 이동한다.
-       */
-      if (!isLastJarInviteTutorialStep && !inviteTargetRemoved) {
-        setJarInviteTutorialStepIndex(
-          (previousIndex) =>
-            Math.min(
-              previousIndex + 1,
-              JAR_INVITE_TUTORIAL_STEPS.length - 1
-            )
-        );
-
-        return;
-      }
-
-      /*
-       * 마지막까지 확인했다면
-       * DB에 COMPLETED 상태로 저장한다.
-       */
-      try {
-        await completeActiveTutorial();
-      } catch {
-        // 오류는 기존 OnboardingProvider의 error를 통해 보여준다.
-      }
-    }, [
-      isJarInviteTutorialOpen,
-      isJarInviteTutorialSaving,
-      isLastJarInviteTutorialStep,
-      inviteTargetRemoved,
-      completeActiveTutorial,
-    ]);
-
-  /*
-   * 이전 단계 이동
-   */
-  const handleJarInviteTutorialPrevious =
-    useCallback(() => {
-      if (
-        !isJarInviteTutorialOpen ||
-        isJarInviteTutorialSaving
-      ) {
-        return;
-      }
-
-      setJarInviteTutorialStepIndex(
-        (previousIndex) =>
-          Math.max(
-            previousIndex - 1,
-            0
-          )
-      );
-    }, [
-      isJarInviteTutorialOpen,
-      isJarInviteTutorialSaving,
-    ]);
+  const jarInviteTutorialTargetRef = !isInviteResultStep ? inviteFormTutorialRef
+    : inviteTargetRemoved ? inviteListTutorialRef : inviteShareTutorialRef;
 
   /*
    * 건너뛰기
@@ -804,74 +629,14 @@ useEffect(() => {
       skipActiveTutorial,
     ]);
 
-  /*
-   * 초대코드 생성 폼 처리
-   *
-   * 일반 사용에서는 기존 초대코드 생성 기능을 그대로 실행한다.
-   *
-   * JAR_INVITE 튜토리얼의 "초대코드 만들기" 단계에서는
-   * 실제 초대코드가 만들어진 뒤
-   * 방금 만들어진 초대코드를 기억하고 다음 안내로 이동한다.
-   */
-  const handleInviteTutorialCreateSubmit =
-    useCallback(
-      async (event) => {
-        /*
-         * 기존 useJarInvites가 가지고 있는
-         * 실제 초대코드 생성 기능을 실행한다.
-         */
-        const created =
-          await handleCreateInvite(event);
+  // 초대 생성은 기존 제출 경로에서 한 번만 실행한다. 실패하면 폼 안내를 유지한다.
+  async function handleInviteTutorialCreateSubmit(event) {
+    const created = await handleCreateInvite(event);
+    if (isJarInviteTutorialOpen && created?.inviteId != null) {
+      setInviteTutorialCreatedInviteId(created.inviteId);
+    }
+  }
 
-        /*
-         * API 요청이 실패했다면
-         * 튜토리얼도 다음 단계로 넘어가지 않는다.
-         */
-        if (!created) {
-          return;
-        }
-
-        /*
-         * 현재 초대 관리 튜토리얼이 아니거나
-         * "초대코드 만들기" 단계가 아니라면
-         * 일반 생성 기능만 실행하고 끝낸다.
-         */
-        if (
-          !isJarInviteTutorialOpen ||
-          currentJarInviteTutorialStep?.targetKey !==
-            JAR_INVITE_TUTORIAL_TARGET.CREATE
-        ) {
-          return;
-        }
-
-        /*
-         * 방금 생성한 초대코드 ID를 기억한다.
-         *
-         * 여러 코드가 있어도 이후 안내에서
-         * 방금 만든 초대코드 카드만 정확하게 강조할 수 있다.
-         */
-        setInviteTutorialCreatedInviteId(
-          created.inviteId ?? null
-        );
-
-        /*
-         * "초대코드 만들기" 단계가 끝났으므로
-         * 생성 결과를 설명하는 다음 단계로 이동한다.
-         */
-        setJarInviteTutorialStepIndex(
-          (previousIndex) =>
-            Math.min(
-              previousIndex + 1,
-              JAR_INVITE_TUTORIAL_STEPS.length - 1
-            )
-        );
-      },
-      [
-        handleCreateInvite,
-        isJarInviteTutorialOpen,
-        currentJarInviteTutorialStep,
-      ]
-    );
   /*
    * 초대 관리 모달 닫기
    *
@@ -951,14 +716,6 @@ useEffect(() => {
       return undefined;
     }
 
-    /*
-     * 안내를 항상 첫 단계부터 시작한다.
-     */
-    setJarInviteTutorialStepIndex(0);
-
-    /*
-     * 이전에 만들어둔 초대코드 기억도 초기화한다.
-     */
     setInviteTutorialCreatedInviteId(null);
 
     /*
@@ -1007,25 +764,11 @@ useEffect(() => {
   const currentGuideResult = noteGuideResult?.jarId === jarId &&
     noteGuideResult.userId === currentUserId ? noteGuideResult : null;
   const showNoteGuide = isNoteGuideReplay || (
-    !activeTutorialKey && jar?.myRole === "OWNER" &&
+    !activeTutorialKey && !jar?.isOpen && jar?.myRole === "OWNER" &&
     (shouldShowTutorial(noteGuideKey) || currentGuideResult?.failed)
   );
 
-  useEffect(() => {
-    setDetailGuideStep(0);
-  }, [jarId, showNoteGuide]);
-
-  const detailGuideSteps = [
-    { ref: firstNoteButtonRef, title: "첫 추억을 담아보세요",
-      description: "새 쪽지 쓰기를 눌러 기억하고 싶은 이야기나 사진을 담아보세요." },
-    { ref: chatGuideButtonRef, title: "저금통에서 함께 이야기해요",
-      description: "저금통 채팅에서 함께 추억을 담는 사람들과 이야기할 수 있어요." },
-    { ref: dailyDrawTutorialButtonRef, title: "추억을 한 장씩 다시 만나요",
-      description: "저금통이 열린 뒤 추억 쪽지 뽑기에서 매일 한 장씩 꺼내 볼 수 있어요." },
-  ];
-  const currentDetailStep = detailGuideSteps[detailGuideStep];
   const didSaveNote = currentGuideResult?.noteSaved === true;
-  const lastDetailStep = detailGuideStep === detailGuideSteps.length - 1;
 
   // 안내 저장에 실패해도 이미 저장된 쪽지는 유지하고 안내 상태만 다시 저장한다.
   async function saveNoteGuide(status, noteSaved = false) {
@@ -2044,18 +1787,24 @@ async function handleOpenMemoryDraw() {
   }
 }
 
-/** 추억 뽑기 안내를 다시 보는 중이면 완료한 뒤 실제 기능을 연다. */
+/** 개봉 후 처음 이 기능을 선택할 때만 안내한다. 안내만 읽어도 쪽지가 뽑히지 않는다. */
 async function handleMemoryDrawButtonClick() {
-  if (!isDailyDrawTutorialOpen) {
-    await handleOpenMemoryDraw();
+  if (isDailyDrawTutorialSaving) return;
+  if (!activeTutorialKey && jar?.isOpen && !dailyDrawToday?.hasTodayDraw &&
+      (dailyDrawToday == null || dailyDrawToday.hasRemainingNotes || dailyDrawToday.remainingCount > 0) &&
+      shouldShowTutorial(dailyDrawGuideKey)) {
+    openTutorial(dailyDrawGuideKey);
     return;
   }
+  if (isDailyDrawTutorialOpen) closeTutorial(dailyDrawGuideKey);
+  await handleOpenMemoryDraw();
+}
 
-  if (isDailyDrawTutorialSaving) return;
-  try {
-    if (await completeActiveTutorial()) await handleOpenMemoryDraw();
-  } catch {
-    // 저장 오류는 추억 뽑기 안내 안에 표시된다.
+/** 뽑기가 성공한 뒤에만 안내 상태를 저장한다. 저장 오류로 쪽지를 재요청하지 않는다. */
+async function drawWithGuide() {
+  const drawn = await handleDrawDailyDrawToday();
+  if (drawn && shouldShowTutorial(dailyDrawGuideKey)) {
+    void finishTutorial(dailyDrawGuideKey, ONBOARDING_STATUS.COMPLETED).catch(() => {});
   }
 }
 
@@ -2357,7 +2106,6 @@ async function handleViewOpenedJarNotes() {
   const chatButton = (
     <button
       type="button"
-      ref={chatGuideButtonRef}
       onClick={handleOpenJarChat}
       className={`relative w-full rounded-2xl border px-4 py-3 text-sm font-bold shadow-sm transition hover:scale-[1.02] ${palette.outlineButton}`}
     >
@@ -2416,28 +2164,17 @@ async function handleViewOpenedJarNotes() {
       )}
       <TutorialSpotlight
         isOpen={showNoteGuide && readyForReplay && !noteComposerOpen}
-        targetRef={didSaveNote ? firstNoteButtonRef : currentDetailStep.ref}
-        eyebrow="저금통 상세 안내"
-        title={didSaveNote ? "첫 쪽지를 담았어요" : currentDetailStep.title}
-        description={didSaveNote ? "저금통에 쪽지가 저장됐어요." : currentDetailStep.description}
-        step={detailGuideStep + 1}
-        totalSteps={didSaveNote ? 1 : detailGuideSteps.length}
-        showPrevious={!didSaveNote && detailGuideStep > 0}
+        targetRef={firstNoteButtonRef}
+        eyebrow="첫 쪽지 안내"
+        title={didSaveNote ? "첫 쪽지를 담았어요" : "첫 추억을 담아보세요"}
+        description={didSaveNote ? "저금통에 쪽지가 저장됐어요." : "‘새 쪽지 쓰기’를 눌러 오늘의 이야기나 사진을 담아 보세요."}
         skipLabel="안내 건너뛰기"
-        completeLabel={currentGuideResult?.failed ? "다시 시도" : lastDetailStep ? "안내 완료" : "다음"}
+        showComplete={Boolean(currentGuideResult?.failed)}
+        completeLabel="다시 시도"
         isSaving={savingTutorialKey !== null}
         error={currentGuideResult?.failed ? "안내 상태를 저장하지 못했어요. 다시 시도해 주세요." : ""}
-        onPrevious={() => setDetailGuideStep(detailGuideStep - 1)}
         onSkip={() => void saveNoteGuide(ONBOARDING_STATUS.SKIPPED)}
-        onComplete={() => {
-          if (currentGuideResult?.failed) {
-            void saveNoteGuide(currentGuideResult.status, currentGuideResult.noteSaved);
-          } else if (lastDetailStep) {
-            void saveNoteGuide(ONBOARDING_STATUS.COMPLETED);
-          } else {
-            setDetailGuideStep(detailGuideStep + 1);
-          }
-        }}
+        onComplete={() => void saveNoteGuide(currentGuideResult.status, currentGuideResult.noteSaved)}
       />
 
       <TutorialSpotlight
@@ -2461,46 +2198,20 @@ async function handleViewOpenedJarNotes() {
        * 안내가 모달보다 앞에 보이게 한다.
        */}
       <TutorialSpotlight
-        isOpen={
-          isJarInviteTutorialOpen
-        }
+        isOpen={inviteManageOpen && canManageInvites && isJarInviteTutorialOpen && !invitesLoading && !invitesError}
         targetRef={
           jarInviteTutorialTargetRef
         }
         zIndexBase={10010}
         preferredPlacement={isInviteResultStep && !inviteTargetRemoved ? "right" : "auto"}
-          /*
-           * "초대코드 만들기" 단계에서는
-           * 설명창의 다음 버튼을 숨긴다.
-           *
-           * 사용자가 실제 화면에 있는
-           * "초대코드 만들기" 버튼을 눌러야
-           * 다음 단계로 이동하게 만든다.
-           */
-          showComplete={
-            currentJarInviteTutorialStep?.targetKey !==
-            JAR_INVITE_TUTORIAL_TARGET.CREATE
-          }
-        showPrevious={
-          !isFirstJarInviteTutorialStep
-        }
-        previousLabel="이전"
-        onPrevious={
-          handleJarInviteTutorialPrevious
-        }
-        eyebrow="초대 관리 안내"
-        step={jarInviteTutorialStepIndex + 1}
+        showComplete={isInviteResultStep}
+        eyebrow="친구 초대 안내"
+        step={isInviteResultStep ? 2 : 1}
         totalSteps={JAR_INVITE_TUTORIAL_STEPS.length}
         title={inviteTargetRemoved ? "초대코드가 목록에서 사라졌어요" : currentJarInviteTutorialStep?.title}
         description={inviteTargetRemoved ? "필요하면 새 초대코드를 만들어 공유할 수 있어요." : currentJarInviteTutorialStep?.description}
-        completeLabel={
-          isLastJarInviteTutorialStep || inviteTargetRemoved
-            ? "안내 완료"
-            : "다음"
-        }
-        onComplete={
-          handleJarInviteTutorialNext
-        }
+        completeLabel="안내 완료"
+        onComplete={() => void completeActiveTutorial().catch(() => {})}
         skipLabel="건너뛰기"
         onSkip={
           handleJarInviteTutorialSkip
@@ -2895,7 +2606,7 @@ async function handleViewOpenedJarNotes() {
           drawing={dailyDrawDrawing}
           error={dailyDrawError}
           onClose={handleCloseMemoryDraw}
-          onDraw={handleDrawDailyDrawToday}
+          onDraw={drawWithGuide}
           onReload={refreshDailyDraw}
           onOpenNoteDetail={handleOpenMemoryDrawNoteDetail}
           onOpenAllNotes={handleOpenMemoryDrawAllNotes}
@@ -3234,6 +2945,8 @@ async function handleViewOpenedJarNotes() {
           {canManageInvites && (
             <>
               <form
+                ref={inviteFormTutorialRef}
+                data-invite-guide={isJarInviteTutorialOpen && !isInviteResultStep || undefined}
                 onSubmit={handleInviteTutorialCreateSubmit}
                 className={`mb-5 rounded-2xl border p-4 ${modalPalette.inviteCard}`}
               >
@@ -3247,11 +2960,6 @@ async function handleViewOpenedJarNotes() {
                       유효 시간(시간)
                     </span>
                     <input
-                      /*
-                       * JAR_INVITE 첫 번째 단계에서
-                       * 이 유효 시간 입력칸을 강조한다.
-                       */
-                      ref={inviteExpiresTutorialRef}
                       type="number"
                       min="1"
                       max="168"
@@ -3271,7 +2979,6 @@ async function handleViewOpenedJarNotes() {
                       최대 사용 횟수
                     </span>
                     <input
-                      ref={inviteMaxUsesTutorialRef}
                       type="number"
                       min="1"
                       max="50"
@@ -3288,11 +2995,6 @@ async function handleViewOpenedJarNotes() {
                 </div>
 
                 <button
-                  /*
-                   * 초대코드 생성 단계에서
-                   * 실제 만들기 버튼을 강조한다.
-                   */
-                  ref={inviteCreateTutorialRef}
                   type="submit"
                   disabled={createInviteLoading}
                   className={`mt-4 w-full rounded-2xl px-4 py-3 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 ${modalPalette.primaryButton}`}
@@ -3357,7 +3059,7 @@ async function handleViewOpenedJarNotes() {
                          */
                         const isInviteTutorialTarget =
                           Number(invite.inviteId) ===
-                          Number(inviteTutorialTargetInviteId);
+                          Number(inviteTutorialCreatedInviteId);
 
                         return (
                           <div
@@ -3372,7 +3074,6 @@ async function handleViewOpenedJarNotes() {
 
 
                                 <div
-                                  ref={isInviteTutorialTarget ? inviteResultTutorialRef : null}
                                   className={`mt-3 rounded-2xl border px-4 py-3 ${modalPalette.inviteInfoBox}`}
                                 >
                                   <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
@@ -3453,18 +3154,6 @@ async function handleViewOpenedJarNotes() {
                               </button>
 
                               <button
-                                /*
-                                 * 마지막 단계에서
-                                 * 초대코드 폐기 버튼을 강조한다.
-                                 *
-                                 * 사용자가 실제로 폐기할 필요는 없다.
-                                 * 기능 위치와 역할만 알려주는 단계다.
-                                 */
-                                ref={
-                                  isInviteTutorialTarget
-                                    ? inviteRevokeTutorialRef
-                                    : null
-                                }
                                 type="button"
                                 onClick={() =>
                                   handleRevokeInvite(invite.inviteId)

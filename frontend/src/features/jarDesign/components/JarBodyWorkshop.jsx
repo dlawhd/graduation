@@ -1,3 +1,4 @@
+import FieldLetter from "../../onboarding/components/FieldLetter";
 import { useState } from "react";
 import { customJarBody } from "../customJarBody.mjs";
 import CustomJarBodyArtwork from "./CustomJarBodyArtwork";
@@ -19,6 +20,7 @@ export default function JarBodyWorkshop({ value, onChange, onAddImage, onUseBody
     <h2 className="sr-only">저금통 틀 만들기 작업 공간</h2>
     {choosingFinish && body && <JarBodyFinish body={outline} disabled={disabled} onBack={() => setChoosingFinish(false)} onAddImage={onAddImage} onUseBody={onUseBody} />}
     <div hidden={choosingFinish && Boolean(body)}>
+    <FieldLetter topic="draw">{body ? "테두리가 이어졌어요. 더 꾸미거나 ‘틀 선택하기’를 눌러 다음으로 가세요." : null}</FieldLetter>
     <div className="studio-workspace">
       <div className="studio-editor min-w-0">
         {/* 기존 사진 그림판을 재사용하되 픽셀 원본과 틀 좌표는 별도로 보관한다. */}

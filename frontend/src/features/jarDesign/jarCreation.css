@@ -202,3 +202,20 @@
 .design-progress-step:hover:enabled { background:#d8eee1; }
 .design-progress-step:focus-visible { outline:2px solid #2c7055; outline-offset:2px; }
 .design-progress-step:disabled { opacity:.6; cursor:wait; }
+
+/* 안내 카드와 고정 헤더 사이에 세 가지 선택지를 모두 남긴다. */
+@media (max-width: 700px) {
+  .creation-choice-page[data-guided] .creation-choice-inner {min-height:0}
+  .creation-choice-page[data-guided] .creation-choice-grid {flex:none;gap:8px;margin-block:10px;align-content:start;scroll-margin-top:var(--header-height)}
+  .creation-choice-page[data-guided] .creation-choice-inner .creation-option {
+    grid-template-columns: min(36%, clamp(66px, 32svh - 109px, 144px)) 1fr;
+  }
+}
+
+@media(max-width:767px) {
+  .slot-editor { margin-top:8px; padding:10px; }
+  .slot-editor > .grid { gap:8px; }
+  .slot-editor fieldset { display:flex; flex-direction:column; }
+  .slot-editor .slot-size { order:-1; margin-bottom:10px; }
+  .slot-editor #slot-editor-help:has(+ .field-letter) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+}

@@ -1,3 +1,4 @@
+import FieldLetter from "../features/onboarding/components/FieldLetter";
 import { askUser } from "../components/userFeedback";
 import { playBadge } from "../features/jarDesign/memoryBadgeMotion.mjs";
 import "../features/jarDetail/components/noteScrapbook.css";
@@ -282,6 +283,45 @@ function PaperComposeModal({
   const [optionsOpen, setOptionsOpen] = useState(false);
   useEffect(() => { if (!open) setOptionsOpen(false); }, [open]);
   useEffect(() => { if (formError?.tags) setOptionsOpen(true); }, [formError?.tags]);
+  const overlayRef = useRef(null);
+  useEffect(() => {
+    const overlay = overlayRef.current;
+    const viewport = window.visualViewport;
+    if (!open || !overlay || !viewport) return;
+    let frame;
+    // 모바일 키보드는 화면 일부만 가려서 100dvh 값이 그대로인 경우가 있다.
+    function fitComposer() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const mobile = window.matchMedia("(max-width: 767px)").matches;
+        overlay.style.top = mobile ? viewport.offsetTop + "px" : "";
+        overlay.style.setProperty("--compose-height", mobile ? viewport.height + "px" : "");
+        overlay.toggleAttribute("data-short", mobile && viewport.height < 550);
+        const input = document.activeElement;
+        if (!mobile || !overlay.contains(input) || !input.matches("input, textarea")) return;
+        const scroll = input.closest(".paper-compose-scroll");
+        if (!scroll) return;
+        const box = scroll.getBoundingClientRect();
+        const field = input.getBoundingClientRect();
+        // 페이지 전체가 움직이면 모달 아래의 저금통까지 스크롤되므로 본문만 조절한다.
+        if (field.top < box.top || field.height > box.height) scroll.scrollTop += field.top - box.top;
+        else if (field.bottom > box.bottom) scroll.scrollTop += field.bottom - box.bottom + 6;
+      });
+    }
+    fitComposer();
+    viewport.addEventListener("resize", fitComposer);
+    viewport.addEventListener("scroll", fitComposer);
+    window.addEventListener("resize", fitComposer);
+    overlay.addEventListener("focusin", fitComposer);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener("resize", fitComposer);
+      viewport.removeEventListener("scroll", fitComposer);
+      window.removeEventListener("resize", fitComposer);
+      overlay.removeEventListener("focusin", fitComposer);
+    };
+  }, [open]);
+
   if (!open) return null;
 
   const tags = normalizeTags(form.tagsText);
@@ -322,7 +362,7 @@ function PaperComposeModal({
     phase === "submitting";
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-900/55 px-4 py-4 sm:py-6">
+    <div ref={overlayRef} className="compose-overlay fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-900/55 px-4 py-4 sm:py-6">
         {/* 새 쪽지 작성 모달 전체 배경 */}
 
       {/* 어두운 배경 */}
@@ -413,9 +453,10 @@ function PaperComposeModal({
             {/* 1단계: 작성 */}
             {isFormStep && (
               <div className="space-y-4">
-                <section className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4" aria-label="비공개 쪽지 초안">
+                <FieldLetter topic="note" />
+                <section data-simple={!draft.available && !draft.pendingCount && !draft.error && !["loading","restoring"].includes(draft.status)} className="compose-draft rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4" aria-label="비공개 쪽지 초안">
                   <p className="text-sm font-bold text-emerald-950">{draft.available ? "작성 중인 쪽지가 있어요" : draft.status === "loading" ? "저장한 초안을 확인하는 중이에요" : "나만의 쪽지 초안"}</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-600">이 계정으로 이 저금통에 쓰던 쪽지만 이 브라우저에 저장해요. 다른 멤버에게는 작성 여부도 보이지 않아요.</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">초안은 이 브라우저에서 나만 볼 수 있어요.</p>
                   <p role="status" className="mt-1 text-xs text-emerald-800">{draft.status === "saved" ? "작성 내용을 저장했어요." : draft.status === "restoring" ? "첨부파일과 작성 내용을 복구하는 중이에요." : ""}</p>
                   {draft.error && <p role="alert" className="mt-2 text-sm text-rose-700">{draft.error} <button type="button" disabled={loading || uploading} onClick={() => draft.reload()} className="underline">저장한 초안 다시 불러오기</button></p>}
                   <div className="mt-2 flex flex-wrap gap-2">

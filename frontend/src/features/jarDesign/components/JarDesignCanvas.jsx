@@ -406,12 +406,12 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
           setPicker("");
         }}/>}
         <div className="studio-tool-options">
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button type="button" className="brush-options-toggle" aria-expanded={showBrush} onClick={() => setShowBrush(!showBrush)}><span aria-hidden="true" className="mr-2 inline-block size-4 rounded-full border align-middle" style={{ background: brushColor }} />색상 · 굵기 {brushSize}px{!isBody && " · 불투명도 " + opacity + "%"} {showBrush ? "−" : "+"}</button>
+        <div data-brush-open={showBrush} className="mt-4 flex flex-wrap items-center gap-3">
           <span className="text-xs font-bold text-slate-600">{isBody ? "도구 색" : "펜 색"}</span><button type="button" aria-label="사용자 지정 색상" aria-haspopup="dialog" aria-expanded={picker === "color"} onClick={() => setPicker("color")} className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold text-slate-600"><span aria-hidden="true" className="h-8 w-10 rounded-lg border border-slate-300" style={{background:brushColor}}/>크게 선택</button>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="색상 팔레트">{COLORS.slice(0, 6).map((color) => <button key={color} type="button" aria-label={"색상 " + color} aria-pressed={brushColor === color} onClick={() => chooseColor(color)} className={"h-7 w-7 rounded-full border border-slate-300 " + (brushColor === color ? "ring-2 ring-emerald-500 ring-offset-2" : "")} style={{ backgroundColor: color }} />)}</div>
         </div>
         {picker === "color" && <StudioColorDialog color={brushColor} disabled={locked} onClose={() => setPicker("")} onSelect={color => { if (locked) return; chooseColor(color); setPicker(""); }}/>}
-        <button type="button" className="brush-options-toggle" aria-expanded={showBrush} onClick={() => setShowBrush(!showBrush)}>굵기 {brushSize}px{!isBody && " · 불투명도 " + opacity + "%"} {showBrush ? "−" : "+"}</button>
           <div data-brush-open={showBrush} className={"mt-4 grid gap-3 " + (studioLayout ? "" : "sm:grid-cols-2")}>
           <label className="flex items-center gap-2 text-xs font-bold text-slate-600">굵기<input aria-label="도구 굵기" type="range" min="1" max="64" value={brushSize} onChange={(event) => setBrushSize(Number(event.target.value))} className="min-w-12 flex-1 accent-emerald-600" /><span className="w-9 tabular-nums">{brushSize}px</span></label>
           {!isBody && <label className="flex items-center gap-2 text-xs font-bold text-slate-600">불투명도<input aria-label="불투명도" type="range" min="10" max="100" value={opacity} disabled={tool === "eraser" || tool === "fill"} onChange={(event) => setOpacity(Number(event.target.value))} className="min-w-12 flex-1 accent-emerald-600" /><span className="w-9 tabular-nums">{opacity}%</span></label>}
@@ -420,7 +420,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
         {tool === "text" && <div className="mt-3 flex flex-wrap gap-2"><input aria-label="그림에 넣을 글자" placeholder="여기에 글자를 입력하세요" maxLength={60} value={textValue} onChange={(e) => setTextValue(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-emerald-200 px-3 py-2 text-sm" /><select aria-label="글자 크기" value={fontSize} onChange={(e) => setFontSize(Number(e.target.value))} className={controlClass}>{[16, 24, 32, 48, 64, 80].map((s) => <option key={s} value={s}>{s}px</option>)}</select><button type="button" aria-pressed={fontBold} onClick={() => setFontBold(!fontBold)} className={controlClass}>굵게 {fontBold ? "✓" : ""}</button></div>}
         {tool === "select" && <button type="button" disabled={locked || !selection} onClick={deleteSelection} className={controlClass + " mt-3"}>선택 영역 삭제</button>}
         </div>
-        {bodyToolboxHelp && <div className="mt-4 border-t border-slate-200 pt-4">
+        {bodyToolboxHelp && <div className="studio-tool-help mt-4 border-t border-slate-200 pt-4">
           <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2.5 text-xs font-semibold leading-5 text-emerald-800">{bodyStatus}</p>
           {errorMessage && <div className="mt-2">{errorMessage}</div>}
           {toolHelp}

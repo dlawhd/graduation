@@ -451,7 +451,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
     // 자동 표시 여부 판단
     shouldShowTutorial,
 
-    // 특정 안내를 이미 완료하거나 건너뛰었는지 확인
+    closeTutorial,
 
     // 특정 안내 열기
     openTutorial,
@@ -463,11 +463,17 @@ export default function JarsPage({ me, checkingAuth = false }) {
     skipActiveTutorial,
   } = useOnboarding();
 
+  // 목록에서 뒤로 가거나 저장에 실패한 채 이동해도 다음 화면의 안내가 막히지 않게 한다.
+  useEffect(() => () => {
+    closeTutorial(ONBOARDING_TUTORIAL_KEY.JAR_LIST);
+    closeTutorial(ONBOARDING_TUTORIAL_KEY.WELCOME);
+  }, [closeTutorial]);
+
   /*
    * JAR_LIST 안내에서 강조할
-   * 상단 "새 저금통 만들기" 버튼을 가리킨다.
+   * 새로 만들기와 초안 이어 만들기를 함께 가리킨다.
    */
-  const createJarButtonRef =
+  const shelfActionsRef =
     useRef(null);
 
   /*
@@ -794,7 +800,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
      * 실제 DOM에 그려진 다음 안내를 열도록 잠시 기다린다.
      *
      * WELCOME은 버튼 위치가 필요하지 않지만,
-     * JAR_LIST는 createJarButtonRef의 위치 계산이 필요하므로
+     * JAR_LIST는 shelfActionsRef의 위치 계산이 필요하므로
      * 두 안내 모두 같은 시점에 안전하게 실행한다.
      */
     const timerId =
@@ -927,7 +933,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
   return (
     <>
       {/* 처음 사용자에게 보여주는 Memory Jar 전체 소개 */}
-      <WelcomeTutorialModal onStart={handleCreateJarClick} />
+      <WelcomeTutorialModal onStart={() => openTutorial(ONBOARDING_TUTORIAL_KEY.JAR_LIST, { force: true })} />
       {location.state?.jarAccessChanged&&<StatusNotice title="저금통 참여 상태가 변경됐어요.">저금통이 종료되었거나 더 이상 참여 중이 아니어서 목록으로 이동했어요.</StatusNotice>}
 
       {/*
@@ -939,11 +945,11 @@ export default function JarsPage({ me, checkingAuth = false }) {
           isJarListTutorialOpen
         }
         targetRef={
-          createJarButtonRef
+          shelfActionsRef
         }
         title="새 저금통 만들기"
         description={
-          "처음 시작한다면 여기를 눌러\n우리만의 추억 저금통을 만들어보세요."
+          "‘새 저금통 만들기’를 눌러 시작해요. 저장한 작업이 있다면 목록의 ‘내 작업 이어 만들기’에서 계속할 수 있어요."
         }
         completeLabel="알겠어요"
         isSaving={
@@ -969,7 +975,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
 
       <div className="relative mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-10">
         {/* 맨 위 제목 영역 */}
-        <section className="jar-shelf-heading">
+        <section ref={shelfActionsRef} className="jar-shelf-heading">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
             <div>
               <h1>내 저금통</h1>
@@ -978,11 +984,6 @@ export default function JarsPage({ me, checkingAuth = false }) {
 
             {/* 새 저금통 만들기 버튼 */}
             <button
-              /*
-               * TutorialSpotlight가 이 버튼의 실제 위치를
-               * 계산할 수 있도록 Ref를 연결한다.
-               */
-              ref={createJarButtonRef}
               type="button"
               onClick={
                 handleCreateJarClick
@@ -996,10 +997,10 @@ export default function JarsPage({ me, checkingAuth = false }) {
               + 새 저금통 만들기
             </button>
           </div>
-          <DesignDraftResumePrompt userId={userId} />
+          <DesignDraftResumePrompt userId={userId} onResume={isJarListTutorialOpen ? handleJarListTutorialComplete : undefined} />
         </section>
 
-        <section aria-label="보관함 검색과 필터" className="jar-shelf-controls">
+        {(loading || error || totalElements > 0 || items.length > 0 || search || searchInput || shelfState !== "ALL" || favoritesOnly) && <section aria-label="보관함 검색과 필터" className="jar-shelf-controls">
           <form onSubmit={event => { event.preventDefault(); if (searchInput.trim() === search) void loadJars(0); else setSearch(searchInput.trim()); }}>
             <label htmlFor="jar-shelf-search" className="mb-2 block text-sm font-bold">내 저금통 전체에서 검색</label>
             <div className="flex gap-2"><input id="jar-shelf-search" type="search" maxLength={100} value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="저금통 이름 검색" className="jar-shelf-search min-w-0 flex-1 rounded-xl px-3 py-3 sm:px-4" />
@@ -1028,7 +1029,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
               </div>
             </div>
           </div>
-        </section>
+        </section>}
 
         {/* 에러가 있을 때 보여주는 카드 */}
         {error && (

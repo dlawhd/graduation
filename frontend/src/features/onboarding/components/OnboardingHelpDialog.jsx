@@ -17,6 +17,16 @@ import {
 } from "../../../api/onboardingApi";
 import useOnboarding from "../hooks/useOnboarding";
 import "./onboarding.css";
+import { tips } from "./FieldLetter";
+import bear from "../../jarDesign/thumbnails/bear.webp";
+import pig from "../../jarDesign/thumbnails/pig-friend.webp";
+
+const letter = "/images/memory-draw-letter.webp";
+const art = {
+  WELCOME: letter, JAR_LIST: bear, JAR_CREATE: pig, JAR_DETAIL: letter, DAILY_DRAW: "/images/ai-styles/cute-2d.webp",
+  draw: "/images/jar-design-sketch.webp", scope: "/images/ai-styles/hand-drawn.webp",
+  cut: "/images/ai-styles/cute-2d.webp", slot: bear, note: letter, invite: letter, chat: pig, turn: bear,
+};
 import {
   ONBOARDING_REPLAY_STATE_KEY,
 } from "../constants/onboardingReplay";
@@ -188,7 +198,7 @@ export default function OnboardingHelpDialog({
 
     function handleKeyDown(event) {
       if (event.key === "Tab") {
-        const buttons = Array.from(dialogRef.current?.querySelectorAll("button:not([disabled])") ?? []);
+        const buttons = Array.from(dialogRef.current?.querySelectorAll("button:not([disabled]), summary") ?? []);
         const index = buttons.indexOf(document.activeElement);
         if (index < 0 || (event.shiftKey ? index === 0 : index === buttons.length - 1)) {
           event.preventDefault();
@@ -354,13 +364,13 @@ export default function OnboardingHelpDialog({
     >
       <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="onboarding-help-title"
         className="guide-paper max-h-[94dvh] w-full max-w-[620px] overflow-y-auto overscroll-contain rounded-t-[24px] px-5 pb-5 pt-4 sm:rounded-[24px] sm:p-7">
-        <header className="flex items-start justify-between gap-4">
+        <header className="guide-help-header flex items-start justify-between gap-4">
           <div>
             <h2 id="onboarding-help-title" className="break-keep text-2xl font-black tracking-tight">
               어떤 이용 방법을 다시 볼까요?
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#40584d]">
-              원하는 안내를 고르면 실제 화면에서 다시 볼 수 있어요.
+              화면 안내를 다시 시작하거나 아래에서 도구별 편지를 펼쳐 보세요.
             </p>
           </div>
           <button ref={closeButtonRef} type="button" onClick={onClose} aria-label="이용 방법 선택창 닫기"
@@ -378,7 +388,8 @@ export default function OnboardingHelpDialog({
                 return (
                   <button key={option.tutorialKey} type="button" disabled={disabled}
                     onClick={() => handleSelectTutorial(option.tutorialKey)}
-                    className="guide-help-option block">
+                    className="guide-help-option">
+                    <img src={art[option.tutorialKey]} alt="" width="60" height="54" />
                     <span className="min-w-0">
                       <strong className="block break-keep text-sm font-extrabold">{option.title}</strong>
                       <span className="mt-1 block break-keep text-xs leading-relaxed text-[#40584d]">
@@ -391,6 +402,17 @@ export default function OnboardingHelpDialog({
             </div>
           </section>
         ))}
+        <section className="mt-5" aria-label="도구별 편지">
+          <h3 className="guide-help-group mb-2">도구별 편지</h3>
+          <div className="letter-library">
+            {Object.entries(tips).map(([id, [title, description]]) => (
+              <details key={id}>
+                <summary><img src={art[id]} alt="" width="44" height="40" />{title}</summary>
+                <p>{description}</p>
+              </details>
+            ))}
+          </div>
+        </section>
       </section>
     </div>,
     document.body

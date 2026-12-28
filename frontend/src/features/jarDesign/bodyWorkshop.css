@@ -79,11 +79,19 @@ dialog[data-character-tone="mint"] button[aria-pressed="true"] { border-color: #
 @media (max-width: 767px) {
   .body-studio-canvas .studio-canvas-heading { grid-row: 1; }
   .body-studio-canvas .studio-tools { grid-row: 2; border-radius:0; padding:8px 12px; border-block:0; }
+  .body-studio-canvas .studio-canvas-heading { padding:6px 10px; gap:4px; }
+  .body-studio-canvas .studio-tool-help { margin-top:4px; padding-top:4px; }
+  .body-studio-canvas .studio-tool-help p { padding:3px 6px; }
+  .body-studio-canvas .studio-tool-options { margin:0; }
+  .body-studio-canvas .studio-tool-options .brush-options-toggle { margin-top:0; min-height:44px; }
+  .body-workshop .studio-preview > .mt-auto { order:-1; margin:0 0 12px; padding:0; }
   .body-studio-canvas .studio-tools h4 { display:none; }
   .body-studio-canvas .studio-template-options { margin-bottom:4px; }
   .body-studio-canvas .studio-quick-tools { display:flex; gap:6px; overflow-x:auto; padding:2px 0 6px; }
   .body-studio-canvas .studio-quick-tools > button { min-height:48px; min-width:64px; flex:1 0 64px; }
-  .body-studio-canvas .studio-canvas-toolbar { grid-row: 3; }
-  .body-studio-canvas .studio-canvas-paper { grid-row: 4; padding: 12px; }
+  .body-workshop .studio-canvas-paper { border-radius:0; border-bottom:0; }
+  .body-workshop .studio-canvas-toolbar { border-radius:0 0 18px 18px; border-bottom:1px solid #dfe7e4; }
+  .body-studio-canvas .studio-canvas-toolbar { grid-row: 4; }
+  .body-studio-canvas .studio-canvas-paper { grid-row: 3; margin-top:4px; padding:6px; }
   .body-studio-canvas .studio-canvas-footer { grid-row: 5; }
 }
