@@ -174,18 +174,35 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     assert.equal(await page.locator('.design-progress li[data-status="current"]').count(), 1);
     await capture('progress-desktop');
     const tools = page.getByRole('group', { name: '그리기 도구', exact: true });
-    const bodyCanvas = page.getByRole('region', { name: '저금통 틀 그림판' }).locator('.studio-canvas-paper');
+    const workshop = page.getByRole('region', { name: '저금통 틀 그림판' });
+    const bodyCanvas = workshop.locator('.studio-canvas-paper');
+
+    // 화면 폭을 바꾸면 폰트와 스크롤 위치가 다시 계산된다. 같은 프레임에서 두 영역을 함께 측정한다.
+    async function measureWorkshop() {
+      const layout = await workshop.evaluate(async region => {
+        await document.fonts.ready;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const tools = region.querySelector('.studio-tools').getBoundingClientRect();
+        const canvas = region.querySelector('.studio-canvas-paper').getBoundingClientRect();
+        return { width: innerWidth, tools: tools.toJSON(), canvas: canvas.toJSON() };
+      });
+      for (const rect of [layout.tools, layout.canvas]) {
+        assert.ok(rect.width > 0 && rect.height > 0, '도구와 그림판이 모두 표시돼야 합니다. ' + JSON.stringify(layout));
+      }
+      return layout;
+    }
     const toolHelp = tools.getByText('선택한 도구 사용법', { exact: true });
     await tools.getByRole('status').filter({ hasText: '모양을 그리거나 도형에서 기본 틀을 골라주세요.' }).waitFor();
     await toolHelp.click();
     await tools.getByText(/펜으로 닫힌 테두리를 그려주세요/).waitFor();
     await tools.getByRole('button', { name: '채우기', exact: true }).click();
     await tools.getByText(/선택한 색으로 누른 공간만 채워요/).waitFor();
-    const desktopTools = await tools.boundingBox();
-    assert.ok(desktopTools.x + desktopTools.width < (await bodyCanvas.boundingBox()).x, 'PC에서는 도구 안내가 그림판 왼쪽');
+    const desktop = await measureWorkshop();
+    assert.ok(desktop.tools.right < desktop.canvas.left, 'PC에서는 도구 안내가 그림판 왼쪽 ' + JSON.stringify(desktop));
     await page.setViewportSize({ width: 390, height: 900 });
-    const mobileTools = await tools.boundingBox();
-    assert.ok(mobileTools.y + mobileTools.height <= (await bodyCanvas.boundingBox()).y, '모바일에서는 도구 안내가 그림판 위쪽');
+    const mobile = await measureWorkshop();
+    assert.equal(mobile.width, 390);
+    assert.ok(mobile.tools.bottom <= mobile.canvas.top, '모바일에서는 도구 안내가 그림판 위쪽 ' + JSON.stringify(mobile));
     await noOverflow();
     await page.setViewportSize({ width: 1440, height: 1100 });
     await tools.getByRole('button', { name: /도형/ }).click();
