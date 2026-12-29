@@ -3,7 +3,7 @@ export function resolvePrivateMedia(data, apiBase = "", origin = "http://localho
   if (Array.isArray(data)) return data.map(value => resolvePrivateMedia(value, apiBase, origin));
   if (!data || typeof data !== "object") return data;
   return Object.fromEntries(Object.entries(data).map(([key, value]) => {
-    if (["url", "thumbnailUrl", "publicUrl"].includes(key) && typeof value === "string"
+    if (["url", "thumbnailUrl", "coverUrl", "publicUrl"].includes(key) && typeof value === "string"
         && /^\/api\/v1\/files\/(attachments|uploads)\/\d+\/content$/.test(value)) {
       return [key, new URL(`${String(apiBase || origin).replace(/\/+$/, "")}${value}`, origin).href];
     }

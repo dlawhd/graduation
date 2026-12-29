@@ -7,6 +7,7 @@ import shop.esjh.memoryjar.entity.User;
 import shop.esjh.memoryjar.entity.jar.Jar;
 import shop.esjh.memoryjar.entity.jar.JarDailyDraw;
 import shop.esjh.memoryjar.entity.note.Note;
+import shop.esjh.memoryjar.entity.note.NoteAttachment;
 import shop.esjh.memoryjar.enums.jar.JarOpenMode;
 import shop.esjh.memoryjar.repository.jar.JarDailyDrawRepository;
 import shop.esjh.memoryjar.repository.jar.JarMemberRepository;
@@ -411,6 +412,18 @@ class JarDailyDrawServiceTest {
         when(jarDailyDrawRepository.findHistoryByJarId(eq(jarId), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(draw1, draw2)));
 
+        NoteAttachment video = mock(NoteAttachment.class);
+        when(video.getContentType()).thenReturn("video/mp4");
+        NoteAttachment photo = mock(NoteAttachment.class);
+        when(photo.getContentType()).thenReturn("image/jpeg");
+        when(photo.getNote()).thenReturn(note1);
+        when(photo.getId()).thenReturn(77L);
+        NoteAttachment second = mock(NoteAttachment.class);
+        when(second.getContentType()).thenReturn("image/png");
+        when(second.getNote()).thenReturn(note1);
+        when(noteAttachmentRepository.findAllByNote_NoteIdInOrderByNote_NoteIdAscSortOrderAsc(List.of(101L, 102L)))
+                .thenReturn(List.of(video, photo, second));
+
         // when
         DailyDrawHistoryResponse result = jarDailyDrawService.getHistory(
                 currentUserId,
@@ -427,6 +440,10 @@ class JarDailyDrawServiceTest {
         assertThat(result.items().get(0).title()).isEqualTo("오늘의 추억");
         assertThat(result.items().get(0).authorName()).isEqualTo("은서");
 
+        assertThat(result.items().get(0).coverUrl()).isEqualTo("/api/v1/files/attachments/77/content");
+        assertThat(result.items().get(1).coverUrl()).isNull();
+        verify(noteAttachmentRepository).findAllByNote_NoteIdInOrderByNote_NoteIdAscSortOrderAsc(anyList());
+        verifyNoMoreInteractions(noteAttachmentRepository);
         verify(jarDailyDrawRepository).findHistoryByJarId(eq(jarId), any(Pageable.class));
     }
 

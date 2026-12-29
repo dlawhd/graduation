@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { resolvePrivateMedia, isPrivateMediaSource, createMediaSessionCheck } from "./privateMedia.mjs";
 test("protected image and video addresses use the API origin without changing storage or blob addresses",()=>{
- const value={items:[{attachments:[{url:"/api/v1/files/attachments/12/content",thumbnailUrl:null},{url:"blob:https://frontend.invalid/abc"},{url:"https://storage.invalid/photo.png"}]}],publicUrl:"/api/v1/files/uploads/3/content"};
+ const value={items:[{coverUrl:"/api/v1/files/attachments/12/content",attachments:[{url:"/api/v1/files/attachments/12/content",thumbnailUrl:null},{url:"blob:https://frontend.invalid/abc"},{url:"https://storage.invalid/photo.png"}]}],publicUrl:"/api/v1/files/uploads/3/content"};
  const mapped=resolvePrivateMedia(value,"https://api.invalid","https://frontend.invalid");
+ assert.equal(mapped.items[0].coverUrl,"https://api.invalid/api/v1/files/attachments/12/content");
  assert.equal(mapped.items[0].attachments[0].url,"https://api.invalid/api/v1/files/attachments/12/content");
  assert.equal(mapped.items[0].attachments[1].url,value.items[0].attachments[1].url);
  assert.equal(mapped.items[0].attachments[2].url,value.items[0].attachments[2].url);

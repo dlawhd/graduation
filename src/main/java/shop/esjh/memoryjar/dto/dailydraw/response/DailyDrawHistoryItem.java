@@ -37,6 +37,9 @@ public record DailyDrawHistoryItem(
         LocalDate noteDate,
 
         // 추억 장소
-        String location
+        String location,
+
+        // 사진이 없으면 null, 있으면 열람 시 권한을 확인하는 대표 사진 경로
+        String coverUrl
 ) {
 }

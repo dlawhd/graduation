@@ -133,3 +133,154 @@
   .draw-art { width: min(100%, 38dvh); }
   .draw-letter p { max-width: 18em; }
 }
+
+/* 기록은 같은 자리에 두고 왼쪽 편지만 교체한다. */
+.memory-paper.is-book {
+  --paper: #fffaf1;
+  --ink: #273f2a;
+  --line: #e7deca;
+  --gap: clamp(20px, 3vw, 36px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: min(100%, 62rem);
+  color: var(--ink);
+  border-radius: clamp(24px, 3vw, 36px);
+  box-shadow: 0 18px 70px #17291e33;
+}
+.memory-draw-dialog:has(.is-book) { background: #273b26a1; backdrop-filter: blur(14px); }
+.memory-paper.is-book > header { padding: 22px 58px 0; }
+.memory-paper.is-book > header h2 { margin: 0; font-size: clamp(22px, 2.7vw, 34px); }
+.is-book .memory-paper-body {
+  padding: 24px var(--gap) 28px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.draw-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 57%) minmax(0, 43%);
+  height: min(435px, 100dvh - 178px);
+  min-height: 320px;
+}
+.draw-stage, .draw-rows {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c4c6ab transparent;
+}
+.draw-stage { padding-right: var(--gap); }
+.draw-stage:only-child { grid-column: 1/-1; padding: 0; }
+.draw-stage:only-child .draw-letter { margin: auto; }
+.draw-stage:not(:only-child) .draw-art { width: min(68%, 29dvh, 235px); }
+.draw-stage:not(:only-child) .draw-letter h3 { font-size: clamp(21px, 2vw, 26px); }
+.draw-stage:not(:only-child) .draw-letter p { font-size: 16px; }
+.draw-finished, .draw-stage:not(:only-child) .draw-letter {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.draw-finished img { width: clamp(80px, 13dvh, 114px); margin-bottom: 18px; }
+.draw-layout h3 { font-size: clamp(22px, 2vw, 26px); font-weight: 850; line-height: 1.35; letter-spacing: -.04em; }
+.draw-finished h3 { font-size: clamp(23px, 2.45vw, 31px); text-wrap: balance; }
+.draw-finished p { margin-top: 10px; color: #646961; font-size: clamp(15px, 1.48vw, 18px); }
+.draw-actions { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+.draw-finished .draw-actions { margin-top: 30px; justify-content: center; }
+.draw-actions button, .draw-back, .draw-today {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 750;
+  color: #14573e;
+}
+.draw-actions button {
+  border-radius: 999px;
+  border: 1.5px solid #bfd4b9;
+  padding: 10px 21px;
+  line-height: 1.35;
+  transition: background var(--jar-fast);
+}
+.draw-finished button { padding: 13px 26px; font-size: 18px; }
+.draw-actions button:first-child { background: var(--jar-primary); border-color: transparent; color: #fff; }
+.draw-actions button:first-child:hover { background: #064c36; }
+.draw-actions button:disabled { opacity: .6; }
+.draw-history {
+  border-left: 1px solid var(--line);
+  padding-left: var(--gap);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.draw-history-title { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 16px; }
+.draw-history-title span { background: #e7efdf; color: #28502d; padding: 3px 13px; border-radius: 99px; font-weight: 750; }
+.draw-rows { display: grid; gap: 10px; }
+.draw-rows button {
+  display: grid;
+  grid-template-columns: clamp(68px, 7.4vw, 94px) minmax(0,1fr);
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 12px;
+  transition: background var(--jar-fast);
+}
+.draw-rows button:hover, .draw-actions button + button:hover { background: #f1f3e8; }
+.draw-rows button[aria-pressed="true"] { background: #e8efdd; border-color: transparent; }
+.draw-layout button:focus-visible { outline: 3px solid #b77c2b; outline-offset: -3px; }
+.draw-summary strong, .draw-preview h3, .draw-byline { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.draw-summary strong { font-size: 18px; font-weight: 800; }
+.draw-summary time { color: #656a63; font-size: 15px; }
+.draw-cover, .draw-thumb { background: #f6ecdb; border-radius: 14px; overflow: hidden; aspect-ratio: 4/3; }
+.draw-cover { height: clamp(100px, 100dvh - 410px, 207px); aspect-ratio: auto; border-radius: 21px; margin: 3px 0 10px; }
+.draw-thumb img, .draw-cover img { width: 100%; height: 100%; object-fit: cover; }
+.draw-layout img.draw-placeholder { object-fit: contain; height: 72%; position: relative; top: 14%; }
+.draw-cover:has(.draw-placeholder) { background: repeating-linear-gradient(#fbf2e2 0 27px, #efe4cc 27px 28px); }
+.draw-excerpt { color: #505850; margin: 4px 0 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+.draw-byline { color: #646b62; font-size: 14px; }
+.draw-byline svg { display: inline; vertical-align: text-bottom; margin-right: 4px; width: 16px; height: 17px; }
+.draw-preview .draw-actions { margin-top: 12px; }
+@media (max-width: 800px), (max-height: 510px) {
+  .memory-draw-dialog:has(.is-book) { padding: 10px; }
+  .memory-paper.is-book { width: min(100%, 33rem); max-height: calc(100dvh - 20px); }
+  .memory-paper.is-book > header { padding: 20px 45px 14px; }
+  .memory-paper.is-book > header button { top: 9px; right: 8px; width: 40px; height: 40px; }
+  .is-book .memory-paper-body { padding: 0 18px 20px; }
+  .draw-layout { display: block; height: auto; min-height: 0; }
+  .draw-stage { overflow: visible; padding: 0; }
+  .draw-layout[data-selected="true"] .draw-history { display: none; }
+  .draw-history { padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); margin-top: 22px; }
+  .draw-history-title { margin: 0 0 12px; }
+  .draw-history-title h3 { font-size: 19px; }
+  .draw-rows { overflow: visible; }
+  .draw-rows button { padding: 9px; gap: 10px; grid-template-columns: 62px minmax(0,1fr); border-radius: 16px; }
+  .draw-summary strong { font-size: 16px; }
+  .draw-finished img { width: 80px; margin: 6px auto 12px; }
+  .draw-finished h3 { font-size: clamp(19px, 5.6vw, 24px); }
+  .draw-actions, .draw-finished .draw-actions { width: 100%; gap: 8px; margin-top: 18px; }
+  .draw-actions button, .draw-finished button { flex: 1 auto; font-size: 15px; padding: 10px; }
+  .draw-cover { height: auto; aspect-ratio: 1.6; }
+  .draw-back { font-size: 14px; }
+}
+
+/* 한 페이지(최대 5개)가 차면 행을 줄이고, 높이가 부족할 때는 목록 안에서 스크롤한다. */
+@media (min-width: 801px) and (min-height: 511px) {
+  .draw-rows:has(> :nth-child(4)) { gap: 7px; }
+  .draw-rows:has(> :nth-child(4)) button {
+    grid-template-columns: 66px minmax(0, 1fr);
+    padding: 8px 12px;
+    border-radius: 16px;
+  }
+  .draw-rows:has(> :nth-child(4)) .draw-summary strong { font-size: 16px; }
+  .draw-rows:has(> :nth-child(4)) .draw-summary time { font-size: 14px; }
+  .draw-history:has(nav) .draw-rows button {
+    grid-template-columns: 56px minmax(0, 1fr);
+    padding-block: 5px;
+    line-height: 1.35;
+  }
+  .draw-history nav { margin-top: 10px; }
+}

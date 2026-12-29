@@ -223,7 +223,8 @@ class JarDailyDrawControllerTest {
                                 2L,
                                 "은서",
                                 LocalDate.of(2026, 5, 1),
-                                "서울"
+                                "서울",
+                                "/api/v1/files/attachments/77/content"
                         )
                 ),
                 0,
@@ -245,6 +246,7 @@ class JarDailyDrawControllerTest {
                 .andExpect(jsonPath("$.data.items[0].drawId").value(1L))
                 .andExpect(jsonPath("$.data.items[0].noteId").value(100L))
                 .andExpect(jsonPath("$.data.items[0].title").value("오늘의 추억"))
+                .andExpect(jsonPath("$.data.items[0].coverUrl").value("/api/v1/files/attachments/77/content"))
                 .andExpect(jsonPath("$.data.items[0].authorName").value("은서"))
                 .andExpect(jsonPath("$.data.page").value(0))
                 .andExpect(jsonPath("$.data.size").value(20))

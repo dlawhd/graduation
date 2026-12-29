@@ -1,21 +1,17 @@
 import { useModalFocus } from "../hooks/useModalFocus";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getNoteDetail } from "../../../api/noteApi";
 import "./memoryDraw.css";
-import { formatNoteDateOnly } from "../utils/jarDetailDateUtils";
+import { useRequestGate } from "../../../api/useRequestGate";
+import envelope from "./drawEnvelope.svg";
 
 // 저금통 배경과 관계없이 공통 대화상자의 색상과 버튼을 사용한다.
 const outlineButton = "min-h-11 border-emerald-200 bg-white text-[var(--jar-primary)] hover:bg-[var(--jar-tint)]";
 const drawStyles = {
-  panel: "border-emerald-100 bg-white text-[var(--jar-ink)]",
   softCard: "border-emerald-100 bg-white hover:bg-emerald-50",
   emptyBox: "border-emerald-100 bg-[var(--jar-tint)] text-[var(--jar-ink)]",
   hintBox: "border-emerald-100 bg-emerald-50 text-emerald-900",
-  infoBox: "bg-[var(--jar-tint)] text-[var(--jar-ink)]",
-  countChip: "bg-[var(--jar-tint)] text-[var(--jar-primary)]",
-  activeChip: "bg-[var(--jar-primary)] text-white",
-  primaryButton: "min-h-11 bg-[var(--jar-primary)] text-white hover:bg-emerald-900",
 };
 
 /*
@@ -30,11 +26,15 @@ const drawStyles = {
  * - 이미 뽑은 추억이 있으면 결과 카드와 뽑기 기록을 보여준다.
  * - 뽑기 기록을 누르면 해당 쪽지 상세 정보를 다시 불러와서 보여준다.
  */
- export default function MemoryDrawModal({
-   open,
+export default function MemoryDrawModal({ open, ...props }) {
+  // 닫은 기록이나 다른 저금통의 요청이 다음 창에 남지 않도록 세션을 분리한다.
+  return open ? <DrawSession key={props.jar?.jarId ?? props.jar?.id} {...props} /> : null;
+}
+
+function DrawSession({
    jar,
    today,
-   history,
+   history = [],
    historyPagination,
    onHistoryPageChange,
    loading,
@@ -81,14 +81,41 @@ const drawStyles = {
    // 기록 상세 조회에 실패했을 때 보여줄 안내 문구다.
    const [selectedHistoryError, setSelectedHistoryError] = useState("");
 
-   // 완료 화면에서 "뽑기 기록 보기"를 눌렀을 때 오른쪽 기록 영역으로 이동하기 위한 ref다.
-   const historyPanelRef = useRef(null);
+   const gate = useRequestGate(jar?.isOpen);
+   const stageRef = useRef(null);
+   const backRef = useRef(null);
+   const bodyRef = useRef(null);
+   const lastRow = useRef(null);
+   const scroll = useRef(0);
 
-   function handleScrollToDrawHistory() {
-     historyPanelRef.current?.scrollIntoView({
-       behavior: "smooth",
-       block: "start",
-     });
+   // 모바일은 목록과 미리보기를 번갈아 보여주므로 돌아올 때 읽던 위치와 초점을 복구한다.
+   useLayoutEffect(() => {
+     if (selectedHistoryItem) {
+       if (stageRef.current) stageRef.current.scrollTop = 0;
+       if (lastRow.current && !lastRow.current.getClientRects().length) {
+         bodyRef.current.scrollTop = 0;
+         backRef.current?.focus({ preventScroll: true });
+       }
+     } else if (lastRow.current) {
+       bodyRef.current.scrollTop = scroll.current;
+       lastRow.current.focus({ preventScroll: true });
+       lastRow.current = null;
+     }
+   }, [selectedHistoryItem]);
+
+   function returnToOverview() {
+     gate.begin();
+     setSelectedHistoryItem(null);
+     setSelectedHistoryNote(null);
+     setSelectedHistoryError("");
+     setSelectedHistoryLoading(false);
+   }
+
+   function reloadPreview() {
+     if (selectedHistoryItem && selectedHistoryItem.noteId !== today?.dailyDraw?.note?.noteId) {
+       return handleSelectHistoryItem(selectedHistoryItem);
+     }
+     return onReload?.();
    }
 
    // 응답이 먼저 와도 편지가 펼쳐질 때까지 결과를 가린다. 모션 축소 시에는 즉시 표시한다.
@@ -117,8 +144,15 @@ const drawStyles = {
     * - history item은 목록용 요약 데이터라서 attachments가 없을 수 있다.
     * - 사진은 note 상세 데이터에 들어있는 attachments를 써야 안정적으로 보인다.
     */
-   async function handleSelectHistoryItem(item) {
-     if (!item?.noteId) return;
+   async function handleSelectHistoryItem(item, row) {
+     if (!item?.noteId || (row && item.noteId === selectedHistoryItem?.noteId)) return;
+     if (row) {
+       lastRow.current = row;
+       scroll.current = bodyRef.current.scrollTop;
+     }
+     // 연속 선택 시 느리게 도착한 응답이 현재 쪽지를 덮지 않도록 한다.
+     const isCurrent = gate.begin();
+     setSelectedHistoryLoading(false);
 
      // 우선 어떤 기록을 선택했는지 저장한다.
      setSelectedHistoryItem(item);
@@ -130,56 +164,32 @@ const drawStyles = {
      const todayNote = today?.dailyDraw?.note;
 
      if (todayNote && Number(todayNote.noteId) === Number(item.noteId)) {
-       setSelectedHistoryNote(todayNote);
        return;
      }
 
      const currentJarId = jar?.jarId ?? jar?.id;
-
-     if (!currentJarId) {
-       setSelectedHistoryNote({
-         noteId: item.noteId,
-         title: item.title,
-         authorId: item.authorId,
-         authorName: item.authorName,
-         noteDate: item.noteDate,
-         location: item.location,
-         content: item.content,
-         attachments: Array.isArray(item.attachments) ? item.attachments : [],
-       });
-       return;
-     }
+     if (!currentJarId) return;
 
      setSelectedHistoryLoading(true);
 
      try {
        const detail = await getNoteDetail(currentJarId, item.noteId);
-       setSelectedHistoryNote(detail || null);
+       if (!isCurrent()) return;
+       if (!detail) throw new Error("빈 쪽지 응답");
+       setSelectedHistoryNote(detail);
      } catch (e) {
        // 상세 조회가 실패해도 화면이 깨지지 않게 요약 정보라도 보여준다.
-       setSelectedHistoryNote({
-         noteId: item.noteId,
-         title: item.title,
-         authorId: item.authorId,
-         authorName: item.authorName,
-         noteDate: item.noteDate,
-         location: item.location,
-         content: item.content,
-         attachments: Array.isArray(item.attachments) ? item.attachments : [],
-       });
-
+       if (!isCurrent()) return;
        setSelectedHistoryError(
          "선택한 기록의 상세 정보를 불러오지 못해서 요약 정보만 보여줘요."
        );
      } finally {
-       setSelectedHistoryLoading(false);
+       if (isCurrent()) setSelectedHistoryLoading(false);
      }
    }
 
-   // Hook 선언이 끝난 뒤에 open 체크를 해야 한다.
    const dialogRef = useRef(null);
-   useModalFocus(open, false, dialogRef, onClose);
-   if (!open) return null;
+   useModalFocus(true, false, dialogRef, onClose);
 
    // 오늘 뽑기 결과를 안전하게 꺼낸다.
    // today는 부모 컴포넌트가 넘겨준 dailyDrawToday 값이다.
@@ -196,26 +206,8 @@ const drawStyles = {
    // 기록을 선택했으면 상세 조회로 가져온 selectedHistoryNote를 우선 사용한다.
    // 아무 기록도 선택하지 않았으면 오늘 뽑힌 쪽지 todayNote를 사용한다.
    const note = selectedHistoryItem
-     ? selectedHistoryNote ?? {
-         noteId: selectedHistoryItem.noteId,
-         title: selectedHistoryItem.title,
-         authorId: selectedHistoryItem.authorId,
-         authorName: selectedHistoryItem.authorName,
-         noteDate: selectedHistoryItem.noteDate,
-         location: selectedHistoryItem.location,
-         content: selectedHistoryItem.content,
-         attachments: Array.isArray(selectedHistoryItem.attachments)
-           ? selectedHistoryItem.attachments
-           : [],
-       }
+     ? (todayNote?.noteId === selectedHistoryItem.noteId ? todayNote : selectedHistoryNote ?? selectedHistoryItem)
      : todayNote;
-
-   // 오늘 카드에 이미지가 있으면 대표 이미지로 사용한다.
-   const coverImage = Array.isArray(note?.attachments)
-     ? note.attachments.find((attachment) =>
-         attachment?.contentType?.startsWith("image/")
-       )
-     : null;
 
    /*
     * 오늘의 추억 한 장 상태 계산
@@ -251,8 +243,9 @@ const drawStyles = {
      !hasRemainingNotes &&
      drawnCount > 0;
    const showLetter = jar?.isOpen && !loading && !error && (canReceiveTodayMemory || hasNoDrawableNotes);
-   // 뽑기 기록이 있으면 아래 목록을 읽을 공간을 확보한다.
+   // 뽑기 기록이 있으면 목록을 읽을 공간을 확보한다.
    const compact = drawAnimationPlaying || (showLetter && !history.length);
+   const book = jar?.isOpen && !compact && !loading && !error;
 
    return createPortal(
      <div
@@ -260,9 +253,9 @@ const drawStyles = {
        className="memory-draw-dialog fixed inset-0 z-[9993] flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/70 px-4 py-4 backdrop-blur-sm sm:py-6"
        onMouseDown={onClose}
      >
-       <div className={`memory-paper ${compact ? "is-letter" : ""}`} onMouseDown={event => event.stopPropagation()}>
+       <div className={`memory-paper ${compact ? "is-letter" : book ? "is-book" : ""}`} onMouseDown={event => event.stopPropagation()}>
          <header>
-           <p>MEMORY DRAW</p>
+           {!book && <p>MEMORY DRAW</p>}
            <h2>오늘의 추억 한 장</h2>
            <button type="button" onClick={onClose} aria-label="닫기">
              <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -270,7 +263,7 @@ const drawStyles = {
              </svg>
            </button>
          </header>
-         <div className="memory-paper-body">
+         <div className="memory-paper-body" ref={bodyRef}>
            {drawAnimationPlaying ? (
              <DrawLetter opening />
            ) : <>
@@ -331,278 +324,78 @@ const drawStyles = {
              </div>
            )}
 
-           {showLetter && (
-             <DrawLetter empty={hasNoDrawableNotes} remaining={remainingCount} received={drawnCount}
-               busy={drawing} onDraw={handleMemoryDrawClick} onClose={onClose} />
-           )}
-
-           {/* 열린 저금통 + 더 이상 받을 쪽지가 없을 때 */}
-           {jar?.isOpen && !loading && !error && isAllMemoriesReceived && (
-             <div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
-               <article className={`rounded-[30px] border p-8 text-center ${drawStyles.panel}`}>
-                 <div className="mb-4 text-5xl">🎉</div>
-
-                 <h3 className="text-2xl font-black text-[var(--jar-ink)]">
-                   모든 추억을 다 열어봤어요
-                 </h3>
-
-                 <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-slate-500">
-                   저금통에 담겨 있던 추억 쪽지를 모두 꺼내봤어요.
-                   이제는 뽑기 기록에서 지난 추억을 다시 보거나
-                   댓글과 채팅으로 이야기를 이어갈 수 있어요.
-                 </p>
-
-                 <div className="mt-4 flex flex-wrap justify-center gap-2">
-                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.countChip}`}>
-                     전체 추억 {totalDrawableCount}개
-                   </span>
-
-                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.activeChip}`}>
-                     받은 추억 {drawnCount}개
-                   </span>
-                 </div>
-
-                 <div className="mt-6 flex flex-wrap justify-center gap-2">
-
-
-                   <button
-                     type="button"
-                     onClick={onOpenAllNotes}
-                     className={`rounded-2xl px-4 py-2 text-sm font-bold shadow-sm transition hover:scale-[1.01] ${drawStyles.primaryButton}`}
-                   >
-                     전체 추억 보러가기
-                   </button>
-
-                   <button
-                     type="button"
-                     onClick={onOpenChat}
-                     className={`rounded-2xl border px-4 py-2 text-sm font-bold transition ${outlineButton}`}
-                   >
-                     채팅하러가기
-                   </button>
-                 </div>
-               </article>
-
-               <aside
-                 ref={historyPanelRef}
-                 className={`rounded-[30px] border p-5 ${drawStyles.panel}`}
-               >
-                 <div className="mb-4 flex items-center justify-between">
-                   <div>
-                     <p className="text-sm font-black text-[var(--jar-ink)]">
-                       뽑기 기록
-                     </p>
-                     <p className="mt-1 text-xs text-slate-500">
-                       지금까지 받은 오늘의 추억들이에요.
-                     </p>
-                   </div>
-
-                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.countChip}`}>
-                     {historyPagination?.totalElements ?? history.length}개
-                   </span>
-                 </div>
-
-                 {history.length === 0 && (
-                   <div className={`rounded-2xl border px-4 py-6 text-center text-sm ${drawStyles.emptyBox}`}>
-                     아직 뽑기 기록이 없어요.
-                   </div>
+           {jar?.isOpen && !loading && !error && (
+             <div className="draw-layout" data-selected={Boolean(selectedHistoryItem)}>
+               <div className="draw-stage" ref={stageRef} aria-live="polite">
+                 {showLetter && (
+                   <DrawLetter empty={hasNoDrawableNotes} remaining={remainingCount} received={drawnCount}
+                     busy={drawing} onDraw={handleMemoryDrawClick} onClose={onClose} />
                  )}
-
-                 {history.length > 0 && (
-                   <div className="space-y-3">
-                     {history.map((item) => (
-                       <button
-                         key={item.drawId}
-                         type="button"
-                         onClick={() => handleSelectHistoryItem(item)}
-                         className={`w-full rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md ${drawStyles.softCard}`}
-                       >
-                         <div className="mb-2 flex flex-wrap items-center gap-2">
-                           <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${drawStyles.activeChip}`}>
-                             {item.drawDate}
-                           </span>
-
-                           {item.noteDate && (
-                             <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${drawStyles.countChip}`}>
-                               {formatNoteDateOnly(item.noteDate)}
-                             </span>
-                           )}
-                         </div>
-
-                         <p className="text-sm font-black text-[var(--jar-ink)]">
-                           {item.title || "제목 없는 추억"}
-                         </p>
-
-                         <p className="mt-1 text-xs text-slate-500">
-                           {item.authorName || `사용자 ${item.authorId}`}
-                           {item.location && <span className="block break-words">장소 {item.location}</span>}
-                         </p>
-                       </button>
-                     ))}
-                   </div>
-                 )}
-                 {historyPager}
-               </aside>
-             </div>
-           )}
-
-           {/* 열린 저금통 + 오늘 뽑은 쪽지가 있을 때 */}
-           {jar?.isOpen && !loading && !error && !note && !isAllMemoriesReceived && history.length > 0 && (
-             <aside className={`mt-5 rounded-[30px] border p-6 ${drawStyles.panel}`}>
-               <h3 className="mb-3 text-sm font-black text-[var(--jar-ink)]">
-                 이전 뽑기 기록 ({historyPagination?.totalElements ?? history.length}개)
-               </h3>
-               <div className="space-y-3">
-                 {history.map((item) => (
-                   <button key={item.drawId} type="button" onClick={() => handleSelectHistoryItem(item)}
-                     className={`w-full rounded-2xl border p-4 text-left ${drawStyles.softCard}`}>
-                     <p className="text-xs text-slate-500">{item.drawDate}</p>
-                     <p className="text-sm font-black text-[var(--jar-ink)]">{item.title || "제목 없는 추억"}</p>
-                   </button>
-                 ))}
-               </div>
-               {historyPager}
-             </aside>
-           )}
-
-           {jar?.isOpen && !loading && !error && note && (
-             <div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
-               {/* 결과 카드 */}
-               <article className={`overflow-hidden rounded-[30px] border ${drawStyles.panel}`}>
-                 {coverImage ? (
-                   <img
-                     src={coverImage.thumbnailUrl || coverImage.url}
-                     alt={note.title || "뽑힌 추억 이미지"}
-                     className="h-64 w-full object-cover"
-                   />
-                 ) : (
-                   <div className={`flex h-64 items-center justify-center ${drawStyles.infoBox}`}>
-                     <div className="text-center">
-                       <p className="text-sm font-bold text-slate-500">
-                         이미지 없이 공개된 추억이에요
-                       </p>
+                 {/* 열린 저금통 + 더 이상 받을 쪽지가 없을 때 */}
+                 {isAllMemoriesReceived && (
+                   <article className="draw-finished">
+                     <img src={envelope} alt="" width="110" height="108" />
+                     <h3>모든 추억을 다 열어봤어요</h3>
+                     <p>{history.length ? "기록을 누르면 추억이 다시 열려요." : "함께한 순간은 언제든 다시 볼 수 있어요."}</p>
+                     <div className="draw-actions">
+                       <button type="button" onClick={onOpenAllNotes}>전체 추억 보기</button>
+                       <button type="button" onClick={onOpenChat}>채팅하기</button>
                      </div>
-                   </div>
+                   </article>
                  )}
-
-                 <div className="p-5">
-                   <div className="mb-3 flex flex-wrap items-center gap-2">
-                     {selectedDrawItem?.drawDate && (
-                       <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.countChip}`}>
-                         {selectedDrawItem.drawDate}
-                       </span>
-                     )}
-
-                     {note.noteDate && (
-                       <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.activeChip}`}>
-                         추억 날짜 {formatNoteDateOnly(note.noteDate)}
-                       </span>
-                     )}
-
-                     {note.location && (
-                       <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.countChip}`}>
-                         {note.location}
-                       </span>
-                     )}
-                   </div>
-
-                   <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[var(--jar-primary)]">
-                     {selectedHistoryItem ? "이전에 받은 추억" : "오늘 받은 추억"}
-                   </p>
-
-                   <h3 className="text-2xl font-black text-[var(--jar-ink)]">
-                     {note.title || "제목 없는 추억"}
-                   </h3>
-
-                   <p className="mt-3 line-clamp-4 text-sm leading-7 text-slate-600">
-                     {note.content || "내용이 없는 추억이에요."}
-                   </p>
-
-                   <p className="mt-3 text-xs font-bold text-slate-400">
-                     작성자: {note.authorName || `사용자 ${note.authorId}`}
-                   </p>
-
-                   <div className="mt-5 flex flex-wrap gap-2">
-                     <button
-                       type="button"
-                       onClick={() => onOpenNoteDetail?.(note.noteId)}
-                       className={`rounded-2xl px-4 py-2 text-sm font-bold shadow-sm transition hover:scale-[1.01] ${drawStyles.primaryButton}`}
-                     >
-                       자세히 보기
-                     </button>
-
-                     <button
-                       type="button"
-                       onClick={onReload}
-                       className={`rounded-2xl border px-4 py-2 text-sm font-bold transition ${outlineButton}`}
-                     >
-                       새로고침
-                     </button>
-                   </div>
-                 </div>
-               </article>
-
-               {/* 공개 기록 */}
-               <aside
-                 ref={historyPanelRef}
-                 className={`rounded-[30px] border p-5 ${drawStyles.panel}`}
-               >
-                 <div className="mb-4 flex items-center justify-between">
-                   <div>
-                     <p className="text-sm font-black text-[var(--jar-ink)]">
-                       뽑기 기록
+                 {/* 열린 저금통 + 오늘 뽑은 쪽지가 있을 때 */}
+                 {note && (
+                   <article className="draw-preview" key={note.noteId} aria-busy={selectedHistoryLoading}>
+                     {selectedHistoryItem
+                       ? <button className="draw-back" type="button" onClick={returnToOverview} ref={backRef}>
+                           <DrawIcon name="back" /> 처음으로
+                         </button>
+                       : <p className="draw-today">오늘 받은 추억</p>}
+                     {/* 결과 카드 */}
+                     <DrawPhoto url={photoOf(note) || selectedHistoryItem?.coverUrl} large />
+                     <h3>{note.title || "제목 없는 추억"}</h3>
+                     <p className="draw-excerpt">{selectedHistoryLoading ? "추억을 불러오고 있어요…" :
+                       selectedHistoryError || note.content || "내용이 없는 추억이에요."}</p>
+                     <p className="draw-byline">
+                       {note.location && <DrawIcon name="pin" />}
+                       {[note.authorName, shortDate(note.noteDate || selectedDrawItem?.drawDate), note.location].filter(Boolean).join(" · ")}
                      </p>
-                     <p className="mt-1 text-xs text-slate-500">
-                       지금까지 받은 오늘의 추억들이에요.
-                     </p>
-                   </div>
-
-                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${drawStyles.countChip}`}>
-                     {historyPagination?.totalElements ?? history.length}개
-                   </span>
-                 </div>
-
-                 {history.length === 0 && (
-                   <div className={`rounded-2xl border px-4 py-6 text-center text-sm ${drawStyles.emptyBox}`}>
-                     아직 뽑기 기록이 없어요.
-                   </div>
-                 )}
-
-                 {history.length > 0 && (
-                   <div className="space-y-3">
-                     {history.map((item) => (
-                       <button
-                         key={item.drawId}
-                         type="button"
-                         onClick={() => handleSelectHistoryItem(item)}
-                         className={`w-full rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md ${drawStyles.softCard}`}
-                       >
-                         <div className="mb-2 flex flex-wrap items-center gap-2">
-                           <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${drawStyles.activeChip}`}>
-                             {item.drawDate}
-                           </span>
-
-                           {item.noteDate && (
-                             <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${drawStyles.countChip}`}>
-                               {formatNoteDateOnly(item.noteDate)}
-                             </span>
-                           )}
-                         </div>
-
-                         <p className="text-sm font-black text-[var(--jar-ink)]">
-                           {item.title || "제목 없는 추억"}
-                         </p>
-
-                         <p className="mt-1 text-xs text-slate-500">
-                           {item.authorName || `사용자 ${item.authorId}`}
-                           {item.location && <span className="block break-words">장소 {item.location}</span>}
-                         </p>
+                     <div className="draw-actions">
+                       <button type="button" onClick={() => onOpenNoteDetail?.(note.noteId)}>자세히 보기</button>
+                       <button type="button" disabled={selectedHistoryLoading} onClick={reloadPreview}>
+                         <DrawIcon name="refresh" />새로고침
                        </button>
-                     ))}
-                   </div>
+                     </div>
+                   </article>
                  )}
-                 {historyPager}
-               </aside>
+               </div>
+               {/* 공개 기록 */}
+               {!compact && (
+                 <aside className="draw-history" aria-label="뽑기 기록">
+                   <div className="draw-history-title">
+                     <h3>뽑기 기록</h3>
+                     <span>{historyPagination?.totalElements ?? history.length}개</span>
+                   </div>
+                   {!history.length && <p>아직 뽑기 기록이 없어요.</p>}
+                   <div className="draw-rows" key={historyPage}>
+                     {history.map(item => {
+                       const active = item.noteId === note?.noteId;
+                       const source = active ? note : item.noteId === todayNote?.noteId ? todayNote : item;
+                       return (
+                         <button type="button" key={item.drawId} aria-pressed={active}
+                           onClick={event => handleSelectHistoryItem(item, event.currentTarget)}>
+                           <DrawPhoto url={item.coverUrl || photoOf(source)} />
+                           <span className="draw-summary">
+                             <strong>{item.title || "제목 없는 추억"}</strong>
+                             <time dateTime={item.drawDate} title={item.drawDate}>{shortDate(item.drawDate, true)}</time>
+                           </span>
+                         </button>
+                       );
+                     })}
+                   </div>
+                   {historyPager}
+                 </aside>
+               )}
              </div>
            )}
            </>}
@@ -612,6 +405,39 @@ const drawStyles = {
      document.body
    );
  }
+
+// 서버 날짜는 한국 달력 날짜이므로 브라우저 시간대로 변환하지 않는다.
+function shortDate(value, compact = false) {
+  if (!value) return "";
+  const parts = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!parts) return value;
+  return compact ? parts[2] + ". " + parts[3] + "." : Number(parts[2]) + "월 " + Number(parts[3]) + "일";
+}
+
+function photoOf(note) {
+  const image = note?.attachments?.find(file => file.contentType?.startsWith("image/") && (file.thumbnailUrl || file.url));
+  return image?.thumbnailUrl || image?.url;
+}
+
+// 사진이 없는 쪽지나 열람할 수 없게 된 파일은 편지 그림으로 표시한다.
+function DrawPhoto({ url, large }) {
+  const [failed, setFailed] = useState(null);
+  return <div className={large ? "draw-cover" : "draw-thumb"}>
+    {url && failed !== url
+      ? <img src={url} alt="" loading={large ? "eager" : "lazy"} decoding="async" onError={() => setFailed(url)} />
+      : <img className="draw-placeholder" src={envelope} alt="" />}
+  </div>;
+}
+
+const paths = {
+  back: "M20 12H4m7-7-7 7 7 7",
+  refresh: "M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 16-1l1 2M3 14l1 2a8.5 8.5 0 0 0 16-1",
+  pin: "M12 22s8-8 8-13a8 8 0 0 0-16 0c0 5 8 13 8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+};
+function DrawIcon({ name }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+    strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>;
+}
 
  // 빈 저금통과 뽑기 전후에 같은 그림을 사용하고, 개봉할 때만 덮개와 편지를 따로 움직인다.
  function DrawLetter({ empty, opening, remaining, received, busy, onDraw, onClose }) {

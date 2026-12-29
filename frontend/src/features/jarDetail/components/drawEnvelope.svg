@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 136" fill="none">
+  <defs>
+    <linearGradient id="paper" x2=".4" y2="1">
+      <stop stop-color="#fff4d8"/><stop offset="1" stop-color="#f4d7af"/>
+    </linearGradient>
+    <radialGradient id="seal" cx=".34" cy=".2" r=".85">
+      <stop stop-color="#ffada0"/><stop offset="1" stop-color="#dc6255"/>
+    </radialGradient>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#8b4a23" flood-opacity=".27"/>
+    </filter>
+  </defs>
+  <path d="M45 27l-5-10m27 1 1-12m21 20 8-10" stroke="#a3914b" stroke-linecap="round" stroke-width="5"/>
+  <g filter="url(#shadow)">
+    <rect x="9" y="39" width="122" height="86" rx="14" fill="url(#paper)"/>
+    <path d="M13 120 60 80q10-8 20 0l47 40" stroke="#dfb789" stroke-width="2"/>
+    <path d="M13 122 60 82q10-8 20 0l46 40" stroke="#fff0cb" stroke-width="2"/>
+    <path d="M10 49Q12 39 23 39H117Q129 39 130 49L78 90Q70 95 62 90Z" fill="url(#paper)" filter="url(#shadow)"/>
+    <path d="M70 77C54 61 36 88 70 101 104 88 86 61 70 77Z" fill="url(#seal)" filter="url(#shadow)"/>
+  </g>
+</svg>

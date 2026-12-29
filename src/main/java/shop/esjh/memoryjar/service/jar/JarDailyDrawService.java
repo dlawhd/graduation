@@ -23,7 +23,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
@@ -171,10 +173,22 @@ public class JarDailyDrawService {
         // 6. Daily Draw 기록을 최신 날짜순으로 조회한다.
         Page<JarDailyDraw> historyPage = jarDailyDrawRepository.findHistoryByJarId(jarId, pageable);
 
+        // 쪽지별 상세 조회 없이 현재 페이지의 첫 사진만 고른다. 저장소 주소는 노출하지 않는다.
+        List<Long> noteIds = historyPage.getContent().stream().map(draw -> draw.getNote().getNoteId()).toList();
+        Map<Long, String> covers = new HashMap<>();
+        if (!noteIds.isEmpty()) {
+            for (NoteAttachment file : noteAttachmentRepository
+                    .findAllByNote_NoteIdInOrderByNote_NoteIdAscSortOrderAsc(noteIds)) {
+                if (file.getContentType() != null && file.getContentType().startsWith("image/")) {
+                    covers.computeIfAbsent(file.getNote().getNoteId(), id -> toAttachmentResponse(file).url());
+                }
+            }
+        }
+
         // 7. 목록 아이템 DTO로 변환한다.
         List<DailyDrawHistoryItem> items = historyPage.getContent()
                 .stream()
-                .map(this::toHistoryItem)
+                .map(draw -> toHistoryItem(draw, covers.get(draw.getNote().getNoteId())))
                 .toList();
 
         return new DailyDrawHistoryResponse(
@@ -348,7 +362,7 @@ public class JarDailyDrawService {
     }
 
     // DailyDraw 히스토리 한 줄 DTO로 바꾼다.
-    private DailyDrawHistoryItem toHistoryItem(JarDailyDraw dailyDraw) {
+    private DailyDrawHistoryItem toHistoryItem(JarDailyDraw dailyDraw, String coverUrl) {
         Note note = dailyDraw.getNote();
 
         return new DailyDrawHistoryItem(
@@ -360,7 +374,8 @@ public class JarDailyDrawService {
                 note.getAuthor().getId(),
                 note.getAuthor().getName(),
                 note.getNoteDate(),
-                note.getLocation()
+                note.getLocation(),
+                coverUrl
         );
     }
 
