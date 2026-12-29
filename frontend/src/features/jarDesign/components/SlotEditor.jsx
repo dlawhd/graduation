@@ -59,7 +59,7 @@ function BadgeChoice({entry, selected, onChoose}) {
 }
 
 /** 선택한 원본/AI 이미지 위에 투입구를 배치하고 Draft에 위치·크기·모양을 저장하는 편집기다. */
-export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled, onContinue, onSaved, onBusyChange, onDirtyChange }) {
+export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled, onContinue, onSaved, onBusyChange, onDirtyChange, practice = false }) {
   const [savedSlot, setSavedSlot] = useState(() => storedSlot(draft));
   const body = getJarBody(draft.bodyStyle, draft.customBody);
   const [initialSlot] = useState(() => {
@@ -108,9 +108,10 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
   const locked = disabled || saving || blocked || !designReady;
 
   useEffect(() => {
+    if (practice) return;
     onDirtyChange(dirty);
     return () => onDirtyChange(false);
-  }, [dirty, onDirtyChange]);
+  }, [dirty, onDirtyChange, practice]);
 
   /** 마우스·터치 모두 같은 좌표 변환을 사용하며, 드래그 중에는 서버에 요청하지 않는다. */
   function movePointer(event) {
@@ -148,7 +149,7 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
 
   /** 현재 선택 Snapshot을 함께 전송해 다른 후보로 바뀐 Draft에 잘못 저장하는 것을 막는다. */
   async function saveSlot() {
-    if (locked || !needsSave || requestInFlight.current) return;
+    if (practice || locked || !needsSave || requestInFlight.current) return;
     requestInFlight.current = true;
     setSaving(true);
     onBusyChange(true);
@@ -180,11 +181,13 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
     <section aria-label="동전 투입구 편집" className="slot-editor mt-6 rounded-[28px] border border-[#e7dece] bg-[#fffcf6] p-4 text-[#233b30] shadow-[0_12px_36px_#6b50300c] sm:p-7">
       <div className="grid items-start gap-5 md:grid-cols-[.94fr_1fr] lg:gap-9">
         <div className="min-w-0">
+          {!practice && <>
           <h3 className="text-2xl font-black tracking-tight sm:text-3xl">투입구 꾸미기</h3>
           <div aria-hidden="true" className="my-3 w-28 border-t-[3px] border-dashed border-[#d5b996]"/>
           <p id="slot-editor-help" className="mb-4 text-sm leading-6 text-[#645f51]">배지를 끌어 원하는 곳에 놓아 보세요.<span className="sr-only">방향키로도 움직일 수 있어요.</span></p>
           <FieldLetter topic="slot" />
-          <div role="group" aria-label="투입구 위치 편집 영역" aria-describedby="slot-editor-help" tabIndex={locked ? -1 : 0}
+          </>}
+          <div role="group" aria-label="투입구 위치 편집 영역" aria-describedby={practice ? "practice-tip" : "slot-editor-help"} tabIndex={locked ? -1 : 0}
             className="relative mx-auto aspect-square w-full max-w-[min(35dvh,320px)] touch-none overflow-hidden rounded-3xl bg-[#f3eee5] outline-offset-4 focus-visible:outline-emerald-700 md:max-w-[480px] cursor-move"
             onKeyDown={moveWithKeyboard}
             onPointerDown={(event) => {
@@ -210,7 +213,7 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
               {failedUrl === url && url ? "이미지를 불러오지 못했어요. 아래에서 다시 불러와 주세요." : "이미지를 불러오는 중이에요."}
             </div>}
           </div>
-          {!bodyOnly && failedUrl && <button type="button" onClick={() => void retryPreview()} disabled={saving || retrying || disabled}
+          {!practice && !bodyOnly && failedUrl && <button type="button" onClick={() => void retryPreview()} disabled={saving || retrying || disabled}
             className="mt-3 min-h-11 text-sm font-bold text-emerald-800 disabled:opacity-50">{retrying ? "불러오는 중..." : "이미지 다시 불러오기"}</button>}
         </div>
         <fieldset disabled={locked} className="min-w-0 self-center disabled:opacity-60">
@@ -247,10 +250,10 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
           <div className="mt-5 flex flex-wrap justify-end gap-2 text-sm font-bold">
             <button type="button" onClick={() => setSlot(current => normalizeSlot({ ...current, centerX: initialSlot.centerX, centerY: initialSlot.centerY }))}
               className="min-h-12 flex-auto rounded-2xl border border-[#cdd8cb] px-2 sm:flex-none sm:px-6">처음 위치로</button>
-            <button type="button" onClick={needsSave ? saveSlot : onContinue} disabled={locked}
+            {!practice && <button type="button" onClick={needsSave ? saveSlot : onContinue} disabled={locked}
               className="min-h-12 flex-auto rounded-2xl bg-[#315e49] px-3 text-white shadow-sm enabled:hover:bg-[#254d3b] disabled:opacity-60 sm:flex-none sm:px-7">
               {saving ? "저장 중..." : needsSave ? "투입구 저장" : "이름 붙이기 →"}
-            </button>
+            </button>}
           </div>
         </fieldset>
       </div>

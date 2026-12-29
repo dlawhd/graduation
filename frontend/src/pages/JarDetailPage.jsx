@@ -68,6 +68,7 @@ import {
 import TutorialSpotlight from "../features/onboarding/components/TutorialSpotlight";
 import useOnboarding from "../features/onboarding/hooks/useOnboarding";
 import useOnboardingReplay from "../features/onboarding/hooks/useOnboardingReplay";
+import { CHAT_REPLAY_KEY, ONBOARDING_REPLAY_STATE_KEY } from "../features/onboarding/constants/onboardingReplay";
 import {
   JAR_INVITE_TUTORIAL_STEPS,
 } from "../features/onboarding/constants/jarInviteTutorialSteps";
@@ -103,6 +104,8 @@ export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
   } = useOnboarding();
 
   const firstNoteButtonRef = useRef(null);
+  const chatButtonRef = useRef(null);
+  const [replayChatGuide, setReplayChatGuide] = useState(false);
 
   /*
    * DAILY_DRAW 안내에서 강조할
@@ -754,9 +757,27 @@ useEffect(() => {
   const dailyDrawGuideKey = ONBOARDING_TUTORIAL_KEY.DAILY_DRAW;
   const readyForReplay = !loading && !error && Number(jar?.jarId) === Number(jarId) &&
     !jarOpenCelebrationOpen && !editOpen && !inviteManageOpen && !memoryDrawOpen &&
-    !jarZoomOpen && !jarZoomDetailOpen && !jarChatOpen && !jarInfoOpen && !memberListOpen;
+    !jarZoomOpen && !jarZoomDetailOpen && !jarChatOpen && !jarInfoOpen && !memberListOpen && !noteComposerOpen;
+
+  // 다른 저금통으로 이동할 때 채팅을 자동으로 열거나 이전 초대 링크를 보여주지 않는다.
+  useEffect(() => {
+    setReplayChatGuide(false);
+    setJarChatOpen(false);
+    setInviteManageOpen(false);
+  }, [jarId, currentUserId]);
+  const replayInvite = useCallback(() => {
+    setInviteTutorialCreatedInviteId(null);
+    setInvitePage(1);
+    setInviteManageOpen(true);
+    // 도움말을 연 뒤 권한이 바뀌었을 수 있다. 상세 화면의 최신 역할로 폼 노출을 결정한다.
+    if (canManageInvites) openTutorial(ONBOARDING_TUTORIAL_KEY.JAR_INVITE, { force: true });
+  }, [canManageInvites, openTutorial, setInvitePage]);
+  // 도움말을 고른 것만으로 안 읽은 메시지가 읽음 처리되지 않도록 버튼만 강조한다.
+  const replayChat = useCallback(() => setReplayChatGuide(true), []);
   useOnboardingReplay(noteGuideKey, readyForReplay);
   useOnboardingReplay(dailyDrawGuideKey, readyForReplay);
+  useOnboardingReplay(ONBOARDING_TUTORIAL_KEY.JAR_INVITE, readyForReplay, replayInvite);
+  useOnboardingReplay(CHAT_REPLAY_KEY, readyForReplay, replayChat);
 
   const isDailyDrawTutorialOpen = activeTutorialKey === dailyDrawGuideKey;
   const isDailyDrawTutorialSaving = savingTutorialKey === dailyDrawGuideKey;
@@ -764,7 +785,8 @@ useEffect(() => {
   const currentGuideResult = noteGuideResult?.jarId === jarId &&
     noteGuideResult.userId === currentUserId ? noteGuideResult : null;
   const showNoteGuide = isNoteGuideReplay || (
-    !activeTutorialKey && !jar?.isOpen && jar?.myRole === "OWNER" &&
+    !activeTutorialKey && !replayChatGuide && !location.state?.[ONBOARDING_REPLAY_STATE_KEY] &&
+    !jar?.isOpen && jar?.myRole === "OWNER" &&
     (shouldShowTutorial(noteGuideKey) || currentGuideResult?.failed)
   );
 
@@ -1860,6 +1882,7 @@ function handleOpenMemoryDrawChat() {
  * 모달을 닫은 뒤 서버 기준 unread count를 다시 한 번 맞춰준다.
  */
 async function handleCloseJarChat() {
+  setReplayChatGuide(false);
   setJarChatOpen(false);
   await loadChatUnreadCount();
 }
@@ -2105,6 +2128,7 @@ async function handleViewOpenedJarNotes() {
   // 저금통 채팅 모달 열기 버튼
   const chatButton = (
     <button
+      ref={chatButtonRef}
       type="button"
       onClick={handleOpenJarChat}
       className={`relative w-full rounded-2xl border px-4 py-3 text-sm font-bold shadow-sm transition hover:scale-[1.02] ${palette.outlineButton}`}
@@ -2177,6 +2201,17 @@ async function handleViewOpenedJarNotes() {
         onComplete={() => void saveNoteGuide(currentGuideResult.status, currentGuideResult.noteSaved)}
       />
 
+      <TutorialSpotlight
+        isOpen={replayChatGuide && readyForReplay}
+        targetRef={chatButtonRef}
+        eyebrow="저금통 채팅 안내"
+        title="멤버들과 이야기해 보세요"
+        description="‘저금통 채팅’을 누르면 함께하는 사람들의 메시지를 읽고 답할 수 있어요."
+        completeLabel="채팅 열기"
+        skipLabel="안내 닫기"
+        onComplete={handleOpenJarChat}
+        onSkip={() => setReplayChatGuide(false)}
+      />
       <TutorialSpotlight
         isOpen={isDailyDrawTutorialOpen && readyForReplay}
         targetRef={dailyDrawTutorialButtonRef}
@@ -2337,7 +2372,7 @@ async function handleViewOpenedJarNotes() {
                   쪽지 확인
                 </button>
                 {chatButton}
-                {jar.isOpen && memoryDrawButton}
+                {(jar.isOpen || isDailyDrawTutorialOpen) && memoryDrawButton}
               </div>
             </nav>
           </>
@@ -2589,6 +2624,7 @@ async function handleViewOpenedJarNotes() {
 
         <JarChatModal
           open={jarChatOpen}
+          replayGuide={replayChatGuide}
           jar={jar}
           palette={palette}
           currentUserId={currentUserId}
@@ -2938,7 +2974,7 @@ async function handleViewOpenedJarNotes() {
 
           {!canManageInvites && (
             <div className={`rounded-2xl border border-dashed px-4 py-6 text-sm leading-7 ${modalPalette.emptyBox}`}>
-              초대 관리는 방장(OWNER) 또는 관리자(ADMIN)만 볼 수 있어요.
+              친구는 방장이나 관리자가 초대할 수 있어요. 저금통 채팅에서 초대 링크를 요청해 보세요.
             </div>
           )}
 

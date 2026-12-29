@@ -24,10 +24,10 @@ function ToolIcon({free}) {
 }
 
 /** 선택 방식별 작업을 따로 유지하고, 적용할 때만 기존 외곽선 API에 저장한다. */
-export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSaved,onBusyChange,onDirtyChange}) {
+export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSaved,onBusyChange,onDirtyChange,practice=false}) {
   const [saved] = useState(()=>normalizeCutoutRegions(draft.cutoutRegions?.length ? draft.cutoutRegions : draft.cutoutPoints));
   const [showResult, setShowResult] = useState(false);
-  const [choice,setChoice] = useState(saved.length ? "manual" : "keep");
+  const [choice,setChoice] = useState(practice || saved.length ? "manual" : "keep");
   const [manual,setManual] = useState({regions:saved,points:[],tool:"POINT"});
   const [automatic,setAutomatic] = useState(null);
   const [live,setLive] = useState([]);
@@ -41,7 +41,8 @@ export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSav
   const [detecting,setDetecting] = useState(false);
   const detection = useRef(null);
   useEffect(()=>()=>detection.current?.abort(),[]);
-  const {imageTextureUrl} = draftTextureUrls(draft);
+  // 연습에서는 예시 파일만 읽고 사용자의 작업 중인 저금통에 접근하지 않는다.
+  const imageTextureUrl = practice ? undefined : draftTextureUrls(draft).imageTextureUrl;
 
   const requestInFlightRef = useRef(false);
   const url = retryUrl || previewUrl || "";
@@ -60,9 +61,10 @@ export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSav
   const [controls,setControls] = useState(null);
 
   useEffect(()=>{
+    if (practice) return;
     onDirtyChange(dirty);
     return ()=>onDirtyChange(false);
-  },[dirty,onDirtyChange]);
+  },[dirty,onDirtyChange,practice]);
 
   // 한 획을 여러 번 저장하지 않고 끝난 시점에만 실행 취소 기록을 남긴다.
   function change(next) {
@@ -148,7 +150,7 @@ export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSav
   }
 
   async function saveCutout(nextRegions = regions) {
-    if (locked || requestInFlightRef.current) return;
+    if (practice || locked || requestInFlightRef.current) return;
     if (pending) {
       setError("그리고 있는 영역을 먼저 닫거나 되돌려 주세요.");
       return;
@@ -187,13 +189,13 @@ export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSav
     : choice==="keep" ? "이 모습으로 계속하기" : regions.length>1 ? "선택한 "+regions.length+"개 영역 적용하기" : "이 모양으로 계속하기";
 
   return <section className="cut-editor" aria-label="배경 지우기">
-    <h3>어떤 모습으로 담을까요?</h3>
+    {!practice && <h3>어떤 모습으로 담을까요?</h3>}
     {!editing && <FieldLetter topic="cut" />}
     <div className="cut-options">
       {options.map(([id,title])=><button key={id} type="button" disabled={locked || drawing} aria-pressed={choice===id}
         onClick={()=>choose(id)}>{title}{id==="auto" && <small className="block">단색 배경에 추천</small>}</button>)}
     </div>
-    <p className="cut-guide" role="status">{detecting ? "배경을 살펴보고 있어요…" : help}</p>
+    <p className="cut-guide" role="status">{practice && failedUrl ? "예시 그림을 불러오지 못했어요." : detecting ? "배경을 살펴보고 있어요…" : help}</p>
     <div className="cut-compare" role="group" aria-label="배경 제거 비교">
       <button type="button" aria-pressed={!showResult} onClick={() => setShowResult(false)}>내 그림</button>
       <button type="button" aria-pressed={showResult} onClick={() => setShowResult(true)} disabled={drawing}>완성될 모습</button>
@@ -234,8 +236,8 @@ export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSav
             : <p role="status">{failedUrl===url && url ? "이미지를 불러오지 못했어요." : "그림을 준비하고 있어요…"}</p>}
         </div>
         {error && <p className="cut-error" role="alert">{error}{choice==="auto" && <button type="button" className="stage-back" onClick={()=>choose("manual")}>직접 오려내기로 전환</button>}</p>}
-        {failedUrl===url && url ? <button className="cut-go" type="button" onClick={retryPreview} disabled={retrying||disabled}>이미지 다시 불러오기</button>
-        : <button className="cut-go" type="button" disabled={locked||drawing||(pending ? points.length<3 : !valid)}
+        {failedUrl===url && url ? !practice && <button className="cut-go" type="button" onClick={retryPreview} disabled={retrying||disabled}>이미지 다시 불러오기</button>
+        : (!practice || pending) && <button className="cut-go" type="button" disabled={locked||drawing||(pending ? points.length<3 : !valid)}
           onClick={()=>pending ? finish(points) : dirty ? saveCutout() : onContinue()}>{label}</button>}
         {editing && <p className="cut-tip">{pending ? "현재 "+points.length+"개 점을 이었어요." : "떨어진 부분은 새로 둘러 그리면 추가돼요."}</p>}
       </div>

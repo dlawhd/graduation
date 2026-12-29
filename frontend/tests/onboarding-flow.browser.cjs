@@ -113,14 +113,121 @@ async function expectReachable(page, selector) {
   }, selector);
 }
 
-async function replay(page, label) {
-  await page.getByRole("button", { name: /내정보/ }).click();
+async function openHelp(page) {
+  const menu = page.getByRole("button", { name: "모바일 메뉴 열기", exact: true });
+  if (await menu.isVisible()) await menu.click();
+  else await page.getByRole("button", { name: /내정보/ }).click();
   await page.getByRole("button", { name: /이용 방법/ }).first().click();
-  await page.getByRole("button", { name: new RegExp(label) }).click();
+  const dialog = page.getByRole("dialog", { name: "어떤 방법을 다시 볼까요?" });
+  await dialog.waitFor();
+  return dialog;
+}
+
+async function replay(page, label) {
+  const help = await openHelp(page);
+  await help.getByRole("button", { name: label, exact: true }).click();
+}
+
+// 안내를 모두 건너뛴 새 계정에서도 12개 항목이 동작하고, 예시는 실제 데이터에 쓰지 않는다.
+async function exerciseHelp(browser) {
+  const { page, context, errors, progress } = await openApp(browser, { width: 1366, height: 720 });
+  progress.set("WELCOME", { tutorialKey: "WELCOME", handled: true, status: "SKIPPED" });
+  const writes = [];
+  page.on("request", req => {
+    if (new URL(req.url()).pathname.startsWith("/api/") && req.method() !== "GET") writes.push(req.url());
+  });
+  await page.goto(base + "/jars");
+  const dialog = page.locator("dialog.help-post");
+  const button = name => dialog.getByRole("button", { name, exact: true });
+  const search = dialog.getByRole("searchbox");
+  await openHelp(page);
+  const options = dialog.locator(".help-topic");
+  assert.equal(await options.count(), 12);
+  await expectReachable(page, ".help-topic");
+  await search.fill("없는 단어");
+  await dialog.getByText(/일치하는 기능이 없어요/).waitFor();
+  await search.fill("aI변환");
+  assert.equal(await options.count(), 1);
+  await search.press("Enter");
+  const inside = dialog.getByRole("radio", { name: "안쪽 그림만 변환" });
+  await dialog.getByText("안쪽 그림만 변환", { exact: true }).click();
+  assert.ok(await inside.isChecked());
+  await dialog.locator('.scope-stage [data-mode="inside"]').waitFor();
+  await dialog.getByText("지금 모습 그대로", { exact: true }).click();
+  assert.ok(await dialog.getByRole("radio", { name: "지금 모습 그대로" }).isChecked());
+  await dialog.locator('.scope-stage [data-mode="original"]').waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await search.inputValue(), "aI변환");
+  await button("검색어 지우기").click();
+  await button("이용 방법 선택창 닫기").click();
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openHelp(page);
+  assert.equal(await page.evaluate(() => document.body.style.overflow), "hidden");
+  const back = async () => {
+    assert.equal(await dialog.locator(".help-workspace").evaluate(el => el.scrollWidth <= el.clientWidth), true);
+    await expectReachable(page, ".help-close");
+    await button("이용 방법 목록으로").click();
+    await search.waitFor();
+  };
+  await button("직접 그리기").click();
+  await button("도형 ⌄").click();
+  await page.getByRole("button", { name: "둥근 틀", exact: true }).click();
+  await button("틀 선택하기").click();
+  await button("틀 수정하기").click();
+  assert.ok(await button("틀 선택하기").isEnabled());
+  await back();
+  await button("배경 제거").click();
+  await button("자유 선택").click();
+  await button("점 잇기").click();
+  const canvas = dialog.getByRole("application", { name: "저금통 본체 선택 영역" });
+  for (const [x, y] of [[70, 60], [180, 60], [130, 170]]) await canvas.click({ position: { x, y } });
+  await button("영역 완성하기").click();
+  await button("영역 1 삭제").waitFor();
+  await button("완성될 모습").click();
+  await dialog.locator(".cut-result img").first().waitFor();
+  await back();
+  await button("투입구 설정").click();
+  const slider = dialog.getByRole("slider", { name: "투입구 크기" });
+  const initial = Number(await slider.inputValue());
+  await button("배지 크게").click();
+  assert.ok(Number(await slider.inputValue()) > initial);
+  await dialog.getByRole("group", { name: "투입구 위치 편집 영역" }).press("ArrowRight");
+  await button("처음 위치로").click();
+  await back();
+  await button("3D 보기").click();
+  await button("3D로 보기").click();
+  await button("정면으로").waitFor();
+  await button("2D로 보기").click();
+  await back();
+  for (const [name, action] of [
+    ["첫 쪽지 쓰기", ["미리보기 보기", "제출 확인으로", "저금통에 넣기 연습"]],
+    ["친구 초대", ["초대코드 만들기 연습"]],
+    ["저금통 채팅", ["전송 연습"]],
+    ["오늘의 추억 한 장", ["추억 쪽지 뽑기"]],
+  ]) {
+    await button(name).click();
+    for (const label of action) await button(label).click();
+    await button("다시 연습하기").click();
+    await back();
+  }
+  assert.deepEqual(writes, []);
+  await expectReachable(page, ".help-close, .help-search input");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert.notEqual(await page.evaluate(() => document.body.style.overflow), "hidden");
+  await replay(page, "전체 소개");
+  await page.getByRole("dialog", { name: "우리의 오늘을 담아 볼까요?" }).waitFor();
+  await page.getByRole("button", { name: "건너뛰기", exact: true }).click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await replay(page, "내 저금통");
+  await page.getByRole("dialog", { name: "새 저금통 만들기" }).waitFor();
+  assert.deepEqual(errors, []);
+  await context.close();
 }
 
 (async () => {
-  const browser = await chromium.launch({ headless: true, channel: "chrome" });
+  const browser = await chromium.launch({ headless: true, channel: "chrome", args: ["--enable-unsafe-swiftshader"] });
   try {
     const { page, progress, errors, noteAttempts } = await openApp(browser, { width: 1440, height: 1000 });
     const choices = page.getByRole("heading", { name: "만들기 방식을 골라보세요" });
@@ -141,7 +248,7 @@ async function replay(page, label) {
     assert.equal(progress.get("JAR_CREATE").status, "COMPLETED");
     assert.equal(await page.getByRole("dialog").count(), 0);
 
-    await replay(page, "새 저금통 만들기 안내");
+    await replay(page, "새 저금통 만들기");
     await choices.waitFor();
     assert.equal(new URL(page.url()).search, "");
     await page.keyboard.press("Escape");
@@ -171,8 +278,10 @@ async function replay(page, label) {
     await page.getByRole("heading", { name: "첫 쪽지를 담았어요", exact: true }).waitFor({ state: "hidden" });
     assert.equal(progress.get("JAR_DETAIL").status, "COMPLETED");
     assert.equal(noteAttempts(), 2);
-    await page.goto(base + "/jars");
-    await replay(page, "저금통에 첫 쪽지 담기 안내");
+    // 방금 생성한 저금통을 새로고침 없이 찾아 실제 안내를 열어야 한다.
+    await page.getByRole("link", { name: "내 저금통", exact: true }).first().click();
+    await page.getByRole("link", { name: jar.name + " 상세 보기", exact: true }).waitFor();
+    await replay(page, "첫 쪽지 쓰기");
     await noteGuide.waitFor();
     assert.equal(await page.getByText("오늘의 추억 한 장 안내", { exact: true }).count(), 0);
     assert.equal(await page.locator(".guide-spotlight-card").getByText("다음").count(), 0);
@@ -184,7 +293,7 @@ async function replay(page, label) {
     const notes = page.getByRole("dialog", { name: "쪽지 확인", exact: true });
     await notes.getByRole("button", { name: "닫기", exact: true }).click();
     await notes.waitFor({ state: "hidden" });
-    await replay(page, "오늘의 추억 한 장 안내");
+    await replay(page, "오늘의 추억 한 장");
     await page.getByText("오늘의 추억 한 장 안내", { exact: true }).waitFor();
     await page.getByRole("dialog").getByRole("button", { name: "추억 쪽지 뽑기", exact: true }).click();
     await page.getByText("오늘의 추억 한 장 안내", { exact: true }).waitFor({ state: "hidden" });
@@ -240,6 +349,19 @@ async function replay(page, label) {
     await page.getByText("저금통 멤버들과 나누는 이야기").waitFor();
     assert.equal(await page.locator('[data-letter="chat"]').count(), 0);
 
+    // 이미 확인한 안내도 같은 저금통에서 다시 볼 수 있다. 버튼을 누르기 전에는 채팅을 열지 않는다.
+    await page.goto(base + "/jars/7");
+    await replay(page, "저금통 채팅");
+    await page.getByRole("heading", { name: "멤버들과 이야기해 보세요" }).waitFor();
+    assert.equal(await page.getByText("저금통 멤버들과 나누는 이야기").count(), 0);
+    await page.getByRole("button", { name: "채팅 열기", exact: true }).click();
+    await page.locator('[data-letter="chat"]').waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByText("저금통 멤버들과 나누는 이야기").waitFor({ state: "hidden" });
+    await replay(page, "친구 초대");
+    await inviteGuide.getByRole("heading", { name: "함께할 사람을 초대해요" }).waitFor();
+    await expectReachable(page, 'form[data-invite-guide] button[type="submit"]');
+
     // 열림 상태와 실제 뽑기 응답이 모두 확인돼야 완료 처리한다.
     jar.isOpen = true;
     jar.openAt = "2025-01-01T00:00:00+09:00";
@@ -284,6 +406,7 @@ async function replay(page, label) {
     await chooseClassic(mobile.page);
     await mobile.page.locator('input[name="name"]').waitFor();
     assert.deepEqual(mobile.errors, []);
+    await exerciseHelp(browser);
     console.log("PASS onboarding flow on desktop and mobile");
   } finally {
     await browser.close();

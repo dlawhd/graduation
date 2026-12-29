@@ -1335,7 +1335,7 @@ useEffect(() => {
           <Route path="/login/operator-passkey" element={<OperatorPasskeyPage />} />
           <Route path="/jars" element={
             <Suspense fallback={<StatusNotice type="loading" title="내 저금통을 준비하고 있어요." />}>
-              <JarsPage key={supportUserId} me={me} checkingAuth={checkingAuth} />
+              <JarsPage key={supportUserId} me={me} checkingAuth={checkingAuth} onRecentJars={setMyJarsPreview} />
             </Suspense>
           } />
           <Route path="/jars/new" element={

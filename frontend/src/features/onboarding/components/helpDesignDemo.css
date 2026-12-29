@@ -1,0 +1,44 @@
+.help-design-demo { padding: 4px; color: #1c392e; }
+.help-design-demo #practice-tip {
+  margin: 0 auto 14px;
+  max-width: 780px;
+  text-align: center;
+  text-wrap: pretty;
+  word-break: keep-all;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.help-design-demo .practice-action {
+  display: block;
+  padding: 0 26px;
+  margin: 12px auto 0;
+  min-height: 46px;
+  color: #fff;
+  background: #246047;
+  border-radius: 99px;
+  font-weight: 750;
+}
+.help-design-demo .practice-action:disabled { opacity: .52; }
+.help-design-demo .practice-viewer {
+  width: min(100%, 57dvh, 520px);
+  aspect-ratio: 1;
+  margin: auto;
+  background: #fffdf7;
+  border: 1px solid #e2d5bd;
+  border-radius: 25px;
+}
+.help-design-demo .scope-review, .help-design-demo .cut-editor, .help-design-demo .slot-editor { margin: 0 auto; }
+.help-design-demo .body-studio-canvas { max-width: 860px; margin: auto; }
+.help-design-demo .studio-canvas-paper { border-radius: 0 0 16px 16px; border-bottom: 1px solid #dfe7e4; }
+@media (min-width: 768px) {
+  .help-design-demo .body-studio-canvas { max-width: clamp(615px, calc(100dvh - 82px), 840px); }
+  .help-design-demo .studio-canvas-heading { padding: 6px 14px; }
+  .help-design-demo .studio-canvas-toolbar { padding-block: 5px; }
+  .help-design-demo .studio-canvas-paper { padding: 10px; }
+}
+@media (max-width: 767px) {
+  .help-design-demo .studio-quick-tools > button { min-width: 0; flex: 1; }
+  .help-design-demo #practice-tip { font-size: 14px; margin-bottom: 10px; }
+  .help-design-demo .slot-editor, .help-design-demo .cut-editor { padding: 8px; }
+  .help-design-demo .studio-canvas-paper { padding: 6px; }
+}

@@ -1,5 +1,5 @@
 import FieldLetter from "../../onboarding/components/FieldLetter";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import JarChatPanel from "../../../pages/JarChatPanel";
 
@@ -17,6 +17,7 @@ export default function JarChatModal({
   open,
   jar,
   currentUserId,
+  replayGuide = false,
   onClose,
 }) {
   const dialogRef = useRef(null);
@@ -26,16 +27,21 @@ export default function JarChatModal({
     if (!open) return;
     const dialog = dialogRef.current;
     const opener = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
     // 기본 dialog의 키보드 초점 가두기와 배경 비활성화를 이용한다.
     dialog.showModal();
     closeRef.current?.focus();
-    document.body.style.overflow = "hidden";
     return () => {
       dialog.close();
-      document.body.style.overflow = previousOverflow;
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
+  }, [open]);
+
+  // 스포트라이트가 잠갔던 스크롤을 먼저 복구한 뒤 채팅창의 이전 상태를 기억한다.
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
   }, [open]);
 
   // open이 false면 모달을 아예 만들지 않는다.
@@ -93,7 +99,7 @@ export default function JarChatModal({
         </div>
 
         <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <FieldLetter topic="chat" />
+            <FieldLetter topic="chat" force={replayGuide} />
             <JarChatPanel
               jarId={jar?.jarId}
               currentUserId={currentUserId}

@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { deviceStorage } from "../../../browserStorage.mjs";
+import { ONBOARDING_TUTORIAL_KEY } from "../../../api/onboardingApi";
 import { OnboardingContext } from "../OnboardingProvider";
 import "./onboarding.css";
 
@@ -16,15 +17,17 @@ export const tips = {
 };
 
 /** 도구를 실제로 열었을 때만 보여 준다. 서버의 기존 온보딩 종류와 별도로 계정별로 기억한다. */
-export default function FieldLetter({ topic, children, rotated = false }) {
+export default function FieldLetter({ topic, children, rotated = false, force = false }) {
   const account = useContext(OnboardingContext);
   if (!account?.isReady || (account.activeTutorialKey && topic !== "note")) return null;
   const storageKey = `memory-jar:letter:1:${account.userId}:${topic}`;
-  return <Letter key={storageKey} storageKey={storageKey} topic={topic} rotated={rotated}>{children}</Letter>;
+  // 다시 보기를 요청한 창에서만 읽음 표시를 무시한다. 기존 기록은 지우지 않는다.
+  const replay = force || (topic === "note" && account.activeTutorialKey === ONBOARDING_TUTORIAL_KEY.JAR_DETAIL);
+  return <Letter key={storageKey} storageKey={storageKey} topic={topic} rotated={rotated} replay={replay}>{children}</Letter>;
 }
 
-function Letter({ storageKey, topic, children, rotated }) {
-  const [visible, setVisible] = useState(() => !deviceStorage.getItem(storageKey));
+function Letter({ storageKey, topic, children, rotated, replay }) {
+  const [visible, setVisible] = useState(() => replay || !deviceStorage.getItem(storageKey));
   const card = useRef(null);
   const passive = topic === "turn";
   useEffect(() => {

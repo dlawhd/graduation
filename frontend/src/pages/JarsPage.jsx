@@ -421,7 +421,7 @@ function LoadingCard() {
   );
 }
 
-export default function JarsPage({ me, checkingAuth = false }) {
+export default function JarsPage({ me, checkingAuth = false, onRecentJars }) {
   const userId = me?.userId ?? me?.id;
   const requests = useRequestGate(userId);
   const navigate =
@@ -619,7 +619,13 @@ export default function JarsPage({ me, checkingAuth = false }) {
       if(targetPage>0 && !(data?.items?.length) && data?.totalPages<=targetPage)
         return loadJars(Math.max(0,(data?.totalPages||1)-1),{silent});
 
-      setItems(data?.items || []);
+      const jars = data?.items || [];
+      setItems(jars);
+      // 처음 만든 저금통도 새로고침 없이 안내에 사용한다. 검색 결과나 한 장만 본 일부 목록으로 최근 목록을 덮지 않는다.
+      if (targetPage === 0 && !search && shelfState === "ALL" && !favoritesOnly &&
+          (jars.length >= 3 || data?.totalElements === jars.length)) {
+        onRecentJars?.(jars.slice(0, 3));
+      }
       setPage(data?.page || 0);
       setTotalPages(data?.totalPages || 0);
       setTotalElements(data?.totalElements || 0);
@@ -656,7 +662,7 @@ export default function JarsPage({ me, checkingAuth = false }) {
     } finally {
       if (isCurrent()) setLoading(false);
     }
-  }, [checkingAuth, userId, requests, search, shelfState, favoritesOnly, pageSize]);
+  }, [checkingAuth, userId, requests, search, shelfState, favoritesOnly, pageSize, onRecentJars]);
   useUserStateRefresh({userId,scope:"jars-list",enabled:!checkingAuth,
     accepts:event=>["JAR_CHANGED","JAR_LIST_CHANGED","JAR_ACCESS_REVOKED"].includes(event.type),
     onEvent:event=>{if(event.type==="JAR_ACCESS_REVOKED")setItems(previous=>previous.filter(item=>Number(item.jarId)!==Number(event.jarId)));},

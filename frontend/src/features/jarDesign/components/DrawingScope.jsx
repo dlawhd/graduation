@@ -105,7 +105,7 @@ function Artwork({ body, source, composite, mode, large = false }) {
 }
 
 /** 선택은 클릭 또는 키보드로 확정한다. 마우스 미리보기는 저장할 범위를 바꾸지 않는다. */
-export default function DrawingScope({ body, source, composite, value, onChange, saving, error, onContinue }) {
+export default function DrawingScope({ body, source, composite, value, onChange, saving, error, onContinue, practice = false }) {
   const [hover, setHover] = useState(null);
   const [play, setPlay] = useState(0);
   const mode = hover || value;
@@ -116,14 +116,14 @@ export default function DrawingScope({ body, source, composite, value, onChange,
     inside: "테두리는 그대로, 안쪽 그림만 바뀌어요.",
     original: "지금 이 모습도 충분히 사랑스러워요.",
   };
-  return <section className="scope-review" aria-labelledby="scope-title">
-    <header>
+  return <section className="scope-review" aria-labelledby={practice ? "practice-tip" : "scope-title"}>
+    {!practice && <header>
       <h1 id="scope-title">어디까지 꾸며볼까요?</h1>
       {ready && <FieldLetter topic="scope">{source && composite.inner ? null : "테두리까지 꾸미려면 전체 변환을, 원본을 쓰려면 ‘지금 모습 그대로’를 골라요."}</FieldLetter>}
-    </header>
+    </header>}
     <div className="scope-layout">
       <figure>
-        <figcaption>내가 만든 저금통</figcaption>
+        <figcaption>{practice ? "예시 저금통" : "내가 만든 저금통"}</figcaption>
         <div className="scope-stage" role="img" aria-label={message[mode]}>
           {ready ? <Artwork {...art} large mode={mode} key={mode + play}/> :
             <span role="status">{composite?.error ? "미리보기를 만들지 못했어요. 그림 수정하기에서 다시 확인해 주세요." : "그림을 준비하고 있어요…"}</span>}
@@ -137,7 +137,7 @@ export default function DrawingScope({ body, source, composite, value, onChange,
             <label key={id} style={{"--order": i}} data-current={value === id}
               onPointerEnter={event => { if (event.pointerType === "mouse" && !saving) setHover(id); }}
               onPointerLeave={() => setHover(null)}>
-              <input type="radio" name="drawingScope" aria-label={title} checked={value === id}
+              <input type="radio" name={practice ? "practiceScope" : "drawingScope"} aria-label={title} checked={value === id}
                 onKeyDown={() => setHover(null)} onChange={() => onChange(id)}
                 onClick={() => setPlay(n => n + 1)}/>
               <span className="scope-thumb">{ready && <Artwork {...art} mode={id}/>}</span>
@@ -147,9 +147,9 @@ export default function DrawingScope({ body, source, composite, value, onChange,
         </fieldset>
         <p className="scope-hint" aria-live="polite">{value === "original" ? "AI 변환 없이 투입구를 꾸며요." : value === "whole" ? "빛나는 영역을 한 장으로 합쳐요. 실제 결과는 스타일에 따라 달라져요." : "빛나는 부분만 변환해요. 실제 결과는 스타일에 따라 달라져요."}</p>
         {error && <p role="alert" className="text-sm text-rose-800">{error}</p>}
-        <button type="button" disabled={!ready || saving} onClick={onContinue}>
+        {!practice && <button type="button" disabled={!ready || saving} onClick={onContinue}>
           {saving ? "그림을 저장하고 있어요…" : value === "original" ? "투입구 꾸미기" : "AI 스타일 고르기"} <span aria-hidden="true">→</span>
-        </button>
+        </button>}
       </div>
     </div>
   </section>;

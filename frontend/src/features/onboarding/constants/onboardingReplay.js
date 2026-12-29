@@ -18,3 +18,6 @@
  */
 export const ONBOARDING_REPLAY_STATE_KEY =
   "onboardingReplayTutorialKey";
+
+// 채팅은 사용자가 직접 요청할 때만 재생하며 서버의 온보딩 진행 상태에 추가하지 않는다.
+export const CHAT_REPLAY_KEY = "JAR_CHAT";
