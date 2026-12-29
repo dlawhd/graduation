@@ -115,11 +115,14 @@ async function expectReachable(page, selector) {
 
 async function openHelp(page) {
   const menu = page.getByRole("button", { name: "모바일 메뉴 열기", exact: true });
-  if (await menu.isVisible()) await menu.click();
-  else await page.getByRole("button", { name: /내정보/ }).click();
+  const profile = page.getByRole("button", { name: /내정보/ });
+  // 로그인 확인 전에는 두 버튼 모두 없다. 실제로 표시되는 한쪽이 준비될 때까지 기다린다.
+  await menu.or(profile).click();
   await page.getByRole("button", { name: /이용 방법/ }).first().click();
   const dialog = page.getByRole("dialog", { name: "어떤 방법을 다시 볼까요?" });
   await dialog.waitFor();
+  // 메뉴가 닫히는 동안 안내창과 잠시 겹치므로 다음 화면으로 넘어가기 전에 퇴장을 확인한다.
+  await page.getByRole("dialog", { name: "모바일 메뉴", exact: true, includeHidden: true }).waitFor({ state: "detached" });
   return dialog;
 }
 
@@ -217,9 +220,9 @@ async function exerciseHelp(browser) {
   await dialog.waitFor({ state: "hidden" });
   assert.notEqual(await page.evaluate(() => document.body.style.overflow), "hidden");
   await replay(page, "전체 소개");
-  await page.getByRole("dialog", { name: "우리의 오늘을 담아 볼까요?" }).waitFor();
-  await page.getByRole("button", { name: "건너뛰기", exact: true }).click();
-  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  const welcome = page.getByRole("dialog", { name: "우리의 오늘을 담아 볼까요?" });
+  await welcome.getByRole("button", { name: "건너뛰기", exact: true }).click();
+  await welcome.waitFor({ state: "hidden" });
   await replay(page, "내 저금통");
   await page.getByRole("dialog", { name: "새 저금통 만들기" }).waitFor();
   assert.deepEqual(errors, []);
@@ -350,8 +353,16 @@ async function exerciseHelp(browser) {
     assert.equal(await page.locator('[data-letter="chat"]').count(), 0);
 
     // 이미 확인한 안내도 같은 저금통에서 다시 볼 수 있다. 버튼을 누르기 전에는 채팅을 열지 않는다.
+    // 로그인 응답을 보류해 메뉴가 아직 없는 시점에 다시 보기를 시도하는 상황을 재현한다.
+    const auth = Promise.withResolvers();
+    const waitForAuth = async route => { await auth.promise; await route.fallback(); };
+    await page.route("**/api/v1/me", waitForAuth);
     await page.goto(base + "/jars/7");
-    await replay(page, "저금통 채팅");
+    assert.equal(await page.getByRole("button", { name: "모바일 메뉴 열기" }).count(), 0);
+    const chatGuide = replay(page, "저금통 채팅");
+    auth.resolve();
+    await chatGuide;
+    await page.unroute("**/api/v1/me", waitForAuth);
     await page.getByRole("heading", { name: "멤버들과 이야기해 보세요" }).waitFor();
     assert.equal(await page.getByText("저금통 멤버들과 나누는 이야기").count(), 0);
     await page.getByRole("button", { name: "채팅 열기", exact: true }).click();
