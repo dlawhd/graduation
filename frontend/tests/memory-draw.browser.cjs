@@ -3,6 +3,24 @@ const assert = require("node:assert/strict");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const { base } = require("./test-server.cjs");
 
+// 화면 폭이 바뀌면 글꼴과 줄바꿈 때문에 목록 높이가 달라진다. 실제로 그려진 두 프레임을 비교한다.
+async function measureHistory(body) {
+  return body.evaluate(async el => {
+    await document.fonts.ready;
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    let previous;
+    for (let i = 0; i < 30; i++) {
+      await frame();
+      const current = { top: el.scrollTop, max: el.scrollHeight - el.clientHeight, width: el.clientWidth };
+      if (previous && current.top === previous.top && current.max === previous.max && current.width === previous.width) {
+        return current;
+      }
+      previous = current;
+    }
+    throw new Error("뽑기 목록 위치가 안정되지 않음 " + JSON.stringify(previous));
+  });
+}
+
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
@@ -68,14 +86,26 @@ const { base } = require("./test-server.cjs");
     for (const width of [320, 390, 768]) {
       await page.setViewportSize({ width, height: 568 });
       const body = page.locator(".memory-paper-body");
-      const top = await body.evaluate(el => el.scrollTop = el.scrollHeight - el.clientHeight);
+      await measureHistory(body);
+      await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
+      const before = await measureHistory(body);
+      assert.ok(before.top > 0 && Math.abs(before.max - before.top) <= 1, JSON.stringify({ width, before }));
+      // tap은 버튼을 자동으로 스크롤할 수 있으므로 앱이 클릭을 받는 순간의 위치도 별도로 남긴다.
+      await rows.last().evaluate(row => {
+        row.addEventListener("click", () => {
+          row.dataset.testScrollTop = String(row.closest(".memory-paper-body").scrollTop);
+        }, { once: true, capture: true });
+      });
       await rows.last().tap();
       await preview.getByText("눈 위에 나란히 남은 발자국.").waitFor();
       assert.equal(await rows.last().isVisible(), false);
       assert.ok(await body.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollTop === 0));
       await back.tap();
       await rows.last().waitFor();
-      assert.ok(Math.abs(await body.evaluate(el => el.scrollTop) - top) <= 1);
+      const after = await measureHistory(body);
+      const selected = Number.parseFloat(await rows.last().getAttribute("data-test-scroll-top"));
+      const positions = JSON.stringify({ width, before, selected, after });
+      assert.ok(selected > 0 && Math.abs(after.top - selected) <= 1, positions);
       assert.ok(await rows.last().evaluate(el => document.activeElement === el));
     }
     assert.deepEqual(errors, []);
