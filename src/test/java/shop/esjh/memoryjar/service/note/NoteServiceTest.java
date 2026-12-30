@@ -6,7 +6,9 @@ import shop.esjh.memoryjar.dto.note.response.NoteCreateResponse;
 import shop.esjh.memoryjar.dto.note.response.NoteDetailResponse;
 import shop.esjh.memoryjar.dto.note.response.NoteListItem;
 import shop.esjh.memoryjar.dto.note.response.NoteListResponse;
+import shop.esjh.memoryjar.dto.note.response.NoteReactionCountItem;
 import shop.esjh.memoryjar.dto.note.response.NoteReactionSummaryResponse;
+import shop.esjh.memoryjar.enums.note.NoteReactionEmoji;
 import shop.esjh.memoryjar.entity.User;
 import shop.esjh.memoryjar.entity.jar.Jar;
 import shop.esjh.memoryjar.entity.note.Note;
@@ -37,6 +39,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.*;
@@ -337,6 +340,49 @@ class NoteServiceTest {
     }
 
     @Test
+    void countOpenedNotes_requiresMembershipAndOpeningBeforeCounting() {
+        when(jarRepository.findByJarId(10L)).thenReturn(Optional.of(
+                createJar(10L, LocalDateTime.now(), JarLockLevel.HIDDEN)));
+        when(jarMemberRepository.existsByJar_JarIdAndUser_IdAndDeletedAtIsNull(10L, 1L)).thenReturn(false, true);
+        assertThatThrownBy(() -> noteService.countOpenedNotes(1L, 10L)).isInstanceOf(ResponseStatusException.class);
+        verifyNoInteractions(jarOpenService);
+        when(jarOpenService.ensureOpenedIfDue(10L)).thenReturn(false, true);
+        assertThatThrownBy(() -> noteService.countOpenedNotes(1L, 10L)).isInstanceOf(ResponseStatusException.class);
+        verifyNoInteractions(noteRepository);
+        when(noteRepository.countByJar_JarId(10L)).thenReturn(127L);
+        assertThat(noteService.countOpenedNotes(1L, 10L)).isEqualTo(127L);
+        verifyNoInteractions(noteAttachmentService, noteReactionService, noteCommentService);
+    }
+
+    @Test
+    void listMyNotes_openJar_matchesAllNotesForReactionsAndComments() {
+        var jar = createJar(10L, LocalDateTime.now().minusDays(1), JarLockLevel.HIDDEN);
+        var row = new NoteListRow(101L, "제목", "내용", LocalDate.now(), "부산",
+                1L, "현수", false, LocalDateTime.now(), List.of());
+        var page = new PageImpl<>(List.of(row), PageRequest.of(0, 4), 1);
+        var ids = List.of(101L);
+        var counts = List.of(new NoteReactionCountItem(NoteReactionEmoji.LOVE, 2L));
+        when(jarRepository.findByJarId(10L)).thenReturn(Optional.of(jar));
+        when(jarMemberRepository.existsByJar_JarIdAndUser_IdAndDeletedAtIsNull(10L, 1L)).thenReturn(true);
+        when(jarOpenService.ensureOpenedIfDue(10L)).thenReturn(true);
+        when(noteRepository.findListRowsByJarId(10L, page.getPageable())).thenReturn(page);
+        when(noteRepository.searchOwnListRows(10L, 1L, "", "", page.getPageable())).thenReturn(page);
+        when(noteReactionService.getCountMapByNoteIds(ids)).thenReturn(Map.of(101L, counts));
+        when(noteReactionService.getMyReactionMapByNoteIds(1L, ids)).thenReturn(Map.of(101L, NoteReactionEmoji.LOVE));
+        when(noteCommentService.getCommentCountMapByNoteIds(ids)).thenReturn(Map.of(101L, 3L));
+
+        var all = noteService.listNotes(1L, 10L, 0, 4);
+        var mine = noteService.listMyNotes(1L, 10L, 0, 4, "", "");
+
+        var item = mine.items().get(0);
+        assertThat(item.myReaction()).isEqualTo(NoteReactionEmoji.LOVE);
+        assertThat(item.reactionCounts()).isEqualTo(counts);
+        assertThat(item.commentCount()).isEqualTo(3L);
+        assertThat(item).isEqualTo(all.items().get(0));
+        verify(noteRepository).searchOwnListRows(10L, 1L, "", "", page.getPageable());
+    }
+
+    @Test
     void listNotes_오픈전_HIDDEN_본인목록은조회가능하다() {
         // given
         Long currentUserId = 1L;
@@ -370,6 +416,9 @@ class NoteServiceTest {
 
         // then
         NoteListItem item = response.items().get(0);
+        assertThat(noteService.listMyNotes(currentUserId, jarId, 0, 10, "", "").items()).containsExactly(item);
+        assertThat(item.myReaction()).isNull();
+        assertThat(item.reactionCounts()).isEmpty();
         assertThat(item.title()).isEqualTo(note.getTitle());
         assertThat(item.previewContent()).isEqualTo(note.getContent());
         assertThat(item.authorId()).isEqualTo(currentUserId);

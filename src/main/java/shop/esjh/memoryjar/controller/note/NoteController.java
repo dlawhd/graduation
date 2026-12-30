@@ -89,6 +89,12 @@ public class NoteController {
         throw new ResponseStatusException(UNAUTHORIZED, "인증 사용자 정보를 읽을 수 없습니다.");
     }
 
+    /** 개봉 화면에서만 필요한 통계를 조회한다. */
+    @GetMapping("/count")
+    public ApiResponse<Long> countOpenedNotes(Authentication authentication, @PathVariable Long jarId) {
+        return ApiResponse.of(noteService.countOpenedNotes(extractCurrentUserId(authentication), jarId));
+    }
+
     // 쪽지 목록 조회 API
     @GetMapping
     public ApiResponse<NoteListResponse> listNotes(

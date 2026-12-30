@@ -168,3 +168,9 @@ const noteApi = {
 };
 
 export default noteApi;
+
+/** 목록 전체를 받지 않고 열린 저금통의 개봉 연출에 쓸 개수만 읽는다. */
+export async function getOpenedNoteCount(jarId, signal) {
+  const result = await apiClient.get(`/api/v1/jars/${jarId}/notes/count`, { signal });
+  return result.data?.data;
+}

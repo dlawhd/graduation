@@ -559,6 +559,14 @@ class NoteControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void countOpenedNotes_returnsOnlyTotalForCurrentUser() throws Exception {
+        when(noteService.countOpenedNotes(1L, 10L)).thenReturn(127L);
+        mockMvc.perform(get("/api/v1/jars/10/notes/count").principal(authWithUserId(1L)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").value(127));
+    }
+
     private Authentication authWithUserId(Object userIdValue) {
         return new UsernamePasswordAuthenticationToken(
                 Map.of("userId", userIdValue),

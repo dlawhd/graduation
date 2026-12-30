@@ -188,44 +188,65 @@ public class NoteService {
         return listNotes(currentUserId, jarId, page, size, "", "");
     }
 
+    /** 개봉 여행에는 쪽지나 첨부 없이 현재 멤버가 열람 가능한 쪽지 수만 보낸다. */
+    public long countOpenedNotes(Long userId, Long jarId) {
+        Jar jar = getJarOrThrow(jarId);
+        validateActiveMember(jarId, userId, "현재 저금통 멤버만 추억을 볼 수 있어.");
+        if (!isJarOpen(jar)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "아직 저금통이 열리지 않았어요.");
+        }
+        return noteRepository.countByJar_JarId(jarId);
+    }
+
     /** 목록의 짧은 미리보기가 아니라 서버의 전체 본문을 검색하고 결과 자체를 페이지로 조회한다. */
     public NoteListResponse listNotes(Long currentUserId, Long jarId, int page, int size, String q, String tag) {
 
-        // 1. 저금통 있는지 확인
-        Jar jar = getJarOrThrow(jarId);
+        return loadNotePage(currentUserId, jarId, page, size, q, tag, false);
+    }
 
-        // 2. 현재 사용자가 이 저금통 멤버인지 확인
-        validateActiveMember(jarId, currentUserId, "현재 저금통 멤버만 쪽지 목록을 볼 수 있어.");
+    /** 검색과 전체 개수에도 로그인한 작성자 조건을 적용한다. */
+    public NoteListResponse listMyNotes(Long userId, Long jarId, int page, int size, String q, String tag) {
+        return loadNotePage(userId, jarId, page, size, q, tag, true);
+    }
+
+    /** 작성자 필터는 조회 범위만 좁힌다. 두 탭의 리액션과 댓글 공개 여부는 개봉 상태로 결정한다. */
+    private NoteListResponse loadNotePage(Long currentUserId, Long jarId, int page, int size,
+                                          String q, String tag, boolean ownOnly) {
+        Jar jar = getJarOrThrow(jarId);
+        validateActiveMember(jarId, currentUserId, ownOnly
+                ? "현재 저금통 멤버만 본인의 쪽지를 볼 수 있어."
+                : "현재 저금통 멤버만 쪽지 목록을 볼 수 있어.");
         boolean jarOpen = isJarOpen(jar);
 
-        // 오픈 전에는 타인의 쪽지 번호·검색 결과·전체 장수도 반환하지 않는다.
-        if (!jarOpen) return loadMyNotes(currentUserId,jarId,page,size,q,tag);
-
-        // 3. 페이지 조회
         String query = q == null ? "" : q.trim();
         String tagQuery = tag == null ? "" : tag.trim();
         if (query.length() > 200 || tagQuery.length() > 100 || page < 0 || size < 1 || size > 100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "검색어 또는 페이지 범위를 확인해 주세요.");
         }
         Pageable pageable = PageRequest.of(page, size);
-        Page<NoteListRow> notePage = query.isEmpty() && tagQuery.isEmpty()
-                ? noteRepository.findListRowsByJarId(jar.getJarId(), pageable)
-                : noteRepository.searchListRowsByJarId(jarId, searchPattern(query), searchPattern(tagQuery), pageable);
+        Page<NoteListRow> notePage;
+        // 개봉 전에는 전체 탭에서도 타인의 쪽지나 검색 건수가 노출되지 않도록 DB에서 제한한다.
+        if (ownOnly || !jarOpen) {
+            notePage = noteRepository.searchOwnListRows(jarId, currentUserId,
+                    searchPattern(query), searchPattern(tagQuery), pageable);
+        } else if (query.isEmpty() && tagQuery.isEmpty()) {
+            notePage = noteRepository.findListRowsByJarId(jarId, pageable);
+        } else {
+            notePage = noteRepository.searchListRowsByJarId(jarId, searchPattern(query), searchPattern(tagQuery), pageable);
+        }
         List<NoteListRow> notes = notePage.getContent();
         // noteId만 뽑기: 같은 페이지의 첨부·리액션·댓글 조회에서 한 목록을 재사용한다.
         List<Long> noteIds = notes.stream().map(NoteListRow::noteId).toList();
 
-        // 열린 저금통의 첨부와 리액션은 페이지 전체를 한 번에 조회한다.
         Map<Long, List<NoteAttachmentResponse>> attachmentMap = getAttachmentResponseMap(noteIds);
-        Map<Long, List<NoteReactionCountItem>> reactionMap = noteReactionService.getCountMapByNoteIds(noteIds);
-        Map<Long, NoteReactionEmoji> myReactionMap = noteReactionService.getMyReactionMapByNoteIds(currentUserId, noteIds);
+        boolean includeActivity = jarOpen && !noteIds.isEmpty();
+        Map<Long, List<NoteReactionCountItem>> reactionMap = includeActivity
+                ? noteReactionService.getCountMapByNoteIds(noteIds) : Map.of();
+        Map<Long, NoteReactionEmoji> myReactionMap = includeActivity
+                ? noteReactionService.getMyReactionMapByNoteIds(currentUserId, noteIds) : Map.of();
+        Map<Long, Long> commentCountMap = includeActivity
+                ? noteCommentService.getCommentCountMapByNoteIds(noteIds) : Map.of();
 
-        // 7. 댓글 개수도 noteId별로 한 번에 조회해서 묶어둠
-        Map<Long, Long> commentCountMap = noteCommentService.getCommentCountMapByNoteIds(
-                noteIds
-        );
-
-        // 8. 쪽지 목록을 화면용 DTO로 변환
         List<NoteListItem> items = notes.stream()
                 .map(note -> toNoteListItem(
                         note,
@@ -235,8 +256,6 @@ public class NoteService {
                         commentCountMap))
                 .toList();
 
-
-        // 9. 응답 반환
         return new NoteListResponse(
                 items,
                 notePage.getNumber(),
@@ -250,24 +269,6 @@ public class NoteService {
         return noteAttachmentService.getAttachments(noteId).stream()
                 .map(attachment -> NoteAttachmentResponse.protectedResponse(attachment))
                 .toList();
-    }
-
-    /** 본인이 넣은 쪽지만 조회한다. 전체 개수와 검색도 DB의 작성자 조건 안에서 계산한다. */
-    public NoteListResponse listMyNotes(Long userId,Long jarId,int page,int size,String q,String tag) {
-        getJarOrThrow(jarId);
-        validateActiveMember(jarId,userId,"현재 저금통 멤버만 본인의 쪽지를 볼 수 있어.");
-        return loadMyNotes(userId,jarId,page,size,q,tag);
-    }
-    private NoteListResponse loadMyNotes(Long userId,Long jarId,int page,int size,String q,String tag) {
-        String query=q==null?"":q.trim(),tags=tag==null?"":tag.trim();
-        if(page<0||size<1||size>100||query.length()>200||tags.length()>100)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"검색어 또는 페이지 범위를 확인해 주세요.");
-        var rows=noteRepository.searchOwnListRows(jarId,userId,searchPattern(query),searchPattern(tags),PageRequest.of(page,size));
-        var attachments=getAttachmentResponseMap(rows.getContent().stream().map(NoteListRow::noteId).toList());
-        var items=rows.getContent().stream().map(n->new NoteListItem(n.noteId(),n.title(),makePreviewContent(n.content()),
-                n.noteDate(),n.location(),n.authorId(),n.authorName(),n.encrypted(),toOffsetDateTime(n.createdAt()),
-                safeTags(n.tags()),attachments.getOrDefault(n.noteId(),List.of()),null,List.of(),0L)).toList();
-        return new NoteListResponse(items,rows.getNumber(),rows.getSize(),rows.getTotalElements(),rows.getTotalPages());
     }
 
     private String searchPattern(String value) {
