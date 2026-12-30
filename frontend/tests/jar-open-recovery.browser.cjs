@@ -34,7 +34,7 @@ const { base } = require("./test-server.cjs");
       await page.locator('img[src$="#renewed"]').first().waitFor({ state: "attached" });
       await page.waitForFunction(() => !window.fixture.failOpenCheck);
       await rendered.first().waitFor();
-      const modal = page.getByRole("dialog", { name: "톡톡, 추억이 열리는 순간" });
+      const modal = page.getByRole("dialog", { name: "추억으로 가는 기차" });
       assert.equal(await modal.count(), 0);
       await page.evaluate(() => { window.fixture.jar.isOpen = true; });
       await modal.waitFor({ timeout: 12000 });

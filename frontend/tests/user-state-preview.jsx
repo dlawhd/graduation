@@ -62,6 +62,7 @@ apiClient.defaults.adapter=async config=>{
     data={items:simulateArrival && arrived && params.afterMessageId < incomingChat.messageId ? [incomingChat] : [],hasNext:false};
   } else if(url.endsWith("/csrf")) data={token:"fixture",headerName:"X-XSRF-TOKEN"};
   else if(url.endsWith("/chat/read")) data={unreadCount:0};
+  else if(jar.isOpen && url==="/api/v1/jars/7/notes/count")data=0;
   else if(jar.isOpen && url==="/api/v1/jars/7/notes")data={items:[],page:0,totalElements:0,totalPages:0};
   else if(jar.isOpen && url.endsWith("/daily-draw/today"))data={hasTodayDraw:false};
   else if(jar.isOpen && url.endsWith("/daily-draw/history"))data={items:[],totalPages:0};

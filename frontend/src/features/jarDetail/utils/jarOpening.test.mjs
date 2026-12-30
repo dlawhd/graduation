@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canShowJarOpening, initialOpening, openingReducer } from "./jarOpening.mjs";
+import { canShowJarOpening, journeyDates, seasonAt } from "./jarOpening.mjs";
 import { createJarOpeningAudio } from "./jarOpeningAudio.mjs";
 
 test("현재 서버 응답이 열린 저금통일 때만 연출한다", () => {
@@ -15,38 +15,36 @@ test("다른 저금통 이벤트와 잘못된 번호는 거절한다", () => {
   for (const jarId of [0, -1, Infinity, NaN, "invalid", 1.5]) assert.equal(canShowJarOpening(true, { jarId, isOpen: true }), false);
   assert.equal(canShowJarOpening(true, { jarId: 7, isOpen: true }, { jarId: "7" }), true);
 });
-test("세 번의 유효한 두드림 후 완료된다", () => {
-  let state = initialOpening;
-  for (let hit = 1; hit <= 3; hit++) {
-    state = openingReducer(state, { type: "HIT" });
-    assert.deepEqual(state, { hits: hit, damage: hit - 1, phase: "tapping" });
-    state = openingReducer(state, { type: "IMPACT", hit });
-    assert.equal(state.damage, hit);
-    state = openingReducer(state, { type: "SETTLE", hit });
-  }
-  assert.deepEqual(state, { hits: 3, damage: 3, phase: "complete" });
+test("한국 날짜는 자정을 넘으면 이틀, 당일에는 시각으로 진행한다", () => {
+  const trip = journeyDates("2026-12-31T14:30:00Z", "2026-12-31T15:10:00Z");
+  assert.equal(trip.days, 2);
+  assert.equal(trip.label(1), "2027.01.01");
+  const short = journeyDates("2026-03-01T02:00:00Z","2026-03-01T03:00:00Z");
+  assert.equal(short.days, 1);
+  assert.equal(short.label(.5), "11:30");
+  assert.equal(journeyDates(null, null).days, null);
 });
-test("한 번 두드리는 동안 중복 클릭은 무시한다", () => {
-  const tapping = openingReducer(initialOpening, { type: "HIT" });
-  for (let i = 0; i < 100; i++) assert.equal(openingReducer(tapping, { type: "HIT" }), tapping);
+test("도착 문구는 자정을 넘어도 24시간 미만이면 실제 경과 시간을 표시한다", () => {
+  const start = "2027-01-01T23:50:00+09:00";
+  const label = end => journeyDates(start, end).arrival.map(({ value, unit }) => value + unit).join(" ");
+  assert.equal(label("2027-01-01T23:50:30+09:00"), "30초");
+  assert.equal(label("2027-01-01T23:51:00+09:00"), "1분");
+  assert.equal(label("2027-01-02T00:00:00+09:00"), "10분");
+  assert.equal(label("2027-01-02T03:10:00+09:00"), "3시간 20분");
+  assert.equal(label("2027-01-02T09:50:00+09:00"), "10시간");
+  assert.equal(label("2027-01-02T23:49:59+09:00"), "23시간 59분");
+  assert.equal(label("2027-01-02T23:50:00+09:00"), "2일");
+  assert.equal(label("2027-01-07T23:50:00+09:00"), "7일");
+  assert.equal(label("2027-01-01T23:49:00+09:00"), "");
+  assert.equal(label(null), "");
 });
-test("이전 단계의 늦은 타이머는 현재 단계를 바꾸지 않는다", () => {
-  const state = { hits: 2, phase: "tapping" };
-  assert.equal(openingReducer(state, { type: "SETTLE", hit: 1 }), state);
-});
-test("건너뛰기 후 타이머와 추가 두드림은 완료를 되돌리지 않는다", () => {
-  for (const state of [initialOpening, { hits: 1, phase: "tapping" }, { hits: 2, phase: "ready" }]) {
-    const complete = openingReducer(state, { type: "SKIP" });
-    assert.deepEqual(complete, { hits: 3, damage: 3, phase: "complete" });
-    assert.equal(openingReducer(complete, { type: "HIT" }), complete);
-    assert.equal(openingReducer(complete, { type: "SETTLE", hit: 1 }), complete);
-  }
-});
-test("클릭한 순간에는 금이 생기지 않고 망치 접촉에서만 손상이 증가한다", () => {
-  const tapping = openingReducer(initialOpening, { type: "HIT" });
-  assert.equal(tapping.damage, 0);
-  assert.equal(openingReducer(tapping, { type: "IMPACT", hit: 2 }), tapping);
-  assert.equal(openingReducer(tapping, { type: "IMPACT", hit: 1 }).damage, 1);
+
+test("2년의 계절이 반복되며 전환 구간에는 가중치가 이어진다", () => {
+  const trip = journeyDates("2025-01-01T00:00Z","2027-01-01T00:00Z");
+  const seasons = Array.from({length:9}, (_,i) => seasonAt(trip.at(i / 8)));
+  assert.deepEqual(seasons.map(s => s.indexOf(Math.max(...s))), [3,0,1,2,3,0,1,2,3]);
+  const may = seasonAt(new Date("2026-05-15"));
+  assert.ok(may[0] > 0 && may[1] > 0 && may[0]+may[1] === 1);
 });
 
 /** 오디오 정책·자원 해제를 검사하는 로컬 대역이다. 실제 스피커로 소리를 내지 않는다. */
@@ -67,22 +65,22 @@ function audioFixture() {
 test("오디오는 명시적 play 전에는 초기화되지 않는다", () => {
   const fixture = audioFixture(), audio = createJarOpeningAudio(fixture.Context);
   assert.equal(fixture.contexts.length, 0); audio.prepare();
-  assert.equal(fixture.voices.length, 0); audio.play(1);
+  assert.equal(fixture.voices.length, 0); audio.play("depart");
   assert.equal(fixture.contexts.length, 1); assert.equal(fixture.voices.length, 1);
-  audio.play(2); audio.play(3);
+  audio.play("track"); audio.play("arrive");
   assert.equal(fixture.contexts.length, 1); assert.equal(fixture.voices.length, 5);
   audio.close();
 });
 test("음소거와 닫기는 음원을 중지하고 닫힌 뒤 재생하지 않는다", () => {
   const fixture = audioFixture(), audio = createJarOpeningAudio(fixture.Context);
-  audio.play(3); audio.stop();
+  audio.play("arrive"); audio.stop();
   assert.ok(fixture.voices.every(voice => voice.stops === 2));
   fixture.voices.forEach(voice => voice.onended());
-  audio.close(); audio.play(1);
-  assert.equal(fixture.contexts[0].closed, true); assert.equal(fixture.voices.length, 3);
+  audio.close(); audio.play("depart");
+  assert.equal(fixture.contexts[0].closed, true); assert.equal(fixture.voices.length, 2);
 });
 test("오디오 미지원과 초기화 실패는 연출을 중단하지 않는다", () => {
-  assert.doesNotThrow(() => { const audio = createJarOpeningAudio(null); audio.play(1); audio.close(); });
+  assert.doesNotThrow(() => { const audio = createJarOpeningAudio(null); audio.play("depart"); audio.close(); });
   class Unsupported { constructor() { throw new Error("unsupported"); } }
-  assert.doesNotThrow(() => { const audio = createJarOpeningAudio(Unsupported); audio.play(1); audio.close(); });
+  assert.doesNotThrow(() => { const audio = createJarOpeningAudio(Unsupported); audio.play("depart"); audio.close(); });
 });

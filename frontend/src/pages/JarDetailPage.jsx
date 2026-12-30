@@ -1911,7 +1911,7 @@ function handleCloseJarOpenCelebration() {
 }
 
 /*
- * 저금통 오픈 축하 모달에서 "추억 보러가기"를 눌렀을 때 실행된다.
+ * 저금통 오픈 축하 모달에서 "추억 열어보기"를 눌렀을 때 실행된다.
  *
  * 역할:
  * - 축하 모달을 닫고
@@ -2653,7 +2653,6 @@ async function handleViewOpenedJarNotes() {
         <JarOpenCelebrationModal
           open={jarOpenCelebrationOpen}
           jar={jar}
-          palette={palette}
           event={jarOpenCelebrationEvent}
           onClose={handleCloseJarOpenCelebration}
           onViewNotes={handleViewOpenedJarNotes}

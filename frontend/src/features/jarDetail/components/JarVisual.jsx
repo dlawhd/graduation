@@ -24,6 +24,7 @@ export default function JarVisual({
   jarRef,
   onClick,
   interactive = false,
+  showParticles = interactive,
   onScenery = false,
   viewControlsTarget = null,
   uprightRequest = null,
@@ -112,7 +113,7 @@ export default function JarVisual({
   useEffect(() => {
     setParticles([]);
     // 커스텀 저금통은 별도의 외형 애니메이션을 사용하며 기본 입자를 표시하지 않는다.
-    if (!interactive || hasCustomDesign) return;
+    if (!showParticles || hasCustomDesign) return;
 
     // 처음 들어왔을 때 너무 비어 보이지 않게 바로 한 번 실행
     playSnowballEffect();
@@ -136,7 +137,7 @@ export default function JarVisual({
 
       particleRemoveTimerRefs.current.clear();
     };
-  }, [interactive, jar?.theme, hasCustomDesign]);
+  }, [showParticles, jar?.theme, hasCustomDesign]);
 
   /*
    * 기존 "저금통 크게 보기" 기능
