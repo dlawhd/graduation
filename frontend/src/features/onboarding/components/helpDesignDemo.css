@@ -27,6 +27,20 @@
   border: 1px solid #e2d5bd;
   border-radius: 25px;
 }
+/* 연습용 미리보기 안에서만 조작 버튼을 둥근 모서리에서 띄운다. */
+.help-design-demo .practice-viewer [data-view-controls] {
+  --viewer-inset: clamp(10px, 1.5vw, 16px);
+  margin: var(--viewer-inset) var(--viewer-inset) 0;
+  gap: 6px;
+}
+.help-design-demo .practice-viewer [data-view-controls] button {
+  border-color: #e2d5bd;
+  background: #fffefa;
+  color: #24573e;
+}
+.help-design-demo .practice-viewer [data-view-controls] button:enabled:hover {
+  background: #edf4e7;
+}
 .help-design-demo .scope-review, .help-design-demo .cut-editor, .help-design-demo .slot-editor { margin: 0 auto; }
 .help-design-demo .body-studio-canvas { max-width: 860px; margin: auto; }
 .help-design-demo .studio-canvas-paper { border-radius: 0 0 16px 16px; border-bottom: 1px solid #dfe7e4; }

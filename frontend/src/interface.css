@@ -11,6 +11,7 @@
   font-size: 1rem; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere;
   box-shadow: 0 14px 55px #163e3226;
 }
+.jar-confirm > p { white-space: pre-line; }
 .jar-confirm::backdrop { background: #122d2666; }
 .jar-confirm button, .stage-back, .brush-options-toggle {
   min-height: 44px; border-radius: 16px; padding: 8px 14px;
