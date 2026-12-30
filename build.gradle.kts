@@ -4,7 +4,7 @@ import org.gradle.kotlin.dsl.testImplementation
 // 서버 빌드와 의존성 관리에 사용할 플러그인을 등록한다.
 plugins {
 	id("java")
-	id("org.springframework.boot") version "3.5.16"
+	id("org.springframework.boot") version "4.2.1"
 	id("io.spring.dependency-management") version "1.1.7"
 }
 
