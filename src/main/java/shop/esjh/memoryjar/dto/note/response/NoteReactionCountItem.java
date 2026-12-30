@@ -1,3 +1,4 @@
+// 쪽지에 달린 이모지 한 종류의 반응 수를 담는다.
 package shop.esjh.memoryjar.dto.note.response;
 
 import shop.esjh.memoryjar.enums.note.NoteReactionEmoji;

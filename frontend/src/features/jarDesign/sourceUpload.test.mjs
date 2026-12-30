@@ -1,3 +1,4 @@
+// 원본 업로드 요청 동작을 확인한다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { prepareSourceUpload, MAX_UPLOAD_BYTES, MAX_UPLOAD_EDGE } from './sourceUpload.mjs';

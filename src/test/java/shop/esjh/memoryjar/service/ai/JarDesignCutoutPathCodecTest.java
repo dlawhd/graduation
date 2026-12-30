@@ -1,3 +1,4 @@
+// JarDesignCutoutPathCodec의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import com.fasterxml.jackson.databind.ObjectMapper;

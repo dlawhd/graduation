@@ -1,3 +1,4 @@
+// jar-body-3d-preview 동작을 브라우저에서 검증한다.
 import React, { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../src/index.css";
@@ -18,12 +19,14 @@ if(!import.meta.env.DEV)throw new Error("로컬 개발 전용");
 const photo="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480"><rect width="240" height="240" fill="#8dcbb3"/><rect x="240" width="240" height="240" fill="#efbdce"/><rect y="240" width="240" height="240" fill="#f7d28b"/><rect x="240" y="240" width="240" height="240" fill="#a3b3dd"/><circle cx="240" cy="240" r="110" fill="white"/><text x="240" y="255" font-size="44" text-anchor="middle" fill="#294438">Memory</text></svg>');
 const basics=["ROUND","JAR","SQUARE"].map(kind=>[kind,basicBodyOutline(kind)]);
 const slot={centerX:.5,centerY:.42,sizeRatio:-.15,slotStyle:"METAL"};
+// 캔버스의 그리기 영역을 준비하고 화면에 표시할 그림을 구성한다.
 function Preview() {
   const [body,setBody]=useState(basics[0][1]),[frame,setFrame]=useState(null),[request,setRequest]=useState(0),[target,setTarget]=useState(null);
   const jarRef=useRef(null),[zoomCount,setZoomCount]=useState(0);
   function useMulticolor(character = false) {
     setBody(multicolorBodyFixture(character));
   }
+  // 캔버스의 그리기 영역을 준비하고 화면에 표시할 그림을 구성한다.
   function useCharacter(id) {
     const canvas=document.createElement("canvas");canvas.width=canvas.height=480;
     const ctx=canvas.getContext("2d");ctx.strokeStyle="#eab0c5";ctx.lineWidth=8;ctx.lineJoin="round";

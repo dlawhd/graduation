@@ -1,3 +1,4 @@
+// 회원이 요청한 첨부 파일을 다운로드할 수 있는지 확인한다.
 package shop.esjh.memoryjar.service.file;
 
 import java.time.*;
@@ -24,6 +25,7 @@ public class FileReadAccessService {
         this.attachments=attachments; this.uploads=uploads; this.members=members; this.opening=opening;
     }
 
+    // 첨부와 연결된 파일의 열람 정보를 찾는다.
     @Transactional(readOnly=true)
     public ReadTarget attachment(Long userId, Long attachmentId) {
         return authorize(userId, attachments.findForRead(attachmentId).orElseThrow(this::missing));
@@ -43,6 +45,7 @@ public class FileReadAccessService {
         return new ReadTarget(upload.getS3Key(),upload.getContentType());
     }
 
+    // 요청자가 파일을 볼 권한이 있는지 확인한다.
     private ReadTarget authorize(Long userId, NoteAttachment attachment) {
         var note=attachment.getNote(); var jar=note.getJar();
         if (note.getDeletedAt()!=null || jar.getDeletedAt()!=null
@@ -51,6 +54,8 @@ public class FileReadAccessService {
         if (!note.isAuthor(userId) && !opening.isOpened(jar.getJarId())) throw missing();
         return new ReadTarget(attachment.getS3Key(),attachment.getContentType());
     }
+    // 파일을 제공할 수 없을 때의 오류를 만든다.
     private ResponseStatusException missing() { return new ResponseStatusException(HttpStatus.NOT_FOUND,"파일을 찾을 수 없어."); }
+    // 열람 권한을 검사할 파일 정보를 나타낸다.
     public record ReadTarget(String key,String contentType) {}
 }

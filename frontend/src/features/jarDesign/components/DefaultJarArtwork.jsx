@@ -1,3 +1,4 @@
+// 기본 저금통 외형을 미리보기에 그린다.
 import SpringIcon from "../../../components/icons/SpringIcon";
 import SpringParticleIcon from "../../../components/icons/SpringParticleIcon";
 

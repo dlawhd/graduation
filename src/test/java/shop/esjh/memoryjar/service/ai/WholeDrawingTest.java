@@ -1,3 +1,4 @@
+// WholeDrawing의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;

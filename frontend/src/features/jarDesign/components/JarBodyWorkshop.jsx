@@ -1,3 +1,4 @@
+// 저금통 외형을 만드는 도구와 제작 상태를 연결한다.
 import FieldLetter from "../../onboarding/components/FieldLetter";
 import { useState } from "react";
 import { customJarBody } from "../customJarBody.mjs";

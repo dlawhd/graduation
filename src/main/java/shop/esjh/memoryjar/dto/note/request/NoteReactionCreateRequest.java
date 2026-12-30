@@ -1,3 +1,4 @@
+// 쪽지에 이모지 반응 추가 요청에 필요한 입력값을 담는다.
 package shop.esjh.memoryjar.dto.note.request;
 
 import shop.esjh.memoryjar.enums.note.NoteReactionEmoji;

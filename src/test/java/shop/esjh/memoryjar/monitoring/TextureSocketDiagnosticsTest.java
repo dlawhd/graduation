@@ -1,3 +1,4 @@
+// TextureSocketDiagnostics의 동작을 확인한다.
 package shop.esjh.memoryjar.monitoring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,6 +26,7 @@ import static org.mockito.Mockito.*;
 class TextureSocketDiagnosticsTest {
     private LoginDiagnostics enabled() { return new LoginDiagnostics(false, false, true, () -> null); }
 
+    // sdk.durations() 결과가 기대값과 일치하는지 확인한다.
     @Test void dnsPreservesReturnedArrayAndOriginalExceptionWithoutStoringHost() throws Exception {
         var original = mock(DnsResolver.class); var observer = new TextureSocketDiagnostics.ObservedDns(original);
         var addresses = new InetAddress[]{InetAddress.getLoopbackAddress()};
@@ -40,6 +42,7 @@ class TextureSocketDiagnosticsTest {
         assertThat(new ObjectMapper().writeValueAsString(sdk)).doesNotContain("private-", "invalid-host");
     }
 
+    // observer.getInputStream() 결과가 기대값과 일치하는지 확인한다.
     @Test void tcpKeepsTimeoutSocketOptionsStreamsAndCloseOnOriginalSocket() throws Exception {
         var original = mock(Socket.class); var observer = new TextureSocketDiagnostics.ObservedTcpSocket(original);
         var endpoint = new InetSocketAddress(InetAddress.getLoopbackAddress(), 1234);
@@ -60,6 +63,7 @@ class TextureSocketDiagnosticsTest {
                 .containsKey(LoginDiagnostics.S3SdkDuration.HTTP_TCP_CONNECT);
     }
 
+    // 진단을 적용해도 기존 TLS 설정과 세션, 프로토콜 및 연결 협상 과정을 유지한다.
     @Test void tlsFactoryAndSocketKeepSslParametersSessionsProtocolsAndOriginalHandshake() throws Exception {
         var original = mock(SSLSocketFactory.class); var ssl = mock(SSLSocket.class); var plain = mock(Socket.class);
         var session = mock(SSLSession.class); var parameters = new SSLParameters(new String[]{"fixture-cipher"});
@@ -94,6 +98,7 @@ class TextureSocketDiagnosticsTest {
         assertThat(new ObjectMapper().writeValueAsString(diagnostics.snapshot())).doesNotContain("private-");
     }
 
+    // 다른 스레드나 텍스처와 무관한 요청은 소켓 지표에 포함하지 않는다.
     @Test void anotherThreadAndNonTextureRequestsCannotRecordSocketMetrics() throws Exception {
         var dns = new TextureSocketDiagnostics.ObservedDns(host -> new InetAddress[]{InetAddress.getLoopbackAddress()});
         var diagnostics = enabled(); var attempt = diagnostics.start(LoginDiagnostics.RequestKind.TEXTURE_IMAGE);

@@ -1,3 +1,4 @@
+// WebSocketDeliveryAuthorizationInterceptor의 동작을 확인한다.
 package shop.esjh.memoryjar.config;
 
 import java.util.Map;
@@ -25,6 +26,7 @@ class WebSocketDeliveryAuthorizationInterceptorTest {
     private final SessionValidityService sessions = mock(SessionValidityService.class);
     private WebSocketDeliveryAuthorizationInterceptor interceptor;
 
+    // 각 시험을 독립적으로 실행하도록 공통 준비 상태를 만든다.
     @BeforeEach
     void setup() {
         interceptor = new WebSocketDeliveryAuthorizationInterceptor(sessions,
@@ -54,6 +56,7 @@ class WebSocketDeliveryAuthorizationInterceptorTest {
         assertThat(interceptor.preSend(delivery("/topic/jars/10/notes/20"), null)).isNull();
     }
 
+    // connection.close 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void revokedJarDoesNotCloseValidPersonalStateChannel() throws Exception {
         var connection = mock(org.springframework.web.socket.WebSocketSession.class);
@@ -66,6 +69,7 @@ class WebSocketDeliveryAuthorizationInterceptorTest {
         verify(connection, never()).close(any());
     }
 
+    // POLICY_VIOLATION 상태를 다루는 경로를 확인한다.
     @Test
     void passwordResetStopsAllExistingSubscriptions() {
         var connection = mock(org.springframework.web.socket.WebSocketSession.class);
@@ -80,6 +84,7 @@ class WebSocketDeliveryAuthorizationInterceptorTest {
         } catch (java.io.IOException failure) { throw new AssertionError(failure); }
     }
 
+    // sessions 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void expiredAndUnknownSessionsCannotReceiveMessages() {
         interceptor.remember("session", identity(System.currentTimeMillis() - 1));
@@ -87,6 +92,7 @@ class WebSocketDeliveryAuthorizationInterceptorTest {
         verifyNoInteractions(sessions);
     }
 
+    // 이미 구독한 회원도 탈퇴 후에는 채팅 메시지를 받지 못하는지 확인한다.
     @Test
     void actualSimpleBrokerFramesAreBlockedAfterMembershipRevocation() {
         var inbound = new ExecutorSubscribableChannel();

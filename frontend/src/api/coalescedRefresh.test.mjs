@@ -1,3 +1,4 @@
+// 중복 갱신 요청 병합 동작을 확인한다.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setTimeout as wait } from "node:timers/promises";

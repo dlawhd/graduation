@@ -43,6 +43,7 @@ class PrepTest(unittest.TestCase):
         for marker in ("WRONG_DATABASE", "SCHEMA_MISMATCH", "FIXTURE_ALREADY_EXISTS", "UNREVIEWED_TRIGGER"):
             self.assertTrue(marker in sql, "Missing SQL guard")
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_injection_or_unexpected_password_settings_are_rejected(self):
         for field, invalid in (("runId", "';DROP TABLE users;--"), ("loginId", "real-user"),
                                ("hash", "$argon2id$v=19$m=1,t=1,p=1$foo$bar")):
@@ -51,6 +52,7 @@ class PrepTest(unittest.TestCase):
             else: value["accounts"][0][field] = invalid
             with self.assertRaises(ValueError): prep.seed_sql(value)
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_local_checks_refuse_operating_or_development_container(self):
         with mock.patch.object(prep, "run") as run:
             for name in ("mariadb", "graduation-local-db", "memoryjar-restore-not-valid", ""):
@@ -61,6 +63,7 @@ class PrepTest(unittest.TestCase):
         sql = prep.seed_sql(plan(), fail_before_commit=True)
         self.assertLess(sql.index("LOCAL_ROLLBACK_PROBE"), sql.index("COMMIT;"))
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_session_cleanup_is_limited_to_test_ids_and_reserved_email(self):
         value = {"scope": "ec2-prepared", "runId": "ltabcdef12", "accounts": [{"userId": i + 1} for i in range(10)]}
         sql = prep.revoke_test_sessions_sql(value)

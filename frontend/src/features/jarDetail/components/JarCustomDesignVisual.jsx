@@ -1,3 +1,4 @@
+// 사용자가 완성한 디자인을 불러와 표시하고 실패 시 다시 읽는다.
 import { useEffect, useMemo, useState } from "react";
 import { designImageRendering } from "../../jarDesign/imageRendering.mjs";
 import { storedSlot } from "../../jarDesign/slotGeometry.mjs";

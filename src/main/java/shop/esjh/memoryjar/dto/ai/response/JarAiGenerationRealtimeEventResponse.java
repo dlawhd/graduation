@@ -1,3 +1,4 @@
+// 생성 진행 상태가 바뀌었음을 구독 화면에 알린다.
 package shop.esjh.memoryjar.dto.ai.response;
 
 import shop.esjh.memoryjar.enums.ai.JarAiGenerationErrorCode;

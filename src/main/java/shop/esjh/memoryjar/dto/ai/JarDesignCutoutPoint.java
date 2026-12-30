@@ -1,3 +1,4 @@
+// 배경 제거 경로에 포함되는 한 점의 좌표를 표현한다.
 package shop.esjh.memoryjar.dto.ai;
 
 import java.math.BigDecimal;

@@ -1,3 +1,4 @@
+// JarFreeformSlotV43 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import java.sql.SQLException;
@@ -15,6 +16,7 @@ class JarFreeformSlotV43MigrationTest {
     @Container static final MariaDBContainer<?> database = new MariaDBContainer<>("mariadb:10.11")
             .withDatabaseName("freeform_slot_test").withUsername("test").withPassword("test");
 
+    // 기존 기록을 유지하면서 새로운 윤곽을 허용한다.
     @Test void keepsLegacyRowsAndAllowsNewSilhouettes() throws Exception {
         migrate("42");
         try (var connection=database.createConnection(""); var sql=connection.createStatement()) {

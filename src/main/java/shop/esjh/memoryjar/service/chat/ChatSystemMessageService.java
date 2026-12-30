@@ -1,3 +1,4 @@
+// 저금통 안에서 일어난 일을 시스템 안내로 채팅방에 기록한다.
 package shop.esjh.memoryjar.service.chat;
 
 import shop.esjh.memoryjar.service.BestEffortDelivery;

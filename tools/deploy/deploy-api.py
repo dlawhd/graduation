@@ -16,6 +16,7 @@ class DeployError(RuntimeError):
     """외부 명령의 환경값·SQL·오류 원문 대신 고정 코드만 보고한다."""
 
 
+# 필수 조건을 만족하지 않으면 작업을 중단한다.
 def require(condition, code):
     if not condition:
         raise DeployError(code)
@@ -33,6 +34,7 @@ def command(args, data=None, timeout=30):
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     """GitHub 토큰이 다른 호스트로 전달되지 않도록 redirect를 거절한다."""
+    # 요청이 다른 주소로 이동할 때 적용할 제한을 처리한다.
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
@@ -62,6 +64,7 @@ def frontend_only_comparison(comparison, expected):
     return all(allowed(row.get('filename')) and ('previous_filename' not in row or allowed(row['previous_filename'])) for row in files)
 
 
+# 배포 대상에서 백엔드 내용이 바뀌었는지 확인한다.
 def github_backend_unchanged(repository, expected, latest):
     token = os.environ.get('GITHUB_TOKEN', '')
     require(bool(token), 'GITHUB_TOKEN_REQUIRED')
@@ -93,34 +96,41 @@ class Deployer:
     def compose(self, *args):
         return ['docker', 'compose', '--project-name', 'deploy'] + self.files + list(args)
 
+    # 작업 전후에 대조할 식별 정보를 구한다.
     @staticmethod
     def identity(c):
         return [c['Id'], c['Image'], c['State']['StartedAt'], c['RestartCount'], c['State']['OOMKilled']]
 
+    # 이후 변경 여부를 비교할 기준값을 만든다.
     def fingerprint(self):
         return [(str(p), hashlib.sha256(p.read_bytes()).hexdigest()) for p in [self.base, self.diag] if p.exists()]
 
+    # 앞서 확인한 상태에서 달라진 값이 없는지 검사한다.
     def unchanged(self):
         require(self.fingerprint() == self.before_files, 'COMPOSE_CHANGED_DURING_DEPLOY')
         require(self.identity(self.inspect('mariadb')) == self.identity(self.db), 'DB_CHANGED_DURING_DEPLOY')
 
+    # 데이터베이스 설정을 읽는다.
     def db_settings(self):
         shell = ('set +x; test -n "${MARIADB_ROOT_PASSWORD:-}" || exit 1; '
                  'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; exec mariadb -uroot --batch --skip-column-names')
         sql = "SELECT JSON_OBJECT('keyBuffer',@@key_buffer_size,'ariaCache',@@aria_pagecache_buffer_size,'innodbPool',@@innodb_buffer_pool_size);"
         return json.loads(self.run(['docker', 'exec', '-i', 'mariadb', 'sh', '-c', shell], data=sql.encode()))
 
+    # 배포 정보를 비공개로 다루기 위한 조건을 확인한다.
     def private(self, name):
         pid = self.inspect('spring-api')['State']['Pid']
         return json.loads(self.run(['sudo', '-n', 'nsenter', '--target', str(pid), '--net', '--',
             'curl', '--noproxy', '*', '--fail', '--silent', '--max-time', '3',
             'http://127.0.0.1:9091/actuator/' + name], timeout=5))
 
+    # 최근의 유효한 정보인지 확인한다.
     def fresh(self):
         latest = self.head(self.repository)
         require(bool(re.fullmatch(r'[0-9a-f]{40}', latest or '')), 'FRESHNESS_LOOKUP_FAILED')
         require(latest == self.expected_sha or self.equivalent(self.repository, self.expected_sha, latest), 'STALE_COMMIT_REFUSED')
 
+    # 다음 단계에서 사용할 기록을 저장한다.
     def save(self, name, value):
         path = self.record / name
         with path.open('x', encoding='utf-8') as stream:
@@ -312,6 +322,7 @@ class Deployer:
         return result
 
 
+# 브라우저의 루트 요소에 React 앱을 연결한다.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest', required=True, type=pathlib.Path)

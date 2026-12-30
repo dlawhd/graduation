@@ -1,3 +1,4 @@
+// 여러 화면이 실시간 연결을 공유하도록 STOMP 연결 상태를 관리한다.
 import {
   createContext,
   useCallback,
@@ -23,6 +24,7 @@ import { getWebSocketUrl } from "../api/socketUrl";
  */
 const StompClientContext = createContext(null);
 
+// 계정별 실시간 연결과 구독 상태를 화면에 제공한다.
 export function StompClientProvider({ children }) {
   // 실제 STOMP Client 한 개를 보관한다.
   const clientRef = useRef(null);
@@ -98,6 +100,7 @@ export function StompClientProvider({ children }) {
       // 연결이 끊기면 3초 뒤 공용 연결 한 번만 다시 시도한다.
       reconnectDelay: 3000,
 
+      // 연결 성공을 구독 중인 화면에 알린다.
       onConnect: () => {
         setConnected(true);
         setLastError(null);
@@ -119,21 +122,25 @@ export function StompClientProvider({ children }) {
         );
       },
 
+      // 연결 해제 상태를 반영한다.
       onDisconnect: () => {
         setConnected(false);
         activeSubscriptionsRef.current.clear();
       },
 
+      // 소켓 종료 시 연결 상태를 정리한다.
       onWebSocketClose: () => {
         setConnected(false);
         activeSubscriptionsRef.current.clear();
       },
 
+      // STOMP 서버가 보낸 오류를 처리한다.
       onStompError: (frame) => {
         setConnected(false);
         notifyConnectionError(frame);
       },
 
+      // 소켓 통신 오류를 처리한다.
       onWebSocketError: (event) => {
         setConnected(false);
         notifyConnectionError(event);
@@ -282,6 +289,7 @@ export function StompClientProvider({ children }) {
     };
   }, []);
 
+  // 하위 화면과 공유할 연결 정보를 구성한다.
   const value = useMemo(
     () => ({
       connected,

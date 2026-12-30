@@ -1,3 +1,4 @@
+// 비밀번호 복구 요청을 접수하고, 계정 존재 여부와 무관하게 같은 공개 응답을 반환한다.
 package shop.esjh.memoryjar.service;
 
 import jakarta.annotation.PreDestroy;
@@ -64,6 +65,7 @@ public class PasswordRecoveryService {
         }
     }
 
+    // 회원 정보가 일치할 때만 재설정 메일을 보낸다.
     private void sendIfMatched(String loginId, String email) {
         try {
             var identity = localAuth.verifyPasswordResetIdentity(loginId, email);
@@ -79,6 +81,7 @@ public class PasswordRecoveryService {
         }
     }
 
+    // 애플리케이션 종료 시 메일 작업 스레드를 정리한다.
     @PreDestroy
     void stopMailWorker() {
         mailWorker.shutdown();

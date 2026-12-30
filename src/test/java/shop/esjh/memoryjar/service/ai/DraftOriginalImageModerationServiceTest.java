@@ -1,3 +1,4 @@
+// DraftOriginalImageModerationService의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,7 @@ class DraftOriginalImageModerationServiceTest {
         assertThatCode(() -> moderationService.verifyAllowed(new byte[]{1, 2, 3})).doesNotThrowAnyException();
     }
 
+    // DRAFT_CONTENT_POLICY_REJECTED 상태를 다루는 경로를 확인한다.
     @Test
     void verifyAllowed_rejectsImageWithModerationLabel() {
         when(rekognitionClient.detectModerationLabels(any(DetectModerationLabelsRequest.class))).thenReturn(
@@ -49,6 +51,7 @@ class DraftOriginalImageModerationServiceTest {
                 .isEqualTo(AiDraftErrorCode.DRAFT_CONTENT_POLICY_REJECTED);
     }
 
+    // DRAFT_MODERATION_UNAVAILABLE 상태를 다루는 경로를 확인한다.
     @Test
     void verifyAllowed_blocksUploadWhenRekognitionFails() {
         when(rekognitionClient.detectModerationLabels(any(DetectModerationLabelsRequest.class))).thenThrow(

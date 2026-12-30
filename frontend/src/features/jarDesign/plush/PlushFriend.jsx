@@ -1,3 +1,4 @@
+// 선택한 동물 인형을 저금통 외형으로 표시한다.
 import { useId } from "react";
 import { CELL, INSET, SCALE } from "./friends.mjs";
 import { gestures, portraits } from "./parts.mjs";

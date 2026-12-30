@@ -1,3 +1,4 @@
+// 저금통 상세 화면에서 쪽지, 채팅, 초대와 개봉 기능을 연결한다.
 import { tabStorage } from "../browserStorage.mjs";
 import { askUser } from "../components/userFeedback";
 // src/pages/JarDetailPage.jsx
@@ -80,6 +81,7 @@ import {
 import { getOpenStatus, getInviteStatus } from "../features/jarDetail/jarStatus.mjs";
 import { updateMatchingNote, mergeReactionSummary } from "../features/note/noteUpdates.mjs";
 
+// 저금통 상태에 맞게 상세 화면과 관리 기능을 연결한다.
 export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
   const { feedback, notify, dismiss } = useFeedback();
   const [editErrors, setEditErrors] = useState({});
@@ -531,6 +533,7 @@ useEffect(() => {
     showJarOpenCelebration,
   ]);
 
+  // 화면에 개봉 연출을 표시할지 확인한다.
   const checkDetailOpening = useCallback(
     () => loadJarDetail({ silent: true, openingCheck: true }),
     [loadJarDetail]
@@ -765,6 +768,7 @@ useEffect(() => {
     setJarChatOpen(false);
     setInviteManageOpen(false);
   }, [jarId, currentUserId]);
+  // 초대 기능 안내를 다시 실행한다.
   const replayInvite = useCallback(() => {
     setInviteTutorialCreatedInviteId(null);
     setInvitePage(1);
@@ -807,6 +811,7 @@ useEffect(() => {
     setNoteGuideResult({ jarId, userId: currentUserId, status, noteSaved, failed: true });
   }
 
+  // 쪽지 등록 뒤 화면 정보를 갱신한다.
   function handleNoteCreated() {
     if (showNoteGuide) void saveNoteGuide(ONBOARDING_STATUS.COMPLETED, true);
   }
@@ -889,6 +894,7 @@ useEffect(() => {
 
     handledNotificationLocationKeyRef.current = location.key;
 
+    // 알림이 가리키는 항목을 연다.
     async function openFromNotification() {
       // 저금통 확대 모달 먼저 열기
       setJarZoomOpen(true);
@@ -941,6 +947,7 @@ useEffect(() => {
 
     const targetId = Number(pendingFocusCommentId);
 
+    // 화면이 준비된 뒤 대상까지 이동한다.
     const scrollTimer = window.setTimeout(() => {
       const targetElement = document.getElementById(`jar-comment-${targetId}`);
 
@@ -954,6 +961,7 @@ useEffect(() => {
       setFocusedCommentId(targetId);
     }, 180);
 
+    // 안내를 위해 켜 둔 강조를 지운다.
     const clearHighlightTimer = window.setTimeout(() => {
       setFocusedCommentId((prev) =>
         Number(prev) === targetId ? null : prev
@@ -1011,6 +1019,7 @@ useEffect(() => {
 
     let refreshTimerId = null;
 
+    // 대화 화면으로 복귀할 때 읽지 않은 메시지 수를 확인한다.
     function refreshChatUnreadWhenReturning() {
       // 아직 화면이 숨겨져 있으면 조회하지 않는다.
       if (document.visibilityState !== "visible") {
@@ -1098,6 +1107,7 @@ useEffect(() => {
     setDeletingJar(jarId);
   }
 
+  // 삭제 확인 결과에 따라 저금통 삭제를 진행한다.
   async function confirmDeletion() {
     if (deleteLoading || deletingJar !== jarId || !canDelete) return;
     setDeletingJar(null);
@@ -1127,6 +1137,7 @@ useEffect(() => {
     }
   }
 
+// 변경한 저금통 설정을 서버에 저장한다.
 async function handleUpdateJar(e) {
   e.preventDefault();
   if (editLoading) return;
@@ -1290,6 +1301,7 @@ async function loadJarZoomNotes(options = {}) {
   }
 }
 
+// 확대 화면에서 선택한 쪽지의 댓글을 읽는다.
 async function loadJarZoomComments(noteId, options = {}) {
   if (!noteId) return [];
   if (commentPageRef.current.noteId !== Number(noteId)) return [];
@@ -1343,6 +1355,7 @@ async function loadJarZoomComments(noteId, options = {}) {
 }
 
 
+// 쪽지 상세를 열고 선택한 글을 불러온다.
 async function handleOpenJarZoomNoteDetail(noteId, options = {}) {
     if (!noteId) return;
     const isCurrent = detailRequests.begin("note-detail");
@@ -1400,6 +1413,7 @@ async function handleOpenJarZoomNoteDetail(noteId, options = {}) {
   }
 }
 
+// 선택한 쪽지 상세를 닫는다.
 function handleCloseJarZoomNoteDetail() {
   detailRequests.begin("note-detail");
   commentRequestRef.current++;
@@ -1417,6 +1431,7 @@ function handleCloseJarZoomNoteDetail() {
   setFocusedCommentId(null);
 }
 
+// 상세 화면에서 선택한 이모지 반응을 반영한다.
 async function handleReactInJarZoomDetail(noteId, emoji) {
   if (!jar?.jarId || !noteId) return;
 
@@ -1456,10 +1471,12 @@ function patchZoomReaction(noteId, summary) {
   patchZoomNote(noteId, (note) => mergeReactionSummary(note, summary));
 }
 
+// 같은 쪽지가 표시된 목록과 상세의 댓글 수를 함께 맞춘다.
 function patchCommentCountEverywhere(noteId, count) {
   patchZoomNote(noteId, (note) => ({ ...note, commentCount: Number(count) }));
 }
 
+// 확대 화면의 쪽지 정보에 변경 사항을 합친다.
 function patchZoomNote(noteId, update) {
   const patch = (note) => updateMatchingNote(note, noteId, update);
   setJarZoomNotes((notes) => (notes ?? []).map(patch));
@@ -1624,6 +1641,7 @@ async function handleCreateReply(parentCommentId) {
   }
 }
 
+// 새 댓글이나 답글을 등록한다.
 async function handleCreateComment() {
   const noteId = jarZoomDetailNoteId;
   const content = normalizeCommentContent(commentDraft);
@@ -1660,6 +1678,7 @@ async function handleCreateComment() {
   }
 }
 
+// 편집한 댓글 내용을 저장한다.
 async function handleUpdateComment(commentId) {
   const noteId = jarZoomDetailNoteId;
   const content = normalizeCommentContent(editingContent);
@@ -1697,6 +1716,7 @@ async function handleUpdateComment(commentId) {
   }
 }
 
+// 선택한 댓글의 삭제를 요청한다.
 async function handleDeleteComment(commentId) {
   const noteId = jarZoomDetailNoteId;
 
@@ -1734,11 +1754,13 @@ async function handleDeleteComment(commentId) {
 }
 
 
+// 기존 댓글을 편집 상태로 바꾼다.
 function handleStartEditComment(comment) {
   setEditingCommentId(comment.commentId);
   setEditingContent(comment.content || "");
 }
 
+// 댓글 편집을 취소한다.
 function handleCancelEditComment() {
   setEditingCommentId(null);
   setEditingContent("");
@@ -1924,6 +1946,7 @@ async function handleViewOpenedJarNotes() {
 
   const openStatus = useMemo(() => getOpenStatus(jar), [jar]);
 
+  // 저금통 표시에 쓸 색을 정한다.
   const palette = useMemo(
     () => getThemePalette(jar?.theme),
     [jar?.theme]
@@ -2096,6 +2119,7 @@ async function handleViewOpenedJarNotes() {
     outlineButton: "scenery-modal-outline",
     outlineBtn: "scenery-modal-outline",
   } : palette;
+  // 현재 디자인에 맞는 저금통을 화면에 그린다.
   const renderJarVisual = (viewControlsTarget = null, uprightRequest = null) => (
     <JarVisual
       jar={jar}

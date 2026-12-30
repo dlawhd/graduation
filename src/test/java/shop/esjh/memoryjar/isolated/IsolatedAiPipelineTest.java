@@ -1,3 +1,4 @@
+// 격리 환경의 AI 이미지 생성 절차 동작을 확인한다.
 package shop.esjh.memoryjar.isolated;
 
 import java.awt.image.BufferedImage;
@@ -89,6 +90,7 @@ class IsolatedAiPipelineTest extends AbstractMariaDbRepositoryTest {
         });
     }
 
+    // AI_GENERATION_ALREADY_PROCESSING·AI_GENERATION_QUEUE_FULL·FAILED 상태를 다루는 경로를 확인한다.
     @Test
     void realQueueRejectsOverflowAndRecoversAfterBlockedProviderFinishes() throws Exception {
         assertThat(aiGenerationTaskExecutor.getCorePoolSize()).isEqualTo(1);
@@ -138,6 +140,7 @@ class IsolatedAiPipelineTest extends AbstractMariaDbRepositoryTest {
         }
     }
 
+    // 미리 지정하지 않은 작업은 실제 AWS로 연결하지 않고 실패시킨다.
     @Test
     void unspecifiedProviderOperationFailsInsteadOfFallingBackToAws() {
         // 독립 대역으로 검사하여 다른 시나리오의 stub이나 실행 순서에 의존하지 않는다.

@@ -1,3 +1,4 @@
+// JarPhotoV40 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.flywaydb.core.Flyway;
@@ -13,6 +14,7 @@ import static org.assertj.core.api.Assertions.*;
 class JarPhotoV40MigrationTest {
     @Container static final MariaDBContainer<?> database = new MariaDBContainer<>("mariadb:10.11")
             .withDatabaseName("photo_fit_test").withUsername("test").withPassword("test");
+    // 이전 사진 배치를 유지하고 대상이 없거나 알 수 없는 맞춤 방식은 거절한다.
     @Test void upgradePreservesV39AndRejectsUnknownOrOrphanFit() throws Exception {
         migrate("39");
         try(var connection=database.createConnection("");var sql=connection.createStatement()) {

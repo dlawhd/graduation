@@ -1,3 +1,4 @@
+// 쪽지 작성 재시도 처리 동작을 확인한다.
 package shop.esjh.memoryjar.service.note;
 
 import java.time.LocalDateTime;
@@ -55,6 +56,7 @@ class NoteCreateRetryIntegrationTest extends AbstractMariaDbRepositoryTest {
         return new NoteCreateRequest("제목",content,null,null,
                 attach?List.of(new NoteAttachmentCreateRequest(f.key(),"사진")):List.of(), List.of("추억"),id);
     }
+    // CONSUMED 상태를 다루는 경로를 확인한다.
     @Test void lostResponseReturnsSameNoteAndConsumesAttachmentsOnlyOnce() {
         var f=fixture(); var request=request(f,"retry-1","본문",true);
         var first=notes.createNote(f.userId(),f.jarId(),request);
@@ -63,6 +65,7 @@ class NoteCreateRetryIntegrationTest extends AbstractMariaDbRepositoryTest {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM note_attachments WHERE s3_key=?",Long.class,f.key())).isEqualTo(1);
         assertThat(uploads.findByS3Key(f.key()).orElseThrow().getStatus()).isEqualTo(FileUploadStatus.CONSUMED);
     }
+    // e.getStatusCode() 결과가 기대값과 일치하는지 확인한다.
     @Test void sameNumberWithChangedContentIsRejected() {
         var f=fixture();notes.createNote(f.userId(),f.jarId(),request(f,"retry-2","원본",false));
         assertThatThrownBy(()->notes.createNote(f.userId(),f.jarId(),request(f,"retry-2","변경",false)))
@@ -82,6 +85,7 @@ class NoteCreateRetryIntegrationTest extends AbstractMariaDbRepositoryTest {
         var f=fixture();var r=request(f,null,"기존 요청",false);
         assertThat(notes.createNote(f.userId(),f.jarId(),r).noteId()).isNotEqualTo(notes.createNote(f.userId(),f.jarId(),r).noteId());
     }
+    // e.getStatusCode() 결과가 기대값과 일치하는지 확인한다.
     @Test void membershipIsCheckedBeforeReturningAnExistingResult() {
         var f=fixture();var r=request(f,"retry-4","본문",false);notes.createNote(f.userId(),f.jarId(),r);
         jdbc.update("UPDATE jar_members SET deleted_at=NOW() WHERE jar_id=? AND user_id=?",f.jarId(),f.userId());

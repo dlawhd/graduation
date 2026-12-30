@@ -1,3 +1,4 @@
+// Cloudflare에 이미지 생성을 요청할 때 필요한 설정을 읽는다.
 package shop.esjh.memoryjar.config.properties;
 
 import lombok.Getter;

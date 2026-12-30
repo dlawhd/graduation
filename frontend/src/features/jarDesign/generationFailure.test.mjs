@@ -1,3 +1,4 @@
+// AI 생성 실패 처리 동작을 확인한다.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";

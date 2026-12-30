@@ -1,3 +1,4 @@
+// 회원 가입에 필요한 정보와 이메일 인증 결과를 확인하고 가입을 요청한다.
 import { tabStorage } from "../browserStorage.mjs";
 import PasswordChecklist from "../components/PasswordChecklist";
 // src/pages/SignupPage.jsx

@@ -1,3 +1,4 @@
+// 실제 문의 화면·API 모듈·재조회 훅을 브라우저에서 검사한다.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -41,6 +42,7 @@ const script = chunks.find(item => item.type === "chunk" && item.isEntry).fileNa
 const links = chunks.filter(item => item.fileName.endsWith(".css")).map(item => `<link rel="stylesheet" href="/${item.fileName}">`).join("");
 const page = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>문의함 실제 컴포넌트 검증</title>${links}</head><body><div id="root"></div><script type="module" src="/${script}"></script></body></html>`;
 const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6ioAAAAASUVORK5CYII=", "base64");
+// 브라우저에서 검증할 로컬 서버를 준비한다.
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, "http://localhost"), path = url.pathname;
   const reply = (data, status = 200) => { response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" }); response.end(JSON.stringify(status === 200 ? { data } : { error: { message: data } })); };
@@ -120,6 +122,7 @@ try {
   const clickText = (text, scope = "") => evaluate(`(()=>{const b=[...document.querySelectorAll(${JSON.stringify(`${scope} button`.trim())})].find(b=>b.textContent.trim()===${JSON.stringify(text)});if(!b)throw new Error('button missing');b.click();})()`);
   const select = async id => { await evaluate(`document.querySelectorAll('.operator-inbox-item')[${tickets.findIndex(item => item.inquiryId === id)}].click()`); await wait(`document.querySelector('.operator-inbox-detail-toolbar')?.textContent.includes('#${id}')`); };
   const type = value => evaluate(`(()=>{const t=document.querySelector('textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(t,${JSON.stringify(value)});t.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+  // 예시 화면을 캡처해 표시 결과를 확인한다.
   const capture = async (name, width, height) => {
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 700 }, sessionId);
     await evaluate("document.fonts.ready.then(()=>true)"); await evaluate("document.activeElement?.blur()"); await new Promise(resolve => setTimeout(resolve, 60));

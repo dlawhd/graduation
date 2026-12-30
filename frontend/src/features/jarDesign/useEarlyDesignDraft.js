@@ -1,3 +1,4 @@
+// 브라우저에 저장한 제작 초기 상태를 복원하고 변경 내용을 저장한다.
 import { useEffect, useRef, useState } from "react";
 import { createEarlyDesignWriter } from "./earlyDesignWriter.mjs";
 import { earlyDesignScope, readEarlyDesignDraft, writeEarlyDesignDraft } from "./earlyDesignDraftStore.mjs";
@@ -8,6 +9,7 @@ export function useEarlyDesignDraft({ userId, id, initial, allowMissing, onResto
   const ctxRef = useRef(null), callbacks = useRef({ onRestore, onPromoted });
   callbacks.current = { onRestore, onPromoted };
   const scope = earlyDesignScope(userId, id);
+  // beforeunload 이벤트에 맞춰 화면 상태를 갱신한다.
   useEffect(() => {
     const ctx = { active: true, writer: null };
     ctxRef.current = ctx;
@@ -25,6 +27,7 @@ export function useEarlyDesignDraft({ userId, id, initial, allowMissing, onResto
       if (record?.state) callbacks.current.onRestore(ctx.writer.snapshot);
       setReady(true); setStatus(record ? "saved" : "ready");
     }).catch(failure => { if (ctx.active) { setStatus("error"); setError(failure.message || "초안을 읽지 못했어요."); } });
+    // 편집 중 페이지를 떠날 때 미저장 작업을 확인한다.
     function beforeUnload(event) {
       if (ctx.writer?.busy) { event.preventDefault(); event.returnValue = ""; }
     }

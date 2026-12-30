@@ -1,3 +1,4 @@
+// JarDesignFinalizePersistenceService의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,7 @@ class JarDesignFinalizePersistenceServiceTest {
         lenient().when(userRepository.findByIdForUpdate(anyLong())).thenReturn(Optional.of(mock(User.class)));
     }
 
+    // DRAFT_NOT_OWNER 상태를 다루는 경로를 확인한다.
     @Test
     void prepare_rejectsNonOwnerBeforeGenerationLookup() {
         JarDesignDraft draft = mock(JarDesignDraft.class);
@@ -69,6 +71,7 @@ class JarDesignFinalizePersistenceServiceTest {
         verifyNoInteractions(jarService, designRepository);
     }
 
+    // PROCESSING·DRAFT_PROCESSING_FINALIZE_BLOCKED 상태를 다루는 경로를 확인한다.
     @Test
     void prepare_blocksFinalizeWhileGenerationIsProcessing() {
         JarDesignDraft draft = mock(JarDesignDraft.class);
@@ -85,6 +88,7 @@ class JarDesignFinalizePersistenceServiceTest {
         verifyNoInteractions(jarService, designRepository);
     }
 
+    // designRepository 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void finalizeDefault_createsJarAndFinalizesDraftWithoutJarDesign() {
         JarDesignDraft draft = activeDraft(JarDraftDesignType.DEFAULT);
@@ -100,6 +104,7 @@ class JarDesignFinalizePersistenceServiceTest {
         verifyNoInteractions(designRepository);
     }
 
+    // result.jarId() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void finalizeCustom_originalCreatesOriginalJarDesignAndFinalizesDraft() {
         JarDesignDraft draft = activeDraft(JarDraftDesignType.ORIGINAL);
@@ -121,6 +126,7 @@ class JarDesignFinalizePersistenceServiceTest {
         verify(draft).markFinalized(jar);
     }
 
+    // 선택한 AI 후보가 최종 디자인에 연결되는지 확인한다.
     @Test
     void finalizeCustom_aiCreatesAiJarDesignWithSelectedGeneration() {
         JarDesignDraft draft = activeDraft(JarDraftDesignType.AI);
@@ -149,6 +155,7 @@ class JarDesignFinalizePersistenceServiceTest {
         verify(draft).markFinalized(jar);
     }
 
+    // DRAFT_SLOT_OUT_OF_BOUNDS 상태를 다루는 경로를 확인한다.
     @Test
     void prepare_rejectsPreviouslyStoredSlotOutsideImageBeforeJarCreation() {
         JarDesignDraft draft = activeDraft(JarDraftDesignType.ORIGINAL);
@@ -161,6 +168,7 @@ class JarDesignFinalizePersistenceServiceTest {
         verifyNoInteractions(jarService, designRepository);
     }
 
+    // DRAFT_SLOT_OUT_OF_BOUNDS 상태를 다루는 경로를 확인한다.
     @Test
     void prepare_rejectsFreeformUsingItsFullHeight() {
         var draft=activeDraft(JarDraftDesignType.ORIGINAL);
@@ -177,6 +185,7 @@ class JarDesignFinalizePersistenceServiceTest {
         return new JarDesignFinalizePersistenceService(draftRepository, generationRepository, designRepository, jarService, userRepository);
     }
 
+    // 초안보다 소유자를 먼저 잠그고 소유자가 없으면 중단한다.
     @Test
     void prepareLocksOwnerBeforeDraftAndRejectsMissingOwner() {
         activeDraft(JarDraftDesignType.DEFAULT);
@@ -190,6 +199,7 @@ class JarDesignFinalizePersistenceServiceTest {
         verify(draftRepository, times(1)).findByDraftIdForUpdate(10L);
     }
 
+    // FINALIZE_TARGET_CHANGED 상태를 다루는 경로를 확인한다.
     @Test
     void finalizeCustomCopiesFrameAndRejectsFrameChangedDuringS3Copy() {
         JarDesignDraft draft = activeDraft(JarDraftDesignType.ORIGINAL);
@@ -210,6 +220,7 @@ class JarDesignFinalizePersistenceServiceTest {
         verify(designRepository).save(argThat(design -> frame.equals(JarPhotoFrame.valueOf(design.getPhotoFrame()))));
     }
 
+    // FINALIZE_TARGET_CHANGED 상태를 다루는 경로를 확인한다.
     @Test void finalizeCopiesWholeModeAndRejectsModeOnlyChangeDuringS3Copy() {
         var draft=activeDraft(JarDraftDesignType.ORIGINAL); stubSlot(draft);
         when(draft.getOriginalS3Key()).thenReturn("original.png"); when(draft.getBodyStyle()).thenReturn(JarBodyStyle.CAT);
@@ -227,6 +238,7 @@ class JarDesignFinalizePersistenceServiceTest {
         verify(designRepository).save(argThat(design -> whole.equals(JarPhotoFrame.valueOf(design.getPhotoFrame()))));
     }
 
+    // expected.bodyStyle() 결과가 기대값과 일치하는지 확인한다.
     @ParameterizedTest
     @EnumSource(JarSlotStyle.class)
     void finalizeCustom_preservesSelectedSlotStyle(JarSlotStyle style) {
@@ -247,6 +259,7 @@ class JarDesignFinalizePersistenceServiceTest {
         verify(designRepository).save(argThat(design -> design.getBodyStyle() == JarBodyStyle.CAT));
     }
 
+    // FINALIZE_TARGET_CHANGED 상태를 다루는 경로를 확인한다.
     @Test
     void finalizeCustom_rejectsBodyChangedDuringExternalCopy() {
         JarDesignDraft draft = activeDraft(JarDraftDesignType.ORIGINAL);
@@ -261,6 +274,7 @@ class JarDesignFinalizePersistenceServiceTest {
         verifyNoInteractions(jarService, designRepository);
     }
 
+    // FINALIZE_TARGET_CHANGED 상태를 다루는 경로를 확인한다.
     @Test
     void finalizeCustom_rejectsStyleChangedDuringExternalCopy() {
         JarDesignDraft draft = activeDraft(JarDraftDesignType.ORIGINAL);
@@ -286,6 +300,7 @@ class JarDesignFinalizePersistenceServiceTest {
         return draft;
     }
 
+    // FINALIZE_TARGET_CHANGED 상태를 다루는 경로를 확인한다.
     @Test void customBodyIsCopiedToPermanentDesignAndIncludedInSnapshotConflictCheck() {
         var draft=activeDraft(JarDraftDesignType.ORIGINAL);stubSlot(draft);
         when(draft.getOriginalS3Key()).thenReturn("original.png");when(draft.getBodyStyle()).thenReturn(JarBodyStyle.CUSTOM);

@@ -1,3 +1,4 @@
+// 소셜 로그인 제공자에 전달할 인증 요청 처리를 담당한다.
 package shop.esjh.memoryjar.config;
 
 import jakarta.servlet.http.HttpServletRequest;

@@ -1,3 +1,4 @@
+// 선택한 저금통 외형을 구성하는 그림과 장식을 그린다.
 import PlushFriend from "../plush/PlushFriend";
 import StrawberryPig from "../pig/StrawberryPig";
 import { recommendedSlot } from "../pig/pigArtwork.mjs";
@@ -91,6 +92,7 @@ function Spark({ x, y, size = 9, color = "#cfb16d" }) {
   return <g transform={`translate(${x} ${y}) scale(${size/10})`}><path className={`jar-motion jar-spark ${x > 300 ? "jar-motion-secondary" : y > 300 ? "jar-motion-tertiary" : ""}`} d="M0-10L2.7-2.7L10 0L2.7 2.7L0 10L-2.7 2.7L-10 0L-2.7-2.7Z" fill={color}/></g>;
 }
 
+// 저금통에 잎 장식을 그린다.
 function Sprig({ x, y, scale = 1, rotate = 0, color = "#d9c087" }) {
   return <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${scale})`} fill={color} stroke={color} strokeWidth="1.4">
     <g className="jar-motion jar-sprig"><path d="M0 0Q-8-30 0-65" fill="none"/>
@@ -98,6 +100,7 @@ function Sprig({ x, y, scale = 1, rotate = 0, color = "#d9c087" }) {
   </g>;
 }
 
+// 저금통에 꽃 모양 장식을 그린다.
 function Rosette({ x, y, size = 14, color = "#e4bac9", center = "#c9a366" }) {
   return <g transform={`translate(${x} ${y}) scale(${size/14})`}>
     <g className="jar-motion jar-rosette">

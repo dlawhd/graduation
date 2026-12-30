@@ -1,3 +1,4 @@
+// 동시 조회 부하 조건 동작을 확인한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validateConcurrentFixture, validateConcurrentTarget, validateConcurrentSessions,

@@ -1,3 +1,4 @@
+// 이전에 만들던 디자인을 이어서 편집할지 묻는다.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { listEarlyDesignDrafts } from "../earlyDesignDraftStore.mjs";

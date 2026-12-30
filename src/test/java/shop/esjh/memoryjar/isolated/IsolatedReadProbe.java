@@ -1,3 +1,4 @@
+// 격리 시험 JVM에서만 단계별 DB 풀·GC·SQL 수·CPU 제한·실행 스택을 관찰한다.
 package shop.esjh.memoryjar.isolated;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -40,6 +41,7 @@ final class IsolatedReadProbe implements AutoCloseable {
     private final int originalPoolMax;
     private long commandSequence = 1;
 
+    // 잘못된 초기값이 그대로 사용되지 않도록 생성 시점에 검사한다.
     IsolatedReadProbe(ObjectMapper json, ResourceUsageEndpoint resources, EntityManagerFactory emf,
                       ServletWebServerApplicationContext context) {
         if (!"1".equals(System.getenv("ISOLATED_READ_PROBE")) || !"1".equals(System.getenv("ISOLATED_E2E")))

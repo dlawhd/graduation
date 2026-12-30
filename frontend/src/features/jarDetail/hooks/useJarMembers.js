@@ -1,3 +1,4 @@
+// 저금통 참여자 목록과 역할 변경을 관리한다.
 import { askUser, notifyUser } from "../../../components/userFeedback";
 import { useRequestGate } from "../../../api/useRequestGate";
 import { useCallback, useEffect, useMemo, useState, useRef, useLayoutEffect } from "react";

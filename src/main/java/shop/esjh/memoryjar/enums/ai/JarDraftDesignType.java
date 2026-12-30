@@ -1,3 +1,4 @@
+// 초안에서 작업 중인 디자인의 유형을 구분한다.
 package shop.esjh.memoryjar.enums.ai;
 
 /**

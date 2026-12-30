@@ -1,3 +1,4 @@
+// 회원별 알림과 읽음 상태 정보를 관리한다.
 package shop.esjh.memoryjar.entity.notification;
 
 import shop.esjh.memoryjar.entity.BaseEntity;

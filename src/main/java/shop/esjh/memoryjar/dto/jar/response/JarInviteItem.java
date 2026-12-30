@@ -1,3 +1,4 @@
+// 목록에 표시할 초대코드 한 건의 사용 조건을 담는다.
 package shop.esjh.memoryjar.dto.jar.response;
 
 import java.time.OffsetDateTime;

@@ -1,3 +1,4 @@
+// 내 계정과 연결된 소셜 로그인 수단을 확인하고 추가한다.
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import apiClient, { fetchCsrf } from "../api/apiClient";
@@ -16,6 +17,7 @@ export default function SocialConnectionsPage({ userId, checkingAuth }) {
   const active = useRef(true);
   const redirecting = useRef(false);
 
+  // 조회 대상이 바뀌거나 화면을 닫으면 이전 요청을 취소한다.
   useEffect(() => {
     if (!userId || checkingAuth) return;
     active.current = true;
@@ -32,6 +34,7 @@ export default function SocialConnectionsPage({ userId, checkingAuth }) {
     return () => { active.current = false; controller.abort(); };
   }, [userId, checkingAuth, retry]);
 
+  // 현재 회원에게 소셜 로그인 수단을 추가하는 절차를 시작한다.
   async function connect(provider) {
     if (redirecting.current) return;
     redirecting.current = true;

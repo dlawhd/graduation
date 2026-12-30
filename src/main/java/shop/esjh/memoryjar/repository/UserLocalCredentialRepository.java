@@ -1,3 +1,4 @@
+// 일반 로그인 계정의 인증 정보 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository;
 
 import org.springframework.data.jpa.repository.EntityGraph;

@@ -1,3 +1,4 @@
+// 서비스 로고로 사용할 저금통을 그린다.
 import { useId } from "react";
 
 /*

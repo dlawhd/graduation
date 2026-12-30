@@ -1,3 +1,4 @@
+// 정해진 시간마다 만료 초안과 남은 이미지의 정리를 시작한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.slf4j.Logger;
@@ -17,6 +18,7 @@ public class AiDraftCleanupScheduler {
         this.cleanupService = cleanupService;
     }
 
+    // 정해진 주기에 만료된 초안과 이미지의 정리를 시작한다.
     @Scheduled(scheduler = "aiCleanupTaskScheduler", fixedDelayString = "${app.ai-cleanup.scheduler-fixed-delay-ms:300000}",
             initialDelayString = "${app.ai-cleanup.scheduler-initial-delay-ms:60000}")
     public void cleanupExpiredAiDraftAssets() {

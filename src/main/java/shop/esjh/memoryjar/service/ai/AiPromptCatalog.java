@@ -1,3 +1,4 @@
+// 이미지 스타일별로 생성 지침과 참고 자료를 불러온다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.springframework.core.io.ClassPathResource;
@@ -102,6 +103,7 @@ public class AiPromptCatalog {
         }
     }
 
+    // 스타일에 맞는 생성 지침의 정의를 찾는다.
     private AiPromptDefinition definition(String firstPrompt, String secondPromptPath, String promptVersion,
                                           String referenceImageVersion, String postprocessVersion,
                                           String referenceImageResourcePath) {
@@ -112,6 +114,7 @@ public class AiPromptCatalog {
                 postprocessVersion, referenceImageResourcePath);
     }
 
+    // 리소스에 저장된 이미지 생성 지침을 읽는다.
     private String readPrompt(String resourcePath) {
         Resource resource = new ClassPathResource(resourcePath);
         try (InputStream inputStream = resource.getInputStream()) {
@@ -135,6 +138,7 @@ public class AiPromptCatalog {
             String postprocessVersion,
             String referenceImageResourcePath
     ) {
+        // 스타일에 참고 이미지가 지정된 경우 경로를 반환한다.
         public Optional<String> referenceImageResourcePathOptional() {
             return Optional.ofNullable(referenceImageResourcePath);
         }

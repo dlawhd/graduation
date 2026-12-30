@@ -12,6 +12,7 @@ def load(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
 
 
+# 측정값을 정렬해 지정한 백분위의 값을 구한다.
 def percentile(values, p=0.95):
     if not values:
         return None
@@ -21,6 +22,7 @@ def percentile(values, p=0.95):
     return values[lower] + (values[min(lower+1,len(values)-1)]-values[lower])*(pos-lower)
 
 
+# 단계별 측정값을 통계로 요약한다.
 def stats(values):
     return {'count': len(values), 'avg': sum(values)/len(values) if values else None,
             'median': percentile(values,0.5), 'p95': percentile(values), 'max': max(values) if values else None}
@@ -30,6 +32,7 @@ def instant(value):
     return datetime.fromisoformat(value.replace('Z','+00:00'))
 
 
+# 조회 진단 결과를 SQL 종류별로 분류한다.
 def sql_category(sql):
     sql = sql.lower()
     for name in ['note_reactions','note_comments','note_attachments','jar_open_events','jar_members','jar_designs','notes','jars','users']:
@@ -38,6 +41,7 @@ def sql_category(sql):
     return 'other'
 
 
+# 실행 단계별 진단 지표를 읽는다.
 def phase_probe(folder, phase):
     path = folder/f'probe-{phase}.jsonl'
     rows = [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines() if line]

@@ -1,3 +1,4 @@
+// 내 저금통을 검색하고 즐겨찾기와 개봉 상태에 따라 목록을 보여 준다.
 import { useJarOpenCheck, isTemporaryOpenFailure } from "../features/jarDetail/hooks/useJarOpenCheck";
 import { deviceStorage } from "../browserStorage.mjs";
 import { findJarScenery } from "../features/jarDetail/scenery/jarScenery";
@@ -57,6 +58,7 @@ import "../features/jarDesign/jarShelf.css";
 const PAGE_SIZES = [1, 3, 9];
 const DEFAULT_PAGE_SIZE = 9;
 
+// 보관함에 표시할 페이지당 개수를 읽는다.
 function readShelfPageSize(key) {
   const fallback = window.matchMedia("(max-width: 639px)").matches ? 3 : DEFAULT_PAGE_SIZE;
   if (!key) return fallback;
@@ -421,6 +423,7 @@ function LoadingCard() {
   );
 }
 
+// 저금통 보관함의 검색과 페이지 이동을 관리한다.
 export default function JarsPage({ me, checkingAuth = false, onRecentJars }) {
   const userId = me?.userId ?? me?.id;
   const requests = useRequestGate(userId);
@@ -668,6 +671,7 @@ export default function JarsPage({ me, checkingAuth = false, onRecentJars }) {
     onEvent:event=>{if(event.type==="JAR_ACCESS_REVOKED")setItems(previous=>previous.filter(item=>Number(item.jarId)!==Number(event.jarId)));},
     refresh:()=>loadJars(page,{silent:true, openingCheck: items.length > 0})});
 
+  // 한 페이지에 보이는 카드 수를 변경한다.
   function changePageSize(size) {
     if (size === pageSize) return;
     // 이전 개수로 보낸 응답이 선택 직후 도착해도 새 목록에 섞이지 않게 한다.
@@ -678,6 +682,7 @@ export default function JarsPage({ me, checkingAuth = false, onRecentJars }) {
     if (pageSizeKey) deviceStorage.setItem(pageSizeKey, String(size));
   }
 
+  // 선택한 저금통의 즐겨찾기를 변경한다.
   async function changeFavorite(jar) {
     if (favoritePending.current.has(jar.jarId)) return;
     const current = requests.begin(`favorite:${jar.jarId}`);
@@ -773,6 +778,7 @@ export default function JarsPage({ me, checkingAuth = false, onRecentJars }) {
     const time = !item.isOpen && parseDate(item.openAt)?.getTime();
     return time ? Math.min(next, time) : next;
   }, Infinity);
+  // 보관함에서 개봉할 저금통이 있는지 확인한다.
   const checkShelfOpening = useCallback(
     () => loadJars(page, { silent: true, openingCheck: true }),
     [loadJars, page]

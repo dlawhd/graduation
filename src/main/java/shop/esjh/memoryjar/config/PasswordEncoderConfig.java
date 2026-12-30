@@ -1,3 +1,4 @@
+// 비밀번호 해시 생성 및 비교 방식 처리를 담당한다.
 package shop.esjh.memoryjar.config;
 
 import org.springframework.context.annotation.Bean;

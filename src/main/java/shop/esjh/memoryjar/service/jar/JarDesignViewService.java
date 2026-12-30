@@ -1,3 +1,4 @@
+// 저장한 저금통 디자인을 화면에서 사용할 정보로 조립한다.
 package shop.esjh.memoryjar.service.jar;
 
 import lombok.RequiredArgsConstructor;
@@ -113,6 +114,7 @@ public class JarDesignViewService {
                 .build()).url().toString();
     }
 
+    // 화면에 표시할 문자열이 비어 있지 않은지 확인한다.
     private boolean hasText(String value) {
         return value != null && !value.isBlank();
     }

@@ -1,3 +1,4 @@
+// 외부 파일 작업과 분리해 업로드 상태 변경을 짧은 트랜잭션에서 처리하는 과정을 검증한다.
 package shop.esjh.memoryjar.service.file;
 
 import org.junit.jupiter.api.DisplayName;
@@ -153,6 +154,7 @@ class FileUploadTransactionServiceTest {
                 .save(any(FileUpload.class));
     }
 
+    // FORBIDDEN·BAD_REQUEST 상태를 다루는 경로를 확인한다.
     @ParameterizedTest
     @EnumSource(value = FileUploadStatus.class, names = {"COMPLETED", "CONSUMED"})
     void completionReceiptStillRequiresOwnerAndPurpose(FileUploadStatus status) {
@@ -168,6 +170,7 @@ class FileUploadTransactionServiceTest {
         assertThat(upload.getStatus()).isEqualTo(status);
     }
 
+    // CONFLICT 상태를 다루는 경로를 확인한다.
     @ParameterizedTest
     @EnumSource(value = FileUploadStatus.class, names = {"EXPIRED", "UNUSED_DELETING", "UNUSED_DELETED"})
     void completionDoesNotRestoreExpiredOrDeletingFiles(FileUploadStatus status) {

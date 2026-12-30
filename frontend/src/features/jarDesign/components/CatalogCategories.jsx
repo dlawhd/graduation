@@ -1,3 +1,4 @@
+// 모양 목록을 종류별로 좁히는 선택 메뉴를 표시한다.
 import { Link, useLocation } from "react-router-dom";
 
 /** 동물과 클래식은 저장하는 정보가 달라 각 제작 화면의 기존 주소를 유지한다. */

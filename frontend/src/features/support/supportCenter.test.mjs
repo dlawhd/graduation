@@ -1,3 +1,4 @@
+// 문의 상태와 접수 규칙 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { supportCenterPaths, supportInquiryId, filterSupportFaq } from "./supportCenter.mjs";

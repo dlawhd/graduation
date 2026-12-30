@@ -1,3 +1,4 @@
+// 운영자가 활성화한 경우에만 보존 기간이 지난 인증 이력과 삭제된 알림을 조금씩 정리한다.
 package shop.esjh.memoryjar.service;
 
 import java.time.LocalDateTime;

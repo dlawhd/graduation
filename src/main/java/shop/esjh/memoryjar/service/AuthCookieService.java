@@ -1,3 +1,4 @@
+// 로그인 토큰을 쿠키에 기록하고 로그아웃할 때 만료시킨다.
 package shop.esjh.memoryjar.service;
 
 import shop.esjh.memoryjar.config.properties.AppProperties;

@@ -1,3 +1,4 @@
+// 삭제할 저금통의 통계와 공개 가능한 사진을 골라 확인창에 전달한다.
 package shop.esjh.memoryjar.service.jar;
 
 import lombok.RequiredArgsConstructor;
@@ -43,6 +44,7 @@ public class JarDeletionPreviewService {
                 opened && total > 0 ? sample(jarId, total == 1) : List.of());
     }
 
+    // 삭제 확인창에 보여 줄 추억을 무작위로 고른다.
     private List<JarDeletionPreview.Media> sample(Long jarId, boolean single) {
         var files = attachments.sampleForDeletion(jarId, single, "image/%");
         boolean video = files.isEmpty();

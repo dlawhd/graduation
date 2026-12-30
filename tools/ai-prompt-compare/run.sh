@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 격리된 환경에서 이미지 생성 지침을 비교하는 작업을 실행한다.
 # 서비스 재시작 없이 기존 API 컨테이너에서 별도 Java 프로세스를 실행한다.
 # 환경변수는 컨테이너 안에서 읽으며 docker inspect/env 출력은 하지 않는다.
 set -euo pipefail

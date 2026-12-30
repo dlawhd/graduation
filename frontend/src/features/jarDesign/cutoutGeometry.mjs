@@ -1,3 +1,4 @@
+// 배경을 제거할 때 사용자가 지정한 경로의 좌표를 보정한다.
 export const CUTOUT_MAX_REGIONS = 30;
 export const CUTOUT_MAX_POINTS_PER_REGION = 240;
 export const CUTOUT_MAX_TOTAL_POINTS = 1200;
@@ -91,6 +92,7 @@ export function shouldAppendCutoutPoint(points, point, minimumDistance = 0.008) 
   return Math.hypot(previous.x - point.x, previous.y - point.y) >= minimumDistance;
 }
 
+// 좌표를 반올림한 뒤 그림판 범위 안으로 맞춘다.
 function roundAndClamp(value) {
   const number = Number(value);
   if (!Number.isFinite(number)) return null;

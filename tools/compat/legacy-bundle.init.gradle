@@ -1,3 +1,4 @@
+// 과거 서버 버전을 로컬 비교용으로 빌드할 때 필요한 설정을 덧붙인다.
 // 과거 앱의 소스와 의존성 선언은 보존하고, 호환 시험 코드만 별도 source set으로 컴파일한다.
 allprojects {
     afterEvaluate { project ->

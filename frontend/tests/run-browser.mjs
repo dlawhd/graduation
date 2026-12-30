@@ -1,3 +1,4 @@
+// 브라우저 검사를 순서대로 실행하고 실패 결과를 전달한다.
 import { spawn } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { createServer, preview } from "vite";

@@ -1,3 +1,4 @@
+// 한국 시간 기준 개봉 시각 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { formatJarOpenTime, isFutureJarOpenTime, jarOpenTimeAfterDays } from "./jarOpenTime.mjs";

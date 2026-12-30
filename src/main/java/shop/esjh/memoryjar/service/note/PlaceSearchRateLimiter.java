@@ -1,3 +1,4 @@
+// 짧은 시간에 장소 검색 요청이 몰리지 않도록 허용 횟수를 확인한다.
 package shop.esjh.memoryjar.service.note;
 
 import org.springframework.http.HttpStatus;
@@ -15,6 +16,7 @@ public class PlaceSearchRateLimiter {
     private static final long INTERVAL = TimeUnit.SECONDS.toNanos(1);
     private final Map<Long, Window> users = new HashMap<>();
 
+    // 장소 검색 요청을 집계하고 허용량을 확인한다.
     public void consume(long userId) {
         consume(userId, System.nanoTime());
     }
@@ -33,6 +35,7 @@ public class PlaceSearchRateLimiter {
         window.last = now;
     }
 
+    // 검색 한도에 도달했을 때의 오류를 만든다.
     private static ResponseStatusException limited() {
         return new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
                 "장소 검색 요청이 많아요. 잠시 후 다시 검색해 주세요.");

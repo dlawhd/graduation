@@ -1,6 +1,7 @@
 // 기존 10계정 응답 계약은 유지하고, 배경 9990계정이 있는 로컬 전용 시험만 추가한다.
 import {validateFixture} from './read-contract.mjs';
 
+// 준비한 시험 데이터의 범위와 구성을 확인한다.
 export function validateDataset(fixture, baseUrl, isolated) {
   validateFixture(fixture, baseUrl, isolated);
   const d = fixture.dataset;

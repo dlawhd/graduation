@@ -1,3 +1,4 @@
+// TextureHttpTransportDiagnostics의 동작을 확인한다.
 package shop.esjh.memoryjar.monitoring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -47,6 +48,7 @@ class TextureHttpTransportDiagnosticsTest {
     private final ObjectMapper json = new ObjectMapper();
     private LoginDiagnostics enabled() { return new LoginDiagnostics(false, false, true, () -> null); }
 
+    // 실제 네트워크 요청 없이 기본 Apache 클라이언트를 생성하고 닫는다.
     @Test void installedDefaultApacheClientBuildsAndClosesWithoutNetwork() {
         try (var client = new TextureHttpTransportDiagnostics().buildWithDefaults(AttributeMap.empty())) {
             assertThat(client).isInstanceOf(TextureHttpTransportDiagnostics.ObservedClient.class);
@@ -54,6 +56,7 @@ class TextureHttpTransportDiagnosticsTest {
         }
     }
 
+    // 어댑터가 요청을 바꾸지 않고 원본 클라이언트까지 닫는다.
     @Test void adapterDoesNotChangeRequestsAndClosesOriginalClient() {
         var delegate = mock(SdkHttpClient.class); var request = mock(HttpExecuteRequest.class);
         var executable = mock(software.amazon.awssdk.http.ExecutableHttpRequest.class);
@@ -67,6 +70,7 @@ class TextureHttpTransportDiagnosticsTest {
                 .get(LoginDiagnostics.S3SdkCounter.HTTP_TRANSPORT_OBSERVER)).containsExactly(1);
     }
 
+    // 연결 관리자가 기존 연결과 TLS, 시간 제한 및 종료 동작을 유지한다.
     @Test void managerPreservesOriginalConnectionTlsTimeoutAndAllLifecycleCalls() throws Exception {
         var delegate = mock(HttpClientConnectionManager.class);
         var manager = new TextureHttpTransportDiagnostics.ObservedConnections(delegate);
@@ -89,6 +93,7 @@ class TextureHttpTransportDiagnosticsTest {
                 .containsKeys(LoginDiagnostics.S3SdkDuration.HTTP_CONNECT, LoginDiagnostics.S3SdkDuration.HTTP_TLS_UPGRADE);
     }
 
+    // sdk.counters() 결과가 기대값과 일치하는지 확인한다.
     @Test void originalConnectFailureIsPreservedAndOnlyFailureNumberIsStored() throws Exception {
         var delegate = mock(HttpClientConnectionManager.class); var manager = new TextureHttpTransportDiagnostics.ObservedConnections(delegate);
         var failure = new IOException("private-url-and-secret"); doThrow(failure).when(delegate).connect(any(), any(), anyInt(), any());
@@ -100,6 +105,7 @@ class TextureHttpTransportDiagnosticsTest {
         assertThat(json.writeValueAsString(sdk)).doesNotContain("private", "secret", "http://");
     }
 
+    // 본문을 미리 읽지 않고 전송과 수신 순서 및 원본 응답을 보존한다.
     @Test void executorKeepsGetSendFlushReceiveOrderAndOriginalResponseWithoutReadingBody() throws Exception {
         var connection = mock(HttpClientConnection.class); var request = new BasicHttpRequest("GET", "/private-key");
         var response = new BasicHttpResponse(HttpVersion.HTTP_1_1, 200, "OK");
@@ -113,6 +119,7 @@ class TextureHttpTransportDiagnosticsTest {
                 .containsKeys(LoginDiagnostics.S3SdkDuration.HTTP_SEND, LoginDiagnostics.S3SdkDuration.HTTP_RECEIVE_HEADERS);
     }
 
+    // 응답 수신에 실패해도 연결을 닫고 원래 예외를 전달한다.
     @Test void receiveFailureIsNotConvertedOrSwallowedAndConnectionStillCloses() throws Exception {
         var connection = mock(HttpClientConnection.class); var failure = new HttpException("private-response");
         when(connection.receiveResponseHeader()).thenThrow(failure);
@@ -139,6 +146,7 @@ class TextureHttpTransportDiagnosticsTest {
         }
     }
 
+    // diagnostics.textureDiagnosticsEnabled() 결과가 기대값과 일치하는지 확인한다.
     @Test void s3ConfigurationRejectsObserverForProdAndDisabledLocal() {
         for (var profiles : List.of(new String[]{"prod"}, new String[]{"local", "prod"}, new String[]{"test"}, new String[]{"local"})) {
             var environment = new MockEnvironment(); environment.setActiveProfiles(profiles);
@@ -154,6 +162,7 @@ class TextureHttpTransportDiagnosticsTest {
         try (var ignored = new S3Config().s3Client(properties, new LoginDiagnostics(false, false, true, local))) { }
     }
 
+    // first.isDone() 결과가 기대값과 일치하는지 확인한다.
     @Test void realSdkOverLoopbackSeparatesResponseDelayAndPreservesConnectionReuse() throws Exception {
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         byte[] png = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
@@ -189,6 +198,7 @@ class TextureHttpTransportDiagnosticsTest {
         } finally { allowHeaders.countDown(); server.stop(0); workers.shutdownNow(); }
     }
 
+    // 로컬 TLS 연결에서도 인증서와 호스트 이름을 검증하고 연결 기록을 남긴다.
     @Test void loopbackTlsKeepsCertificateAndHostnameVerificationAndRecordsRealConnect(@TempDir Path temporary) throws Exception {
         // 시험용 키는 JUnit 임시 폴더에만 생성한다. 실제 AWS/계정/운영 인증서는 사용하지 않는다.
         var store = temporary.resolve("fixture.p12"); char[] password = "fixture-only-password".toCharArray();

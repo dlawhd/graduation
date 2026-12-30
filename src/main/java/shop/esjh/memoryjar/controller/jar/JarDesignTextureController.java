@@ -1,3 +1,4 @@
+// 입체 저금통에 표시할 디자인 이미지 요청을 처리한다.
 package shop.esjh.memoryjar.controller.jar;
 
 import lombok.RequiredArgsConstructor;

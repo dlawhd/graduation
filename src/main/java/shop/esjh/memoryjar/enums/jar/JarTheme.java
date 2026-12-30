@@ -1,3 +1,4 @@
+// 저금통 꾸미기 테마에 사용하는 값을 정의한다.
 package shop.esjh.memoryjar.enums.jar;
 
 /*

@@ -1,3 +1,4 @@
+// 실시간 채팅 구독자가 받을 메시지 한 건을 표현한다.
 package shop.esjh.memoryjar.dto.chat.response;
 
 import shop.esjh.memoryjar.enums.chat.ChatMessageType;

@@ -1,3 +1,4 @@
+// 기본 저금통 모양의 높낮이를 계산해 표면에 입체감을 준다.
 import { Mesh, MeshStandardMaterial, SphereGeometry, Vector3, Raycaster } from "three";
 
 /** 앞면에는 원래 얼굴을, 뒷면과 옆면에는 본체 색을 사용해 뒤에도 얼굴이 생기는 것을 막는다. */
@@ -21,10 +22,12 @@ export function addPreparedBodyRelief(group, bodyMesh, body, texture) {
   if (body.bodyOnly) return () => {};
   const resources=[], objects=[], ray=new Raycaster();
   bodyMesh.updateMatrixWorld(true);
+  // 선택한 지점의 입체 깊이를 구한다.
   const depth=(x,y)=>{
     ray.set(new Vector3((x-240)/240,(240-y)/240,3),new Vector3(0,0,-1));
     return ray.intersectObject(bodyMesh,false)[0]?.point.z || .15;
   };
+  // 모양에 적용할 굴곡 정보를 추가한다.
   const add=(geometry,color,map=null)=>{
     const material=new MeshStandardMaterial({color,roughness:.43,metalness:0,map});
     const mesh=new Mesh(geometry,material);group.add(mesh);
@@ -36,6 +39,7 @@ export function addPreparedBodyRelief(group, bodyMesh, body, texture) {
     for(let i=0;i<p.count;i++) uv.setXY(i,(p.getX(i)+1)/2,(p.getY(i)+1)/2);
     return geometry;
   };
+  // 표면의 볼록한 정도를 계산한다.
   const bump=(x,y,rx,ry,rz)=>{
     const geometry=new SphereGeometry(1,28,16);
     geometry.scale(rx/240,ry/240,rz/240);

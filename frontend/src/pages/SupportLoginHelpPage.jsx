@@ -1,3 +1,4 @@
+// 로그인할 수 없는 사용자가 문의를 남기고 답변을 확인하게 한다.
 import { useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { getGuestSupportSession, supportError } from "../api/supportApi";
@@ -24,6 +25,7 @@ export default function SupportLoginHelpPage({ me, checkingAuth }) {
   const list = useSupportInquiryList({ guest: true, enabled: Boolean(tab === "history" && !rawId && session?.active && !sessionPending),
     sessionVersion: reload, onDenied: () => { setSnapshot(null); setSessionError("이 브라우저의 문의 조회 시간이 지났어요. 새로고침으로 다시 확인하거나 새 문의를 남겨 주세요."); } });
 
+  // 조회 대상이 바뀌거나 화면을 닫으면 이전 요청을 취소한다.
   useEffect(() => {
     const controller = new AbortController(), current = gate.begin("session");
     setSessionPending(true); setSessionError("");
@@ -36,6 +38,7 @@ export default function SupportLoginHelpPage({ me, checkingAuth }) {
 
   function refresh() { setReload(value => value + 1); }
   function showTab(value) { setParams(value === "history" ? { tab: "history" } : {}); }
+  // 비회원 문의 접수 후 화면 상태를 갱신한다.
   function created(ticket) {
     // 완료 후에만 폼을 비운다. 탭만 바꾸거나 첨부가 실패한 경우에는 입력·요청 번호를 유지한다.
     setComposerVersion(value => value + 1);

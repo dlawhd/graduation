@@ -1,3 +1,4 @@
+// JarRepository의 동작을 확인한다.
 package shop.esjh.memoryjar.repository.jar;
 
 import shop.esjh.memoryjar.config.JpaAuditConfig;
@@ -37,6 +38,7 @@ class JarRepositoryTest extends AbstractMariaDbRepositoryTest {
     @Autowired private shop.esjh.memoryjar.repository.ai.JarDesignDraftRepository drafts;
     @Autowired private JarMemberRepository memberships;
 
+    // page.getTotalElements() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void personalFiltersApplyBeforePagingAndExcludeOtherAccountsAndDeletedMemberships() {
         var now = LocalDateTime.now();
@@ -104,6 +106,7 @@ class JarRepositoryTest extends AbstractMariaDbRepositoryTest {
         assertThat(jarRepository.searchMyJars(owner.getId(),"","LOCKED",false,now,PageRequest.of(0,9))).isEmpty();
     }
 
+    // ABANDONED·ACTIVE 상태를 다루는 경로를 확인한다.
     @Test
     void resumeListOnlyContainsOwnersActiveUnexpiredDraftsAndPaginates() {
         var now = LocalDateTime.now();

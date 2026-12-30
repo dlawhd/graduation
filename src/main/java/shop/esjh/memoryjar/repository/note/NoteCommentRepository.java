@@ -1,3 +1,4 @@
+// 쪽지에 달린 댓글과 답글 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository.note;
 
 import org.springframework.data.jpa.repository.Query;
@@ -52,11 +53,15 @@ public interface NoteCommentRepository extends JpaRepository<NoteComment, Long> 
             """, nativeQuery = true)
     List<CommentLink> findAncestorChunk(@Param("noteId") Long noteId, @Param("focusId") Long focusId);
 
+    // 같은 쪽지에 속한 댓글과 부모 번호를 읽어 답글 경로를 구성한다.
     @Query("select c from NoteComment c join fetch c.user where c.note.noteId = :noteId and c.commentId in :ids")
     List<NoteComment> findPathItems(@Param("noteId") Long noteId, @Param("ids") List<Long> ids);
 
+    // 답글 경로를 복원할 댓글과 부모 번호를 나타낸다.
     interface CommentLink {
+        // 댓글 번호를 반환한다.
         Long getId();
+        // 답글이 달린 상위 댓글 번호를 반환한다.
         Long getParentId();
     }
 
@@ -64,6 +69,7 @@ public interface NoteCommentRepository extends JpaRepository<NoteComment, Long> 
     @Query("select c.commentId from NoteComment c where c.parentComment.commentId in :parents")
     List<Long> findChildIds(@Param("parents") List<Long> parents);
 
+    // 지정한 댓글들에 동일한 삭제 시각을 기록한다.
     @Modifying(flushAutomatically = true)
     @Query("""
             update NoteComment c set c.deletedAt = :now, c.updatedAt = :now
@@ -131,9 +137,12 @@ public interface NoteCommentRepository extends JpaRepository<NoteComment, Long> 
         """)
     List<CommentCountView> countCommentsByNoteIds(@Param("noteIds") List<Long> noteIds);
 
+    // 쪽지별로 집계한 댓글 수를 나타낸다.
     interface CommentCountView {
+        // 댓글 수를 집계한 쪽지 번호를 반환한다.
         Long getNoteId();
 
+        // 해당 쪽지의 댓글 수를 반환한다.
         Long getCommentCount();
     }
 

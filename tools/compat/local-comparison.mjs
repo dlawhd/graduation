@@ -82,6 +82,7 @@ export function staticPath(dist,pathname){let decoded;try{decoded=decodeURICompo
 export function gateway(root,variant){
   assert.ok(Object.hasOwn(COMMITS,variant));const dist=join(root,"dist",variant),backendPort=variant==="before"?18910:18911;
   const account=JSON.parse(readFileSync(join(root,"account-private.json"),"utf8"));
+  // 브라우저에서 검증할 로컬 서버를 준비한다.
   const server=createServer((req,res)=>{
     const url=new URL(req.url,"http://127.0.0.1");
     if(!["127.0.0.1","localhost"].includes((req.headers.host||"").split(":")[0])){res.writeHead(403);res.end();return;}

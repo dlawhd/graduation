@@ -1,3 +1,4 @@
+/* 그림 변환 범위 선택 화면을 배치한다. */
 .scope-page {max-width:1160px;margin:auto;padding:10px 24px 16px;color:#173f31}
 .scope-page .design-progress {margin:4px 0;padding:6px}
 .scope-page .design-progress li {padding:4px 9px}
@@ -80,6 +81,7 @@
  .scope-review h1 {font-size:25px}
  .scope-hint {font-size:11px}
 }
+/* 세로 공간이 부족할 때에도 조작 영역을 볼 수 있도록 배치를 조정한다. */
 @media(min-width:768px) and (max-height:720px){
  .scope-page {padding-block:3px 8px}
  .scope-review {--space:8px}
@@ -93,6 +95,7 @@
 @keyframes scope-sweep {0%{background-position:100% 0}100%{background-position:0 0}}
 @keyframes scope-inside {0%{background-position:100% 0;background-color:transparent}50%{background-color:#ffb44599}100%{background-position:0 0;background-color:transparent}}
 @keyframes scope-bounce {0%,40%,100%{transform:none}8%{transform:translateY(2%) scale(1.04,.95)}18%{transform:translateY(-5%) scale(.98,1.02)}29%{transform:translateY(1%) scale(1.02,.98)}}
+/* 움직임을 줄이도록 설정한 기기에서는 전환 효과를 제한한다. */
 @media(prefers-reduced-motion:reduce){
  .scope-review,.scope-review *,.scope-light::before {animation:none!important;transition:none!important}
  .scope-light {background:#ffcb5355}

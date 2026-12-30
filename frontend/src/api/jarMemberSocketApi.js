@@ -1,3 +1,4 @@
+// 초대와 탈퇴 등 참여자 변화를 실시간으로 구독한다.
 /*
  * jarMemberSocketApi.js 역할
  *
@@ -14,6 +15,7 @@ export function subscribeJarMemberSocket({
     destination:
       `/topic/jars/${jarId}/members`,
 
+    // 구독한 채널에서 받은 메시지를 화면에 전달한다.
     onMessage: (message) => {
       try {
         const event = JSON.parse(message.body);

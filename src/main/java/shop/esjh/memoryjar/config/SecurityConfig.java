@@ -1,3 +1,4 @@
+// 요청 경로별 접근 권한과 로그인에 사용할 보안 필터를 설정한다.
 package shop.esjh.memoryjar.config;
 
 import shop.esjh.memoryjar.auth.OAuth2SuccessHandler;
@@ -61,6 +62,7 @@ public class SecurityConfig {
         );
     }
 
+    // 요청 경로별 인증 조건과 보안 필터의 실행 순서를 정한다.
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http

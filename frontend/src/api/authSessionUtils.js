@@ -1,3 +1,4 @@
+// 로그인 상태를 유지할 수 있는 오류와 재인증이 필요한 오류를 구분한다.
 // src/api/authSessionUtils.js
 
 /*

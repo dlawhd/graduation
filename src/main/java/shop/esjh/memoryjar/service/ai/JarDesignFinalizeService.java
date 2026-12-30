@@ -1,3 +1,4 @@
+// 확정한 디자인의 이미지 복사와 저금통 등록 과정을 조율한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.springframework.http.HttpStatus;
@@ -120,6 +121,7 @@ public class JarDesignFinalizeService {
         }
     }
 
+    // 확정 실패 시 복사해 둔 최종 파일을 정리한다.
     private void deleteCopiedFinalQuietly(String finalS3Key) {
         try {
             s3Client.deleteObject(DeleteObjectRequest.builder()

@@ -1,3 +1,4 @@
+// 부하 검사에서 서버의 메모리와 연결 풀 사용량을 확인할 수 있게 한다.
 package shop.esjh.memoryjar.monitoring;
 
 import com.zaxxer.hikari.HikariDataSource;
@@ -49,6 +50,7 @@ public class ResourceUsageEndpoint {
                 JvmGcMetrics.read(), loginDiagnostics.snapshot(), JvmMemoryMetrics.read());
     }
 
+    // 데이터베이스 연결 풀 사용 상태를 읽는다.
     private Pool pool(String beanName, DataSource source) {
         // 알 수 없는 DataSource를 unwrap/getConnection으로 건드리지 않고 미측정으로 표시한다.
         if (!(source instanceof HikariDataSource hikari)) {
@@ -63,12 +65,16 @@ public class ResourceUsageEndpoint {
                 stats.getTotalConnections(), stats.getThreadsAwaitingConnection(), percent(active, max));
     }
 
+    // 사용량과 전체 크기를 백분율로 환산한다.
     private static Double percent(long used, long max) { return max > 0 ? used * 100.0 / max : null; }
 
+    // 측정한 시점의 지표를 하나의 결과로 묶는다.
     public record Snapshot(String observedAt, boolean measurable, Heap heap, List<Pool> pools,
                            JvmGcMetrics.Snapshot gc, LoginDiagnostics.Snapshot loginDiagnostics,
                            JvmMemoryMetrics.Snapshot jvmMemory) { }
+    // 자바 객체가 사용하는 힙 메모리 정보를 담는다.
     public record Heap(long usedBytes, long committedBytes, long maxBytes, Double usedPercent) { }
+    // 개별 자원 풀의 사용 상태를 나타낸다.
     public record Pool(String name, boolean initialized, Integer maxConnections, Integer activeConnections,
                        Integer idleConnections, Integer totalConnections, Integer pendingRequests, Double usedPercent) { }
 }

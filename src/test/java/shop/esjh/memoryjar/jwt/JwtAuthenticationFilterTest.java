@@ -1,3 +1,4 @@
+// JWT 인증 필터의 요청 처리와 예외 상황을 검증한다.
 package shop.esjh.memoryjar.jwt;
 
 import io.jsonwebtoken.Claims;
@@ -51,6 +52,7 @@ class JwtAuthenticationFilterTest {
     @MockitoBean
     private SessionValidityService sessionValidityService;
 
+    // 운영자의 기존 토큰만으로는 접근할 수 없어 패스키로 다시 로그인해야 한다.
     @Test
     void operationAccountWithOlderTokenMustSignInWithPasskey() throws Exception {
         Claims claims = Mockito.mock(Claims.class);
@@ -61,6 +63,7 @@ class JwtAuthenticationFilterTest {
         verify(sessionValidityService, never()).isCurrent(77L, 0L);
     }
 
+    // 서명이 올바르더라도 폐기된 토큰이면 401로 응답한다.
     @Test
     void revokedAccessTokenReturns401EvenWithValidSignature() throws Exception {
         Claims claims = Mockito.mock(Claims.class);
@@ -71,6 +74,7 @@ class JwtAuthenticationFilterTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    // 회원 버전이 같아도 로그아웃한 기기의 토큰은 거절한다.
     @Test
     void loggedOutDeviceAccessTokenIsRejectedEvenWhenUserVersionMatches() throws Exception {
         Claims claims = Mockito.mock(Claims.class);
@@ -83,6 +87,7 @@ class JwtAuthenticationFilterTest {
         verify(sessionValidityService, never()).isCurrent(1L, 0L);
     }
 
+    // 유효한 접근 토큰 쿠키로 요청한 회원이 인증되는지 확인한다.
     @Test
     @DisplayName("유효한 accessToken 쿠키가 있으면 인증이 붙고 /secure 요청이 성공한다")
     void authenticateWhenValidAccessTokenCookieExists() throws Exception {
@@ -153,6 +158,7 @@ class JwtAuthenticationFilterTest {
                 .andExpect(content().string("public ok"));
     }
 
+    // 현재 JWT 없이 예전 HTTP 세션만으로 API를 사용할 수 없다.
     @Test
     void oldHttpSessionCannotAuthenticateApiWithoutCurrentJwt() throws Exception {
         var session = new org.springframework.mock.web.MockHttpSession();

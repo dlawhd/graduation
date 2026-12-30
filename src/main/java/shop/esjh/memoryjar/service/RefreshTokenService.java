@@ -1,3 +1,4 @@
+// 로그인 갱신 토큰을 발급하고 사용한 토큰을 교체하거나 폐기한다.
 package shop.esjh.memoryjar.service;
 
 import shop.esjh.memoryjar.auth.TokenCrypto;
@@ -62,6 +63,7 @@ public class RefreshTokenService {
         return issueFor(user, true);
     }
 
+    // 지정 회원에게 새 갱신 토큰을 발급한다.
     private String issueFor(User user, boolean operatorVerified) {
         User currentUser = userRepository.findByIdForUpdate(user.getId())
                 .orElseThrow(this::invalidRefreshTokenException);

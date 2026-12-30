@@ -1,3 +1,4 @@
+// 현재 서버 주소를 실시간 연결에 사용할 주소로 바꾼다.
 /*
  * socketUrl.js 역할
  *
@@ -7,6 +8,7 @@
 const LOCAL_WS_URL = "ws://localhost:8080/ws";
 const PROD_WS_URL = "wss://api.esjh.shop/ws";
 
+// 접속 환경에 맞는 실시간 서버 주소를 만든다.
 export function getWebSocketUrl() {
   /*
    * VITE_WS_BASE_URL이 있으면 그 값을 가장 먼저 사용한다.

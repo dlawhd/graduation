@@ -1,3 +1,4 @@
+// 쪽지 변경 후 목록 동기화 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mergeReactionSummary, updateMatchingNote } from "./noteUpdates.mjs";

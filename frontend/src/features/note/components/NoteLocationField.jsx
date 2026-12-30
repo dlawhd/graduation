@@ -1,3 +1,4 @@
+// 쪽지에 남길 장소를 지도에서 찾고 선택하게 한다.
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { loadNaverMaps } from "../naverMaps";
@@ -44,14 +45,17 @@ export default function NoteLocationField({ value, onChange, disabled }) {
     };
   }, [open]);
 
+  // 창이 열린 동안 키보드 초점을 관리한다.
   useEffect(() => {
     if (open && status === "ready") searchInputRef.current?.focus();
   }, [open, status]);
 
+  // 표시 영역의 크기가 바뀌면 화면 배치를 다시 맞춘다.
   useEffect(() => {
     if (!open) return undefined;
     let active = true, map, marker, clickListener, observer, mapsApi, resizeFrame;
     let lastWidth = 0, lastHeight = 0;
+    // 이전 장소를 표시하던 지도 자원을 정리한다.
     function releaseMap() {
       observer?.disconnect();
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
@@ -204,6 +208,7 @@ export default function NoteLocationField({ value, onChange, disabled }) {
     searchRequest.current?.abort(); searchRequest.current = null; searchInFlight.current = false;
     setSearching(false); setResults([]); setMessage("");
   }
+  // 검색 결과에서 고른 장소를 쪽지에 반영한다.
   function choose(place) {
     // 지도 DOM 이벤트는 등록 당시의 props 대신 현재 비활성 상태를 읽는다.
     if (!instance.current || disabledRef.current) return;
@@ -218,6 +223,7 @@ export default function NoteLocationField({ value, onChange, disabled }) {
   function handleDialogKey(event) {
     event.stopPropagation();
     if (event.key !== "Tab") return;
+    // 장소 선택 창에서 조작 가능한 요소를 찾는다.
     const controls = Array.from(dialogRef.current.querySelectorAll(
       'button:not(:disabled),input:not(:disabled),a[href],select:not(:disabled),[tabindex]'
     )).filter(node => !node.matches(":disabled") && node.tabIndex >= 0 && node.getClientRects().length);
@@ -225,6 +231,7 @@ export default function NoteLocationField({ value, onChange, disabled }) {
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
   }
+  // 입력 대상이 장소 선택 창 바깥인지 확인한다.
   function outsideDialog(event) {
     const rect = event.currentTarget.getBoundingClientRect();
     return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;

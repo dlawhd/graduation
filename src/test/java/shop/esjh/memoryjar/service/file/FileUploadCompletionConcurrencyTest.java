@@ -1,3 +1,4 @@
+// 동일 파일의 동시 업로드 완료 동작을 확인한다.
 package shop.esjh.memoryjar.service.file;
 
 import org.junit.jupiter.api.DisplayName;

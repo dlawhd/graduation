@@ -1,3 +1,4 @@
+// 제작용 원본 이미지 처리 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { prepareSourceImage, MAX_SOURCE_IMAGE_BYTES } from "./sourceImageFile.mjs";

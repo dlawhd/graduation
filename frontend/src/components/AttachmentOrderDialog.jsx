@@ -1,9 +1,11 @@
+// 첨부할 파일을 미리 보고 순서를 조정하는 창을 표시한다.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 /** 선택한 로컬 파일만 미리 보여준다. 제거/화면 종료 때 미리보기 URL을 해제한다. */
 export function LocalAttachmentPreview({file,alt="선택한 화면 자료 미리보기"}) {
   const [url,setUrl]=useState("");
+  // 미리보기 주소를 만들고 더 이상 쓰지 않는 주소를 해제한다.
   useEffect(()=>{const value=URL.createObjectURL(file);setUrl(value);return()=>URL.revokeObjectURL(value);},[file]);
   if (file.type.startsWith("video/")) return url ? <video src={url} muted playsInline preload="metadata" aria-label={alt || "선택한 영상"} className="h-32 w-full rounded-xl bg-slate-50 object-contain" /> : null;
   return url?<img src={url} alt={alt} loading="lazy" className="h-32 w-full rounded-xl bg-slate-50 object-contain"/>:null;
@@ -21,6 +23,7 @@ export default function AttachmentOrderDialog({candidates, remaining, onCancel, 
     return ()=>element.close();
   },[]);
 
+  // 첨부 항목의 선택 상태를 바꾼다.
   function toggle(item) {
     if(selectedIds.includes(item.id)){
       setOrder(selected.filter(candidate=>candidate.id!==item.id));

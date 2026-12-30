@@ -1,3 +1,4 @@
+// 운영자 패스키 등록과 추가 인증을 진행하고 브라우저 응답을 검사하는 흐름을 확인한다.
 package shop.esjh.memoryjar.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -37,6 +38,7 @@ class OperatorPasskeyServiceTest {
     private final ObjectMapper json = new ObjectMapper();
     private final String origin = "https://www.esjh.shop";
 
+    // 패스키 등록과 인증을 구분하고 인증용 난수는 한 번만 사용한다.
     @Test
     void registrationAndVerifiedAssertionAreSeparateAndChallengeIsSingleUse() throws Exception {
         var jdbc = new JdbcTemplate(new DriverManagerDataSource("jdbc:h2:mem:" + UUID.randomUUID()

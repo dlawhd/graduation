@@ -1,3 +1,4 @@
+// 저금통을 만드는 현재 단계와 남은 과정을 표시한다.
 import { useId, useState } from "react";
 import "../jarCreation.css";
 

@@ -1,3 +1,4 @@
+// 문의 요청 횟수를 집계하고 허용 범위를 관리한다.
 package shop.esjh.memoryjar.entity.support;
 
 import jakarta.persistence.*;
@@ -13,7 +14,9 @@ public class SupportRateLimit {
     @Column(nullable = false) private LocalDateTime windowStart;
     @Column(nullable = false) private int usedCount;
     @Column(nullable = false) private LocalDateTime updatedAt;
+    // 요청 제한 기록의 마지막 사용 시각을 갱신한다.
     public void touch(LocalDateTime now) { updatedAt = now; }
+    // 허용 횟수를 확인하고 이번 요청을 집계한다.
     public boolean consume(int limit, Duration period, LocalDateTime now) {
         touch(now);
         if (!windowStart.plus(period).isAfter(now)) { windowStart = now; usedCount = 0; }

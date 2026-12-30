@@ -1,3 +1,4 @@
+// 실제 쪽지 작성 컴포넌트와 좌표를 검증하되 저장·인증·S3 요청은 모두 메모리에서 끝낸다.
 import React, { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../src/index.css";

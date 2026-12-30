@@ -21,11 +21,13 @@ class DiagnosticsTest(unittest.TestCase):
         self.assertEqual((100, 7, 12345, 10240, 20480), tuple(result[k] for k in
             ['minorFaults', 'majorFaults', 'startTimeTicks', 'rssBytes', 'swapBytes']))
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_missing_process_memory_fails_instead_of_zero(self):
         with mock.patch.object(pathlib.Path, 'read_text', return_value='99 (java) ' + '0 ' * 30):
             with self.assertRaises(ValueError):
                 collector.process_snapshot({'name': '/spring-api', 'pid': 99})
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_init_wrapper_is_not_mistaken_for_java_process(self):
         def read(path):
             return '99 (tini) ' + '0 ' * 30 if path.name == 'stat' else 'Name:\ttini\nVmRSS:\t10 kB\nVmSwap:\t20 kB\n'
@@ -33,6 +35,7 @@ class DiagnosticsTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 collector.process_snapshot({'name': '/spring-api', 'pid': 99})
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_process_rates_and_replacement_detection(self):
         a = {'name': '/spring-api', 'pid': 99, 'startTimeTicks': 100, 'minorFaults': 10, 'majorFaults': 5}
         b = dict(a, minorFaults=20, majorFaults=7)
@@ -43,6 +46,7 @@ class DiagnosticsTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 collector.process_deltas([a], [changed], 5)
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_gc_delta_and_older_endpoint_compatibility(self):
         a = {'gc': {'totalCollectionCount': 2, 'totalCollectionTimeMillis': 10}}
         b = {'gc': {'totalCollectionCount': 4, 'totalCollectionTimeMillis': 17}}

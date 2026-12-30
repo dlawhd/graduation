@@ -1,3 +1,4 @@
+// 배경별 지면 위치를 화면 좌표로 바꿔 저금통이 닿을 곳을 찾는다.
 
 /** 발차기의 이동 범위와 지면을 원본 풍경의 0~1 좌표로 기록한다. 앞에 놓인 영역부터 판정한다. */
 export const KICK_TERRAIN = {
@@ -59,6 +60,7 @@ export const KICK_TERRAIN = {
   },
 };
 
+// 화면 크기와 풍경 비율에 맞는 좌표 변환을 계산한다.
 export function sceneryFraming(width, height, sourceWidth, sourceHeight, alignX, alignY) {
   const ratio = Math.max(width / sourceWidth, height / sourceHeight);
   const imageWidth = sourceWidth * ratio;
@@ -66,14 +68,17 @@ export function sceneryFraming(width, height, sourceWidth, sourceHeight, alignX,
   return { imageWidth, imageHeight, offsetX: (imageWidth - width) * alignX, offsetY: (imageHeight - height) * alignY };
 }
 
+// 지면에 닿을 위치를 계산한다.
 export function groundPoint(frame, x, y) {
   return [(x + frame.offsetX) / frame.imageWidth, (y + frame.offsetY) / frame.imageHeight];
 }
 
+// 화면의 점을 풍경 좌표로 바꾼다.
 export function scenePoint(frame, x, y) {
   return [x * frame.imageWidth - frame.offsetX, y * frame.imageHeight - frame.offsetY];
 }
 
+// 좌표가 다각형 내부인지 확인한다.
 export function inPolygon(x, y, polygon) {
   let inside = false;
   for (let j = polygon.length - 1, i = 0; i < polygon.length; j = i++) {
@@ -84,6 +89,7 @@ export function inPolygon(x, y, polygon) {
   return inside;
 }
 
+// 주어진 위치에서 바닥의 높이를 구한다.
 export function groundAt(terrain, x, y) {
   return terrain.zones.find(([, polygon]) => inPolygon(x,y,polygon))?.[0] ?? terrain.ground;
 }

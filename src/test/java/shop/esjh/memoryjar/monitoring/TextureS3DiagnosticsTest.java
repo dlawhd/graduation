@@ -1,3 +1,4 @@
+// TextureS3Diagnostics의 동작을 확인한다.
 package shop.esjh.memoryjar.monitoring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -41,6 +42,7 @@ class TextureS3DiagnosticsTest {
         finally { disabled.finish(attempt, 200, true); }
     }
 
+    // 허용한 숫자만 수집하고 비공개 SDK 필드는 출력하지 않는다.
     @Test void collectsOnlyAllowedNumbersAndNeverSerializesPrivateSdkFields() throws Exception {
         var diagnostics = enabled(); var attempt = diagnostics.start(LoginDiagnostics.RequestKind.TEXTURE_IMAGE);
         try {
@@ -70,6 +72,7 @@ class TextureS3DiagnosticsTest {
         assertThatThrownBy(() -> sdk.counters().get(LoginDiagnostics.S3SdkCounter.RETRY_COUNT).clear()).isInstanceOf(UnsupportedOperationException.class);
     }
 
+    // sdk.durations() 결과가 기대값과 일치하는지 확인한다.
     @Test void missingMetricsStayMissingAndInvalidNumbersAreNotConvertedToZero() {
         var diagnostics = enabled(); var attempt = diagnostics.start(LoginDiagnostics.RequestKind.TEXTURE_BODY);
         try {
@@ -82,6 +85,7 @@ class TextureS3DiagnosticsTest {
         assertThat(sdk.durations()).isEmpty(); assertThat(sdk.counters()).doesNotContainKey(LoginDiagnostics.S3SdkCounter.RETRY_COUNT);
     }
 
+    // 늦게 도착하거나 다른 스레드에서 실행된 콜백은 현재 요청에 포함하지 않는다.
     @Test void staleOrDifferentThreadCallbacksCannotEnterAnotherRequest() throws Exception {
         var diagnostics = enabled(); var attempt = diagnostics.start(LoginDiagnostics.RequestKind.TEXTURE_IMAGE);
         var publisher = publisher(request());
@@ -95,6 +99,7 @@ class TextureS3DiagnosticsTest {
         assertThat(diagnostics.snapshot().textures().recent()).allSatisfy(sample -> assertThat(sample.s3Sdk().publications()).isZero());
     }
 
+    // sdk.truncated() 결과가 기대값과 일치하는지 확인한다.
     @Test void sdkMetricFailureDoesNotChangeDownloadAndRetentionIsBounded() {
         var diagnostics = enabled(); var attempt = diagnostics.start(LoginDiagnostics.RequestKind.TEXTURE_IMAGE);
         try {
@@ -111,6 +116,7 @@ class TextureS3DiagnosticsTest {
         assertThat(sdk.counters().get(LoginDiagnostics.S3SdkCounter.RETRY_COUNT)).hasSize(32);
     }
 
+    // 소요 시간이 표현 범위를 벗어나도 관찰 코드가 요청을 중단하거나 민감한 값을 남기지 않는다.
     @Test void durationOverflowDoesNotEscapeObserverOrStorePrivateData() {
         var diagnostics = enabled(); var attempt = diagnostics.start(LoginDiagnostics.RequestKind.TEXTURE_IMAGE);
         try {
@@ -121,6 +127,7 @@ class TextureS3DiagnosticsTest {
         assertThat(diagnostics.snapshot().textures().recent().get(0).s3Sdk().truncated()).isTrue();
     }
 
+    // response.readAllBytes() 결과가 기대값과 일치하는지 확인한다.
     @Test void realSdkPublishesCredentialsAndHttpMetricsBeforeRequestFinishesWithoutNetwork() throws Exception {
         var diagnostics = enabled(); var attempt = diagnostics.start(LoginDiagnostics.RequestKind.TEXTURE_IMAGE);
         var credentialsCalls = new AtomicInteger();

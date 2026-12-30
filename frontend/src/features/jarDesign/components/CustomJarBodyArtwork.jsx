@@ -1,3 +1,4 @@
+// 직접 그린 외형을 미리보기 크기에 맞게 그린다.
 import { useId, useMemo } from "react";
 import { customJarBody, customContainWindow } from "../customJarBody.mjs";
 import { photoFrameStyle, coverPhotoFrame } from "../photoFraming.mjs";
@@ -9,6 +10,7 @@ export default function CustomJarBodyArtwork({ customBody, imageUrl, photoFrame,
   const body=useMemo(()=>customJarBody(customBody),[customBody]);
   const clipId="body-photo-"+useId().replace(/[^a-zA-Z0-9_-]/g,"");
   const whole=photoFrame?.fit === "CONTAIN";
+  // 외형이 미리보기 영역에 맞도록 크기와 위치를 계산한다.
   const fitted=useMemo(()=>body && whole
     ? (photoOnly && renderProfile?.photoSafe ? body3DContainWindow(renderProfile,photoFrame) : customContainWindow(body,photoFrame))
     : null,[body,whole,photoFrame,photoOnly,renderProfile]);

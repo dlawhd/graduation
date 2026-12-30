@@ -1,3 +1,4 @@
+// 전용 시험 계정과 매번 다른 작업 번호만 사용한다.
 import { earlyDesignScope, readEarlyDesignDraft, writeEarlyDesignDraft, listEarlyDesignDrafts, EARLY_DESIGN_TTL } from "/test-source/earlyDesignDraftStore.mjs";
 
 // 전용 시험 계정과 매번 다른 작업 번호만 사용한다. 실제 사용자 초안에는 접근하지 않는다.

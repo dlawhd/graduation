@@ -1,3 +1,4 @@
+// 저금통에 담은 쪽지 정보를 관리한다.
 package shop.esjh.memoryjar.entity.note;
 
 import shop.esjh.memoryjar.entity.BaseEntity;

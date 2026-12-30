@@ -1,3 +1,4 @@
+# 현재 버전과 이전 버전의 동작을 로컬에서 비교한다.
 # 고정된 옛/현재 앱과 빈 DB 두 개만 로컬에서 실행한다. 운영 접속·배포·실제 자격 증명을 사용하지 않는다.
 [CmdletBinding()]
 param([switch]$Stop,[switch]$VerifyOnly,[string]$RunRoot,[switch]$WorkingFrontend,
@@ -8,6 +9,7 @@ $baseRoot=Join-Path $taskRoot 'build/local-comparison'
 $context='desktop-linux'
 $savedJavaHome=$env:JAVA_HOME
 
+# 로컬 비교용 컨테이너 명령을 실행한다.
 function Invoke-LocalDocker {
     param([string[]]$Arguments)
     & docker --context $context @Arguments

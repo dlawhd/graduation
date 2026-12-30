@@ -1,3 +1,4 @@
+// OAuth2SuccessHandler의 동작을 확인한다.
 package shop.esjh.memoryjar.auth;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -67,6 +68,7 @@ class OAuth2SuccessHandlerTest {
 
     private OAuth2SuccessHandler oAuth2SuccessHandler;
 
+    // refreshTokenService, jwtTokenProvider 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void operatorGoogleCallbackStartsPasskeyWithoutIssuingLoginCookies() throws Exception {
         var request = new MockHttpServletRequest();

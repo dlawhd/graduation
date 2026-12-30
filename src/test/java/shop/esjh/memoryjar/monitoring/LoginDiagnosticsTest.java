@@ -1,3 +1,4 @@
+// LoginDiagnostics의 동작을 확인한다.
 package shop.esjh.memoryjar.monitoring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -12,6 +13,7 @@ import static org.assertj.core.api.Assertions.*;
 
 /** 원래 인증 동작·예외·개인정보를 건드리지 않고 요청 범위와 고정 크기 진단만 유지하는지 검사한다. */
 class LoginDiagnosticsTest {
+    // diagnostics.start() 결과가 기대값과 일치하는지 확인한다.
     @Test void disabledByDefaultDoesNotReadGcOrRetainRequests() {
         var diagnostics = new LoginDiagnostics(false, () -> { throw new AssertionError("must not sample"); });
         assertThat(diagnostics.start()).isNull();
@@ -20,6 +22,7 @@ class LoginDiagnosticsTest {
         assertThat(diagnostics.snapshot().recent()).isEmpty();
     }
 
+    // sample.responseStatus() 결과가 기대값과 일치하는지 확인한다.
     @Test void recordsNestedStagesAndGlobalGcDeltasWithoutAddingDurations() {
         var calls = new AtomicInteger();
         var diagnostics = new LoginDiagnostics(true, () -> {
@@ -39,6 +42,7 @@ class LoginDiagnosticsTest {
                 .isGreaterThanOrEqualTo(sample.stages().get(LoginDiagnostics.Stage.PASSWORD_VERIFY).elapsedNanos());
     }
 
+    // sample.stages() 결과가 기대값과 일치하는지 확인한다.
     @Test void originalExceptionIsPreservedAndThreadLocalIsCleared() {
         var diagnostics = new LoginDiagnostics(true);
         var attempt = diagnostics.start();
@@ -53,6 +57,7 @@ class LoginDiagnosticsTest {
         assertThat(diagnostics.snapshot().recent().get(0).stages()).doesNotContainKey(LoginDiagnostics.Stage.JWT_CREATE);
     }
 
+    // 버퍼가 상한을 넘지 않고 조회한 기록을 외부에서 변경할 수 없다.
     @Test void ringBufferRemainsBoundedAndSnapshotCannotBeMutated() {
         var diagnostics = new LoginDiagnostics(true);
         for (int i = 0; i < 70; i++) diagnostics.finish(diagnostics.start(), 401, true);
@@ -62,6 +67,7 @@ class LoginDiagnosticsTest {
         assertThatThrownBy(() -> snapshot.recent().clear()).isInstanceOf(UnsupportedOperationException.class);
     }
 
+    // sample.completed() 결과가 기대값과 일치하는지 확인한다.
     @Test void filterDoesNotReadOrSerializePrivateRequestOrExceptionData() throws Exception {
         var diagnostics = new LoginDiagnostics(true);
         var filter = new LoginDiagnosticsFilter(diagnostics);
@@ -78,6 +84,7 @@ class LoginDiagnosticsTest {
         assertThat(json).doesNotContain("private-password-input", "private-token-header", "private-exception-body");
     }
 
+    // 대상 이외의 HTTP 메서드와 경로는 기록하지 않는다.
     @Test void otherMethodsAndRoutesAreNeverRecorded() throws Exception {
         var diagnostics = new LoginDiagnostics(true);
         var filter = new LoginDiagnosticsFilter(diagnostics);
@@ -88,6 +95,7 @@ class LoginDiagnosticsTest {
         assertThat(diagnostics.snapshot().recent()).isEmpty();
     }
 
+    // 동시에 로그인해도 처리 단계별 기록이 서로 섞이지 않는다.
     @Test void concurrentRequestsDoNotShareStageContext() throws Exception {
         var diagnostics = new LoginDiagnostics(true);
         var pool = Executors.newFixedThreadPool(2);
@@ -104,6 +112,7 @@ class LoginDiagnosticsTest {
         try { LoginDiagnostics.measure(stage, () -> true); } finally { diagnostics.finish(attempt, 200, true); }
     }
 
+    // 가비지 컬렉션 정보를 얻지 못해도 인증은 유지하고 측정값을 0으로 대체하지 않는다.
     @Test void unavailableGcDoesNotChangeAuthenticationAndIsNotZero() {
         var diagnostics = new LoginDiagnostics(true, () -> { throw new IllegalStateException("unavailable"); });
         var attempt = diagnostics.start();

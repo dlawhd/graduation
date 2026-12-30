@@ -1,3 +1,4 @@
+// 이전 개봉 효과에서 저금통을 나눌 조각의 모양을 계산한다.
 const SIZE = 480;
 const round = value => Math.round(value * 10000) / 10000;
 const pointKey = p => `${round(p.x)},${round(p.y)}`;
@@ -39,6 +40,7 @@ function roughEdge(a, b, key) {
 export function buildJarFracture({ contains = () => true, preferred = { x: 300, y: 156 } } = {}) {
   const seeds = [[80, 70], [208, 63], [351, 71], [439, 152], [114, 202], [269, 179],
     [373, 278], [49, 333], [196, 329], [297, 405], [442, 427], [113, 452]].map(([x, y]) => ({ x, y }));
+  // 저금통 윤곽을 작은 영역으로 분할한다.
   const cells = seeds.map((seed, index) => {
     let polygon = [{ x: 0, y: 0 }, { x: SIZE, y: 0 }, { x: SIZE, y: SIZE }, { x: 0, y: SIZE }];
     seeds.forEach((other, j) => {
@@ -83,6 +85,7 @@ export function buildJarFracture({ contains = () => true, preferred = { x: 300, 
       edge.path = "M" + [...edge.points].reverse().map(p => `${p.x} ${p.y}`).join("L");
     }
   });
+  // 분할한 영역별로 개봉 장면의 조각을 만든다.
   const pieces = cells.map((cell, index) => {
     const points = cell.edges.flatMap(({ edge, forward }) => (forward ? edge.points : [...edge.points].reverse()).slice(0, -1));
     const center = cell.polygon.reduce((sum, p) => ({ x: sum.x + p.x / cell.polygon.length, y: sum.y + p.y / cell.polygon.length }), { x: 0, y: 0 });

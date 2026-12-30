@@ -1,3 +1,4 @@
+// 저금통 주변 풍경의 앞뒤 레이어와 재생 상태를 관리한다.
 import { useEffect, useRef, useState } from "react";
 import { mountScenery } from "./sceneryMotion";
 import "./scenery.css";
@@ -10,6 +11,7 @@ export default function JarSceneryStage({ scenery, navigation, children }) {
   const leafCanvas = useRef(null);
   const [available, setAvailable] = useState(false);
   const [foreground, setForeground] = useState(false);
+  // change 이벤트에 맞춰 화면 상태를 갱신한다.
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const animation = mountScenery({
@@ -18,6 +20,7 @@ export default function JarSceneryStage({ scenery, navigation, children }) {
       backdrop: backdrop.current,
       canvas: canvas.current,
       leafCanvas: leafCanvas.current,
+      // 풍경 효과를 표시할 수 있는지 화면에 알린다.
       onAvailable(ready, hasForeground) {
         setAvailable(ready);
         setForeground(ready && hasForeground);

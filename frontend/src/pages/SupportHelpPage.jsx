@@ -1,3 +1,4 @@
+// 자주 묻는 질문을 검색하고 해결되지 않은 문제를 문의로 연결한다.
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getSupportFaq, supportError } from "../api/supportApi";
@@ -17,6 +18,7 @@ export default function SupportHelpPage({ me, checkingAuth }) {
   const search = (params.get("q") || "").slice(0, 200), rawCategory = params.get("category") || "";
   const category = Object.hasOwn(SUPPORT_CATEGORIES, rawCategory) ? rawCategory : "";
   const visible = filterSupportFaq(items, search, category);
+  // 조회 대상이 바뀌거나 화면을 닫으면 이전 요청을 취소한다.
   useEffect(() => {
     const controller = new AbortController(); setLoading(true); setError("");
     getSupportFaq({ signal: controller.signal }).then(data => { if (!controller.signal.aborted) setItems(Array.isArray(data) ? data : []); })
@@ -24,6 +26,7 @@ export default function SupportHelpPage({ me, checkingAuth }) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [reload]);
+  // 도움말 검색 조건과 분류를 반영한다.
   function updateFilters(query, topic) {
     const next = new URLSearchParams(params);
     if (query) next.set("q", query); else next.delete("q");

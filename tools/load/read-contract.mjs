@@ -1,14 +1,17 @@
 // k6와 Node 검사가 같은 검증 규칙을 사용한다. 인증정보·응답 본문은 출력하지 않는다.
 export const ENDPOINTS = ['jar_list', 'jar_detail', 'note_list'];
 
+// 필수 입력값이 없으면 시험을 중단한다.
 function requireValue(condition, code) {
   if (!condition) throw new Error(code);
 }
 
+// 데이터를 식별할 수 있는 양수 번호인지 확인한다.
 function positiveId(value) {
   return Number.isSafeInteger(value) && value > 0;
 }
 
+// 시험 데이터가 요청에 필요한 형식을 갖췄는지 확인한다.
 export function validateFixture(fixture, baseUrl, isolatedNetwork = false) {
   // 이번 단계는 로컬 기능 검증 전용이다. EC2·임의 원격 주소는 실행 자체를 거절한다.
   requireValue(/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(baseUrl)
@@ -49,6 +52,7 @@ export function validateFixtureData(fixture) {
   });
 }
 
+// 실행할 조회 종류를 결정한다.
 export function operation(iteration, vu, fixture) {
   // 10회마다 목록 3·상세 3·쪽지 4회. VU별 위상을 달리해 첫 요청이 한 종류로 몰리지 않게 한다.
   const slot = (iteration + vu - 1) % 10;
@@ -67,6 +71,7 @@ export function createResponseValidator(fixture, userId) {
   const pages = new Map(fixture.jars.map(jar => [jar.jarId,
     [jar.noteIds.slice(0, 20), jar.noteIds.slice(20, 40)]]));
   const role = jar => jar.ownerId === userId ? 'OWNER' : 'MEMBER';
+  // 저금통 응답이 예상한 형태인지 검사한다.
   const validJar = (item, jar) => item && item.jarId === jar.jarId && item.name === jar.name
     && item.isOpen === true && item.myRole === role(jar) && item.memberCount === 10
     && item.maxMembers === 10 && item.design === null && item.openMode === 'ALL_AT_ONCE';

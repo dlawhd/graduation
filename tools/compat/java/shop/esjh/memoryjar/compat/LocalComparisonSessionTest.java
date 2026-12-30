@@ -1,3 +1,4 @@
+// 로컬 비교 세션 동작을 확인한다.
 package shop.esjh.memoryjar.compat;
 
 import com.fasterxml.jackson.databind.JsonNode;

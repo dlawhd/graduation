@@ -1,3 +1,4 @@
+// 오늘의 추억을 뽑는 순서와 단계별 안내 문구를 정의한다.
 // src/features/onboarding/constants/dailyDrawTutorialSteps.js
 
 /*

@@ -1,3 +1,4 @@
+// 생성된 이미지 후보를 확인할 미리보기 정보를 반환한다.
 package shop.esjh.memoryjar.dto.ai.response;
 
 import java.time.OffsetDateTime;

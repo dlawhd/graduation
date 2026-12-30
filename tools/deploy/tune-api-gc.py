@@ -54,6 +54,7 @@ class GcTuner(deploy.Deployer):
         finally:
             path.unlink(missing_ok=True)
 
+    # 메모리 회수 설정을 검증하고 적용하는 절차를 실행한다.
     def execute(self):
         result = {'status': 'FAILED', 'rollbackAttempted': False}
         replaced = restarted = False
@@ -130,6 +131,7 @@ class GcTuner(deploy.Deployer):
         return result
 
 
+# 브라우저의 루트 요소에 React 앱을 연결한다.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true')

@@ -1,3 +1,4 @@
+// 디자인 작업 중 원본 공유 여부를 확인하고 문의를 접수한다.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
@@ -29,6 +30,7 @@ export default function SupportInquiryModal({ draftId, generation, existing, ori
     document.body.style.overflow = "hidden";
     return () => { mounted.current = false; document.body.style.overflow = previousOverflow; };
   }, []);
+  // 공유할 문의 이미지의 미리보기를 다시 읽는다.
   async function refreshImage() {
     if (checking) return;
     setChecking(true); setImageReady(false); setImageError(false);
@@ -37,6 +39,7 @@ export default function SupportInquiryModal({ draftId, generation, existing, ori
     finally { if (mounted.current) setChecking(false); }
   }
   useEffect(() => { if (!url && !submitted) void refreshImage(); }, []);
+  // 디자인 관련 문의를 접수한다.
   async function submit(event) {
     event.preventDefault();
     if (inFlight.current || !canSubmitInquiry(description, agreed, imageReady, busy)) return;

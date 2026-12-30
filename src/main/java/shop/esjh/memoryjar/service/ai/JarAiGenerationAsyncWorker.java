@@ -1,3 +1,4 @@
+// 이미지 생성 요청을 받은 뒤 백그라운드에서 생성 작업을 실행한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.springframework.scheduling.annotation.Async;

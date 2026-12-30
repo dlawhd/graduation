@@ -35,15 +35,18 @@ def run(command, data=None, timeout=120):
     return completed.stdout
 
 
+# 원격 시험 서버에 접속할 명령 인자를 구성한다.
 def ssh_args():
     return ["ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
             "-o", "ConnectTimeout=8", "-i", str(IDENTITY), TARGET]
 
 
+# 원격 서버에서 준비 명령을 실행한다.
 def remote(command, text=None):
     return run(ssh_args() + [command], None if text is None else text.encode("utf-8"))
 
 
+# 로컬에서 SQL을 실행할 명령을 만든다.
 def local_sql_command(container):
     shell = ('set +x; test -n "${MARIADB_ROOT_PASSWORD:-}" || exit 1; '
              'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; '
@@ -51,6 +54,7 @@ def local_sql_command(container):
     return ["docker", "exec", "-i", container, "sh", "-c", shell]
 
 
+# 시험 준비에 필요한 SQL을 실행한다.
 def sql(text, container=None):
     shell = ('set +x; test -n "${MARIADB_ROOT_PASSWORD:-}" || exit 1; '
              'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; '
@@ -60,6 +64,7 @@ def sql(text, container=None):
     return remote("docker exec -i mariadb sh -c " + shlex.quote(shell), text).decode()
 
 
+# 시험용 정보를 제한된 접근 권한으로 기록한다.
 def write_private(path, value):
     # 기존 파일을 덮어쓰지 않는다. 출력 위치는 무시되는 build/ 또는 사용자 백업 폴더다.
     with path.open("x", encoding="utf-8") as stream:
@@ -67,10 +72,12 @@ def write_private(path, value):
     os.chmod(path, 0o600)
 
 
+# 문자열을 16진수 표현으로 바꾼다.
 def hex_text(value):
     return "CONVERT(0x" + value.encode("utf-8").hex() + " USING utf8mb4)"
 
 
+# 실행 전 시험 준비 계획을 검증한다.
 def validate_plan(plan):
     if plan.get("schema") != 1 or not re.fullmatch(r"lt[a-f0-9]{8}", plan.get("runId", "")):
         raise ValueError("INVALID_PLAN")
@@ -85,10 +92,12 @@ def validate_plan(plan):
             raise ValueError("INVALID_ARGON2_SETTINGS")
 
 
+# 실행할 계획이 변경되지 않았는지 확인할 값을 계산한다.
 def plan_checksum(plan):
     return hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
 
 
+# 시험 데이터 준비 단계를 구성한다.
 def make_plan(folder):
     token = "lt" + secrets.token_hex(4)
     accounts = [{"loginId": token + "%02d" % i, "password": "Lt!7" + secrets.token_hex(16)} for i in range(10)]
@@ -153,6 +162,7 @@ def seed_sql(plan, fail_before_commit=False):
     return "\n".join(lines) + "\n"
 
 
+# 실행 대상과 결과를 식별할 정보를 모은다.
 def manifest(plan, container=None):
     prefix = hex_text(plan["runId"])
     accounts = []
@@ -172,6 +182,7 @@ def manifest(plan, container=None):
             "jars": jars, "pageSize": 20, "notesPerJar": 40}
 
 
+# 원격 실행 전에 로컬 조건을 확인한다.
 def local_check(container, plan):
     # 실제 운영/개발 DB를 로컬 시험 대상으로 잘못 지정하지 못하도록 restore 전용 컨테이너만 허용한다.
     if not re.fullmatch(r"memoryjar-restore-[a-f0-9]{16}", container):
@@ -188,6 +199,7 @@ def local_check(container, plan):
     before = sql(checksums, container)
     if any(line.endswith("\tNULL") for line in before.splitlines()):
         raise ValueError("TABLE_CHECKSUM_UNAVAILABLE")
+    # 예상한 실패 조건과 실제 결과를 비교한다.
     def expected_failure(statement, marker):
         result = subprocess.run(local_sql_command(container), input=statement.encode(),
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
@@ -222,6 +234,7 @@ def local_check(container, plan):
             "accounts": 10, "jars": 3, "notes": 120}
 
 
+# 시험 전 복구에 필요한 자료를 보존한다.
 def backup(folder):
     script = r'''set -euo pipefail
 umask 077
@@ -251,6 +264,7 @@ sha256sum appdb.sql.gz
     return result
 
 
+# 실행 환경이 시험 조건과 맞는지 확인한다.
 def verify_runtime(folder):
     expected = json.loads((folder / "runtime.json").read_text())["containers"]
     template = ('{"name":{{json .Name}},"image":{{json .Image}},"running":{{.State.Running}},'
@@ -276,6 +290,7 @@ def revoke_test_sessions_sql(value):
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     """인증정보를 다른 주소로 넘기거나 로그인 HTML을 성공으로 오인하지 않는다."""
+    # 요청이 다른 주소로 이동할 때 적용할 제한을 처리한다.
     def redirect_request(self, request, fp, code, message, headers, new_url):
         return None
 
@@ -287,6 +302,7 @@ def preflight(folder):
     if value.get("scope") != "ec2-prepared":
         raise ValueError("PREPARED_FIXTURE_REQUIRED")
     progress_path = folder / ("preflight-attempt-" + datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S") + ".jsonl")
+    # 시험 준비가 어디까지 진행됐는지 알린다.
     def progress(event, account, path, error=None):
         with progress_path.open("a", encoding="utf-8") as log:
             json.dump({"event": event, "accountIndex": account, "path": path,
@@ -352,6 +368,7 @@ def preflight(folder):
     print("EC2_PREPARATION_FUNCTIONAL_CHECK_PASSED: ten identities, 19 read responses, logged out; not a performance result")
 
 
+# 브라우저의 루트 요소에 React 앱을 연결한다.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["plan", "inspect", "runtime", "backup", "local-check", "provision", "preflight", "fixture-status", "revoke-test-sessions"])

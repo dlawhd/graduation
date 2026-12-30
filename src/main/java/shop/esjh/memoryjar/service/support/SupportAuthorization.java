@@ -1,3 +1,4 @@
+// 로그인한 사용자의 문의 운영 권한을 확인한다.
 package shop.esjh.memoryjar.service.support;
 
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ public class SupportAuthorization {
     private final SupportProperties properties;
     private final UserRepository users;
 
+    // 현재 회원이 문의 운영자인지 확인한다.
     public boolean isOperator(Long userId) {
         return userId != null && properties.getOperatorUserIds().contains(userId) && users.existsById(userId);
     }
@@ -33,6 +35,7 @@ public class SupportAuthorization {
         if (!isOperator(userId)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "운영자만 이용할 수 있습니다.");
     }
 
+    // 인증된 회원의 식별자를 구한다.
     public static Long currentUserId(Authentication authentication) {
         if (authentication != null && authentication.isAuthenticated()
                 && authentication.getPrincipal() instanceof Map<?, ?> principal

@@ -1,3 +1,4 @@
+// JarBodyArtworkImageValidator의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ class JarBodyArtworkImageValidatorTest {
         assertThat(image.getRGB(20,20)).isEqualTo(0xff38bdf8);
         assertThat(image.getRGB(240,240)>>>24).isZero();assertThat(source).isEqualTo(snapshot);
     }
+    // 크기가 맞지 않거나 비어 있는 파일, 위조 파일과 대용량 및 애니메이션 파일을 거절한다.
     @Test void rejectsWrongSizeEmptyForgedOversizedAndAnimatedFiles() throws Exception {
         byte[] apng=png(480,true); ByteBuffer.wrap(apng).putInt(37,0x6163544c);
         for(byte[] bytes:new byte[][]{png(64,true),png(480,false),new byte[]{1,2,3},new byte[1024*1024+1],apng})

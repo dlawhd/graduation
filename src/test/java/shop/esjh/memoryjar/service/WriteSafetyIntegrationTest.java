@@ -1,3 +1,4 @@
+// 중복 쓰기와 쓰기 권한 동작을 확인한다.
 package shop.esjh.memoryjar.service;
 
 import java.time.LocalDateTime;
@@ -95,6 +96,7 @@ class WriteSafetyIntegrationTest extends AbstractMariaDbRepositoryTest {
         } finally { executor.shutdownNow(); }
     }
 
+    // e.getStatusCode() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void capacityShrinkAndInviteJoinCannotOverfillJar() throws Exception {
         for (int iteration = 0; iteration < 6; iteration++) {
@@ -271,6 +273,7 @@ class WriteSafetyIntegrationTest extends AbstractMariaDbRepositoryTest {
     }
 
 
+    // 깊게 중첩된 답글도 허용하고 재귀 호출 없이 삭제한다.
     @Test
     void deepRepliesRemainAllowedAndDeleteWithoutRecursion() {
         var f = fixture();
@@ -339,6 +342,7 @@ class WriteSafetyIntegrationTest extends AbstractMariaDbRepositoryTest {
         } finally { release.countDown(); pool.shutdownNow(); }
     }
 
+    // 여러 쪽지가 동시에 같은 업로드를 사용해도 한 건에만 연결되는지 확인한다.
     @Test
     void concurrentNoteWritesCanConsumeOneUploadOnlyOnce() throws Exception {
         var f = fixture(); String key = "notes/" + UUID.randomUUID() + ".png";
@@ -373,6 +377,7 @@ class WriteSafetyIntegrationTest extends AbstractMariaDbRepositoryTest {
     }
 
 
+    // 첨부 일부를 확보하지 못하면 나머지 파일의 상태 변경도 취소되는지 확인한다.
     @Test
     void partiallyClaimedAttachmentBatchRollsBackOtherFiles() throws Exception {
         var f = fixture(); var keys = List.of("notes/" + UUID.randomUUID() + ".png", "notes/" + UUID.randomUUID() + ".png");
@@ -436,6 +441,7 @@ class WriteSafetyIntegrationTest extends AbstractMariaDbRepositoryTest {
         } finally { release.countDown(); pool.shutdownNow(); }
     }
 
+    // page.items() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void focusReplyIncludesOnlyItsAncestorPathBesidesFirstPage() {
         var f = fixture();

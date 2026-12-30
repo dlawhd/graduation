@@ -1,3 +1,4 @@
+// 요청한 저금통의 입체 표면에 표시할 이미지를 권한 확인 후 가져온다.
 package shop.esjh.memoryjar.service.jar;
 
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ import java.io.IOException;
 @Service
 @RequiredArgsConstructor
 public class JarDesignTextureService {
+    // 저금통을 그리는 데 필요한 이미지 부분을 나타낸다.
     public enum Part { IMAGE, BODY }
     static final int MAX_BYTES=16*1024*1024;
     private final JarMemberRepository members;

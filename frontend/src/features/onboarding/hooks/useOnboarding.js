@@ -1,3 +1,4 @@
+// 하위 화면에서 공통 이용 안내 상태와 제어 함수를 꺼내 쓸 수 있게 한다.
 // src/features/onboarding/hooks/useOnboarding.js
 
 import { useContext } from "react";

@@ -1,3 +1,4 @@
+// 오늘의 추억 뽑기 결과와 이전 기록을 관리한다.
 import { deviceStorage } from "../../../browserStorage.mjs";
 import { notifyUser } from "../../../components/userFeedback";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";

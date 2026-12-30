@@ -1,3 +1,4 @@
+// 저금통에 새 쪽지 작성 결과를 클라이언트에 전달한다.
 package shop.esjh.memoryjar.dto.note.response;
 
 import java.time.OffsetDateTime;

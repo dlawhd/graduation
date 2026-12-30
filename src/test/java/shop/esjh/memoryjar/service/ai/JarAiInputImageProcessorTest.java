@@ -1,3 +1,4 @@
+// JarAiInputImageProcessor의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import java.awt.Color;
@@ -26,6 +27,7 @@ class JarAiInputImageProcessorTest {
         assertThat(output.getRGB(10, 10)).isEqualTo(0xffffffff);
         assertThat(output.getRGB(240, 240)).isEqualTo(0xff334155);
     }
+    // output.getWidth() 결과가 기대값과 일치하는지 확인한다.
     @Test void selectedSceneExcludesOtherHalfAndKeepsAspect() throws Exception {
         byte[] original=twoColors();
         var output=decode(JarAiInputImageProcessor.prepare(original,frame(".5","0",".5","1")));
@@ -52,6 +54,7 @@ class JarAiInputImageProcessorTest {
         assertThat(decode(original).getRGB(20, 20) & 0xffffff).isEqualTo(0xff0000);
         assertThat(decode(original).getRGB(460, 460) & 0xffffff).isEqualTo(0x0000ff);
     }
+    // 손상되었거나 허용 범위를 벗어난 입력 이미지를 거절한다.
     @Test void rejectsMalformedAndOutOfBoundsInput() throws Exception {
         assertThatThrownBy(()->JarAiInputImageProcessor.prepare(new byte[]{1},frame("0","0","1","1")))
             .isInstanceOf(IllegalArgumentException.class);

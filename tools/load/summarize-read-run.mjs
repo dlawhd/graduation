@@ -24,6 +24,7 @@ for await (const line of input) {
   if (value.metric === 'read_errors') errors.push(value.data.value);
   if (value.metric === 'cleanup_errors') cleanups.push(value.data.value);
 }
+// 측정 결과의 95번째 백분위 값을 구한다.
 function p95(values) {
   if (!values.length) return null;
   const v = values.slice().sort((a, b) => a - b), index = (v.length - 1) * .95, a = Math.floor(index);
@@ -55,10 +56,12 @@ const range = values => values.length ? { min: Math.min(...values), max: Math.ma
 const loginSamples = [...loginRecords.values()].filter(s => !s.requestKind || s.requestKind === 'LOGIN');
 const csrfSamples = [...loginRecords.values()].filter(s => s.requestKind === 'CSRF');
 const readSamples = [...readRecords.values()];
+// 요청 경로별로 측정 결과를 묶는다.
 const endpoints = Object.fromEntries(['jar_list', 'jar_detail', 'note_list'].map(name => {
   const values = reads.filter(r => r.tags.endpoint === name).map(r => r.value);
   return [name, { count: values.length, p95ms: p95(values) }];
 }));
+// 관측 구간에 따라 측정값을 나눈다.
 const windows = valid.map(s => {
   const end = Date.parse(s.observedAt), start = end - s.intervalSeconds * 1000;
   const api = s.containers?.find(c => c.name === '/spring-api');

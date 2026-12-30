@@ -1,3 +1,4 @@
+// 장소 검색 요청을 네이버에 전달하고 응답을 쪽지용 장소 정보로 바꾼다.
 package shop.esjh.memoryjar.service.note;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -81,6 +82,7 @@ public class NaverPlaceSearchService {
         }
     }
 
+    // 장소 검색 결과를 서비스 응답 형식으로 변환한다.
     private List<PlaceSearchItem> parse(String body) throws IOException {
         JsonNode root = mapper.readTree(body);
         if (root == null || !root.path("items").isArray()) throw unavailable();
@@ -112,11 +114,13 @@ public class NaverPlaceSearchService {
         return value;
     }
 
+    // 검색 결과에서 문자열 값을 꺼낸다.
     private static String text(String value) {
         return HtmlUtils.htmlUnescape(value.replaceAll("<[^>]*>", ""))
                 .replaceAll("[\\p{Cntrl}]", "").strip();
     }
 
+    // 장소 검색을 사용할 수 없을 때의 오류를 만든다.
     private static ResponseStatusException unavailable() {
         return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                 "장소 검색을 사용할 수 없어요. 잠시 후 다시 시도하거나 장소를 직접 적어 주세요.");

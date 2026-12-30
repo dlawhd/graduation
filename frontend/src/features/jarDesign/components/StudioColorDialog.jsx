@@ -1,3 +1,4 @@
+// 마우스와 키보드로 색을 조절하는 창을 표시한다.
 import { useId, useRef, useState } from "react";
 import StudioPickerDialog from "./StudioPickerDialog";
 import { hexToHsv, hsvToHex, isHexColor } from "../colorSelection.mjs";
@@ -10,22 +11,27 @@ export default function StudioColorDialog({ color, disabled, onSelect, onClose }
   const pointer = useRef(null), helpId = useId();
   const valid = isHexColor(code), preview = valid ? code : hsvToHex(hsv);
   function update(next) { setHsv(next); setCode(hsvToHex(next)); }
+  // 포인터 위치에서 선택할 색을 구한다.
   function move(event) {
     const rect = event.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
+    // 값이 허용 범위를 벗어나지 않도록 보정한다.
     const clamp = value => Math.max(0, Math.min(1, value));
     update({...hsv,s:clamp((event.clientX-rect.left)/rect.width),v:1-clamp((event.clientY-rect.top)/rect.height)});
   }
+  // 색상판에서 드래그를 시작한다.
   function start(event) {
     if (disabled || !event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
     event.preventDefault(); event.currentTarget.focus({preventScroll:true});
     pointer.current = event.pointerId; event.currentTarget.setPointerCapture(event.pointerId); move(event);
   }
+  // 색상판의 드래그 입력을 마친다.
   function end(event) {
     if (pointer.current !== event.pointerId) return;
     pointer.current = null;
     if(event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   }
+  // 키보드 입력으로 색상 값을 조정한다.
   function keyboard(event) {
     if (disabled || !["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key)) return;
     event.preventDefault(); const step = event.shiftKey ? .1 : .01;

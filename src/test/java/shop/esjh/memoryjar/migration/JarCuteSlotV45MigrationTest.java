@@ -1,3 +1,4 @@
+// JarCuteSlotV45 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import java.sql.SQLException;
@@ -15,6 +16,7 @@ class JarCuteSlotV45MigrationTest {
     @Container static final MariaDBContainer<?> database = new MariaDBContainer<>("mariadb:10.11")
         .withDatabaseName("cute_slot_test").withUsername("test").withPassword("test");
 
+    // 새 스타일을 추가해도 숨긴 투입구와 좌표는 그대로 남는다.
     @Test void preservesHiddenSlotAndAllGeometryWhileAddingCuteStyles() throws Exception {
         migrate("44");
         try (var connection = database.createConnection(""); var sql = connection.createStatement()) {

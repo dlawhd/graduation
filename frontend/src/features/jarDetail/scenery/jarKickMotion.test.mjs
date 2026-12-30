@@ -1,3 +1,4 @@
+// 저금통이 튀어 오르는 경로 동작을 확인한다.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createJarKickPath } from "./jarKickMotion.mjs";

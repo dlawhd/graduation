@@ -1,3 +1,4 @@
+// 저장소 업로드 주소를 요청하고 전송 완료를 서버에 알린다.
 import { resolvePrivateMedia } from "./privateMedia.mjs";
 // src/api/fileApi.js
 import apiClient, { fetchCsrf } from "./apiClient";

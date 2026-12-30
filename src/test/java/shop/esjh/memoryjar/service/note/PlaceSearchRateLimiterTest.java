@@ -1,3 +1,4 @@
+// PlaceSearchRateLimiter의 동작을 확인한다.
 package shop.esjh.memoryjar.service.note;
 
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ class PlaceSearchRateLimiterTest {
         limiter.consume(1, 60 * SECOND);
         limiter.consume(2, 60 * SECOND);
     }
+    // expected.getStatusCode() 결과가 기대값과 일치하는지 확인한다.
     @Test void concurrentRequestsCannotBypassBurstLimit() {
         var passed = new java.util.concurrent.atomic.AtomicInteger();
         IntStream.range(0, 100).parallel().forEach(i -> {

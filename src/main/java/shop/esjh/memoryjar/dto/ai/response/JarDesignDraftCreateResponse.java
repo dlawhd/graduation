@@ -1,3 +1,4 @@
+// 디자인 작업을 이어갈 수 있도록 새 초안 정보를 반환한다.
 package shop.esjh.memoryjar.dto.ai.response;
 
 import java.time.LocalDateTime;

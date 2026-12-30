@@ -1,3 +1,4 @@
+// 보관 기한에 따른 자료 정리 동작을 확인한다.
 package shop.esjh.memoryjar.repository;
 
 import java.time.LocalDateTime;

@@ -1,3 +1,4 @@
+// 입체 모형의 좌표 변환 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Group, OrthographicCamera, Vector3 } from "three";

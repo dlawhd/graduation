@@ -1,3 +1,4 @@
+// 외부 이미지 생성 실패를 서비스에서 처리할 원인별로 분류한다.
 package shop.esjh.memoryjar.service.ai;
 
 import com.fasterxml.jackson.databind.JsonNode;

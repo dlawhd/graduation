@@ -1,3 +1,4 @@
+// 저장한 디자인 그림을 화면에 표시한다.
 import { recommendedSlot } from "../pig/pigArtwork.mjs";
 import { useMemo } from "react";
 import JarBodyArtwork from "./JarBodyArtwork";

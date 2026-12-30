@@ -1,3 +1,4 @@
+// 쪽지 목록과 상세 보기, 작성부터 미리보기와 등록까지의 흐름을 관리한다.
 import FieldLetter from "../features/onboarding/components/FieldLetter";
 import { askUser } from "../components/userFeedback";
 import { playBadge } from "../features/jarDesign/memoryBadgeMotion.mjs";
@@ -235,6 +236,7 @@ function buildCreatePayload(form) {
   return payload;
 }
 
+// 다음 작업까지 지정한 시간만큼 기다린다.
 function wait(ms) {
   return new Promise((resolve) => {
     window.setTimeout(resolve, ms);
@@ -284,6 +286,7 @@ function PaperComposeModal({
   useEffect(() => { if (!open) setOptionsOpen(false); }, [open]);
   useEffect(() => { if (formError?.tags) setOptionsOpen(true); }, [formError?.tags]);
   const overlayRef = useRef(null);
+  // resize·scroll·focusin 이벤트에 맞춰 화면 상태를 갱신한다.
   useEffect(() => {
     const overlay = overlayRef.current;
     const viewport = window.visualViewport;
@@ -746,6 +749,7 @@ function PaperComposeModal({
   );
 }
 
+// 쪽지의 본문과 첨부, 댓글을 상세 창에 표시한다.
 function NoteDetailModal({
   open,
   note,
@@ -926,6 +930,7 @@ function NoteDetailModal({
   );
 }
 
+// 쪽지 조회와 새 쪽지를 쓰는 단계를 관리한다.
 export default function NoteSection({
   jar,
   userId,
@@ -1141,6 +1146,7 @@ const [justCreatedNoteId, setJustCreatedNoteId] = useState(null);
     return NOTE_FLIGHT_DURATION;
   }
 
+  // 현재 검색 조건과 페이지에 맞는 쪽지를 읽는다.
   async function loadNotes(nextQuery = query) {
     if (!jar?.jarId) return;
     // 잠긴 저금통의 공용 목록은 읽지 않는다. 본인 기록은 별도의 읽기 전용 창에서 조회한다.
@@ -1181,6 +1187,7 @@ const [justCreatedNoteId, setJustCreatedNoteId] = useState(null);
     }
   }
 
+  // 선택한 쪽지의 상세 창을 연다.
   async function openDetail(noteId) {
     if (!noteId) return;
 
@@ -1210,6 +1217,7 @@ const [justCreatedNoteId, setJustCreatedNoteId] = useState(null);
     }
   }
 
+  // 상세 창을 닫고 선택 상태를 정리한다.
   function closeDetail() {
     requests.begin("detail");
     setDetailOpen(false);
@@ -1313,6 +1321,7 @@ function resetWriteForm() {
   setUploadError("");
 }
 
+// 새 쪽지를 쓰는 화면을 연다.
 function openComposer() {
   setFormError({
     title: "",
@@ -1326,6 +1335,7 @@ function openComposer() {
   setComposerPhase("opening");
 }
 
+// 작성 창을 닫고 편집 상태를 정리한다.
 async function closeComposer() {
   if (
     createLoading ||
@@ -1343,6 +1353,7 @@ async function closeComposer() {
   setComposerStep("form");
 }
 
+// 작성한 내용을 미리보기로 확인한다.
 function handleOpenPreview() {
   if (draft.blocked) return;
   const isValid = validateWriteForm(writeForm);
@@ -1356,19 +1367,23 @@ function handleOpenPreview() {
   setComposerStep("preview");
 }
 
+// 최종 등록 전 확인 단계로 넘어간다.
 function handleOpenConfirm() {
   if (draft.blocked) return;
   setComposerStep("confirm");
 }
 
+// 작성 화면으로 돌아가 내용을 수정한다.
 function handleBackToForm() {
   setComposerStep("form");
 }
 
+// 등록 확인에서 미리보기로 돌아간다.
 function handleBackToPreview() {
   setComposerStep("preview");
 }
 
+// 확인한 쪽지를 저금통에 등록한다.
 async function handleCreateNote() {
   if (createInFlight.current || createLoading || uploading || draft.blocked) return;
   const isValid = validateWriteForm(writeForm);
@@ -1521,6 +1536,7 @@ async function handleCreateNote() {
        // 고해상도 파일을 동시에 풀면 모바일 메모리가 부족해질 수 있어 순서대로 처리한다.
        for (const original of files) {
          if (!isUploadCurrent()) break;
+         // 첨부 처리 진행 상황을 반영한다.
          const report = preparation => {
            if (isUploadCurrent()) setUploadProgress(prev => ({
              ...prev, currentFileName: original.name, preparation,
@@ -1923,6 +1939,7 @@ async function handleCreateNote() {
      setUploadError("");
    }
 
+  // 입력한 검색 조건으로 쪽지를 조회한다.
   function handleSearchSubmit(e) {
     e.preventDefault();
 
@@ -1937,6 +1954,7 @@ async function handleCreateNote() {
     loadNotes(nextQuery);
   }
 
+  // 검색 조건을 비우고 목록을 다시 읽는다.
   function handleResetSearch() {
     const nextQuery = {
       ...query,
@@ -1950,6 +1968,7 @@ async function handleCreateNote() {
     loadNotes(nextQuery);
   }
 
+  // 선택한 목록 페이지를 불러온다.
   function handleMovePage(nextPage) {
     const nextQuery = {
       ...query,
@@ -1974,6 +1993,7 @@ async function handleCreateNote() {
   useEffect(() => {
     if (!justCreatedNoteId) return;
 
+    // 예약한 화면 전환을 실행한다.
     const timer = window.setTimeout(() => {
       setJustCreatedNoteId(null);
     }, 1400);
@@ -1981,9 +2001,11 @@ async function handleCreateNote() {
     return () => window.clearTimeout(timer);
   }, [justCreatedNoteId]);
 
+  // 화면 상태가 달라지면 이전에 예약한 타이머를 정리한다.
   useEffect(() => {
     if (!paperVisible || composerPhase !== "opening") return;
 
+    // 예약한 상태 갱신을 실행한다.
     const timer = window.setTimeout(() => {
       setComposerPhase("ready");
     }, 520);
@@ -1996,6 +2018,7 @@ async function handleCreateNote() {
     openComposer();
   }, [createRequestId]);
 
+  // 미리보기에 표시할 태그를 정리한다.
   const previewTags = useMemo(
     () => normalizeTags(writeForm.tagsText),
     [writeForm.tagsText]

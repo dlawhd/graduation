@@ -1,3 +1,4 @@
+// 저금통 그림 위에 투입구의 위치와 크기를 표시한다.
 import MemoryBadge from "./MemoryBadge";
 import { slotDimensions, slotStyle } from "../slotGeometry.mjs";
 import DecorativeSlotArtwork from "./DecorativeSlotArtwork";

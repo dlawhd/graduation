@@ -1,3 +1,4 @@
+// 참여자 권한을 확인하고 채팅 메시지 저장, 기록 조회와 읽음 처리를 담당한다.
 package shop.esjh.memoryjar.service.chat;
 
 import shop.esjh.memoryjar.dto.chat.request.ChatMessageSendRequest;

@@ -1,3 +1,4 @@
+// 저금통을 만들고 조회하며 참여자 권한에 따라 설정과 가입 상태를 관리하는 과정을 검증한다.
 package shop.esjh.memoryjar.service.jar;
 
 
@@ -80,6 +81,7 @@ class JarServiceTest {
     @Mock
     private JarDesignViewService jarDesignViewService;
 
+    // FORBIDDEN 상태를 다루는 경로를 확인한다.
     @Test
     void favoriteRequiresActiveLockedMembershipAndUsesIdempotentFinalValue() {
         var member = JarMember.builder().role(JarRole.MEMBER).joinedAt(LocalDateTime.now()).build();
@@ -93,6 +95,7 @@ class JarServiceTest {
                 .extracting(error -> ((ResponseStatusException) error).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 
+    // 검색어의 와일드카드를 문자로 처리하고 잘못된 상태나 너무 긴 검색어를 거절한다.
     @Test
     void shelfSearchEscapesWildcardsAndRejectsInvalidStateAndLongSearch() {
         when(jarRepository.searchMyJars(eq(1L),eq("%a!%!_!!%"),eq("LOCKED"),eq(true),any(),any()))
@@ -103,6 +106,7 @@ class JarServiceTest {
         assertThatThrownBy(() -> jarService.listMyJars(1L,0,9,"a".repeat(101),"ALL",false)).isInstanceOf(ResponseStatusException.class);
     }
 
+    // 각 시험을 독립적으로 실행하도록 공통 준비 상태를 만든다.
     @BeforeEach
     void setUp() {
         jarService = new JarService(
@@ -692,6 +696,7 @@ class JarServiceTest {
         assertThat(response.items().get(0).code()).isEqualTo("ABCD1234");
     }
 
+    // CONFLICT 상태를 다루는 경로를 확인한다.
     @Test
     void deleteUsedInviteDeletesOnlyAnExhaustedCode() {
         JarMember owner = mock(JarMember.class);
@@ -711,6 +716,7 @@ class JarServiceTest {
         verify(jarInviteRepository).delete(invite);
     }
 
+    // FORBIDDEN 상태를 다루는 경로를 확인한다.
     @Test
     void deleteUsedInviteRejectsMembersWithoutManagementPermission() {
         JarMember member = mock(JarMember.class);
@@ -1207,6 +1213,7 @@ class JarServiceTest {
     }
 
 
+    // 참여자가 바뀌었다면 어느 회원의 데이터도 변경하기 전에 삭제를 중단한다.
     @Test
     void deletionRejectsChangedMemberSetBeforeModifyingAnyone() {
         var owner = mock(JarMember.class); when(owner.isOwner()).thenReturn(true);

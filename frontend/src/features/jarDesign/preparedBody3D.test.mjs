@@ -1,3 +1,4 @@
+// 준비된 모양의 입체 변환 동작을 확인한다.
 import { roundedBodyGeometry } from "./body3DMesh.mjs";
 import { BODY_3D_DEPTH } from "./body3DGeometry.mjs";
 import { thickenPreparedBody, PREPARED_BODY_EXTRA_DEPTH } from "./preparedBodyVolume.mjs";

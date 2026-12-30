@@ -1,3 +1,4 @@
+// 쪽지와 댓글, 반응이 바뀌면 구독자에게 변경 소식을 보내는 과정을 검증한다.
 package shop.esjh.memoryjar.service.note;
 
 import org.junit.jupiter.api.DisplayName;
@@ -66,6 +67,7 @@ class NoteRealtimeServiceTest {
                 event
         );
     }
+    // messagingTemplate 호출 없이 처리가 끝나는지 확인한다.
     @Test void closedJarDoesNotPublishEvenToLegacyTopic() {
         var service=new NoteRealtimeService(messagingTemplate,jarOpenService);
         service.sendNoteEventAfterCommit(10L,1L,NoteRealtimeEventResponse.reactionChanged(10L,1L,100L,"작성자"));

@@ -1,3 +1,4 @@
+// 배경 종류별 풍경 정보와 표시 설정을 찾는다.
 import reedlake from "./reed-lake.webp";
 import reedlakeThumb from "./thumbnails/reed-lake.webp";
 import maple from "./maple.webp";
@@ -35,6 +36,7 @@ export const JAR_SCENERY = [
 
 export const DEFAULT_JAR_SCENERY = JAR_SCENERY[0].id;
 
+// 저장한 배경 식별자로 풍경 설정을 찾는다.
 export function findJarScenery(id) {
   return JAR_SCENERY.find((scenery) => scenery.id === id);
 }

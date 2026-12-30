@@ -1,3 +1,4 @@
+// 저금통 제작 연출 시간 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { presentCreation } from "./creationTiming.mjs";

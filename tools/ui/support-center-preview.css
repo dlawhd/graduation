@@ -1,3 +1,4 @@
+/* 예시 문의를 사용해 고객 지원 화면의 배치를 확인한다. */
 /* 예시 전용 범위다. 제품의 도움말·문의 화면에는 자동으로 적용되지 않는다. */
 .support-center-preview { color:#203b30; background:#faf7f0; min-height:100dvh; }
 .sc-site-header { height:80px; background:white; border-bottom:1px solid #e3e9e3; }

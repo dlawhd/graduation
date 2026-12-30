@@ -1,3 +1,4 @@
+// 실제 컴포넌트를 쓰되 모든 API와 소켓은 browser.cjs가 차단·모킹하는 로컬 회귀 시험 화면이다.
 import React, { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../src/index.css";

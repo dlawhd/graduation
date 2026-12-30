@@ -1,3 +1,4 @@
+// 현재 비활성화된 Redis 채팅 이벤트 형식을 참고용으로 보관한다.
 /*
 package com.example.demo.dto.redis;
 

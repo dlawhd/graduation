@@ -1,5 +1,7 @@
+// 서버를 빌드하고 실행하는 데 필요한 라이브러리와 테스트 작업을 정의한다.
 import org.gradle.kotlin.dsl.testImplementation
 
+// 서버 빌드와 의존성 관리에 사용할 플러그인을 등록한다.
 plugins {
 	id("java")
 	id("org.springframework.boot") version "3.5.16"
@@ -13,6 +15,7 @@ description = "Demo project for Spring Boot"
 // 같은 Servlet/Tomcat 10.1 계열에서 WebSocket 종료·쓰기 보안 수정을 적용한다.
 extra["tomcat.version"] = "10.1.61"
 
+// 서버를 컴파일할 자바 버전을 정한다.
 java {
 	toolchain {
 		languageVersion = JavaLanguageVersion.of(17)
@@ -25,6 +28,7 @@ configurations {
 	}
 }
 
+// 라이브러리를 내려받을 저장소를 정한다.
 repositories {
 	mavenCentral()
 }
@@ -35,6 +39,7 @@ tasks.withType<Jar>().configureEach {
 	exclude("**/application-local*.yml", "**/application-local*.yaml")
 }
 
+// 실행과 테스트에 필요한 라이브러리를 구분해 등록한다.
 dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 	implementation("org.springframework.boot:spring-boot-starter-web")
@@ -106,6 +111,7 @@ dependencies {
 	testImplementation("org.junit.platform:junit-platform-launcher")
 }
 
+// 공통 테스트 실행 환경을 설정한다.
 tasks.withType<Test> {
 	useJUnitPlatform()
 

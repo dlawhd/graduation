@@ -1,3 +1,4 @@
+// 이용 안내 항목에 사용하는 값을 정의한다.
 package shop.esjh.memoryjar.enums.onboarding;
 
 import java.util.Locale;

@@ -1,3 +1,4 @@
+// PC loopback의 세 포트를 정해진 시험 앱/사진 서버로만 전달한다.
 package shop.esjh.memoryjar.compat;
 
 import java.net.InetAddress;
@@ -49,6 +50,7 @@ public final class LocalIngressProxy {
         acceptor.start();
     }
 
+    // 로컬 비교 요청과 응답 사이에 데이터를 전달한다.
     private static void copy(Socket from,Socket to){
         try{from.getInputStream().transferTo(to.getOutputStream());to.shutdownOutput();}
         catch(java.io.IOException expected){try{from.close();}catch(java.io.IOException ignored){}}

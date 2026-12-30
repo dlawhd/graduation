@@ -1,3 +1,4 @@
+// 파일 업로드를 허용할 조건과 사용량 한도를 검사한다.
 package shop.esjh.memoryjar.service.file;
 
 import java.time.*;
@@ -12,6 +13,7 @@ import shop.esjh.memoryjar.repository.file.FileUploadRepository;
 public class FileUploadPolicy {
     private final FileUploadRepository uploads; private final FileProperties properties;
     public FileUploadPolicy(FileUploadRepository uploads,FileProperties properties) { this.uploads=uploads;this.properties=properties; }
+    // 추가 업로드가 허용되는지 한도를 검사한다.
     public void requireAvailable(Long userId,long size) {
         var usage=uploads.usage(userId,LocalDateTime.now(ZoneId.of("Asia/Seoul")).minusHours(1));
         if (usage.getRecentCount()>=properties.getMaxUploadsPerHour()

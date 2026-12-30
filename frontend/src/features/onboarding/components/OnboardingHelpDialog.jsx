@@ -1,3 +1,4 @@
+// 사용법을 검색하고 원하는 안내를 다시 시작하게 한다.
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -39,14 +40,17 @@ const groups = [
   ] },
 ];
 
+// 안내 항목에 표시할 이름을 찾는다.
 function labelOf(item) {
   return item.label ?? tips[item.id][0];
 }
 
+// 검색어를 비교하기 쉬운 형태로 맞춘다.
 function normalize(value) {
   return value.toLowerCase().replace(/\s/g, "");
 }
 
+// 안내 화면의 이동 경로를 그린다.
 function FlightPath() {
   return <svg className="help-flight" aria-hidden="true" viewBox="0 0 250 22" preserveAspectRatio="none">
     <path d="M2 16 Q50 11 100 15 T217 14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeDasharray=".1 7" />
@@ -67,6 +71,7 @@ function HelpWindow({ jars, onClose }) {
   const [query, setQuery] = useState("");
   const [practice, setPractice] = useState(null);
   const term = normalize(query);
+  // 검색 조건에 맞는 안내 항목을 추린다.
   const results = groups.map(({ title, items }) => ({
     title, items: items.filter(item => normalize([title, labelOf(item), item.tags].join(" ")).includes(term)),
   })).filter(group => group.items.length);
@@ -82,6 +87,7 @@ function HelpWindow({ jars, onClose }) {
     dialog.showModal();
     // 모바일 키보드가 올라오면 실제로 보이는 영역 안에 검색 결과와 닫기 버튼을 둔다.
     const viewport = window.visualViewport;
+    // 창 크기에 맞춰 도움말 배치를 갱신한다.
     function resize() {
       dialog.style.setProperty("--help-height", viewport.height + "px");
       dialog.style.setProperty("--help-top", viewport.offsetTop + "px");
@@ -100,11 +106,13 @@ function HelpWindow({ jars, onClose }) {
     };
   }, []);
 
+  // 창이 열린 동안 키보드 초점을 관리한다.
   useLayoutEffect(() => {
     if (practice) backRef.current.focus({ preventScroll: true });
     else lastTopic.current?.focus({ preventScroll: true });
   }, [practice]);
 
+  // 검색어로 이용 안내를 찾는다.
   function search(value) {
     setQuery(value);
     listRef.current.scrollTop = 0;

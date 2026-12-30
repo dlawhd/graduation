@@ -9,6 +9,7 @@ PROVIDERS = {
 }
 
 
+# 외부 로그인 제공자의 공개 설정을 검사한다.
 def verify(issuer, hosts):
     url = issuer + "/.well-known/openid-configuration"
     with urllib.request.urlopen(url, timeout=10) as response:

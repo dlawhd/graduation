@@ -1,3 +1,4 @@
+// MemoryJarApplication이 테스트 환경에서 정상적으로 로딩되는지 확인하는 테스트입니다.
 package shop.esjh.memoryjar;
 
 import org.junit.jupiter.api.Test;

@@ -1,3 +1,4 @@
+// 여러 데이터에 공통으로 쓰는 시각과 삭제 표시를 관리한다.
 package shop.esjh.memoryjar.entity;
 
 import jakarta.persistence.Column;
@@ -30,14 +31,17 @@ public abstract class BaseEntity {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
+    // 행을 보존하고 삭제 시각을 기록한다.
     public void softDelete() {
         this.deletedAt = LocalDateTime.now(KST);
     }
 
+    // 삭제 시각을 기준으로 논리 삭제 여부를 판별한다.
     public boolean isDeleted() {
         return deletedAt != null;
     }
 
+    // 삭제 표시를 해제해 다시 사용할 수 있게 한다.
     public void restore() {
         this.deletedAt = null;
     }

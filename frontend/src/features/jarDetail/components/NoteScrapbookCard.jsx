@@ -1,3 +1,4 @@
+// 목록에서 한 장의 쪽지를 대표 사진과 함께 카드로 보여 준다.
 import { useState } from "react";
 import { PrivateImage } from "../../../components/PrivateMedia";
 import { normalizeJarZoomTags } from "../utils/jarDetailUtils";
@@ -20,6 +21,7 @@ export const scrapbookPalette = {
 /** 목록 응답의 본문 미리보기와 첫 사진으로 읽을 쪽지를 고르는 카드다. */
 export function NoteScrapbookCard({ note, selected, onOpen, children }) {
   const attachments = Array.isArray(note.attachments) ? note.attachments : [];
+  // 목록 카드에서 보여 줄 사진을 고른다.
   const photo = attachments.find(item =>
     item?.contentType?.startsWith("image/") && (item.thumbnailUrl || item.url)
   );

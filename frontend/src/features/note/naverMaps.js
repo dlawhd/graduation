@@ -3,6 +3,7 @@ let pending;
 let sequence = 0;
 let failed = false;
 
+// 장소 검색에 사용할 지도 라이브러리를 불러온다.
 export function loadNaverMaps() {
   if (pending) return pending;
   if (!failed && window.naver?.maps?.Service?.reverseGeocode) return Promise.resolve(window.naver.maps);

@@ -3,6 +3,7 @@ export function createPhotoTextureLoader({ openSource, onError, createImage = ()
   let current = null;
   let disposed = false;
 
+  // 이전에 불러온 사진 자원을 정리한다.
   function clear() {
     const previous = current;
     current = null;

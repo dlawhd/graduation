@@ -1,3 +1,4 @@
+// GlobalExceptionHandler의 동작과 예외 처리를 확인한다.
 package shop.esjh.memoryjar.config;
 
 import shop.esjh.memoryjar.config.exception.GlobalExceptionHandler;
@@ -42,6 +43,7 @@ class GlobalExceptionHandlerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    // 필수 매개변수를 빠뜨리면 400으로 응답한다.
     @Test
     void missingRequiredParameterReturns400() throws Exception {
         mockMvc.perform(get("/test/parameter"))
@@ -49,6 +51,7 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.error.code").value("BAD_REQUEST"));
     }
 
+    // 지원하지 않는 요청에는 405와 함께 허용하는 메서드를 알려 준다.
     @Test
     void unsupportedMethodReturns405WithAllow() throws Exception {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/test/parameter"))

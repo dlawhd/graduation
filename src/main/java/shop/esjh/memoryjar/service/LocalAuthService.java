@@ -1,3 +1,4 @@
+// 아이디와 비밀번호로 가입하거나 로그인할 때 회원 정보를 검증한다.
 package shop.esjh.memoryjar.service;
 
 import org.springframework.dao.DataIntegrityViolationException;

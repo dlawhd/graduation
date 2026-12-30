@@ -1,3 +1,4 @@
+// 새 저금통의 모양을 고르고 개봉 조건과 기본 정보를 입력받는다.
 import CatalogCategories from "../features/jarDesign/components/CatalogCategories";
 import { useEffect, useMemo, useState, useRef } from "react";
 import {
@@ -783,6 +784,7 @@ function DefaultJarCreatePage({ initialTemplate }) {
   useEffect(() => { creationMounted.current = true; return () => { creationMounted.current = false; }; }, []);
   const [error, setError] = useState("");
 
+  // 사용자가 선택한 모양의 설정을 찾는다.
   const selectedTemplate = useMemo(() => {
     return (
       JAR_TEMPLATES.find((template) => template.values.theme === form.theme) ||

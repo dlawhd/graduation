@@ -1,3 +1,4 @@
+// 회원별 오늘의 추억 뽑기 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository.jar;
 
 import shop.esjh.memoryjar.entity.jar.JarDailyDraw;

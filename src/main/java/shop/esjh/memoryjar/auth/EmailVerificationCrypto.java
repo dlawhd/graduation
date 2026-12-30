@@ -1,3 +1,4 @@
+// 이메일 인증 정보의 암호화와 검증 처리를 담당한다.
 package shop.esjh.memoryjar.auth;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -57,6 +58,7 @@ public class EmailVerificationCrypto {
     private final SecretKeySpec secretKey;
 
 
+    // 잘못된 초기값이 그대로 사용되지 않도록 생성 시점에 검사한다.
     public EmailVerificationCrypto(
             @Value(
                     "${app.auth.email-verification-secret}"

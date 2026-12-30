@@ -1,3 +1,4 @@
+// 인증 메일 동시 발급 동작을 확인한다.
 package shop.esjh.memoryjar.service;
 
 import java.time.LocalDateTime;
@@ -46,6 +47,7 @@ class EmailIssuanceConcurrencyIntegrationTest extends AbstractMariaDbRepositoryT
                 Arguments.of(purpose, TransactionDefinition.ISOLATION_READ_COMMITTED)));
     }
 
+    // stored.getCodeHash() 결과가 기대값과 일치하는지 확인한다.
     @ParameterizedTest
     @MethodSource("purposesAndIsolation")
     void firstRequestsProduceOneCodeAndOneCooldownInsteadOfDatabaseError(EmailVerificationPurpose purpose,
@@ -74,6 +76,7 @@ class EmailIssuanceConcurrencyIntegrationTest extends AbstractMariaDbRepositoryT
         } finally { start.countDown(); pool.shutdownNow(); }
     }
 
+    // 해시 생성 실패 시 준비한 행을 되돌려 다음 요청에서 정상 발급할 수 있다.
     @Test
     void failedHashRollsBackPreparedRowAndNextRequestCanIssueNormally() {
         String email = UUID.randomUUID() + "@example.com";

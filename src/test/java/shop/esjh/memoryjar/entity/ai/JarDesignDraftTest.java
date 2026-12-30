@@ -1,3 +1,4 @@
+// JarDesignDraft의 동작을 확인한다.
 package shop.esjh.memoryjar.entity.ai;
 
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class JarDesignDraftTest {
 
+    // 폐기한 초안은 다시 완성하거나 만료 처리할 수 없다.
     @Test void abandonedDraftIsTerminalAndCannotBeFinalizedOrExpiredAgain() {
         var draft = JarDesignDraft.builder().originalS3Key("test/abandoned.png")
                 .expiresAt(LocalDateTime.now().plusDays(1)).build();
@@ -26,6 +28,7 @@ class JarDesignDraftTest {
         assertThatThrownBy(() -> draft.markFinalized(null)).isInstanceOf(IllegalStateException.class);
     }
 
+    // draft.getPhotoFrame() 결과가 기대값과 일치하는지 확인한다.
     @Test void originalCropSurvivesAiSelectionAndAiReframingButImageOnlyClearsIt() {
         var draft=JarDesignDraft.builder().originalS3Key("original.png").bodyStyle(shop.esjh.memoryjar.enums.ai.JarBodyStyle.CAT)
             .expiresAt(LocalDateTime.now().plusDays(1)).build();
@@ -44,6 +47,7 @@ class JarDesignDraftTest {
         assertThat(draft.getOriginalS3Key()).isEqualTo("original.png");
     }
 
+    // draft.getSelectedGenerationId() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void selectDefault_clearsAiCandidateAndSlot() {
         JarDesignDraft draft = JarDesignDraft.builder()
@@ -64,6 +68,7 @@ class JarDesignDraftTest {
         assertThat(draft.hasCustomDesignSelection()).isFalse();
     }
 
+    // draft.getSelectedGenerationId() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void changingFromAiToOriginal_clearsPreviousSlot() {
         JarDesignDraft draft = JarDesignDraft.builder()
@@ -80,6 +85,7 @@ class JarDesignDraftTest {
         assertThat(draft.hasCustomDesignSelection()).isTrue();
     }
 
+    // 처리가 끝난 초안의 원본 삭제 기록은 한 번만 남긴다.
     @Test
     void terminalDraft_canRecordOriginalS3DeletionOnlyOnce() {
         JarDesignDraft draft = JarDesignDraft.builder()

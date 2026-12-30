@@ -1,3 +1,4 @@
+// 그림판에 사용자 입력을 그리며 선택 영역과 실행 취소 기록을 관리한다.
 import { askUser } from "../../../components/userFeedback";
 import { bodyRasterBounds } from "../bodyDrawingBounds.mjs";
 import { useEffect, useRef, useState } from "react";
@@ -52,6 +53,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
   const [restoring, setRestoring] = useState(Boolean(initialCanvas));
   const locked = disabled || drawing || exporting || restoring;
 
+  // 이전 그림을 지우고 현재 설정으로 캔버스를 다시 그린다.
   useEffect(() => {
     const context = canvasRef.current.getContext("2d", { willReadFrequently: true });
     if (initialCanvas) {
@@ -119,6 +121,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
 
   function publishBody(value) { publishedBody.current = value; onBodyChange?.(value); }
 
+  // 실행 취소와 다시 실행 가능 여부를 맞춘다.
   function syncHistory(publish = true) {
     const snapshot = historyRef.current[indexRef.current];
     setHistoryState({ index: indexRef.current, count: historyRef.current.length });
@@ -180,6 +183,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
   }
 
   function clearSelection() { selectionRef.current = null; setSelection(null); }
+  // 저장한 작업 기록에서 이전 또는 다음 상태를 불러온다.
   function moveHistory(delta) {
     if (locked) return;
     const index = indexRef.current + delta;
@@ -194,6 +198,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
     return isBody ? { x: Math.max(BODY_BOUNDS.left, Math.min(BODY_BOUNDS.right - 1, p.x)), y: Math.max(BODY_BOUNDS.top, Math.min(BODY_BOUNDS.bottom - 1, p.y)) } : p;
   }
 
+  // 입력에 사용할 그리기 도구를 전환한다.
   function chooseTool(value) {
     clearSelection(); setTool(value); setError("");
     setPicker(value === "pen" || value === "shapes" ? (picker === value ? "" : value) : "");
@@ -237,6 +242,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
     if (tool === "pen" || tool === "eraser") paintStroke(context, gestureRef.current);
   }
 
+  // 현재 펜의 색과 굵기로 획을 그린다.
   function paintStroke(context, gesture) {
     context.putImageData(gesture.base, 0, 0);
     context.save();
@@ -246,6 +252,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
     context.restore(); if (isBody) clearBodyMargins();
   }
 
+  // 포인터 위치에 맞춰 선택한 도구를 적용한다.
   function draw(event) {
     const gesture = gestureRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
@@ -276,11 +283,13 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
     gesture.last = point;
   }
 
+  // 선택된 부분을 감싸는 사각형을 계산한다.
   function selectionBounds(start, end) {
     return { x: Math.floor(Math.min(start.x, end.x)), y: Math.floor(Math.min(start.y, end.y)),
       w: Math.floor(Math.abs(end.x - start.x)), h: Math.floor(Math.abs(end.y - start.y)) };
   }
 
+  // 입력 중인 획을 마무리한다.
   function stopDrawing(event, cancel = false) {
     const gesture = gestureRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
@@ -299,6 +308,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   }
 
+  // 현재 선택한 부분을 그림에서 지운다.
   function deleteSelection() {
     if (locked || !selectionRef.current) return;
     const { x, y, w, h } = selectionRef.current, ctx = canvasRef.current.getContext("2d");
@@ -325,6 +335,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
     ctx.drawImage(copy, -240, -240); ctx.restore(); saveHistory();
   }
 
+  // 편집 단축키를 해당 도구 동작에 연결한다.
   function handleKey(event) {
     if (locked || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
     const key = event.key.toLowerCase();

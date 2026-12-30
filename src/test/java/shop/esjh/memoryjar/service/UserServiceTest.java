@@ -1,3 +1,4 @@
+// 회원의 프로필과 로그인에 연결한 소셜 계정을 관리하는 과정을 검증한다.
 package shop.esjh.memoryjar.service;
 
 import org.junit.jupiter.api.Test;
@@ -385,6 +386,7 @@ class UserServiceTest {
         verify(userOAuthAccountRepository, never()).save(any());
     }
 
+    // userRepository.save 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void explicitLinkAddsOnlyTheProviderToTheCurrentAccount() {
         var user = User.builder().email("owner@example.com").build();
@@ -400,6 +402,7 @@ class UserServiceTest {
         verify(userRepository, never()).save(any());
     }
 
+    // 폐기된 세션이나 다른 이메일로는 계정을 연결하지 못한다.
     @Test
     void revokedSessionOrMismatchingEmailCannotLink() {
         when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(User.builder()

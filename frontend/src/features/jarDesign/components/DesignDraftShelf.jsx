@@ -1,3 +1,4 @@
+// 이어서 작업할 디자인 초안을 조회하고 선택하거나 삭제하게 한다.
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { deleteJarDesignDraft, getJarDesignOriginalPreview, getJarDesignGenerationPreview, listJarDesignDrafts } from "../../../api/jarDesignDraftApi";
@@ -36,6 +37,7 @@ function DraftCard({ row, userId, busy, onDelete, expanded }) {
   const draft = row.kind === "LOCAL" ? preview?.draft : row.design;
   const bodyOnly = row.design?.selectedDesignType === "BODY_ONLY";
   const needsPreview = !bodyOnly || row.design?.bodyArtworkAvailable;
+  // 미리보기 주소를 만들고 더 이상 쓰지 않는 주소를 해제한다.
   useEffect(() => {
     let current = true;
     setPreview(null); setImageError(false);
@@ -122,6 +124,7 @@ export default function DesignDraftShelf({ userId }) {
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(null);
   const deletingRef = useRef(false);
+  // 선택한 페이지의 작업 중인 초안을 불러온다.
   const load = useCallback(async (target = 0) => {
     if (!userId) return;
     const current = gate.begin("drafts");
@@ -138,6 +141,7 @@ export default function DesignDraftShelf({ userId }) {
     setRows([]); setPage(0); setTotalPages(0); setDeleting(null); deletingRef.current = false;
     void load();
   }, [load]);
+  // 선택한 초안을 삭제하고 목록을 갱신한다.
   async function remove(row) {
     const draftId = row.draftId;
     if (deletingRef.current) return;

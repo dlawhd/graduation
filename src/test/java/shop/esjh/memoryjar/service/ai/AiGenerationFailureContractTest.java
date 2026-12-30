@@ -1,3 +1,4 @@
+// 이미지 생성 실패 응답 형식 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** Docker 없이 오류 enum과 V37 허용 목록의 누락을 잡는다. 실제 SQL 실행 검증을 대신하지는 않는다. */
 class AiGenerationFailureContractTest {
+    // FAILED 상태를 다루는 경로를 확인한다.
     @ParameterizedTest
     @EnumSource(JarAiGenerationErrorCode.class)
     void restAndRealtimeReturnOnlyStableFailureCodes(JarAiGenerationErrorCode code) throws Exception {
@@ -35,6 +37,7 @@ class AiGenerationFailureContractTest {
         }
     }
 
+    // list.find() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void migrationAllowsExactlyTheGenerationErrorEnum() throws Exception {
         try (var stream = getClass().getResourceAsStream("/db/migration/V37__extend_ai_generation_failure_codes.sql")) {

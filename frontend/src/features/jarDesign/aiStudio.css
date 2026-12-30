@@ -1,3 +1,4 @@
+/* AI 디자인 생성 화면과 후보 비교 영역을 배치한다. */
 .ai-heading { display:grid; grid-template-columns: 40px 1fr 40px; align-items:center; padding-bottom:10px; margin-bottom:14px; border-bottom:1px solid #e8e2d4; }
 .ai-heading h2 { grid-column:2; text-align:center; font-size:clamp(19px,2vw,26px); font-weight:900; letter-spacing:-.04em; }
 .ai-heading h2 span { color:#db946c; margin-inline:8px; font-size:.75em; }
@@ -76,6 +77,7 @@
   .ai-compare { top:auto; bottom:6px; right:6px; font-size:11px; }
   .ai-history { margin-top:4px; }
 }
+/* 사용자가 움직임을 제한하지 않은 경우에만 이 효과를 적용한다. */
 @media(prefers-reduced-motion:no-preference) {
   .ai-flowers { scroll-behavior:smooth; }
 }
@@ -86,6 +88,7 @@
   .ai-intro .design-progress-toggle { color:#315e45; font-size:12px; }
   .ai-intro .design-progress ol { grid-column:1/-1; }
 }
+/* 세로 공간이 부족할 때에도 조작 영역을 볼 수 있도록 배치를 조정한다. */
 @media(min-width:901px) and (max-height:805px) {
   .ai-flowers img { width:clamp(42px,7.8svh,62px); }
   .ai-picker { padding:8px; }

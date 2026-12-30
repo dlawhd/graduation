@@ -1,3 +1,4 @@
+// 쪽지를 저장하고 개봉 여부와 작성자에 따라 읽을 수 있는 쪽지의 범위를 정한다.
 package shop.esjh.memoryjar.service.note;
 
 import shop.esjh.memoryjar.dto.note.request.NoteCreateRequest;
@@ -133,6 +134,7 @@ public class NoteService {
         return createdResponse(savedNote);
     }
 
+    // 작성된 쪽지 정보를 생성 결과로 변환한다.
     private NoteCreateResponse createdResponse(Note savedNote) {
         return new NoteCreateResponse(
                 savedNote.getNoteId(),
@@ -265,12 +267,14 @@ public class NoteService {
         );
     }
 
+    // 첨부 파일들을 쪽지 응답에 포함할 형식으로 바꾼다.
     private List<NoteAttachmentResponse> toAttachmentResponses(Long noteId) {
         return noteAttachmentService.getAttachments(noteId).stream()
                 .map(attachment -> NoteAttachmentResponse.protectedResponse(attachment))
                 .toList();
     }
 
+    // 검색어를 데이터베이스 조회용 패턴으로 변환한다.
     private String searchPattern(String value) {
         if (value.isEmpty()) return "";
         // LIKE 와일드카드도 사용자가 입력한 글자 그대로 검색한다.
@@ -337,6 +341,7 @@ public class NoteService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, message));
     }
 
+    // 현재 저금통에 참여하고 있는 회원인지 확인한다.
     private void validateActiveMember(Long jarId, Long currentUserId, String message) {
         boolean isActiveMember = jarMemberRepository
                 .existsByJar_JarIdAndUser_IdAndDeletedAtIsNull(jarId, currentUserId);

@@ -1,3 +1,4 @@
+// 새 임시 프로필의 Chrome만 제어한다.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtemp, writeFile } from "node:fs/promises";
@@ -27,6 +28,7 @@ export async function openSupportTestBrowser(directory) {
       navigate: url => send("Page.navigate", { url }, sessionId),
       async wait(expression) { for (let i = 0; i < 120; i++) { if (await evaluate(`Boolean(${expression})`)) return; await new Promise(resolve => setTimeout(resolve, 60)); } throw new Error(`Wait failed: ${expression}`); },
       viewport: (width, height = 1050) => send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 700 }, sessionId),
+      // 예시 화면을 캡처해 표시 결과를 확인한다.
       async capture(name, width) {
         await this.viewport(width); await evaluate("document.fonts.ready.then(()=>true)"); await evaluate("document.activeElement?.blur()");
         assert.equal(await evaluate("document.documentElement.scrollWidth<=innerWidth"), true, `${name} has no horizontal overflow`);

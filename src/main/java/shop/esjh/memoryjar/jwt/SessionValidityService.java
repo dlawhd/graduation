@@ -1,3 +1,4 @@
+// 로그인 이후에 무효가 된 인증 정보를 구별한다.
 package shop.esjh.memoryjar.jwt;
 
 import org.springframework.stereotype.Service;
@@ -13,6 +14,7 @@ public class SessionValidityService {
         this.userRepository = userRepository;
     }
 
+    // 현재 세션 정보와 일치하는 인증인지 확인한다.
     public boolean isCurrent(long userId, long sessionVersion) {
         // Repository 호출 전체이므로 연결 획득 대기·조회 실행을 포함한다. 순수 SQL 시간으로 해석하지 않는다.
         return LoginDiagnostics.measure(LoginDiagnostics.Stage.SESSION_VERSION_QUERY,

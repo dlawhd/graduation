@@ -1,3 +1,4 @@
+// 로그인 완료를 확인하고 원래 이용하려던 화면으로 돌아간다.
 import { tabStorage } from "../browserStorage.mjs";
 // src/pages/LoginSuccess.jsx
 
@@ -72,10 +73,12 @@ export default function LoginSuccess() {
   // 화면이 열린 순간 이동할 목적지를 한 번만 결정한다.
   const [redirectTarget] = useState(() => readLoginReturn() ?? "/jars");
 
+  // 화면 상태가 달라지면 이전에 예약한 타이머를 정리한다.
   useEffect(() => {
     let ignore = false;
     let moveTimer = null;
 
+    // 로그인 완료 후 사용자 상태와 다음 이동을 준비한다.
     async function prepareLogin() {
       try {
         setPhase("checking");

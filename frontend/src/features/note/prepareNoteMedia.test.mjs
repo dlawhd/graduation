@@ -1,3 +1,4 @@
+// 첨부 사진과 영상의 업로드 준비 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fitNoteImage, NOTE_VIDEO_MAX_SIZE, prepareNoteMedia } from "./prepareNoteMedia.mjs";

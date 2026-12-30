@@ -1,3 +1,4 @@
+// 쪽지의 댓글과 답글에 대한 작성 권한을 검사하고 대화 순서를 관리하는 과정을 검증한다.
 package shop.esjh.memoryjar.service.note;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -71,6 +72,7 @@ class NoteCommentServiceTest {
 
     @Mock
     private NoteRealtimeService noteRealtimeService;
+    // 각 시험을 독립적으로 실행하도록 공통 준비 상태를 만든다.
     @BeforeEach
     void setUp() {
         org.mockito.Mockito.lenient().when(jarOpenService.isOpened(any())).thenReturn(true);
@@ -684,6 +686,7 @@ class NoteCommentServiceTest {
         assertThat(page.hasMore()).isTrue();
     }
 
+    // noteCommentRepository, noteRepository, userRepository 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void getCommentPageRejectsInvalidRangeBeforeReadingRepositories() {
         assertThat(catchThrowableOfType(
@@ -849,6 +852,7 @@ class NoteCommentServiceTest {
             }
         };
     }
+    // noteCommentRepository,notificationService,noteRealtimeService 호출 없이 처리가 끝나는지 확인한다.
     @Test void closedOtherAuthorsNoteIsIndistinguishableFromMissingOnEveryRoute() {
         var viewer=createUser(1L,"요청자");var author=createUser(2L,"작성자");var jar=createJar(10L);var note=createNote(100L,jar,author);
         org.mockito.Mockito.lenient().when(userRepository.findById(1L)).thenReturn(Optional.of(viewer));

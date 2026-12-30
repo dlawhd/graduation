@@ -1,3 +1,4 @@
+// 디자인 초안에서 이미지 생성 요청을 시작할 조건을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.springframework.core.task.TaskRejectedException;

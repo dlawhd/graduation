@@ -1,3 +1,4 @@
+/* 새 저금통을 만드는 단계별 화면을 배치한다. */
 .creation-choice-page {
   --menu-top:clamp(12px,2.5svh,32px);
   --header-height:81px;
@@ -59,6 +60,7 @@
 }
 .creation-option:hover strong { background:#075c35; color:white; }
 .creation-option:is(:active,:focus-visible,[data-touch]) strong { background:#004426; color:white; }
+/* 사용자가 움직임을 제한하지 않은 경우에만 이 효과를 적용한다. */
 @media(prefers-reduced-motion:no-preference) {
   .creation-option strong { transition:background-color .16s ease,color .16s ease; }
   .creation-option:is(:active,[data-touch]) strong { transition:none; }
@@ -193,6 +195,7 @@
   .design-progress-label { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:1; font-size:12px; }
   .design-progress-number { width:24px; height:24px; }
 }
+/* 움직임을 줄이도록 설정한 기기에서는 전환 효과를 제한한다. */
 @media(prefers-reduced-motion:reduce) {
   .creation-option,.creation-option-action { transition:none; }
 }

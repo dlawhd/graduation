@@ -1,3 +1,4 @@
+// 회원별로 이용 안내의 진행 상태를 읽고 저장한다.
 package shop.esjh.memoryjar.service.onboarding;
 
 import org.springframework.stereotype.Service;

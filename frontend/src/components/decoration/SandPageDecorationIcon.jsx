@@ -1,3 +1,4 @@
+// 모래 테마의 화면 장식을 그린다.
 /*
  * SandPageDecorationIcon 역할
  *

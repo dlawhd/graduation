@@ -1,3 +1,4 @@
+// 저금통 안에서 주고받은 메시지 결과를 클라이언트에 전달한다.
 package shop.esjh.memoryjar.dto.chat.response;
 
 import shop.esjh.memoryjar.enums.chat.ChatMessageType;

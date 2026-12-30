@@ -1,3 +1,4 @@
+// S3 파일 저장소 연결 처리를 담당한다.
 package shop.esjh.memoryjar.config;
 
 import shop.esjh.memoryjar.config.properties.S3Properties;

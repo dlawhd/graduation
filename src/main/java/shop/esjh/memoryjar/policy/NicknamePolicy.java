@@ -1,3 +1,4 @@
+// 특수문자와 중간 공백은 사용할 수 없다.
 package shop.esjh.memoryjar.policy;
 
 import org.springframework.util.StringUtils;

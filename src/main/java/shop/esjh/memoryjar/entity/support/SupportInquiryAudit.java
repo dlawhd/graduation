@@ -1,3 +1,4 @@
+// 문의 처리 과정에서 감사에 필요한 이력을 기록한다.
 package shop.esjh.memoryjar.entity.support;
 
 import jakarta.persistence.*;

@@ -28,6 +28,7 @@ class Response:
 
 class AuthFlowTest(unittest.TestCase):
     """정상 결과뿐 아니라 잘못된 사용자와 늦은 실패를 성공으로 기록하지 않는다."""
+    # ValueError 예외를 던지는지 확인한다.
     def test_rejects_non_dedicated_or_duplicate_fixture(self):
         for change in ['scope','duplicate','login']:
             value=fixture()
@@ -60,6 +61,7 @@ class AuthFlowTest(unittest.TestCase):
     def test_success_keeps_three_second_limit(self):
         self.assertTrue(self.case({'userId':1})[0]['passed'])
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_explicit_five_second_diagnostic_is_separate(self):
         result=self.case({'userId':1},timeout_seconds=5)[0]
         self.assertTrue(result['passed'])
@@ -69,6 +71,7 @@ class AuthFlowTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 probe.AuthProbe(fixture(),pathlib.Path('.'),pathlib.Path('.'),timeout)
 
+    # RuntimeError 예외를 던지는지 확인한다.
     def test_elapsed_beyond_selected_limit_is_not_success(self):
         with tempfile.TemporaryDirectory() as folder:
             for timeout,elapsed,passed in [(3,3.5,False),(5,3.5,True),(5,5.5,False)]:
@@ -94,6 +97,7 @@ class AuthFlowTest(unittest.TestCase):
     def test_paid_path_never_reaches_http(self):
         self.assertEqual(self.case({},path='/api/v1/paid'),[])
 
+    # probe.guard.UnsafeSample 예외를 던지는지 확인한다.
     def test_collection_failure_is_preserved_before_stopping(self):
         with tempfile.TemporaryDirectory() as folder:
             value=probe.AuthProbe(fixture(),pathlib.Path('.'),pathlib.Path(folder),5)
@@ -123,6 +127,7 @@ class AuthFlowTest(unittest.TestCase):
             def settle(pump):
                 settled.append(True)
                 return {'settleSeconds':30,'collectionFailures':1}
+            # 다음 시험에 상태가 남지 않도록 사용한 자원을 정리한다.
             def cleanup():
                 self.assertTrue(settled,'cleanup must not race a late server completion')
                 return 1

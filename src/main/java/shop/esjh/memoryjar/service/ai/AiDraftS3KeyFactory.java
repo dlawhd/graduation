@@ -1,3 +1,4 @@
+// 초안 원본과 생성 후보를 구분할 저장소 경로를 만든다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.springframework.stereotype.Component;
@@ -17,6 +18,7 @@ public class AiDraftS3KeyFactory {
         return "jar-design-drafts/generations/" + ownerId + "/" + draftId + "/" + generationId + ".png";
     }
 
+    // 저장 경로에 사용할 식별자가 양수인지 확인한다.
     private boolean isPositive(Long value) {
         return value != null && value > 0;
     }

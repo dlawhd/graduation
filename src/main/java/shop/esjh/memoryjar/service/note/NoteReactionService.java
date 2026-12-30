@@ -1,3 +1,4 @@
+// 회원이 쪽지에 남긴 이모지를 변경하고 종류별 반응 수를 집계한다.
 package shop.esjh.memoryjar.service.note;
 
 import shop.esjh.memoryjar.dto.note.response.NoteReactionCountItem;
@@ -460,6 +461,7 @@ public class NoteReactionService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, message));
     }
 
+    // 반응을 남길 수 있는 현재 참여자인지 확인한다.
     private void validateActiveMember(Long jarId, Long currentUserId, String message) {
         boolean isActiveMember = jarMemberRepository
                 .existsByJar_JarIdAndUser_IdAndDeletedAtIsNull(jarId, currentUserId);

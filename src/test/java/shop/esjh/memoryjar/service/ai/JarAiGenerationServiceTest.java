@@ -1,3 +1,4 @@
+// 초안 원본을 불러와 이미지 생성을 요청하고 결과 저장과 실패 시 정리를 조율하는 과정을 검증한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.DisplayName;
@@ -126,6 +127,7 @@ class JarAiGenerationServiceTest {
         }
     }
 
+    // 원본을 보존하고 외부 호출을 늘리지 않으면서 저장한 영역만 전송하는지 확인한다.
     @Test
     void generate_sendsOnlySavedCropWithoutChangingSourceOrAddingProviderCalls() throws Exception {
         var style=JarAiStyle.WATERCOLOR;
@@ -262,6 +264,7 @@ class JarAiGenerationServiceTest {
         verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
     }
 
+    // persistenceService.markFailedCandidateCleaned 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void uploadReservationIsCommittedBeforePutAndFailedCompensationRemainsRetryable() throws Exception {
         arrangeStart(JarAiStyle.CUTE_2D);
@@ -280,6 +283,7 @@ class JarAiGenerationServiceTest {
         verify(persistenceService, never()).markFailedCandidateCleaned(anyLong(), anyLong(), anyString());
     }
 
+    // s3Client.putObject 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void staleReservationPreventsPut() throws Exception {
         arrangeStart(JarAiStyle.CUTE_2D);
@@ -296,6 +300,7 @@ class JarAiGenerationServiceTest {
         verify(persistenceService, never()).completeSucceeded(anyLong(), anyLong(), anyString());
     }
 
+    // s3Client.deleteObject 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void lostSuccessResponseDoesNotDeleteCommittedSuccessfulCandidate() throws Exception {
         arrangeStart(JarAiStyle.CUTE_2D);
@@ -345,6 +350,7 @@ class JarAiGenerationServiceTest {
                 draftProperties, realtimeService);
     }
 
+    // 외부 생성 오류가 분류된 실패 사유로 저장되는지 확인한다.
     @ParameterizedTest
     @CsvSource({
             "CONTENT_POLICY_REJECTED, PROVIDER_CONTENT_POLICY_REJECTED",
@@ -371,6 +377,7 @@ class JarAiGenerationServiceTest {
         verify(persistenceService, never()).completeSucceeded(anyLong(), anyLong(), anyString());
     }
 
+    // 심사에서 거절되면 이미지 후보를 저장하지 않고 실패 상태만 기록하는지 확인한다.
     @ParameterizedTest
     @CsvSource({
             "DRAFT_CONTENT_POLICY_REJECTED, CANDIDATE_CONTENT_POLICY_REJECTED",
@@ -395,6 +402,7 @@ class JarAiGenerationServiceTest {
         verify(persistenceService, never()).completeSucceeded(anyLong(), anyLong(), anyString());
     }
 
+    // AI_PROVIDER_CONFIGURATION_UNAVAILABLE·PROVIDER_CONFIGURATION_UNAVAILABLE 상태를 다루는 경로를 확인한다.
     @Test
     void recordsMissingProviderConfigurationWithoutCallingLaterStages() throws Exception {
         JarAiGenerationService service = service();

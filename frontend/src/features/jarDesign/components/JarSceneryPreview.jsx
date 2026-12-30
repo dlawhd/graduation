@@ -1,3 +1,4 @@
+// 선택한 풍경과 저금통을 함께 미리 보여 준다.
 import { findJarScenery } from "../../jarDetail/scenery/jarScenery";
 
 /** 제작 중에는 선택한 풍경의 정지 이미지 위에 기존 저금통 미리보기를 보여준다. */

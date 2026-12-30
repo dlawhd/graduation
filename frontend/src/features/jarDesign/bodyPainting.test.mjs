@@ -1,3 +1,4 @@
+// 틀의 채우기 영역 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fillPaintedBody, paintedBodyOutline } from "./bodyPainting.mjs";

@@ -1,3 +1,4 @@
+// 현재 저금통의 쪽지 변경 소식을 실시간으로 받는다.
 /*
  * noteSocketApi.js 역할
  *
@@ -14,6 +15,7 @@ export function subscribeJarNoteSocket({
     destination:
       `/topic/jars/${jarId}/notes`,
 
+    // 구독한 채널에서 받은 메시지를 화면에 전달한다.
     onMessage: (message) => {
       try {
         const event = JSON.parse(message.body);

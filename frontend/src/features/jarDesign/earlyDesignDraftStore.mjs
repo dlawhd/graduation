@@ -1,9 +1,11 @@
+// 서버 초안이 만들어지기 전 편집 내용을 브라우저에 보관한다.
 const DB_NAME = "memoryjar-early-design-drafts";
 export const EARLY_DESIGN_TTL = 7 * 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let database;
 
 export function earlyDesignId(value) { return typeof value === "string" && UUID.test(value) ? value : null; }
+// 초기 디자인을 구분할 저장 범위를 정한다.
 export function earlyDesignScope(userId, id) {
   return /^[1-9]\d*$/.test(String(userId)) && earlyDesignId(id) ? `${userId}:${id}` : null;
 }
@@ -46,10 +48,12 @@ export function earlyDesignSnapshot(value = {}) {
   };
 }
 
+// 이어서 편집할 초기 작업이 남아 있는지 확인한다.
 export function hasEarlyDesign(value) {
   return Boolean(value.bodyStyle || value.imageOnly || value.bodyCanvas || value.imageCanvas || value.sourceImage || value.customBody?.points?.length);
 }
 
+// 초안을 보관할 브라우저 데이터베이스를 연다.
 function openDatabase() {
   if (!globalThis.indexedDB) return Promise.reject(new Error("이 브라우저에서는 초안 저장을 사용할 수 없어요."));
   if (!database) database = new Promise((resolve, reject) => {
@@ -94,6 +98,7 @@ export async function listEarlyDesignDrafts(userId, now = Date.now()) {
   });
 }
 
+// 서버 저장 전 브라우저에 남은 디자인 초안을 읽는다.
 export async function readEarlyDesignDraft(userId, id) {
   const scope = earlyDesignScope(userId, id);
   if (!scope) return null;

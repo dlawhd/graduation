@@ -24,6 +24,7 @@ class Handler(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
  def out(self,data,status=200):
   b=json.dumps(data,ensure_ascii=False).encode();self.send_response(status);self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
+ # 로컬 화면 시험을 위한 조회 요청에 응답한다.
  def do_GET(self):
   u=urlsplit(self.path);p=u.path;q=parse_qs(u.query);page=int(q.get('page',['0'])[0]);size=int(q.get('size',['9'])[0])
   if p in ['/test-source/earlyDesignDraftStore.mjs','/test-source/earlyDesignWriter.mjs']:
@@ -63,19 +64,23 @@ class Handler(SimpleHTTPRequestHandler):
   elif p.startswith('/assets/') or p.startswith('/images/') or p.startswith('/fonts/') or '.' in p.rsplit('/',1)[1]:return super().do_GET()
   else:self.path='/index.html';return super().do_GET()
   self.out({'data':data})
+ # 시험 화면의 삭제 요청을 처리한다.
  def do_DELETE(self):
   p=urlsplit(self.path).path
   if re.fullmatch('/api/v1/design-drafts/\\d+',p):
    drafts[:]=[d for d in drafts if d['draftId']!=int(p.rsplit('/',1)[1])]
   self.send_response(204);self.end_headers()
+ # 시험 화면에서 요청한 일부 정보 변경을 반영한다.
  def do_PATCH(self):
   p=urlsplit(self.path).path;data=json.loads(self.rfile.read(int(self.headers.get('Content-Length',0))) or '{}')
   if p.endswith('/favorite'):
    for r in rows:
     if r['jarId']==int(p.split('/')[-2]):r['favorite']=data['favorite']
   self.out({'data':None})
+ # 시험 화면에서 보낸 변경 내용을 반영한다.
  def do_PUT(self):
   self.rfile.read(int(self.headers.get('Content-Length',0)));self.out({'data':None})
+ # 시험 화면에서 전송한 생성 요청에 응답한다.
  def do_POST(self):
   p=urlsplit(self.path).path
   body=self.rfile.read(int(self.headers.get('Content-Length',0)))

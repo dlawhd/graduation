@@ -1,3 +1,4 @@
+// 대량 시험 데이터 조건 동작을 확인한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validateDataset,sessionIndex,DATASET_STAGES} from './read-dataset-10k-policy.mjs';

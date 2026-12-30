@@ -1,3 +1,4 @@
+// 사진만 사용한 저금통의 입체 표시 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";

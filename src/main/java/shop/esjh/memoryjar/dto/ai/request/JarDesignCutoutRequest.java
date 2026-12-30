@@ -1,3 +1,4 @@
+// 원본에서 배경을 제거할 때 선택한 경로를 받는다.
 package shop.esjh.memoryjar.dto.ai.request;
 
 import jakarta.validation.Valid;

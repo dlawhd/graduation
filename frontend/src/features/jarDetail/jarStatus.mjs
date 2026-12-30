@@ -1,3 +1,4 @@
+// 개봉 시각과 서버 상태를 바탕으로 저금통의 표시 상태를 정한다.
 export function getOpenStatus(jar) {
   if (!jar) {
     return {

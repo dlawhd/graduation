@@ -1,3 +1,4 @@
+// 쪽지에 첨부할 파일을 확인하고 연결 순서를 관리한다.
 package shop.esjh.memoryjar.service.note;
 
 import shop.esjh.memoryjar.dto.note.request.NoteAttachmentCreateRequest;

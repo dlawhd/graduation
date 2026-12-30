@@ -1,3 +1,4 @@
+// 문의 처리 상태를 색상과 문구로 구분해 표시한다.
 import { OPERATOR_STATUS, SUPPORT_STATUS, supportStatusPresentation } from "./supportView.mjs";
 
 /** 문의 목록과 상세가 동일한 상태 이름·아이콘·색을 사용하게 하는 표시 전용 컴포넌트다. */

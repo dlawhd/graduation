@@ -1,3 +1,4 @@
+// AWS SES 메일 전송 연결 처리를 담당한다.
 package shop.esjh.memoryjar.config;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

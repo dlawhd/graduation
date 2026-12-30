@@ -1,3 +1,4 @@
+// 보관함에서 보여 줄 저금통을 찾기 위한 조건을 정리한다.
 package shop.esjh.memoryjar.service.jar;
 
 import shop.esjh.memoryjar.dto.jar.response.*;

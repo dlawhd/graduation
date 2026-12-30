@@ -1,3 +1,4 @@
+// 배경의 빛과 움직임을 계산할 그래픽 셰이더를 구성한다.
 
 const COMMON = `
 precision highp float;
@@ -28,6 +29,7 @@ vec3 grainSafeWarp(vec2 p, vec2 shift, float strength) {
 }
 `;
 
+// 선택한 풍경의 픽셀 색상을 계산하는 셰이더를 구성한다.
 function fragment(effect) {
   return COMMON + `
 void main() {

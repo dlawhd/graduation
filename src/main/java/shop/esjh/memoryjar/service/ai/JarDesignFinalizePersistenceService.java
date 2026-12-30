@@ -1,3 +1,4 @@
+// 같은 초안으로 중복 생성하지 않도록 확정 과정의 DB 조회와 쓰기를 처리한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.springframework.stereotype.Service;
@@ -123,6 +124,7 @@ public class JarDesignFinalizePersistenceService {
         return new FinalizeResult(jar.getJarId(), actual.designType());
     }
 
+    // 최종 생성 중 중복 수정을 막도록 본인의 활성 초안을 잠그고 읽는다.
     private JarDesignDraft findOwnedActiveDraftForUpdate(Long userId, Long draftId) {
         // 문의 접수와 같은 사용자 → Draft 순서다. Jar INSERT의 소유자 외래키 검사와 잠금이 엇갈리지 않는다.
         userRepository.findByIdForUpdate(userId)
@@ -144,6 +146,7 @@ public class JarDesignFinalizePersistenceService {
         return draft;
     }
 
+    // 확정할 디자인의 저장 대상을 정한다.
     private FinalizeTarget createTarget(JarDesignDraft draft) {
         JarDraftDesignType selectedType = draft.getSelectedDesignType();
         if (selectedType == null) {
@@ -178,6 +181,7 @@ public class JarDesignFinalizePersistenceService {
                 draft.getBodyStyle()==JarBodyStyle.CUSTOM?draft.getBodyArtworkS3Key():null);
     }
 
+    // 필수 투입구 설정이 있는지 확인한다.
     private void requireSlot(JarDesignDraft draft) {
         if (draft.getSlotCenterX() == null || draft.getSlotCenterY() == null || draft.getSlotSizeRatio() == null) {
             throw new ApiException(AiDraftErrorCode.DRAFT_SLOT_REQUIRED);
@@ -186,12 +190,14 @@ public class JarDesignFinalizePersistenceService {
         JarSlotGeometry.validate(draft.getSlotCenterX(), draft.getSlotCenterY(), draft.getSlotSizeRatio(), draft.getSlotStyle());
     }
 
+    // 파일 복사 사이에 확정 대상이 달라지지 않았는지 검사한다.
     private void requireSameTarget(FinalizeTarget expected, FinalizeTarget actual) {
         if (!expected.equals(actual)) {
             throw new ApiException(AiDraftErrorCode.FINALIZE_TARGET_CHANGED);
         }
     }
 
+    // 초안의 선택을 최종 저금통 디자인 유형으로 변환한다.
     private JarDesignType toJarDesignType(JarDraftDesignType draftDesignType) {
         return switch (draftDesignType) {
             case ORIGINAL -> JarDesignType.ORIGINAL;

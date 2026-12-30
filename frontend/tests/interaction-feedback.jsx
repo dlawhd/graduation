@@ -1,3 +1,4 @@
+// 네트워크·계정 변경 없이 기본 hover와 기존 효과·선택·비활성 상태를 나란히 확인한다.
 import React from "react";
 import { createRoot } from "react-dom/client";
 import "../src/index.css";

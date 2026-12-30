@@ -1,3 +1,4 @@
+// 이미지를 생성한 외부 서비스를 구분한다.
 package shop.esjh.memoryjar.enums.ai;
 
 /**

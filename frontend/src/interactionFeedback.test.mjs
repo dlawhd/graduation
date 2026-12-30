@@ -1,3 +1,4 @@
+// 사용자 입력에 대한 화면 반응 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";

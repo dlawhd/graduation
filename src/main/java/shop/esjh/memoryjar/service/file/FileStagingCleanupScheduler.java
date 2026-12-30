@@ -1,3 +1,4 @@
+// 업로드 중 사용한 임시 파일을 주기적으로 정리한다.
 package shop.esjh.memoryjar.service.file;
 
 import java.time.LocalDateTime;
@@ -40,5 +41,6 @@ public class FileStagingCleanupScheduler {
         }
     }
 
+    // 정리 기준이 되는 현재 시각을 구한다.
     private LocalDateTime now() { return LocalDateTime.now(ZoneId.of("Asia/Seoul")); }
 }

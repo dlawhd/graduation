@@ -1,3 +1,4 @@
+// 저금통 안의 사진을 확대하거나 옮기고 구도를 저장한다.
 import { useEffect, useRef, useState } from "react";
 import { SELECTABLE_JAR_BODIES as JAR_BODIES, getJarBody } from "../jarBodies.mjs";
 import { WHOLE_PHOTO, coverPhotoFrame, normalizePhotoFrame, resizePhotoFrame, photoFrameControls, samePhotoFrame } from "../photoFraming.mjs";
@@ -31,11 +32,13 @@ export default function PhotoFrameEditor({ draft, previewUrl, disabled, onSaved,
   const locked = Boolean(disabled || saving || retrying || !ready || blocked);
   useEffect(() => { onDirtyChange?.(dirty); return () => onDirtyChange?.(false); }, [dirty, onDirtyChange]);
 
+  // 사진의 배율과 위치를 보정한다.
   function adjust(next) {
     const c = { ...controls, ...next };
     setFrame(coverPhotoFrame(body.window, source, c.zoom, c.x, c.y));
   }
   function changeBody(id) { setBodyId(id); setFrame(coverPhotoFrame(getJarBody(id, draft.customBody).window, source)); }
+  // 사진 이동의 기준 위치를 저장한다.
   function startDrag(event) {
     if (locked || drag.current || (event.pointerType === "mouse" && event.button !== 0)) return;
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -44,9 +47,11 @@ export default function PhotoFrameEditor({ draft, previewUrl, disabled, onSaved,
       corner: event.target.closest("[data-corner]")?.dataset.corner,
       source: event.currentTarget.dataset.photoDrag === "source" };
   }
+  // 사진 이동을 종료한다.
   function endDrag(event) {
     if (drag.current?.id === event.pointerId) drag.current = null;
   }
+  // 포인터를 따라 사진 위치를 갱신한다.
   function moveDrag(event) {
     const start = drag.current;
     if (locked || !start || event.pointerId !== start.id) return;
@@ -60,6 +65,7 @@ export default function PhotoFrameEditor({ draft, previewUrl, disabled, onSaved,
       x: start.frame.x + (start.source ? 1 : -start.frame.width)*(event.clientX-start.x)/start.rect.width,
       y: start.frame.y + (start.source ? 1 : -start.frame.height)*(event.clientY-start.y)/start.rect.height }, source));
   }
+  // 키보드 입력으로 사진 배치를 바꾼다.
   function keyboard(event) {
     const offset = { ArrowLeft: [-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1] }[event.key];
     if (!offset || locked) return;
@@ -76,6 +82,7 @@ export default function PhotoFrameEditor({ draft, previewUrl, disabled, onSaved,
     catch (failure) { setError(getJarDesignDraftError(failure).message); }
     finally { flight.current = false; setRetrying(false); }
   }
+  // 조정한 사진 구도를 저장한다.
   async function save() {
     if (locked || flight.current) return;
     flight.current = true; setSaving(true); onBusyChange?.(true); setError("");

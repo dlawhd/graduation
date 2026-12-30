@@ -1,3 +1,4 @@
+// 문의 작성 상황에 필요한 안내 문구를 표시한다.
 import { Link, useLocation } from "react-router-dom";
 import { SupportLetterIcon } from "./SupportLetterLayout";
 import { supportCenterPaths } from "./supportCenter.mjs";

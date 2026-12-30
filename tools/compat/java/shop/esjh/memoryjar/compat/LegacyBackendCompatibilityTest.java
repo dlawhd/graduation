@@ -1,3 +1,4 @@
+// 과거 서버와의 요청 호환성 동작을 확인한다.
 package shop.esjh.memoryjar.compat;
 
 import com.fasterxml.jackson.databind.JsonNode;

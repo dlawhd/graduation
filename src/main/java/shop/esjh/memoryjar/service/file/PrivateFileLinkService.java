@@ -1,3 +1,4 @@
+// 비공개 파일을 읽을 수 있는 서명된 링크를 생성한다.
 package shop.esjh.memoryjar.service.file;
 
 import java.net.URI;
@@ -14,6 +15,7 @@ public class PrivateFileLinkService {
     private final S3Presigner signer;
     private final S3Properties properties;
     public PrivateFileLinkService(S3Presigner signer,S3Properties properties) { this.signer=signer; this.properties=properties; }
+    // 비공개 파일에 접근할 링크에 서명을 추가한다.
     public URI sign(FileReadAccessService.ReadTarget target) {
         var request=GetObjectRequest.builder().bucket(properties.getBucket()).key(target.key())
                 .responseContentType(target.contentType()).responseContentDisposition("inline")

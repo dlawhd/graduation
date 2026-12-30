@@ -1,3 +1,4 @@
+// 사진만 사용하는 저금통을 입체로 표시할 데이터를 준비한다.
 import {ShapePath,ShapeGeometry,Float32BufferAttribute} from "three";
 import {solidDecoration} from "./preparedBodyDecorations.mjs";
 import {tracePixels} from "./tracePixels.mjs";

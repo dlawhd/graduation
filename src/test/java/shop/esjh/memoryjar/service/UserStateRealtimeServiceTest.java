@@ -1,3 +1,4 @@
+// UserStateRealtimeService의 동작을 확인한다.
 package shop.esjh.memoryjar.service;
 
 import org.junit.jupiter.api.AfterEach;
@@ -28,6 +29,7 @@ class UserStateRealtimeServiceTest {
         }
     }
 
+    // messages 호출 없이 처리가 끝나는지 확인한다.
     @Test void commitIsRequiredAndRecipientsAreCapturedBeforeDeletion() {
         TransactionSynchronizationManager.initSynchronization();
         service.jarDeleted(7L, List.of(1L, 2L, 2L));
@@ -40,6 +42,7 @@ class UserStateRealtimeServiceTest {
         verifyNoMoreInteractions(messages);
     }
 
+    // messages, members 호출 없이 처리가 끝나는지 확인한다.
     @Test void favoriteRefreshIsPrivateAndWaitsForCommit() {
         TransactionSynchronizationManager.initSynchronization();
         service.favoriteChanged(7L,1L);
@@ -50,6 +53,7 @@ class UserStateRealtimeServiceTest {
         verifyNoInteractions(members);
     }
 
+    // messages 호출 없이 처리가 끝나는지 확인한다.
     @Test void rollbackDoesNotPublish() {
         TransactionSynchronizationManager.initSynchronization();
         service.jarCreated(7L, 1L);

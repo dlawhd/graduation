@@ -1,3 +1,4 @@
+// 예정 시각이 된 저금통을 주기적으로 찾아 개봉 처리를 요청한다.
 package shop.esjh.memoryjar.service.jar;
 
 import org.slf4j.Logger;

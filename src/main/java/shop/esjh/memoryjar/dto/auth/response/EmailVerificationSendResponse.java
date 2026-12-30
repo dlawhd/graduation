@@ -1,3 +1,4 @@
+// 인증번호 메일 발송 결과를 클라이언트에 전달한다.
 package shop.esjh.memoryjar.dto.auth.response;
 
 import java.time.LocalDateTime;

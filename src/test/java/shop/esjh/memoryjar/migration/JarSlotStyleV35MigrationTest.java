@@ -1,3 +1,4 @@
+// JarSlotStyleV35 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.flywaydb.core.Flyway;
@@ -15,6 +16,7 @@ class JarSlotStyleV35MigrationTest {
     static final MariaDBContainer<?> database = new MariaDBContainer<>("mariadb:10.11")
             .withDatabaseName("slot_style_test").withUsername("test").withPassword("test");
 
+    // 기존 디자인을 유지하고 지원하지 않는 스타일은 거절한다.
     @Test
     void upgradePreservesExistingDesignsAndRejectsUnknownStyles() throws Exception {
         migrate("34");

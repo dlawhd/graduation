@@ -1,3 +1,4 @@
+// 운영 요청/생성 없이 실제 최종화·상세·목록 컴포넌트의 입구 개수와 버튼 클릭을 검증한다.
 import React,{useState} from "react";
 import {createRoot} from "react-dom/client";
 import {MemoryRouter} from "react-router-dom";

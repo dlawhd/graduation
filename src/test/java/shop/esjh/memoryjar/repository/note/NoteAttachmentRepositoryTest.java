@@ -1,3 +1,4 @@
+// NoteAttachmentRepository의 동작을 확인한다.
 package shop.esjh.memoryjar.repository.note;
 
 import shop.esjh.memoryjar.config.JpaAuditConfig;
@@ -42,6 +43,7 @@ class NoteAttachmentRepositoryTest extends AbstractMariaDbRepositoryTest {
     @MockitoBean JarOpenService opening;
     @Autowired JarDeletionPreviewService preview;
 
+    // 개봉 여부를 지키면서 삭제 미리보기 사진을 서로 다른 쪽지에서 고른다.
     @Test
     void deletionPreviewRespectsOpeningAndSamplesDifferentNotes() {
         var owner = saveUser("preview-owner", "preview@example.com", "owner");

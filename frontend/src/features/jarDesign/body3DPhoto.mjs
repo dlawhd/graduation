@@ -1,3 +1,4 @@
+// 평면에서 정한 사진 배치를 입체 모형 위에 재현한다.
 import {body3DContainWindow} from "./body3DGeometry.mjs";
 import {coverPhotoFrame, photoFrameStyle} from "./photoFraming.mjs";
 

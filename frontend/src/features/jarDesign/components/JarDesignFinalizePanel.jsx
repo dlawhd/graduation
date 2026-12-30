@@ -1,3 +1,4 @@
+// 저금통을 만들기 전 최종 모습과 이름, 개봉 일시 등 설정을 확인한다.
 import { useEffect, useRef, useState } from "react";
 import { readDesignResume, writeDesignResume } from "../designResume.mjs";
 import CreationExperience from "./CreationExperience";
@@ -306,6 +307,7 @@ function getBlockedReason({ isCustom, slot, slotDirty, slotSaving, cutoutDirty, 
   return "";
 }
 
+// 저금통 생성 오류를 안내 문구로 바꾼다.
 function toFinalizeMessage(failure) {
   if (failure.code === "DRAFT_SLOT_REQUIRED") return "투입구 위치와 크기를 먼저 저장해 주세요.";
   if (failure.code === "DRAFT_PROCESSING_FINALIZE_BLOCKED") return "AI 그림 생성이 끝난 뒤 다시 시도해 주세요.";

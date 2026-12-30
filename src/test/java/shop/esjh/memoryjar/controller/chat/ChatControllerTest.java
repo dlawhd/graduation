@@ -1,3 +1,4 @@
+// ChatController의 동작을 확인한다.
 package shop.esjh.memoryjar.controller.chat;
 
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -89,6 +90,7 @@ class ChatControllerTest {
     @MockitoBean
     private JwtTokenProvider jwtTokenProvider;
 
+    // 실시간 전송에 실패해도 이미 저장한 메시지는 생성 성공으로 응답한다.
     @Test
     void savedMessageStillReturns201WhenBroadcastFails() throws Exception {
         ChatMessageResponse saved = new ChatMessageResponse(100L, 10L, 1L, "시험", ChatMessageType.TEXT,

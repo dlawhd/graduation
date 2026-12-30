@@ -1,3 +1,4 @@
+// 제작을 이어갈 수 있는 초안과 작업이 끝난 초안을 구분한다.
 package shop.esjh.memoryjar.enums.ai;
 
 /**

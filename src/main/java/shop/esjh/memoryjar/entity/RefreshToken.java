@@ -1,3 +1,4 @@
+// 로그인 갱신 토큰과 만료 정보 정보를 관리한다.
 package shop.esjh.memoryjar.entity;
 
 import jakarta.persistence.*;

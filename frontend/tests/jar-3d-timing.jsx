@@ -1,3 +1,4 @@
+// 테스트 화면은 배포 진입점이 아니다.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../src/index.css";

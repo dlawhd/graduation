@@ -1,3 +1,4 @@
+// NoteReactionRepository의 동작을 확인한다.
 package shop.esjh.memoryjar.repository.note;
 
 import shop.esjh.memoryjar.config.JpaAuditConfig;

@@ -1,3 +1,4 @@
+// 실패한 이미지 생성 작업의 원인을 코드로 구분한다.
 package shop.esjh.memoryjar.enums.ai;
 
 /**

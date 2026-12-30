@@ -1,3 +1,4 @@
+// 풍경 애니메이션을 그리며 재생 상태와 그래픽 자원을 관리한다.
 import { sceneryFraming } from "./jarKickTerrain.mjs";
 import { SCENERY_FRAGMENTS } from "./sceneryShaders";
 import { drawSceneryForeground } from "./sceneryForeground";
@@ -79,10 +80,12 @@ void main() {
 }
 `;
 
+// 풍경을 그릴 그래픽 환경을 준비한다.
 function openRenderer(canvas, backdrop, fragmentSource) {
   const gl = canvas.getContext("webgl", { alpha:false, antialias:false, depth:false, stencil:false });
   if (!gl) return null;
 
+  // 그래픽 장치에서 실행할 셰이더를 컴파일한다.
   function compile(type, source) {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
@@ -119,6 +122,7 @@ function openRenderer(canvas, backdrop, fragmentSource) {
 
   return {
     gl,
+    // 풍경을 표시하던 그래픽 자원을 해제한다.
     dispose() {
       gl.deleteTexture(texture);
       gl.deleteBuffer(geometry);
@@ -136,6 +140,7 @@ const driftingLeaves = [
   {x:0.66, y:0.94, travel:0.23, lift:0.069, length:0.018, delay:4.2, duration:3.3, interval:10.6, color:"#b68b4c", back:"#d1a76b"},
 ];
 
+// 시간에 맞춰 잎의 위치를 바꿔 그린다.
 function drawLeaves(leafCanvas, leafContext, framing, elapsed) {
   const {imageWidth, imageHeight, offsetX, offsetY, density} = framing;
   leafContext.clearRect(0, 0, leafCanvas.width / density, leafCanvas.height / density);
@@ -190,10 +195,12 @@ const FOREGROUND_SCENES = new Set(["REED_LAKE", "MAPLE_HANOK", "LAVENDER_HILL", 
 /** 상세 화면의 풍경을 재생하고 화면을 떠나면 애니메이션과 그래픽 자원을 정리한다. */
 const scenesByStage = new WeakMap();
 
+// 화면 크기에 맞춰 풍경 좌표의 표시 범위를 구한다.
 export function getSceneryProjection(stage) {
   return scenesByStage.get(stage)?.();
 }
 
+// 풍경을 그릴 화면과 재생 제어를 연결한다.
 export function mountScenery({ stage, backdrop, canvas, leafCanvas, scenery, onAvailable }) {
   const leafContext = FOREGROUND_SCENES.has(scenery.id) ? leafCanvas.getContext("2d") : null;
   const source = SCENERY_FRAGMENTS[scenery.id] ?? reedLakeFragment;
@@ -207,6 +214,7 @@ export function mountScenery({ stage, backdrop, canvas, leafCanvas, scenery, onA
   let onScreen = false;
   let playing = false;
 
+  // 현재 시각의 풍경을 한 프레임 그린다.
   function draw() {
     if (!renderer || !framing) return;
     const { gl, time } = renderer;
@@ -228,6 +236,7 @@ export function mountScenery({ stage, backdrop, canvas, leafCanvas, scenery, onA
     }
   }
 
+  // 표시 영역에 맞춰 풍경의 해상도와 배치를 다시 설정한다.
   function resize() {
     const { width, height } = stage.getBoundingClientRect();
     if (!width || !height) return;
@@ -260,6 +269,7 @@ export function mountScenery({ stage, backdrop, canvas, leafCanvas, scenery, onA
     draw();
   }
 
+  // 재생 중인 풍경의 다음 프레임을 예약한다.
   function animate(now) {
     if (previousTime !== undefined) elapsed += Math.min(now - previousTime, 100) / 1000;
     previousTime = now;
@@ -267,6 +277,7 @@ export function mountScenery({ stage, backdrop, canvas, leafCanvas, scenery, onA
     animationFrame = requestAnimationFrame(animate);
   }
 
+  // 화면 표시 상태에 맞춰 재생 여부를 조절한다.
   function syncPlayback() {
     if (renderer && playing && onScreen && !document.hidden) {
       if (!animationFrame) animationFrame = requestAnimationFrame(animate);
@@ -277,6 +288,7 @@ export function mountScenery({ stage, backdrop, canvas, leafCanvas, scenery, onA
     }
   }
 
+  // 풍경 효과의 활성 상태를 바꾼다.
   function enable() {
     try {
       if (renderer) return;
@@ -290,6 +302,7 @@ export function mountScenery({ stage, backdrop, canvas, leafCanvas, scenery, onA
     syncPlayback();
   }
 
+  // 그래픽 컨텍스트가 사라지면 그리기를 중지한다.
   function handleContextLost(event) {
     event.preventDefault();
     renderer = null;
@@ -312,10 +325,12 @@ export function mountScenery({ stage, backdrop, canvas, leafCanvas, scenery, onA
   else resize();
 
   return {
+    // 풍경의 재생과 일시 정지를 전환한다.
     setPlaying(value) {
       playing = value;
       syncPlayback();
     },
+    // 풍경을 표시하던 그래픽 자원을 해제한다.
     dispose() {
       cancelAnimationFrame(animationFrame);
       scenesByStage.delete(stage);

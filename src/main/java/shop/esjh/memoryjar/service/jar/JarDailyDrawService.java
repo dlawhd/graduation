@@ -1,3 +1,4 @@
+// 개봉한 저금통에서 오늘 받을 쪽지를 정하고 이전 뽑기 기록을 관리한다.
 package shop.esjh.memoryjar.service.jar;
 
 import shop.esjh.memoryjar.dto.dailydraw.response.*;

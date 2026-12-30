@@ -1,3 +1,4 @@
+// 메시지를 보내기 직전에 구독자가 여전히 내용을 볼 수 있는지 검사한다.
 package shop.esjh.memoryjar.config;
 
 import java.security.Principal;
@@ -29,19 +30,23 @@ public class WebSocketDeliveryAuthorizationInterceptor implements ChannelInterce
         this.subscriptionAuthorization = subscriptionAuthorization;
     }
 
+    // 전송 직전에도 인증 상태를 확인할 수 있도록 연결 정보를 보관한다.
     public void remember(String sessionId, Principal user) {
         if (sessionId != null && user != null) sessions.put(sessionId, user);
     }
 
+    // 연결이 성립한 세션을 추적한다.
     public void connected(org.springframework.web.socket.WebSocketSession connection) {
         connections.put(connection.getId(), connection);
     }
 
+    // 종료된 세션의 추적 정보를 지운다.
     public void forget(String sessionId) {
         sessions.remove(sessionId);
         connections.remove(sessionId);
     }
 
+    // 더 이상 메시지를 받을 수 없는 연결을 닫는다.
     private void close(String sessionId) {
         var connection = connections.get(sessionId);
         if (connection != null && connection.isOpen()) {
@@ -64,6 +69,7 @@ public class WebSocketDeliveryAuthorizationInterceptor implements ChannelInterce
         });
     }
 
+    // 현재 유효한 연결인지 확인한다.
     public boolean isCurrent(Principal user) {
         if (!(user instanceof Authentication authentication)
                 || !(authentication.getPrincipal() instanceof Map<?, ?> values)) return false;
@@ -83,6 +89,7 @@ public class WebSocketDeliveryAuthorizationInterceptor implements ChannelInterce
         }
     }
 
+    // 구독 이후 권한이 달라졌을 수 있어 전송 직전에 수신 자격을 다시 확인한다.
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
         StompHeaderAccessor headers = StompHeaderAccessor.wrap(message);
@@ -121,6 +128,7 @@ public class WebSocketDeliveryAuthorizationInterceptor implements ChannelInterce
         }
     }
 
+    // 연결 종료 이벤트에서 세션별 상태를 정리한다.
     @EventListener
     public void disconnected(SessionDisconnectEvent event) {
         forget(event.getSessionId());

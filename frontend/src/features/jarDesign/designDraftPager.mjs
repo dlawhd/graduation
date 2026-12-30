@@ -1,6 +1,8 @@
+// 작업 중인 초안을 정렬하고 페이지별로 나눈다.
 const DRAFTS_PER_PAGE = 2;
 const time = row => typeof row.updatedAt === "number" ? row.updatedAt : Date.parse(row.updatedAt);
 
+// 초안 목록과 페이지 이동에 필요한 정보를 묶는다.
 function pageResult(rows, page, totalElements, warning) {
   const start = page * DRAFTS_PER_PAGE;
   return {
@@ -11,6 +13,7 @@ function pageResult(rows, page, totalElements, warning) {
     warning,
   };
 }
+// 이어서 작업할 초안의 정렬 순서를 비교한다.
 export function compareDesignDrafts(a, b) {
   const difference = time(b) - time(a);
   if (difference) return difference;
@@ -23,6 +26,7 @@ export function createDesignDraftPager({ readLocal, listServer }) {
   let generation = 0, pages = [];
   return {
     reset() { generation += 1; pages = []; },
+    // 요청한 구간의 초안 목록을 불러온다.
     async load(page = 0) {
       const current = generation;
       let warning = "", local;

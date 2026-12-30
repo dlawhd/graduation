@@ -1,3 +1,4 @@
+// 추억 뽑기로 공개한 쪽지 결과를 클라이언트에 전달한다.
 package shop.esjh.memoryjar.dto.dailydraw.response;
 
 import shop.esjh.memoryjar.dto.note.response.NoteAttachmentResponse;

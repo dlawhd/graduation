@@ -1,3 +1,4 @@
+// 선택한 쪽지의 내용과 첨부를 보여 주고 확대와 이동을 처리한다.
 import { useModalFocus } from "../hooks/useModalFocus";
 import { PrivateImage } from "../../../components/PrivateMedia";
 import { useEffect, useId, useRef, useState } from "react";
@@ -184,6 +185,7 @@ export default function JarZoomNoteDetailModal({
   const [swipeStart, setSwipeStart] =
     useState(null);
 
+  // 첨부 이동을 시작할 기준점을 기록한다.
   function handleDragStart(e) {
     if (zoom <= 1) return;
 
@@ -192,6 +194,7 @@ export default function JarZoomNoteDetailModal({
     setLastPosition(position);
   }
 
+  // 드래그 거리에 따라 확대된 첨부 위치를 바꾼다.
   function handleDragMove(e) {
     if (!dragging) return;
 
@@ -204,6 +207,7 @@ export default function JarZoomNoteDetailModal({
     });
   }
 
+  // 첨부 이동을 마무리한다.
   function handleDragEnd() {
     setDragging(false);
   }
@@ -347,6 +351,7 @@ export default function JarZoomNoteDetailModal({
 
     if (!imageElement) return;
 
+    // 휠 입력에 따라 확대 수준을 조절한다.
     function handleWheel(e) {
       e.preventDefault();
 
@@ -382,10 +387,12 @@ export default function JarZoomNoteDetailModal({
   useEffect(() => {
     if (!dragging) return;
 
+    // 마우스 이동에 맞춰 확대된 이미지 위치를 바꾼다.
     function onMouseMove(e) {
       handleDragMove(e);
     }
 
+    // 마우스를 놓으면 이미지 이동을 끝낸다.
     function onMouseUp() {
       handleDragEnd();
     }
@@ -407,6 +414,7 @@ export default function JarZoomNoteDetailModal({
    * - ArrowLeft: 이전 이미지
    */
   useEffect(() => {
+    // 사진을 연 상태에서 Esc로 닫거나 방향키로 다른 사진을 선택한다.
     const handler = (e) => {
       if (!currentImage) return;
 

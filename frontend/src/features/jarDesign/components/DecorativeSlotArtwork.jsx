@@ -1,3 +1,4 @@
+// 저금통의 투입구에 선택한 장식을 그린다.
 import { useId } from "react";
 import { getSlotAppearance } from "../slotCatalog.mjs";
 

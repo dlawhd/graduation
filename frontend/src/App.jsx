@@ -1,3 +1,4 @@
+// 로그인 상태에 맞춰 화면을 연결하고 공통 메뉴와 알림을 관리한다.
 import { tabStorage } from "./browserStorage.mjs";
 // src/App.jsx
 
@@ -87,6 +88,7 @@ function getCurrentUserId(me) {
 
 
 
+// 로그인 상태에 따라 메뉴, 알림과 화면 이동을 연결한다.
 export default function App() {
 
   const location = useLocation();
@@ -193,6 +195,7 @@ useEffect(() => {
 
   let ignore = false;
 
+  // 현재 계정 정보를 갱신한다.
   async function loadMe() {
     try {
       /*
@@ -263,6 +266,7 @@ useEffect(() => {
  * 알림·내정보 패널이 계속 열려 있는 문제를 막는다.
  */
 useEffect(() => {
+  // 세션이 끝나면 이전 로그인 정보를 정리한다.
   function handleSessionExpired() {
     // 기존 로그인 사용자 정보 제거
     setMe(null);
@@ -326,6 +330,7 @@ useEffect(() => {
     return;
   }
 
+  // 예약한 닫기 처리를 실행한다.
   const closeTimer = window.setTimeout(() => {
     setLoginToastMessage("");
   }, 2600);
@@ -379,6 +384,7 @@ useEffect(() => {
   useEffect(() => {
     let ignore = false;
 
+    // 메뉴에 보여 줄 내 저금통을 가져온다.
     async function loadMyJarsPreview() {
       if (!me) {
         setMyJarsPreview([]);
@@ -413,6 +419,7 @@ useEffect(() => {
   // 바깥 영역 클릭 시 내정보 패널 닫기
   // --------------------------------------------------------
   useEffect(() => {
+    // 메뉴 밖을 누르면 열린 목록을 닫는다.
     function handleClickOutside(event) {
       if (!profileBoxRef.current) return;
 
@@ -456,6 +463,7 @@ useEffect(() => {
         }
 
         const isCurrent = notificationRequests.begin("socket");
+        // 현재 사용자의 알림 정보를 다시 읽는다.
         const refresh = createCoalescedRefresh(async () => {
           if (!isCurrent()) return;
           await Promise.all([loadUnreadCount(), loadNotifications(0, 10, { silent: true })]);
@@ -465,6 +473,7 @@ useEffect(() => {
             subscribe,
             userId: currentUserId,
 
+            // 수신한 알림을 화면에 반영한다.
             onNotificationReceived:
               (newNotification) => {
                 if (!isCurrent()) return;
@@ -494,6 +503,7 @@ useEffect(() => {
                 });
               },
 
+            // 알림 연결 오류에 대응한다.
             onError: () => {
               if (!isCurrent()) return;
               /*
@@ -526,10 +536,12 @@ useEffect(() => {
       useEffect(() => {
         if (!me) return;
 
+        // 창으로 돌아왔을 때 최신 상태를 확인한다.
         function handleWindowFocus() {
           loadUnreadCount();
         }
 
+        // 탭이 다시 보이면 알림 상태를 갱신한다.
         function handleVisibilityChange() {
           if (document.visibilityState === "visible") {
             loadUnreadCount();
@@ -549,6 +561,7 @@ useEffect(() => {
       // 바깥 영역 클릭 시 알림 패널 닫기
       // --------------------------------------------------------
       useEffect(() => {
+        // 다른 곳을 누르면 열린 메뉴를 닫는다.
         function handleClickOutside(event) {
           if (!notificationBoxRef.current) return;
 

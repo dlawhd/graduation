@@ -1,3 +1,4 @@
+// 이미지 생성 과정에 쓸 크기와 형식 관련 설정을 읽는다.
 package shop.esjh.memoryjar.config.properties;
 
 import lombok.Getter;

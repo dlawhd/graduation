@@ -1,3 +1,4 @@
+// 실제 홈과 회원가입 라우트를 사용한다.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const { base } = require("./test-server.cjs");

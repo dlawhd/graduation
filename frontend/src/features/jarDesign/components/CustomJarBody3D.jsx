@@ -1,3 +1,4 @@
+// 사용자가 만든 외형을 입체로 그리고 회전과 크기 변경을 처리한다.
 import FieldLetter from "../../onboarding/components/FieldLetter";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPhotoTextureLoader } from "../photoTextureLoader.mjs";
@@ -49,10 +50,12 @@ export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl,
   const slotValueRef=useRef(slot);
   // 곡선과 안전한 사진 창 탐색은 틀이 바뀔 때만 수행한다. 회전/사진 배치 변경에서는 재사용한다.
   const measure=(name,task)=>timing?timing.measure(name,task):task();
+  // 그릴 외형의 입체 표현 설정을 정한다.
   const renderProfile=useMemo(()=>{
     timing?.mark("componentRender");
     return measure("profile",()=>imageOnly?IMAGE_ONLY_PROFILE:preparedBody?preparedBodyProfile(customBody,preparedBody):body3DProfile(customBody));
   },[customBody,preparedBody,imageOnly,timing]);
+  // 창이 열린 동안 키보드 초점을 관리한다.
   useEffect(() => {
     const stage=stageRef.current, surface=surfaceRef.current;
     const effectTiming=timing?.beginEffect();
@@ -71,6 +74,7 @@ export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl,
     const fetchBlob=async(path,signal)=>(await apiClient.get(path,{responseType:"blob",signal,timeout:15000})).data;
     let borderReady=!customBody?.artworkUrl,photoReady=!imageUrl;
     let frameShown=false;
+    // 미리보기 준비 상태를 갱신한다.
     const refreshReady=()=>{
       if(disposed)return;
       if(borderReady && photoReady) effectTiming?.mark("texturesReady");
@@ -78,6 +82,7 @@ export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl,
     };
     let gesture=null, yaw=.35, pitch=-.12;
     let uprightMotion;
+    // 화면을 떠날 때 이벤트와 그래픽 자원을 정리한다.
     const cleanup = () => {
       if (disposed) return;
       disposed=true;
@@ -108,23 +113,27 @@ export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl,
     };
     function fail(message) { cleanup(); onFailure(message); }
     function lostContext(event) { event.preventDefault(); fail(); }
+    // 회전을 시작할 입력 위치를 기록한다.
     function start(event) {
       if (event.target.closest("button") || (event.pointerType==="mouse" && event.button!==0)) return;
       stage.focus({preventScroll:true});
       stage.setPointerCapture(event.pointerId);
       gesture={id:event.pointerId,x:event.clientX,y:event.clientY,yaw,pitch};
     }
+    // 드래그 거리를 회전 각도로 바꾼다.
     function move(event) {
       if (!gesture || event.pointerId!==gesture.id) return;
       // 화면 크기에 비례해 PC와 모바일에서 같은 움직임으로 돌릴 수 있게 한다.
       const scale=4/Math.max(stage.clientWidth,1);
       rotate(gesture.yaw+(event.clientX-gesture.x)*scale,gesture.pitch+(event.clientY-gesture.y)*scale);
     }
+    // 회전 조작을 마무리한다.
     function finish(event) {
       if (!gesture || event.pointerId!==gesture.id) return;
       gesture=null;
       if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
     }
+    // 방향키 등 키보드 입력을 처리한다.
     function keyDown(event) {
       if (event.target.closest("button")) return;
       const delta={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]}[event.key];
@@ -175,6 +184,7 @@ export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl,
         const center=currentSlot?{x:currentSlot.centerX,y:currentSlot.centerY}:null;
         const depth=center&&geometry.userData.photoHeight
           ? geometry.userData.photoHeight(bodyWorldPoint(center))+.007 : Math.abs(photoSurface.depth);
+        // 입체 좌표를 화면에 맞게 변환한다.
         const project=(x,y) => {
           const p=group.localToWorld(new Vector3(x,y,photoSurface.side==="front"?depth:-depth)).project(camera);
           return {x:(p.x+1)*stage.clientWidth/2,y:(1-p.y)*stage.clientHeight/2};
@@ -197,6 +207,7 @@ export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl,
     }
     function schedule() { if (!disposed && !frame) frame=requestAnimationFrame(draw); }
     let turned = false;
+    // 입체 모형을 지정한 각도만큼 돌린다.
     function rotate(nextYaw,nextPitch) {
       uprightMotion=null;
       ({yaw,pitch}=bodyRotation(nextYaw,nextPitch));
@@ -238,6 +249,7 @@ export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl,
         measure("materialGroups",()=>preparedMaterialGroups(geometry,preparedBody.bodyOnly));
         backMaterial=new MeshStandardMaterial({color:preparedBody.colors.base,roughness:.48});
       }
+      // 모형의 표면 마감을 적용한다.
       function applyBodyFinish(artwork) {
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = 480;
@@ -259,6 +271,7 @@ export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl,
       scene.add(new HemisphereLight(0xffffff,0xd8ccc8,2));
       const key=new DirectionalLight(0xffffff,2.6);key.position.set(-3,4,5);scene.add(key);
       const fill=new DirectionalLight(0xe0e8ff,1.2);fill.position.set(3,-1,-4);scene.add(fill);
+      // 표시 영역에 맞춰 렌더러 크기를 조절한다.
       const resize=() => {
         if (disposed || !stage.clientWidth || !stage.clientHeight) return;
         const width=stage.clientWidth,height=stage.clientHeight;
@@ -284,6 +297,7 @@ export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl,
         if(!imageOnly&&style&&Object.values(style).some(v=>v!=null&&v!=="")) {
           fail("배경 편집이 있는 디자인은 원본 편집을 유지한 2D로 보여드려요.");return;
         }
+        // 현재 각도와 외형으로 장면을 다시 그린다.
         const paint=()=>{
           if(disposed||version!==photoVersion)return;
           if(!loadRecorded){endPhotoLoad?.();loadRecorded=true;}
@@ -339,6 +353,7 @@ export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl,
         photoLoader.update(url,imageTextureUrl,image=>{photoImage=image;paint();});
       }
       photoLoader=createPhotoTextureLoader({
+        // 원본 이미지를 열어 확인한다.
         openSource:async(url,textureUrl,signal)=>{
           const endPhotoSource=effectTiming?.start("photoSource");
           try{return await openTextureSource(url,textureUrl,{fetchBlob,signal});}

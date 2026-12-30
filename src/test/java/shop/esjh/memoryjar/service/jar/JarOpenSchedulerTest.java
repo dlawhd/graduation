@@ -1,3 +1,4 @@
+// JarOpenScheduler의 동작과 예외 처리를 확인한다.
 package shop.esjh.memoryjar.service.jar;
 
 import org.junit.jupiter.api.DisplayName;

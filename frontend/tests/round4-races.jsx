@@ -1,3 +1,4 @@
+// 실제 화면과 Hook을 사용하되, 모든 API는 응답 순서를 제어하는 대역으로 바꾼다.
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom";

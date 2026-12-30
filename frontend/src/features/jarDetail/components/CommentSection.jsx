@@ -1,3 +1,4 @@
+// 쪽지의 댓글과 답글을 표시하고 작성, 수정, 삭제 동작을 연결한다.
 import { formatDate } from "../utils/jarDetailDateUtils";
 import { getTotalCommentCount } from "../utils/jarDetailUtils";
 

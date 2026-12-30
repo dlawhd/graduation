@@ -1,3 +1,4 @@
+// 이메일 인증번호를 발급하고 사용자가 제출한 번호를 검증한다.
 package shop.esjh.memoryjar.service;
 
 import org.springframework.http.HttpStatus;

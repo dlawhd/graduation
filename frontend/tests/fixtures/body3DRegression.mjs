@@ -1,3 +1,4 @@
+// 최적화 전후를 같은 입력으로 비교한다.
 import { createHash } from "node:crypto";
 import { basicBodyOutline } from "../../src/features/jarDesign/customJarBody.mjs";
 import { DEEP_BODY_FIXTURE, POINTED_BODY_FIXTURE, narrowBodyFixture } from "./body3DShapes.mjs";

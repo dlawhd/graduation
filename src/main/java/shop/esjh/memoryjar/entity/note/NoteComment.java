@@ -1,3 +1,4 @@
+// 쪽지에 달린 댓글과 답글 정보를 관리한다.
 package shop.esjh.memoryjar.entity.note;
 
 import shop.esjh.memoryjar.entity.BaseEntity;

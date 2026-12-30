@@ -1,3 +1,4 @@
+// 저금통에 새 쪽지 작성 요청에 필요한 입력값을 담는다.
 package shop.esjh.memoryjar.dto.note.request;
 
 import jakarta.validation.Valid;

@@ -1,3 +1,4 @@
+// 저금통 생성 중 진행 상황과 완료 장면을 표시한다.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "framer-motion";
@@ -9,6 +10,7 @@ import MemoryJarLogoIcon from "../../../components/icons/MemoryJarLogoIcon";
 export default function CreationExperience({ theme = "SPRING", name = "", sceneryId, children }) {
   const dialog = useRef(null), [elapsed, setElapsed] = useState(0);
   const reduced = useReducedMotion(), palette = getThemePalette(theme), Decoration = getThemePageDecorationIcon(theme);
+  // beforeunload 이벤트에 맞춰 화면 상태를 갱신한다.
   useEffect(() => {
     dialog.current.showModal();
     const previous = document.body.style.overflow; document.body.style.overflow = "hidden";

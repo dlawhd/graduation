@@ -1,3 +1,4 @@
+// 참여자 변경 알림의 종류에 사용하는 값을 정의한다.
 package shop.esjh.memoryjar.enums.jar;
 
 // "저금통 멤버에게 어떤 변화가 생겼는지"를 표현하는 종류표

@@ -1,3 +1,4 @@
+// 직접 그린 저금통 외형 저장 동작을 확인한다.
 package shop.esjh.memoryjar.repository.ai;
 
 import org.junit.jupiter.api.Test;

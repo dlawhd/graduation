@@ -1,3 +1,4 @@
+// 저금통이 움직일 때 지면과 궤적에 맞춰 그림자와 효과를 그린다.
 
 import { groundAt, groundPoint, scenePoint } from "./jarKickTerrain.mjs";
 
@@ -19,11 +20,13 @@ const SURFACES = {
 };
 const RIPPLE = new Set(["water", "foam", "puddle"]);
 
+// 타원 모양의 효과를 그린다.
 function ellipse(ctx, x, y, rx, ry, rotation = 0) {
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
 }
 
+// 여러 점을 연결해 다각형 경로를 그린다.
 function tracePolygon(ctx, frame, polygon) {
   polygon.forEach(([x,y], index) => {
     const [sx, sy] = scenePoint(frame, x, y);
@@ -51,6 +54,7 @@ function clipSurface(ctx, frame, terrain, type) {
   }
 }
 
+// 이동 경로에서 현재 위치를 구한다.
 function sampleRoute(points, time) {
   const index = points.findIndex(point => point.time >= time);
   if (index <= 0) return index === 0 ? points[0] : points.at(-1);
@@ -64,10 +68,12 @@ function sampleRoute(points, time) {
   };
 }
 
+// 계산한 값을 지정 범위로 제한한다.
 function clamp(value) {
   return Math.max(0, Math.min(1, value));
 }
 
+// 저금통 아래 그림자를 그린다.
 function shadow(ctx, point, size, scenery, time) {
   const cycle = time % 38;
   const t = clamp((cycle - 28) / 10);
@@ -100,6 +106,7 @@ function shadow(ctx, point, size, scenery, time) {
   return desert ? dusk : 0;
 }
 
+// 저금통이 바닥에 닿는 효과를 그린다.
 function drawTerrainContact(ctx, type, x, y, size, progress, frame, terrain, backdrop) {
   if (RIPPLE.has(type)) {
     ctx.save();
@@ -172,6 +179,7 @@ function drawTerrainContact(ctx, type, x, y, size, progress, frame, terrain, bac
   }
 }
 
+// 충돌 시 주변에 퍼지는 입자를 그린다.
 function drawBurst(ctx, event, time, size, frame, terrain, backdrop) {
   const style = SURFACES[event.type];
   const progress = (time - event.time) / style.lifetime;
@@ -245,6 +253,7 @@ function drawBurst(ctx, event, time, size, frame, terrain, backdrop) {
   ctx.restore();
 }
 
+// 저금통보다 앞에 보일 풍경을 그린다.
 function paintForeground(ctx, backdrop, frame, terrain, point, size, surface, imageY) {
   if (!backdrop.naturalWidth) return;
   if (terrain.occluder && imageY < .78) {
@@ -286,6 +295,7 @@ export function playKickTerrain({ canvas, stage, element, jarWidth, route, scene
   let stepIndex = 0;
   let active = [];
 
+  // 현재 위치의 움직임 효과를 그린다.
   function draw(now) {
     const time = Math.min(route.rollMs, Number(roll.currentTime) || 0) / 1000;
     const walkTime = walking ? (Number(walking.currentTime) || 0)/1000 : 0;
@@ -315,6 +325,7 @@ export function playKickTerrain({ canvas, stage, element, jarWidth, route, scene
     request = requestAnimationFrame(render);
   }
 
+  // 한 프레임에 필요한 효과를 합친다.
   function render(now) {
     ctx.clearRect(0,0,stage.width,stage.height);
     draw(now);
@@ -323,6 +334,7 @@ export function playKickTerrain({ canvas, stage, element, jarWidth, route, scene
   render(performance.now());
   return {
     walk(animation) { walking = animation; },
+    // 효과 재생을 멈춘다.
     stop() {
       cancelAnimationFrame(request);
       canvas.hidden = true;

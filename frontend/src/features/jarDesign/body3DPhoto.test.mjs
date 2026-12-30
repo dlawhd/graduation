@@ -1,3 +1,4 @@
+// 입체 저금통의 사진 배치 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {body3DPhotoLayout,drawBody3DPhoto} from "./body3DPhoto.mjs";

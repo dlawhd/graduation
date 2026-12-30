@@ -1,3 +1,4 @@
+// 문의 운영자를 식별할 설정을 불러온다.
 package shop.esjh.memoryjar.config;
 
 import org.springframework.context.annotation.Configuration;

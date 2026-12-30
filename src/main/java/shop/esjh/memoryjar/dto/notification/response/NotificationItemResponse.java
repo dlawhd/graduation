@@ -1,3 +1,4 @@
+// 알림 한 건의 표시 정보 결과를 클라이언트에 전달한다.
 package shop.esjh.memoryjar.dto.notification.response;
 
 import shop.esjh.memoryjar.enums.notification.NotificationType;

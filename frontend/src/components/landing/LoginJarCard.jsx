@@ -1,3 +1,4 @@
+// 로그인 화면에 저금통 카드를 표시한다.
 import { tabStorage } from "../../browserStorage.mjs";
 import { rememberLoginReturn } from "../../api/loginReturn.mjs";
 import {

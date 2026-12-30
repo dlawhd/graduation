@@ -1,3 +1,4 @@
+// 저금통 뒤에 보일 풍경을 선택하게 한다.
 import { JAR_SCENERY } from "../../jarDetail/scenery/jarScenery";
 
 const BACKGROUNDS = [

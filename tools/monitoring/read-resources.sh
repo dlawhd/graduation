@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 서버의 자원 사용 지표를 읽어 부하 시험 상태를 확인한다.
 # SSH로 접속한 EC2 호스트에서 실행한다. 지표 수집 실패는 0%가 아니라 실패 종료로 알린다.
 set -euo pipefail
 for tool in docker nsenter curl python3; do

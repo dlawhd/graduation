@@ -1,3 +1,4 @@
+// 파일 업로드 요청과 저장 상태 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository.file;
 
 import jakarta.persistence.LockModeType;
@@ -20,7 +21,9 @@ import java.util.Optional;
  */
 public interface FileUploadRepository extends JpaRepository<FileUpload, Long> {
 
+    // 회원별 최근 업로드 수와 대기 건수, 사용량 합계를 받는다.
     interface UploadUsage { long getRecentCount(); long getPendingCount(); long getStoredBytes(); }
+    // 회원별 업로드 횟수와 대기 건수, 사용 용량을 함께 집계한다.
     @Query(value="""
         SELECT COALESCE(SUM(created_at>=:since),0) recentCount,
           COALESCE(SUM(status='PRESIGNED'),0) pendingCount,
@@ -29,6 +32,7 @@ public interface FileUploadRepository extends JpaRepository<FileUpload, Long> {
         """,nativeQuery=true)
     UploadUsage usage(@Param("userId") Long userId,@Param("since") java.time.LocalDateTime since);
 
+    // 사용되지 않은 파일 중 정리 시점이 된 번호를 조회한다.
     @Query(value = """
             SELECT f.upload_id FROM file_uploads f
             WHERE f.purpose IN ('NOTE','PROFILE','JAR') AND f.status IN ('COMPLETED','UNUSED_DELETING')
@@ -56,6 +60,7 @@ public interface FileUploadRepository extends JpaRepository<FileUpload, Long> {
     int claimUnusedCleanup(@Param("id") Long id, @Param("now") java.time.LocalDateTime now,
                            @Param("retryAt") java.time.LocalDateTime retryAt);
 
+    // 사용하지 않은 파일의 정리 완료 시각을 기록한다.
     @org.springframework.data.jpa.repository.Modifying
     @Query(value = """
             UPDATE file_uploads SET status='UNUSED_DELETED', unused_cleaned_at=:now, updated_at=:now
@@ -82,6 +87,7 @@ public interface FileUploadRepository extends JpaRepository<FileUpload, Long> {
             """, nativeQuery = true)
     List<Long> findStagingCleanupIds(@Param("now") java.time.LocalDateTime now);
 
+    // 정리할 임시 파일의 키를 읽는 동안 대상 행을 잠근다.
     @Query(value = "SELECT s3_key FROM file_uploads WHERE upload_id = :id FOR UPDATE", nativeQuery = true)
     Optional<String> findStagingKeyForUpdate(@Param("id") Long id);
 
@@ -95,6 +101,7 @@ public interface FileUploadRepository extends JpaRepository<FileUpload, Long> {
     int claimStagingCleanup(@Param("id") Long id, @Param("now") java.time.LocalDateTime now,
                             @Param("retryAt") java.time.LocalDateTime retryAt);
 
+    // 임시 저장소에서 파일을 지운 시각을 기록한다.
     @org.springframework.data.jpa.repository.Modifying
     @Query(value = "UPDATE file_uploads SET staging_cleaned_at = :now WHERE upload_id = :id AND staging_cleaned_at IS NULL", nativeQuery = true)
     int markStagingCleaned(@Param("id") Long id, @Param("now") java.time.LocalDateTime now);

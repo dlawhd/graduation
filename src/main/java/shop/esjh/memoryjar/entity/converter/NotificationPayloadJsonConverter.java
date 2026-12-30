@@ -1,3 +1,4 @@
+// 알림의 부가 정보와 데이터베이스에 저장할 JSON을 서로 변환한다.
 package shop.esjh.memoryjar.entity.converter;
 
 import shop.esjh.memoryjar.model.notification.NotificationPayload;

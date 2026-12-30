@@ -1,3 +1,4 @@
+// 문의 내용을 표시하고 추가 대화와 처리 상태 변경을 관리한다.
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { getSupportView, getSupportMessages, getSupportImage, startSupportReview,
@@ -38,6 +39,7 @@ export default function SupportInquiryDetail({ inquiryId, operator = false, gues
     if (!ticket || loading || String(ticket.inquiryId) !== String(inquiryId) || guest ||
         (!operator && ticket.contentExpired) || (operator && readThrough.current === 0)) return;
     const throughId = readThrough.current;
+    // 상세 표시가 끝난 문의의 열람을 기록한다.
     function markVisible() {
       if (document.hidden) return;
       document.removeEventListener("visibilitychange", markVisible);
@@ -57,6 +59,7 @@ export default function SupportInquiryDetail({ inquiryId, operator = false, gues
   useLayoutEffect(()=>{busyCallback.current?.(busy||fileReading);},[busy,fileReading]);
   useEffect(()=>()=>busyCallback.current?.(false),[]);
   useLayoutEffect(()=>{inFlight.current=false;imageInFlight.current.clear();setBusy(false);setHistoryBusy(false);setPreviewBusy({});setAttachmentErrors({});setAttachmentsOpen(false);},[gate]);
+  // 조회 대상이 바뀌거나 화면을 닫으면 이전 요청을 취소한다.
   useEffect(()=>{
     const controller=new AbortController(),current=gate.begin("view"),silent=loadedScope.current===gate;
     if(!silent){setLoading(true);setTicket(null);setMessages([]);setAttachments([]);setPreviews({});setImage(null);setNextBefore(null);}setError("");
@@ -80,6 +83,7 @@ export default function SupportInquiryDetail({ inquiryId, operator = false, gues
     const timer=setTimeout(()=>{const now=Date.now();setImage(p=>p&&p.until>now?p:null);setPreviews(p=>Object.fromEntries(Object.entries(p).filter(([,v])=>v.until>now)));},Math.max(1,Math.min(...expiry)-Date.now()));
     return()=>clearTimeout(timer);
   },[image,previews]);
+  // 문의 상태 변경 중 중복 조작을 관리한다.
   async function mutate(action) {
     if(inFlight.current||filePending.current)return;inFlight.current=true;setBusy(true);setError("");const current=gate.begin("write");
     try {await action(current);if(current()){
@@ -90,6 +94,7 @@ export default function SupportInquiryDetail({ inquiryId, operator = false, gues
     catch(e){if(current()){setError(supportError(e));if([401,403].includes(e?.response?.status))deniedCallback.current?.();}}
     finally{if(current()){inFlight.current=false;setBusy(false);if(pendingLive.current){pendingLive.current=false;setRefresh(n=>n+1);}}}
   }
+  // 현재 대화에 메시지를 추가한다.
   async function addMessage(current) {
     for(const item of files.filter(f=>!f.uploaded)) {
       try {const uploaded=await uploadSupportScreenshot(inquiryId,item.file,item.requestId,mode);if(!current())return;setFiles(previous=>previous.map(f=>f.id===item.id?{...f,uploaded:true,attachmentId:uploaded.attachmentId}:f));}
@@ -103,11 +108,13 @@ export default function SupportInquiryDetail({ inquiryId, operator = false, gues
     await sendSupportMessage(inquiryId,{content:text,requestId:attempted.current.id,waitingForUser:operator&&waiting},mode);
     if(current()){setContent("");setFiles([]);setShared(false);setWaiting(false);attempted.current={key:null,id:null};}
   }
+  // 현재 목록보다 이전의 대화를 가져온다.
   async function older() {
     if(!nextBefore||historyBusy)return;setHistoryBusy(true);const current=gate.begin("older");
     try {const page=await getSupportMessages(inquiryId,{...mode,before:nextBefore});if(current()){setMessages(previous=>Array.from(new Map([...previous,...page.items].map(m=>[m.messageId,m])).values()));setNextBefore(page.nextBefore||null);}}
     catch(e){if(current()){setError(supportError(e));if([401,403].includes(e?.response?.status))deniedCallback.current?.();}}finally{if(current())setHistoryBusy(false);}
   }
+  // 선택한 문의 이미지를 확대한다.
   async function openImage(id) {
     const key=id==null?"original":String(id);if(imageInFlight.current.has(key))return;
     if(id!=null)setAttachmentErrors(previous=>({...previous,[key]:null}));

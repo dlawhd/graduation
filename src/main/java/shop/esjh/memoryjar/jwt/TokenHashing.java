@@ -1,3 +1,4 @@
+// 갱신 토큰 원문을 저장하지 않도록 비교용 해시를 만든다.
 package shop.esjh.memoryjar.jwt;
 
 import java.nio.charset.StandardCharsets;

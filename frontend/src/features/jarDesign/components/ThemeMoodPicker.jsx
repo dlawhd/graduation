@@ -1,3 +1,4 @@
+// 저금통을 꾸밀 테마를 비교하고 고르게 한다.
 import { findJarScenery } from "../../jarDetail/scenery/jarScenery";
 import { getThemeIcon, getThemePalette, getThemePageDecorationIcon } from "../../jarDetail/theme/jarDetailTheme";
 

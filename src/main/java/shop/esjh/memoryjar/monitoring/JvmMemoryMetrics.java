@@ -1,3 +1,4 @@
+// 서버의 메모리 사용량을 진단에 필요한 항목별로 모은다.
 package shop.esjh.memoryjar.monitoring;
 
 import java.lang.management.BufferPoolMXBean;
@@ -19,6 +20,7 @@ public final class JvmMemoryMetrics {
                 ManagementFactory.getMemoryPoolMXBeans(), ManagementFactory.getPlatformMXBeans(BufferPoolMXBean.class));
     }
 
+    // 현재 JVM이 제공하는 측정값을 읽는다.
     static Snapshot read(MemoryMXBean memory, ThreadMXBean threads,
                          List<MemoryPoolMXBean> memoryPools, List<BufferPoolMXBean> buffers) {
         var pools = memoryPools.stream().sorted(Comparator.comparing(MemoryPoolMXBean::getName))
@@ -33,16 +35,23 @@ public final class JvmMemoryMetrics {
                         threads.getPeakThreadCount(), threads.getTotalStartedThreadCount()));
     }
 
+    // 메모리 사용량을 진단 형식으로 변환한다.
     private static Usage usage(MemoryUsage value) {
         return value == null ? null : new Usage(supported(value.getUsed()), supported(value.getCommitted()),
                 supported(value.getMax()));
     }
 
+    // 현재 JVM이 이 지표를 제공하는지 확인한다.
     private static Long supported(long value) { return value < 0 ? null : value; }
 
+    // 측정한 시점의 지표를 하나의 결과로 묶는다.
     public record Snapshot(Usage nonHeap, List<Pool> memoryPools, List<Buffer> bufferPools, Threads threads) { }
+    // 메모리 사용량을 나타낸다.
     public record Usage(Long usedBytes, Long committedBytes, Long maxBytes) { }
+    // 개별 자원 풀의 사용 상태를 나타낸다.
     public record Pool(String name, String type, Usage usage) { }
+    // 버퍼에 할당된 메모리 사용량을 나타낸다.
     public record Buffer(String name, Long count, Long memoryUsedBytes, Long totalCapacityBytes) { }
+    // 실행 중인 스레드 관련 지표를 담는다.
     public record Threads(int liveCount, int daemonCount, int peakCount, long totalStartedCount) { }
 }

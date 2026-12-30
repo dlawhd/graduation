@@ -1,3 +1,4 @@
+// 로그인한 회원과 새 소셜 계정을 연결하는 동안 요청의 유효성과 소유자를 확인한다.
 package shop.esjh.memoryjar.auth;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,6 +21,7 @@ public final class SocialAccountLink {
 
     private SocialAccountLink() {}
 
+    // 연결할 소셜 계정의 식별 정보를 구성한다.
     public static Identity identity(Authentication auth) {
         if (auth != null && auth.getPrincipal() instanceof Map<?, ?> claims
                 && claims.get("userId") instanceof String user
@@ -58,6 +60,7 @@ public final class SocialAccountLink {
         throw new IllegalArgumentException("소셜 연결 요청이 만료되었습니다.");
     }
 
+    // 기존 회원에 계정을 연결하는 요청인지 구분한다.
     public static boolean isLink(String state) { return state != null && state.startsWith(PREFIX); }
 
     /** Spring이 콜백 state를 검증한 후에만 호출한다. 같은 요청은 한 번만 소비한다. */
@@ -74,6 +77,8 @@ public final class SocialAccountLink {
         }
     }
 
+    // 계정 제공자와 연결 대상을 식별할 값을 나타낸다.
     public record Identity(long userId, long version, String sessionId) implements Serializable {}
+    // 소셜 계정 연결을 시작할 때 보관하는 정보를 나타낸다.
     private record Attempt(Identity identity, String provider, String nonce, String state, Instant expiresAt) implements Serializable {}
 }

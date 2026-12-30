@@ -1,3 +1,4 @@
+// 개별 안내의 진행 상태 결과를 클라이언트에 전달한다.
 package shop.esjh.memoryjar.dto.onboarding.response;
 
 import shop.esjh.memoryjar.enums.onboarding.OnboardingStatus;

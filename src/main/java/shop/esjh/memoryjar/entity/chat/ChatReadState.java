@@ -1,3 +1,4 @@
+// 회원별 마지막 채팅 읽음 위치 정보를 관리한다.
 package shop.esjh.memoryjar.entity.chat;
 
 import shop.esjh.memoryjar.entity.BaseEntity;

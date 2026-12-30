@@ -1,3 +1,4 @@
+// 쪽지 첨부 파일 순서 변경 요청에 필요한 입력값을 담는다.
 package shop.esjh.memoryjar.dto.note.request;
 
 import jakarta.validation.constraints.NotNull;

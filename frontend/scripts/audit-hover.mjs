@@ -1,3 +1,4 @@
+// 포인터를 올렸을 때의 화면 반응을 검사한다.
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";

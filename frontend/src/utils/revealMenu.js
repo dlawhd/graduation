@@ -1,3 +1,4 @@
+// 저금통 상세 화면의 기능 메뉴를 순서대로 펼치고 접는다.
 // 풍경의 '기능 보기'와 같은 속도로 한 줄씩 내려온다.
 const defaultTiming = { interval: 90, duration: 200 };
 const managementTiming = { interval: 140, duration: 300 };
@@ -15,6 +16,7 @@ export function revealMenuItems(menu, { interval, duration } = defaultTiming) {
     .sort((a, b) => Number(getComputedStyle(a).order) - Number(getComputedStyle(b).order))
     .flatMap(item => item.hasAttribute("data-menu-list") ? Array.from(item.children) : [item]);
 
+  // 메뉴가 펼쳐지고 닫힐 때의 움직임을 구성한다.
   const animations = rows.map((item, index) =>
     item.animate(
       [{ opacity: 0, transform: "translateY(-9px) scale(.92)" }, { opacity: 1, transform: "none" }],
@@ -73,6 +75,7 @@ function setClosing(menu, closing) {
   }
 }
 
+// 열린 세부 메뉴를 닫는다.
 export function closeDetailsMenu(menu) {
   if (!menu.open || menu.hasAttribute("data-closing")) return;
   setClosing(menu, true);
@@ -93,10 +96,12 @@ function toggleDetails(event, timing) {
   revealMenuItems(menu, timing);
 }
 
+// 관리 메뉴의 표시 여부를 바꾼다.
 export function toggleManagementMenu(event) {
   toggleDetails(event, managementTiming);
 }
 
+// 참여 중인 저금통 목록을 펼치거나 접는다.
 export function toggleJoinedJars(event) {
   toggleDetails(event, defaultTiming);
 }

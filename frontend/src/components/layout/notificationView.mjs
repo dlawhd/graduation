@@ -1,9 +1,11 @@
+// 알림 종류와 개수를 메뉴에 표시할 문구와 아이콘으로 바꾼다.
 export function formatNotificationBadge(count) {
   if (!count || count <= 0) return "";
   if (count > 99) return "99+";
   return String(count);
 }
 
+// 알림 종류에 맞는 그림을 선택한다.
 export function getNotificationEmoji(type) {
   switch (type) {
     case "NOTE_COMMENTED":

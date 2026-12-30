@@ -1,3 +1,4 @@
+// 실제 쪽지 컴포넌트를 합성 사진과 로컬 API 대역으로 검증한다.
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../src/index.css";

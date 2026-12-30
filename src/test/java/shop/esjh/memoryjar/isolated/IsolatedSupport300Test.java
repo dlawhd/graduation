@@ -1,3 +1,4 @@
+// 문의 기능의 격리 환경 부하 동작을 확인한다.
 package shop.esjh.memoryjar.isolated;
 
 import com.fasterxml.jackson.databind.*;

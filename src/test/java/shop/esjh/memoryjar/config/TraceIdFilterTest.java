@@ -1,3 +1,4 @@
+// TraceIdFilter의 동작과 예외 처리를 확인한다.
 package shop.esjh.memoryjar.config;
 
 import shop.esjh.memoryjar.config.filter.TraceIdFilter;

@@ -1,3 +1,4 @@
+// 회원 가입과 로그인, 계정 복구 요청을 서버로 보낸다.
 // src/api/authApi.js
 
 import apiClient, {

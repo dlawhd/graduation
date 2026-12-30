@@ -1,3 +1,4 @@
+// 고객 문의와 처리 내역 정보를 관리한다.
 package shop.esjh.memoryjar.entity.support;
 
 import jakarta.persistence.*;
@@ -67,6 +68,7 @@ public class SupportInquiry {
         return i;
     }
 
+    // 문의 내용을 저장하기 전 접수 기록을 준비한다.
     public static SupportInquiry reserve(Long userId, JarAiGeneration generation, String description,
                                          String imageKey, LocalDateTime now) {
         SupportInquiry ticket = new SupportInquiry();
@@ -98,29 +100,34 @@ public class SupportInquiry {
         updatedAt = now;
     }
 
+    // 문의 접수가 완료됐는지 확인한다.
     public boolean isSubmitted() {
         return status == SupportInquiryStatus.OPEN || status == SupportInquiryStatus.IN_PROGRESS
                 || status == SupportInquiryStatus.ANSWERED || status == SupportInquiryStatus.WAITING_USER
                 || status == SupportInquiryStatus.RESOLVED;
     }
 
+    // 공유 이미지 복사 완료를 기록한다.
     public void finishCopy(LocalDateTime now) {
         status = SupportInquiryStatus.OPEN;
         sourceS3Key = null;
         updatedAt = now;
     }
 
+    // 공유 이미지 복사 실패를 기록한다.
     public void failCopy(LocalDateTime now) {
         status = SupportInquiryStatus.COPY_FAILED;
         sourceS3Key = null;
         updatedAt = now;
     }
 
+    // 문의 상태를 검토 중으로 전환한다.
     public void startReview(LocalDateTime now) {
         status = SupportInquiryStatus.IN_PROGRESS;
         updatedAt = now;
     }
 
+    // 답변과 처리 상태를 함께 갱신한다.
     public void answer(String text, LocalDateTime now) {
         reply = text;
         repliedAt = now;
@@ -142,6 +149,7 @@ public class SupportInquiry {
         resolvedAt = resolved ? now : null; updatedAt = now;
     }
 
+    // 공유 이미지의 삭제 사실을 기록한다.
     public void markImageDeleted(LocalDateTime now) { imageDeletedAt = now; }
 
     /** 상세 내용만 지워도 접수 번호는 남겨 동일 후보의 재접수를 막는다. */

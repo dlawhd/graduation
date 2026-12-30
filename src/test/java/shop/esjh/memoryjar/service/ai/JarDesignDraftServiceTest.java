@@ -1,3 +1,4 @@
+// 완성 전의 저금통 디자인을 저장하고 본인의 만료되지 않은 작업을 이어가게 하는 과정을 검증한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.DisplayName;
@@ -38,6 +39,7 @@ class JarDesignDraftServiceTest {
     @InjectMocks private JarDesignDraftService draftService;
 
 
+    // DRAFT_NOT_OWNER 상태를 다루는 경로를 확인한다.
     @Test
     void abandonRequiresOwnerEvenWhenAlreadyDeleted() {
         JarDesignDraft draft = mock(JarDesignDraft.class);
@@ -49,6 +51,7 @@ class JarDesignDraftServiceTest {
         verifyNoInteractions(generationRepository);
     }
 
+    // DRAFT_NOT_FOUND 상태를 다루는 경로를 확인한다.
     @Test
     void abandonMissingDraftReturnsNotFound() {
         when(draftRepository.findByDraftIdForUpdate(10L)).thenReturn(Optional.empty());
@@ -56,6 +59,7 @@ class JarDesignDraftServiceTest {
                 .hasMessage(AiDraftErrorCode.DRAFT_NOT_FOUND.message());
     }
 
+    // FINALIZED·DRAFT_ALREADY_FINALIZED 상태를 다루는 경로를 확인한다.
     @Test
     void abandonFinalizedDraftDoesNotChangeCompletedJar() {
         JarDesignDraft draft = mock(JarDesignDraft.class);
@@ -67,6 +71,7 @@ class JarDesignDraftServiceTest {
         verify(draft, never()).markAbandoned();
     }
 
+    // ACTIVE·ABANDONED 상태를 다루는 경로를 확인한다.
     @Test
     void abandonActiveDraftAndRetryOnlyEndsItOnce() {
         JarDesignDraft draft = mock(JarDesignDraft.class);
@@ -81,6 +86,7 @@ class JarDesignDraftServiceTest {
         verifyNoInteractions(generationRepository);
     }
 
+    // 이어 만들기 목록을 두 개씩 읽고 후보별 추가 조회 없이 필요한 정보만 반환하는지 확인한다.
     @Test
     void listResumableUsesTwoItemPageAndReturnsSafeDesignMetadataWithoutCandidateQueries() {
         JarDesignDraft draft = mock(JarDesignDraft.class);
@@ -245,6 +251,7 @@ class JarDesignDraftServiceTest {
         verify(draft).extendExpiration(any());
     }
 
+    // DRAFT_SLOT_OUT_OF_BOUNDS 상태를 다루는 경로를 확인한다.
     @Test
     void updateSlot_validatesStoredFreeformWhenOldClientOmitsStyle() {
         var draft=mock(JarDesignDraft.class);
@@ -265,6 +272,7 @@ class JarDesignDraftServiceTest {
         verify(draft,never()).updateSlotStyle(any());
     }
 
+    // DRAFT_SLOT_TARGET_CHANGED 상태를 다루는 경로를 확인한다.
     @Test
     void updateSlot_rejectsChangedCandidateWithoutWritingOrExtendingExpiration() {
         JarDesignDraft draft = mock(JarDesignDraft.class);

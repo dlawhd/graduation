@@ -1,3 +1,4 @@
+// 메모리를 많이 쓰는 작업의 동시 실행 수를 제한한다.
 package shop.esjh.memoryjar.security;
 
 import java.util.concurrent.Semaphore;
@@ -23,8 +24,10 @@ public final class BoundedWorkGate {
         return new Permit();
     }
 
+    // 동시 실행 한도에서 작업 하나가 점유하는 자리를 나타낸다.
     public final class Permit implements AutoCloseable {
         private final AtomicBoolean released = new AtomicBoolean();
+        // 작업이 끝나면 점유했던 실행 자리를 돌려준다.
         @Override public void close() {
             if (released.compareAndSet(false, true)) slots.release();
         }

@@ -1,3 +1,4 @@
+// 쪽지별 이모지 반응 정보를 관리한다.
 package shop.esjh.memoryjar.entity.note;
 
 import shop.esjh.memoryjar.entity.User;

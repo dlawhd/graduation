@@ -1,3 +1,4 @@
+// 디자인을 완성하기 전 임시 작업에 적용할 설정을 읽는다.
 package shop.esjh.memoryjar.config.properties;
 
 import lombok.Getter;

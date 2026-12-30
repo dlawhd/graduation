@@ -1,3 +1,4 @@
+// 저금통이 튀어 오르고 떨어지는 움직임을 시간에 따라 계산한다.
 import { groundAt, groundPoint, groundScale, scenePoint } from "./jarKickTerrain.mjs";
 
 /** 화면 경계에서 반사하며 느려지는 저금통의 위치와 회전을 계산한다. */
@@ -39,6 +40,7 @@ export function createJarKickPath(stage, jar, direction, random = Math.random, l
   let lastSplash = -.5;
   let previousGround = terrain ? groundAt(terrain, ...map(0, 0)) : null;
 
+  // 움직임의 기준이 될 현재 상태를 저장한다.
   function capture(frames, samples, x, y, rotation, time, lift = 0, offset, sway = 0) {
     const scale = scaleAt(x,y);
     const transformY = y + (terrain ? groundOffset * (1 - scale) : 0) - lift;
@@ -134,6 +136,7 @@ export function createJarKickPath(stage, jar, direction, random = Math.random, l
   return { keyframes, rollMs: duration * 1000, walk, walkMs, points, walkPoints, effects, footsteps };
 }
 
+// 진행 시점에 맞는 저금통의 위치와 자세를 계산한다.
 function pose(x, y, angle, scale) {
   return `translate3d(${x}px,${y}px,0) rotate(${angle}deg) scale(${scale})`;
 }

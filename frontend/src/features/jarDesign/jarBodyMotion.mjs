@@ -1,3 +1,4 @@
+// 저금통 외형의 움직임을 정의한다.
 import { PLUSH_FRIENDS } from "./plush/friends.mjs";
 import { ANIMAL_BODY_CATALOG } from "./animalBodyCatalog.mjs";
 /** 형태·사진·입구 좌표를 움직이지 않고 작은 장식만 살아나게 하는 오브제의 연출 계약이다. */
@@ -25,9 +26,11 @@ export const JAR_BODY_MOTIONS = Object.freeze(Object.fromEntries(Object.entries(
 // 카드마다 observer/타이머를 만들지 않는다. 모든 인스턴스가 하나의 가시성 감시자를 공유한다.
 let observer;
 const elements = new Set();
+// 저금통이 보이는지에 따라 움직임을 조절한다.
 function updateVisibility() {
   for (const node of elements) node.dataset.motionActive = String(!document.hidden && node.dataset.motionVisible === "true");
 }
+// 화면에 표시되는 저금통의 움직임을 관찰한다.
 export function observeJarMotion(node) {
   if (!node) return () => {};
   if (!elements.size) document.addEventListener("visibilitychange", updateVisibility);

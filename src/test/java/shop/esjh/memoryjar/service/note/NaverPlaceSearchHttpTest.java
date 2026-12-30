@@ -1,3 +1,4 @@
+// 장소 검색 서버 요청과 응답 동작을 확인한다.
 package shop.esjh.memoryjar.service.note;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -28,6 +29,7 @@ class NaverPlaceSearchHttpTest {
     private static final String ID = "fixture-hub-id";
     private static final String SECRET = "fixture-hub-secret";
 
+    // 실제 HTTP 요청과 응답이 외부 연동 규칙과 화면의 기대 형식에 맞는지 확인한다.
     @Test void realHttpRoundTripPreservesHubContractAndFrontendResponse() throws Exception {
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         var received = new java.util.concurrent.atomic.AtomicReference<HttpRequest>();
@@ -67,6 +69,7 @@ class NaverPlaceSearchHttpTest {
         } finally { server.stop(0); }
     }
 
+    // 외부 검색 실패 시 다른 주소를 따라가거나 제공자 정보를 노출하지 않는지 확인한다.
     @ParameterizedTest @ValueSource(ints = {302, 401, 403, 429})
     void actualHubFailuresDoNotFollowRedirectsOrExposeProviderDetails(int status) throws Exception {
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);

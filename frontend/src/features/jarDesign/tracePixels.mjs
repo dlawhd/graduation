@@ -2,6 +2,7 @@
 export function tracePixels({width,height,data}) {
   const edges=new Map(),stride=width+1;let red=0,green=0,blue=0,count=0;
   const filled=(x,y)=>x>=0&&y>=0&&x<width&&y<height&&data[(y*width+x)*4+3]>=24;
+  // 이미지 경계의 한 선분을 윤곽에 연결한다.
   const edge=(x,y,nx,ny)=>{
     const key=y*stride+x,targets=edges.get(key)||[];targets.push(ny*stride+nx);edges.set(key,targets);
   };

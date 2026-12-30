@@ -1,3 +1,4 @@
+// 회원과 소셜 로그인 계정의 연결 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;

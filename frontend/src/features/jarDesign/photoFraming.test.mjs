@@ -1,3 +1,4 @@
+// 저금통 사진 구도 보정 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JAR_BODIES } from "./jarBodies.mjs";

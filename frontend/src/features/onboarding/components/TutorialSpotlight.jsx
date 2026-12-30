@@ -1,3 +1,4 @@
+// 안내 중인 요소를 강조하고 가려지지 않는 위치에 설명을 띄운다.
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./onboarding.css";
@@ -7,6 +8,7 @@ const MARGIN = 14;
 const CARD_WIDTH = 378;
 const TAB_STOPS = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
 
+// 안내창 좌표가 표시 범위를 넘지 않게 한다.
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
@@ -56,6 +58,7 @@ export default function TutorialSpotlight({
   const titleId = useId();
   const descriptionId = useId();
 
+  // 표시 영역의 크기가 바뀌면 화면 배치를 다시 맞춘다.
   useEffect(() => {
     if (!isOpen || !targetRef?.current) {
       setLayout(null);
@@ -65,6 +68,7 @@ export default function TutorialSpotlight({
     let frame = 0;
     let restoreSpacing;
     let observedCard;
+    // 안내 대상과 설명이 함께 보이도록 공간을 확보한다.
     function makeRoom(targetRect, sheetTop) {
       // 페이지 끝이나 초대 모달의 마지막 버튼도 하단 카드 위로 스크롤할 수 있어야 한다.
       if (restoreSpacing || targetRect.bottom <= sheetTop - 16) return;
@@ -79,6 +83,7 @@ export default function TutorialSpotlight({
       scroller.style.paddingBottom = `${padding + window.innerHeight - sheetTop + 24}px`;
       restoreSpacing = () => { scroller.style.paddingBottom = previousPadding; };
     }
+    // 대상 위치에 맞춰 강조 영역과 설명 위치를 계산한다.
     function update(reveal = false) {
       const card = dialogRef.current;
       if (card && observedCard !== card) {
@@ -107,6 +112,7 @@ export default function TutorialSpotlight({
       }
       setLayout(next);
     }
+    // 중복 위치 계산을 다음 프레임으로 모은다.
     function schedule(reveal = false) {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => update(reveal));
@@ -134,6 +140,7 @@ export default function TutorialSpotlight({
   }, [isOpen, targetRef, preferredPlacement]);
 
   const visible = Boolean(isOpen && layout?.target.isConnected && layout.target === targetRef.current);
+  // 창이 열린 동안 키보드 초점을 관리한다.
   useEffect(() => {
     if (!visible) return;
     const focused = document.activeElement;
@@ -150,8 +157,10 @@ export default function TutorialSpotlight({
     };
   }, [visible]);
 
+  // 창이 열린 동안 키보드 초점을 관리한다.
   useEffect(() => {
     if (!visible) return;
+    // 안내 중 키보드 이동과 닫기 동작을 처리한다.
     function handleKey(event) {
       if (event.key === "Escape" && !isSaving) {
         event.preventDefault();
@@ -161,6 +170,7 @@ export default function TutorialSpotlight({
       if (event.key !== "Tab") return;
       const target = targetRef.current;
       const card = dialogRef.current;
+      // 안내 단계에서 조작할 수 있는 버튼을 찾는다.
       const buttons = [
         ...(target?.matches(TAB_STOPS) ? [target] : target?.querySelectorAll(TAB_STOPS) ?? []),
         ...(card?.querySelectorAll(TAB_STOPS) ?? []),

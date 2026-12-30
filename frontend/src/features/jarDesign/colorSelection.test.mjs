@@ -1,3 +1,4 @@
+// 그림판 색상 선택 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { hexToHsv, hsvToHex, isHexColor } from "./colorSelection.mjs";

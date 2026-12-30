@@ -1,3 +1,4 @@
+// 이미지 생성 작업이 어느 단계에 있는지 나타낸다.
 package shop.esjh.memoryjar.enums.ai;
 
 /**

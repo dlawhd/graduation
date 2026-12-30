@@ -1,3 +1,4 @@
+// 실제 화면 컴포넌트를 API·소켓 차단 상태에서 검증하는 전용 화면이다.
 import React, { Profiler, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";

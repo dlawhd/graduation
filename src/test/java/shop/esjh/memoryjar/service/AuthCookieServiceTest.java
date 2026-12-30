@@ -1,3 +1,4 @@
+// AuthCookieService의 동작과 예외 처리를 테스트한다.
 package shop.esjh.memoryjar.service;
 
 import shop.esjh.memoryjar.config.properties.AppProperties;
@@ -16,6 +17,7 @@ class AuthCookieServiceTest {
     private JwtProperties jwtProperties;
     private AppProperties appProperties;
 
+    // 각 시험을 독립적으로 실행하도록 공통 준비 상태를 만든다.
     @BeforeEach
     void setUp() {
         // ✅ 테스트용 JWT 설정값 준비

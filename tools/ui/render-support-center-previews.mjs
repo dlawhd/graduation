@@ -1,3 +1,4 @@
+// 기존 제품 폼·상세를 사용하되 외부 전송은 대체한다.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -53,6 +54,7 @@ const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta n
 for (const [name, content] of assets) await writeFile(resolve(destination, name.slice(1)), content);
 await writeFile(resolve(destination, "index.html"), html);
 let unexpectedApiCalls = 0;
+// 브라우저에서 검증할 로컬 서버를 준비한다.
 const server = createServer(async (request, response) => {
   try {
     const path = new URL(request.url, "http://localhost").pathname;
@@ -84,6 +86,7 @@ try {
   const evaluate = async expression => { const result = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }, sessionId); if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails)); return result.result.value; };
   const wait = async expression => { for (let i = 0; i < 100; i++) { if (await evaluate(`Boolean(${expression})`)) return; await new Promise(resolve => setTimeout(resolve, 60)); } throw new Error(`Wait failed: ${expression}`); };
   const setInput = (selector, value) => evaluate(`(()=>{const item=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(Object.getPrototypeOf(item),'value').set.call(item,${JSON.stringify(value)});item.dispatchEvent(new Event(item.tagName==='SELECT'?'change':'input',{bubbles:true}));})()`);
+  // 예시 화면을 캡처해 표시 결과를 확인한다.
   const capture = async name => {
     await evaluate("document.fonts.ready.then(()=>true)"); await evaluate("document.activeElement?.blur()");
     assert.equal(await evaluate("document.documentElement.scrollWidth<=innerWidth"), true, `${name} no horizontal overflow`);

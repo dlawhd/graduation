@@ -1,3 +1,4 @@
+// 저금통 초대코드의 발급, 목록 조회, 링크 복사와 폐기를 관리한다.
 import { askUser, notifyUser } from "../../../components/userFeedback";
 import { useRequestGate } from "../../../api/useRequestGate";
 import { useCallback, useEffect, useMemo, useState, useRef, useLayoutEffect } from "react";

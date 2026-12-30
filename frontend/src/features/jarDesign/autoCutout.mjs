@@ -1,3 +1,4 @@
+// 이미지 가장자리부터 배경을 찾아 외형 바깥 부분을 투명하게 만든다.
 import { tracePixels } from "./tracePixels.mjs";
 import { simplifyContour } from "./bodyContours.mjs";
 import { CUTOUT_MAX_POINTS_PER_REGION, normalizeCutoutRegions } from "./cutoutGeometry.mjs";
@@ -27,6 +28,7 @@ export function autoCutout({width, height, data}) {
   if (solid && opaque.filter(matches).length < opaque.length * .7) return [];
   const pixels = data.slice();
   const queue = [];
+  // 인접 픽셀이 제거 대상 배경과 이어지는지 검사한다.
   function visit(i) {
     if (pixels[i*4+3] >= 24 && matches(i)) {
       pixels[i*4+3] = 0;

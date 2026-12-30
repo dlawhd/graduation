@@ -1,3 +1,4 @@
+// 목록에 표시할 저금통 한 개의 요약 정보를 담는다.
 package shop.esjh.memoryjar.dto.jar.response;
 
 import shop.esjh.memoryjar.enums.jar.JarLockLevel;

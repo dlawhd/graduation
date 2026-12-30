@@ -1,3 +1,4 @@
+// 엔티티 등록·수정 시각 자동 기록 처리를 담당한다.
 package shop.esjh.memoryjar.config;
 
 import org.springframework.context.annotation.Bean;

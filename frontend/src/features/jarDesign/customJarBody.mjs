@@ -1,3 +1,4 @@
+// 직접 그린 저금통의 윤곽을 검사하고 제작용 외형 데이터로 정리한다.
 import { BODY_MARGIN, BODY_COORD_MAX } from "./bodyDrawingBounds.mjs";
 /** 직접 만든 틀은 좌표와 색상만 사용한다. SVG/HTML/URL 문자열은 받지 않는다. */
 import { contoursFit, insetBodyContours } from "./bodyContours.mjs";
@@ -9,6 +10,7 @@ const BODY_DRAFT_KEY = "memoryjar.body-workshop.v1";
 function bodyDraftKey(userId) {
   return /^[1-9]\d*$/.test(String(userId)) ? `${BODY_DRAFT_KEY}:${userId}` : null;
 }
+// 제작에 사용할 수 없는 윤곽의 문제를 설명한다.
 export function outlineError(value) {
   const points = value?.points;
   if (!Array.isArray(points) || points.length < 3) return "외곽선을 넓게 그리거나 점을 3개 이상 찍어주세요.";
@@ -31,6 +33,7 @@ export function outlineError(value) {
   if (Math.max(...xs)-Math.min(...xs)<.25 || Math.max(...ys)-Math.min(...ys)<.25 || Math.abs(area)/2<.05) return "사진을 담을 수 있도록 틀을 조금 더 크게 만들어주세요.";
   return "";
 }
+// 기본 외형의 윤곽점을 계산한다.
 export function basicBodyOutline(kind="ROUND", color="#d7e9df") {
   let points;
   if (kind==="JAR") points=[{x:.31,y:.18},{x:.69,y:.18},{x:.69,y:.28},{x:.82,y:.4},{x:.82,y:.8},{x:.72,y:.88},{x:.28,y:.88},{x:.18,y:.8},{x:.18,y:.4},{x:.31,y:.28}];
@@ -69,6 +72,7 @@ export function customContainWindow(body, frame) {
   }
   if(!body.photoOutline.length) return {...body.window,width:0,height:0};
   const polygon=body.photoOutline, w=body.window, ratio=frame.width/frame.height;
+  // 주어진 점이 대상 영역 안에 있는지 판별한다.
   const inside=p=>{
     let result=false;
     for(let i=0,j=polygon.length-1;i<polygon.length;j=i++) {
@@ -78,6 +82,7 @@ export function customContainWindow(body, frame) {
     return result;
   };
   const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  // 그린 모양이 허용 범위에 들어오는지 검사한다.
   const fits=(center,width,height)=>{
     const corners=[{x:center.x-width/2,y:center.y-height/2},{x:center.x+width/2,y:center.y-height/2},
       {x:center.x+width/2,y:center.y+height/2},{x:center.x-width/2,y:center.y+height/2}];
@@ -105,6 +110,7 @@ export function customContainWindow(body, frame) {
   }
   return best;
 }
+// 저장해 둔 저금통 외형을 읽는다.
 export function readBodyDraft(storage, userId) {
   const key = bodyDraftKey(userId);
   if (!key) return null;

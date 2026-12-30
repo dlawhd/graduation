@@ -1,3 +1,4 @@
+// 입체 전환 단계별 시간 집계 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createBody3DTiming,localBody3DTimingEnabled,body3DTimingReport } from "./body3DTiming.mjs";

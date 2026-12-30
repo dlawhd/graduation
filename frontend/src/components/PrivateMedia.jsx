@@ -1,3 +1,4 @@
+// 인증이 필요한 사진과 영상의 로딩과 재시도를 처리한다.
 import { useRef, useState } from "react";
 import { useRequestGate } from "../api/useRequestGate";
 import { isProtectedMediaSource, recheckMediaSession } from "../api/privateMediaSession";
@@ -10,6 +11,7 @@ function PrivateMedia({ as: Tag, src, onError, onLoadedMetadata, ...props }) {
   const gate = useRequestGate(src);
   const currentSource = retry?.source === src ? retry.url : src;
 
+  // 인증 만료에 따른 재시도와 최종 표시 실패를 구분한다.
   async function failed(event) {
     if (!isProtectedMediaSource(src) || attempted.current === src) { onError?.(event); return; }
     attempted.current = src;
@@ -28,6 +30,7 @@ function PrivateMedia({ as: Tag, src, onError, onLoadedMetadata, ...props }) {
     }
   }
 
+  // 영상의 기본 정보를 읽은 뒤 표시 상태를 갱신한다.
   function metadataLoaded(event) {
     const element = event.currentTarget;
     const previous = playback.current;

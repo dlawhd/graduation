@@ -1,3 +1,4 @@
+// 실제 선택 컴포넌트를 API 호출이나 유료 AI 생성 없이 검증한다.
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../src/index.css";

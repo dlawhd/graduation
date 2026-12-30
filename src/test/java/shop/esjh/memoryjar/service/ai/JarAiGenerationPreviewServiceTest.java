@@ -1,3 +1,4 @@
+// JarAiGenerationPreviewService의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,7 @@ class JarAiGenerationPreviewServiceTest {
     @Mock private S3Properties s3Properties;
     @Mock private S3Client s3Client;
 
+    // 본인 초안에서 생성에 성공한 후보만 열람할 수 있는지 확인한다.
     @Test
     void readsOnlySuccessfulCandidateFromOwnedDraft() {
         var draft = mock(JarDesignDraft.class);
@@ -62,6 +64,7 @@ class JarAiGenerationPreviewServiceTest {
         verify(s3Client).getObject(argThat((GetObjectRequest request) -> "candidate.png".equals(request.key())));
     }
 
+    // response.previewUrl() 결과가 기대값과 일치하는지 확인한다.
     @Test void ownerGetsOriginalAndBorderReadUrlsWithSameExpiryWithoutAdditionalDraftQuery() throws Exception {
         var draft=mock(JarDesignDraft.class);var signed=mock(PresignedGetObjectRequest.class);
         when(draftRepository.findById(10L)).thenReturn(Optional.of(draft));when(draft.isOwner(1L)).thenReturn(true);
@@ -78,6 +81,7 @@ class JarAiGenerationPreviewServiceTest {
         assertThat(requests.getAllValues()).allSatisfy(r->assertThat(r.signatureDuration().getSeconds()).isEqualTo(300));
     }
 
+    // 저장소 키를 응답 필드로 노출하지 않고 짧게 유효한 조회 주소를 발급하는지 검사한다.
     @Test
     void createPreviewUrl_issuesShortLivedGetUrlWithoutExposingKeyInDto() throws Exception {
         JarDesignDraft draft = mock(JarDesignDraft.class);
@@ -105,6 +109,7 @@ class JarAiGenerationPreviewServiceTest {
         assertThat(requestCaptor.getValue().signatureDuration().getSeconds()).isEqualTo(300);
     }
 
+    // DRAFT_NOT_OWNER 상태를 다루는 경로를 확인한다.
     @Test
     void createPreviewUrl_rejectsNonOwnerBeforeGenerationAndS3Lookup() {
         JarDesignDraft draft = mock(JarDesignDraft.class);
@@ -119,6 +124,7 @@ class JarAiGenerationPreviewServiceTest {
         verifyNoInteractions(generationRepository, s3Presigner);
     }
 
+    // 초안 소유자에게만 변환한 원본의 미리보기 주소를 발급하는지 확인한다.
     @Test
     void createOriginalPreviewUrl_issuesOwnerOnlyUrlForNormalizedOriginal() throws Exception {
         JarDesignDraft draft = mock(JarDesignDraft.class);
@@ -142,6 +148,7 @@ class JarAiGenerationPreviewServiceTest {
         verifyNoInteractions(generationRepository);
     }
 
+    // s3Presigner, generationRepository 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void readEditableImageUsesOriginalEvenWhenAiWasSelected() {
         JarDesignDraft draft = mock(JarDesignDraft.class);
@@ -159,6 +166,7 @@ class JarAiGenerationPreviewServiceTest {
         verifyNoInteractions(s3Presigner, generationRepository);
     }
 
+    // DRAFT_NOT_OWNER 상태를 다루는 경로를 확인한다.
     @Test
     void readEditableImageDoesNotReadStorageForNonOwner() {
         JarDesignDraft draft = mock(JarDesignDraft.class);

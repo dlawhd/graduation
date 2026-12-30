@@ -1,6 +1,7 @@
 // 상위 VU에서도 계정을 공유하지 않고 10명 묶음별 기존 응답 계약을 유지한다.
 import { validateFixtureData } from './read-contract.mjs';
 
+// 사용자 수를 늘리기 전 시험 조건을 검증한다.
 export function validateScale(family, baseUrl, stage, approval) {
   if (!['50', '100', '150', '200', '300'].includes(stage)) throw new Error('INVALID_SCALE_STAGE');
   resolveScaleTimeout(stage, approval);
@@ -28,6 +29,7 @@ export function validateScale(family, baseUrl, stage, approval) {
   return family.groups.slice(0, Number(stage) / 10);
 }
 
+// 단계별 요청을 기다릴 제한 시간을 결정한다.
 export function resolveScaleTimeout(stage, approval) {
   // 후속 승인 순서는 50→100→150→200→300이다. 이전 단계·회복 통과는 실행 제어기에서 별도로 확인한다.
   // 이전 3초 모드는 과거 결과를 재현할 수 있도록 보존한다.

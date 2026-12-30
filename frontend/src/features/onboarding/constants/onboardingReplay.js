@@ -1,3 +1,4 @@
+// 도움말에서 선택한 안내를 다시 볼 수 있게 연결한다.
 // src/features/onboarding/constants/onboardingReplay.js
 
 /*

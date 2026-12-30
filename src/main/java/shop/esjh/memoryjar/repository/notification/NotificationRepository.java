@@ -1,3 +1,4 @@
+// 회원별 알림과 읽음 상태 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository.notification;
 
 import shop.esjh.memoryjar.entity.notification.Notification;
@@ -20,11 +21,15 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     // 내 알림 목록을 페이지 형태로 조회하는 메서드
     Page<Notification> findByUser_IdAndDeletedAtIsNull(Long userId, Pageable pageable);
 
+    // 삭제된 항목과 제외 대상 유형을 빼고 회원의 알림을 조회한다.
     Page<Notification> findByUser_IdAndDeletedAtIsNullAndTypeNotIn(
             Long userId, Collection<NotificationType> excludedTypes, Pageable pageable);
 
+    // 알림 유형별 미확인 건수를 나타낸다.
     interface UnreadByType {
+        // 알림을 구분하는 유형을 반환한다.
         NotificationType getType();
+        // 유형별 알림 수를 반환한다.
         long getTotal();
     }
 
@@ -74,6 +79,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             """, nativeQuery = true)
     int markSupportInquiryAsRead(Long userId, Long inquiryId, boolean operator, LocalDateTime now, long throughId);
 
+    // 해당 문의에 연결된 알림을 읽음으로 바꾼다.
     default int markSupportInquiryAsRead(Long userId, Long inquiryId, boolean operator, LocalDateTime now) {
         return markSupportInquiryAsRead(userId, inquiryId, operator, now, Long.MAX_VALUE);
     }

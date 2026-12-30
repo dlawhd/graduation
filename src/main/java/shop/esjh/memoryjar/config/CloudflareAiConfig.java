@@ -1,3 +1,4 @@
+// Cloudflare 이미지 생성 요청에 사용할 통신 환경을 설정한다.
 package shop.esjh.memoryjar.config;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -18,6 +19,7 @@ import java.time.Duration;
 @EnableConfigurationProperties(CloudflareAiProperties.class)
 public class CloudflareAiConfig {
 
+    // 이미지 생성 서버와 통신할 HTTP 클라이언트를 설정한다.
     @Bean
     public HttpClient cloudflareAiHttpClient(CloudflareAiProperties properties) {
         long safeTimeoutSeconds = Math.max(properties.getTimeoutSeconds(), 1L);

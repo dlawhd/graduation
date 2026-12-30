@@ -1,3 +1,4 @@
+// 실시간 채팅과 알림을 전달하는 STOMP 연결과 메시지 경로를 설정한다.
 package shop.esjh.memoryjar.config;
 
 import org.springframework.context.annotation.Configuration;
@@ -108,11 +109,13 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         }, webSocketAuthChannelInterceptor);
     }
 
+    // 구독자에게 전송하기 전 메시지를 검사할 인터셉터를 연결한다.
     @Override
     public void configureClientOutboundChannel(ChannelRegistration registration) {
         registration.interceptors(deliveryAuthorization);
     }
 
+    // 실시간 전송의 버퍼와 시간 제한을 정한다.
     @Override
     public void configureWebSocketTransport(org.springframework.web.socket.config.annotation.WebSocketTransportRegistration registration) {
         registration.addDecoratorFactory(handler -> new org.springframework.web.socket.handler.WebSocketHandlerDecorator(handler) {

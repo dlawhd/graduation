@@ -1,3 +1,4 @@
+// 초안 소유자에게 보여 줄 이미지 후보를 찾고 미리보기를 준비한다.
 package shop.esjh.memoryjar.service.ai;
 
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,7 @@ import java.time.ZoneOffset;
 @RequiredArgsConstructor
 public class JarAiGenerationPreviewService {
 
+    // 미리보기에서 선택할 수 있는 이미지 부분을 나타낸다.
     public enum EditablePart { ORIGINAL, BODY }
 
     private static final int MAX_EDITABLE_IMAGE_BYTES = 16 * 1024 * 1024;
@@ -79,6 +81,7 @@ public class JarAiGenerationPreviewService {
         return readPng(requireCandidate(draftId, generationId).getGeneratedS3Key());
     }
 
+    // 열람 가능한 후보가 있는지 확인한다.
     private JarAiGeneration requireCandidate(Long draftId, Long generationId) {
         JarAiGeneration generation = generationRepository.findByGenerationIdAndDraft_DraftId(generationId, draftId)
                 .orElseThrow(() -> new ApiException(AiDraftErrorCode.AI_GENERATION_NOT_FOUND));
@@ -88,6 +91,7 @@ public class JarAiGenerationPreviewService {
         return generation;
     }
 
+    // 후보 이미지를 PNG 데이터로 읽는다.
     private byte[] readPng(String key) {
         if (key == null || key.isBlank()) {
             throw new ApiException(AiDraftErrorCode.AI_GENERATION_PREVIEW_UNAVAILABLE);
@@ -114,6 +118,7 @@ public class JarAiGenerationPreviewService {
         }
     }
 
+    // 본인 소유이며 계속 작업할 수 있는 초안만 찾는다.
     private JarDesignDraft findOwnedActiveDraft(Long userId, Long draftId) {
         JarDesignDraft draft = draftRepository.findById(draftId)
                 .orElseThrow(() -> new ApiException(AiDraftErrorCode.DRAFT_NOT_FOUND));
@@ -126,6 +131,7 @@ public class JarAiGenerationPreviewService {
         return draft;
     }
 
+    // 후보 미리보기에 사용할 한시적 접근 주소를 발급한다.
     private JarAiGenerationPreviewResponse presignPreviewUrl(String s3Key) {
         int expiresInSeconds = s3Properties.getPresignExpSeconds();
         if (expiresInSeconds < 1 || s3Properties.getBucket() == null || s3Properties.getBucket().isBlank()

@@ -1,3 +1,4 @@
+// 비공개 미디어 주소 처리 동작을 확인한다.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { resolvePrivateMedia, isPrivateMediaSource, createMediaSessionCheck } from "./privateMedia.mjs";

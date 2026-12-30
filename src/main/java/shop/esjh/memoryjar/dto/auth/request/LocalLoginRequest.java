@@ -1,3 +1,4 @@
+// 아이디와 비밀번호를 통한 로그인 요청에 필요한 입력값을 담는다.
 package shop.esjh.memoryjar.dto.auth.request;
 
 import jakarta.validation.constraints.NotBlank;

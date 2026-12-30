@@ -1,3 +1,4 @@
+// 회원별 마지막 채팅 읽음 위치 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository.chat;
 
 import shop.esjh.memoryjar.entity.chat.ChatReadState;

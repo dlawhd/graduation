@@ -1,3 +1,4 @@
+// 투입구 종류와 선택 조건 동작을 확인한다.
 import { badgeGroups, retiredBadges } from "./memoryBadges.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";

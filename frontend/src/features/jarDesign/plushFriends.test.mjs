@@ -1,3 +1,4 @@
+// 인형 저금통의 표시 정보 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

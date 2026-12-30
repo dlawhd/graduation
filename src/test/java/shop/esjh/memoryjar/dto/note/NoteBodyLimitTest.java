@@ -1,3 +1,4 @@
+// 쪽지 본문의 길이 제한 동작을 확인한다.
 package shop.esjh.memoryjar.dto.note;
 
 import jakarta.validation.Validation;
@@ -8,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** 새 쪽지의 서버 입력 제한이 300자 경계와 빈 본문을 정확히 검증하는지 확인한다. */
 class NoteBodyLimitTest {
+    // error.getPropertyPath() 결과가 기대값과 일치하는지 확인한다.
     @ParameterizedTest
     @ValueSource(ints = {0, 1, 300, 301, 10000})
     void validatesBodyBoundary(int length) {

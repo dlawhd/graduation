@@ -1,3 +1,4 @@
+// 배경 제거 경로를 저장하거나 다시 편집할 형식으로 변환한다.
 package shop.esjh.memoryjar.service.ai;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -27,6 +28,7 @@ public class JarDesignCutoutPathCodec {
         this.objectMapper = objectMapper;
     }
 
+    // 선택 경로를 저장할 문자열로 변환한다.
     public String encode(List<JarDesignCutoutPoint> points) {
         return encodeRegions(points == null || points.isEmpty() ? List.of() : List.of(points));
     }
@@ -40,6 +42,7 @@ public class JarDesignCutoutPathCodec {
         }
     }
 
+    // 저장된 문자열에서 선택 경로를 복원한다.
     public List<JarDesignCutoutPoint> decode(String pointsJson) {
         List<List<JarDesignCutoutPoint>> regions = decodeRegions(pointsJson);
         return regions.isEmpty() ? List.of() : regions.get(0);

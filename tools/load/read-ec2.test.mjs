@@ -1,3 +1,4 @@
+// 원격 서버 조회 시험 조건 동작을 확인한다.
 // 실제 네트워크 대신 HTTP·k6 API 대역으로 운영 시나리오의 범위와 계정 분리를 검사한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';

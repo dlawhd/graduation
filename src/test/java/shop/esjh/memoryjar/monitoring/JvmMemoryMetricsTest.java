@@ -1,3 +1,4 @@
+// JvmMemoryMetrics의 동작을 확인한다.
 package shop.esjh.memoryjar.monitoring;
 
 import java.lang.management.BufferPoolMXBean;
@@ -13,6 +14,7 @@ import static org.mockito.Mockito.*;
 
 /** 관리 빈의 집계값·미지원 상태만 읽고 GC나 민감한 스레드 정보를 요청하지 않는지 검사한다. */
 class JvmMemoryMetricsTest {
+    // memory.gc 호출 없이 처리가 끝나는지 확인한다.
     @Test void readsNonHeapPoolsBuffersAndThreadCountsWithoutDumpOrGc() {
         var memory = mock(MemoryMXBean.class);
         when(memory.getNonHeapMemoryUsage()).thenReturn(new MemoryUsage(-1, 12, 24, -1));
@@ -44,6 +46,7 @@ class JvmMemoryMetricsTest {
         verify(threads, never()).getAllThreadIds();
     }
 
+    // pool.getUsage 호출 없이 처리가 끝나는지 확인한다.
     @Test void invalidPoolsAndUnsupportedBufferCountersAreNotZero() {
         var memory = mock(MemoryMXBean.class);
         var threads = mock(ThreadMXBean.class);
@@ -65,6 +68,7 @@ class JvmMemoryMetricsTest {
         verify(pool, never()).getUsage();
     }
 
+    // result.nonHeap() 결과가 기대값과 일치하는지 확인한다.
     @Test void readsPlatformBeansAndKeepsMissingListsEmpty() {
         var result = JvmMemoryMetrics.read();
         assertThat(result.nonHeap()).isNotNull();

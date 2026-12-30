@@ -1,3 +1,4 @@
+// 준비된 모양의 장식 배치 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";

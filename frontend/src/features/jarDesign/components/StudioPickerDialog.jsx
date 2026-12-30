@@ -1,3 +1,4 @@
+// 제작 도구의 선택 창을 열고 입력 초점을 관리한다.
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 
@@ -7,6 +8,7 @@ export default function StudioPickerDialog({ title, description, onClose, childr
   const contentRef = useRef(null);
   // 페이지나 분류를 바꾸면 새 목록의 첫 줄부터 보여준다. 선택 창의 초점은 그대로 유지한다.
   useEffect(() => { if (contentRef.current) contentRef.current.scrollTop = 0; }, [scrollKey]);
+  // 창이 열린 동안 키보드 초점을 관리한다.
   useEffect(() => {
     const dialog = ref.current, previousFocus = document.activeElement;
     if (!dialog.open) dialog.showModal();

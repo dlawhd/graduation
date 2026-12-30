@@ -1,3 +1,4 @@
+// NoteController의 동작을 확인한다.
 package shop.esjh.memoryjar.controller.note;
 
 import shop.esjh.memoryjar.auth.OAuth2SuccessHandler;
@@ -61,6 +62,7 @@ class NoteControllerTest {
     private JwtTokenProvider jwtTokenProvider;
 
 
+    // 첨부 목록에 빈 항목이 있으면 서비스 호출 전에 400으로 응답한다.
     @Test
     void nullAttachmentItemReturns400BeforeCallingService() throws Exception {
         mockMvc.perform(post("/api/v1/jars/10/notes").contentType(MediaType.APPLICATION_JSON)
@@ -559,6 +561,7 @@ class NoteControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    // 현재 사용자가 볼 수 있는 개봉 쪽지의 총개수만 반환한다.
     @Test
     void countOpenedNotes_returnsOnlyTotalForCurrentUser() throws Exception {
         when(noteService.countOpenedNotes(1L, 10L)).thenReturn(127L);

@@ -1,3 +1,4 @@
+// 회원이 쪽지에 남긴 이모지를 변경하고 종류별 반응 수를 집계하는 과정을 검증한다.
 package shop.esjh.memoryjar.service.note;
 
 import shop.esjh.memoryjar.dto.note.response.NoteReactionCountItem;
@@ -75,6 +76,7 @@ class NoteReactionServiceTest {
     @Mock
     private NoteRealtimeService noteRealtimeService;
 
+    // 각 시험을 독립적으로 실행하도록 공통 준비 상태를 만든다.
     @BeforeEach
     void setUp() {
         // 다른 계층 없이 서비스 규칙만 보기 위해 mock repository로 서비스를 만든다.

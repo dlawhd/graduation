@@ -1,3 +1,4 @@
+// AiDraftCleanupPersistenceService의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ class AiDraftCleanupPersistenceServiceTest {
     @Mock private JarDesignDraftRepository draftRepository;
     @Mock private JarAiGenerationRepository generationRepository;
 
+    // PROCESSING·GENERATION_TIMEOUT 상태를 다루는 경로를 확인한다.
     @Test
     void timeoutIfStillStale_marksOnlyProcessingGenerationAsTimeout() {
         LocalDateTime now = LocalDateTime.of(2026, 9, 20, 12, 0);

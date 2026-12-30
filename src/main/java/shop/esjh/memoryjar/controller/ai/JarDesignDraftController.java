@@ -1,3 +1,4 @@
+// 저금통을 만들기 전 디자인 초안의 저장과 편집, 미리보기 요청을 받는다.
 package shop.esjh.memoryjar.controller.ai;
 
 import org.springframework.http.CacheControl;
@@ -124,6 +125,7 @@ public class JarDesignDraftController {
                 extractCurrentUserId(authentication), draftId, generationId));
     }
 
+    // 비공개 초안 이미지를 PNG 응답으로 구성한다.
     private ResponseEntity<byte[]> privatePng(byte[] bytes) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG)
                 .header("X-Content-Type-Options", "nosniff").body(bytes);
@@ -217,6 +219,7 @@ public class JarDesignDraftController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(response));
     }
 
+    // 인증 정보에서 초안 소유권을 확인할 회원 번호를 꺼낸다.
     private Long extractCurrentUserId(Authentication authentication) {
         if (authentication == null) {
             throw new ResponseStatusException(UNAUTHORIZED, "인증이 필요합니다.");

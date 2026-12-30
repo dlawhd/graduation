@@ -1,8 +1,10 @@
 // 사진 창의 비율을 지키며 표시 영역을 조절한다. 원본은 보존하며 서버는 저장한 영역으로 임시 AI 입력을 만든다.
 export const WHOLE_PHOTO = Object.freeze({ x: 0, y: 0, width: 1, height: 1 });
+// 값이 허용 범위를 벗어나지 않도록 보정한다.
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const round = (n) => Math.round(n * 1e6) / 1e6;
 
+// 저장된 사진 배치 값이 유효한지 확인한다.
 export function validPhotoFrame(frame) {
   return Boolean(frame && [frame.x, frame.y, frame.width, frame.height].every(Number.isFinite)
     && frame.x >= 0 && frame.y >= 0 && frame.width >= .000001 && frame.height >= .000001
@@ -19,6 +21,7 @@ export function coverPhotoFrame(window, source = WHOLE_PHOTO, zoom = 1, position
     y: bounds.y + (bounds.height - height) * clamp(positionY, 0, 1), width, height }, bounds);
 }
 
+// 위치와 배율을 허용 범위로 보정한다.
 export function normalizePhotoFrame(frame, source = WHOLE_PHOTO) {
   const bounds = validPhotoFrame(source) ? source : WHOLE_PHOTO;
   const width = round(clamp(frame.width, .000001, bounds.width));
@@ -32,6 +35,7 @@ export function containPhotoFrame(source = WHOLE_PHOTO) {
   return { ...(validPhotoFrame(source) ? source : WHOLE_PHOTO), fit: "CONTAIN" };
 }
 
+// 저장된 배치로 사진을 표시할 스타일을 계산한다.
 export function photoFrameStyle(frame, window) {
   if (!validPhotoFrame(frame)) return null;
   // COVER는 기존 공식 그대로다. CONTAIN만 전체 선택 영역의 비율을 유지하며 가운데에 놓는다.
@@ -58,6 +62,7 @@ export function photoFrameStyle(frame, window) {
     left: `${round((1-width)*50-frame.x/frame.width*width*100)}%`, top: `${round((1-height)*50-frame.y/frame.height*height*100)}%`, objectFit: "fill" };
 }
 
+// 두 사진의 위치와 배율이 같은지 비교한다.
 export function samePhotoFrame(a, b) {
   return a === b || Boolean(a && b && (a.fit || "COVER") === (b.fit || "COVER")
     && ["x","y","width","height"].every((key) => Math.abs(a[key]-b[key]) < .0000005));

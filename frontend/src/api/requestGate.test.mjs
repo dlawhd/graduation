@@ -1,3 +1,4 @@
+// 늦게 도착한 응답 무시 동작을 확인한다.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequestGate } from "./requestGate.mjs";

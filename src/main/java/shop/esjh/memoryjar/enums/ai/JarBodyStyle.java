@@ -1,3 +1,4 @@
+// 저금통 외형을 고를 때 사용하는 모양 식별자를 정의한다.
 package shop.esjh.memoryjar.enums.ai;
 
 /**

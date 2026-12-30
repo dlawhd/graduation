@@ -1,3 +1,4 @@
+// 카드 제목과 더 잘 어울리도록 만든다.
 /*
  * LandingFeatureIcons 역할
  *

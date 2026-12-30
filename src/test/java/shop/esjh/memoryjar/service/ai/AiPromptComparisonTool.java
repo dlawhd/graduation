@@ -1,3 +1,4 @@
+// Draft #44의 귀여운 2D/손그림만 기존/후보 각 1회씩 수동 비교하는 서버 전용 도구다.
 package shop.esjh.memoryjar.service.ai;
 
 import ch.qos.logback.classic.Level;

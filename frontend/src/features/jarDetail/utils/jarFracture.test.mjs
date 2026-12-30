@@ -1,3 +1,4 @@
+// 개봉 효과에 쓸 조각 계산 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildJarFracture, crackCutoutUrl } from "./jarFracture.mjs";

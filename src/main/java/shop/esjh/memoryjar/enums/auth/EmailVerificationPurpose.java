@@ -1,3 +1,4 @@
+// 이메일 인증 목적에 사용하는 값을 정의한다.
 package shop.esjh.memoryjar.enums.auth;
 
 /*

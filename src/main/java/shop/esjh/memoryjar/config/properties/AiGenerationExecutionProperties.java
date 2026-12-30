@@ -1,3 +1,4 @@
+// 이미지 생성 작업을 실행할 때 적용할 한도를 읽는다.
 package shop.esjh.memoryjar.config.properties;
 
 import lombok.Getter;

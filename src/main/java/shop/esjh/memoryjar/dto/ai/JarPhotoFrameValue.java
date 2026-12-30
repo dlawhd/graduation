@@ -1,3 +1,4 @@
+// 저금통에 넣을 사진의 위치와 배율을 검증하고 정리한다.
 package shop.esjh.memoryjar.dto.ai;
 
 import jakarta.validation.constraints.*;
@@ -22,6 +23,7 @@ public record JarPhotoFrameValue(
     public JarPhotoFrameValue(BigDecimal x, BigDecimal y, BigDecimal width, BigDecimal height) {
         this(x, y, width, height, JarPhotoFit.COVER);
     }
+    // 사진 배치 값을 일관된 표현으로 정리한다.
     private static BigDecimal canonical(BigDecimal value) {
         if (value == null) return null;
         BigDecimal stripped = value.stripTrailingZeros();
@@ -34,6 +36,7 @@ public record JarPhotoFrameValue(
                 || x.add(width).compareTo(BigDecimal.ONE) > 0 || y.add(height).compareTo(BigDecimal.ONE) > 0)
             throw new ApiException(AiDraftErrorCode.DRAFT_PHOTO_FRAME_INVALID);
     }
+    // 사진 배치 좌표와 크기가 허용 범위인지 검사한다.
     private static boolean valid(BigDecimal value, BigDecimal min) {
         return value != null && value.scale() <= 6 && value.compareTo(min) >= 0 && value.compareTo(BigDecimal.ONE) <= 0;
     }

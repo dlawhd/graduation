@@ -1,3 +1,4 @@
+// 여러 탭 사이의 토큰 갱신 순서 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { refreshSharedSession } from "./authRefreshCoordination.mjs";

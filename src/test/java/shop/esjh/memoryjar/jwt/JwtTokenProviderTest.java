@@ -1,3 +1,4 @@
+// JwtTokenProvider의 동작을 확인한다.
 package shop.esjh.memoryjar.jwt;
 
 import io.jsonwebtoken.Claims;
@@ -15,6 +16,7 @@ class JwtTokenProviderTest {
     // ✅ 테스트용 시크릿 키
     private static final String SECRET = "01234567890123456789012345678901";
 
+    // claims.getSubject() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void validatesOnceAndRejectsExpiredWrongKeyAndMalformedTokens() {
         var provider = new JwtTokenProvider(SECRET, 1800);
@@ -31,6 +33,7 @@ class JwtTokenProviderTest {
         assertThat(provider.parseValidatedClaims(valid)).isPresent();
     }
 
+    // 토큰 파서를 공유해도 동시 요청마다 사용자와 인증 정보가 분리된다.
     @Test
     void sharedParserKeepsDifferentConcurrentUsersAndClaimObjectsSeparate() throws Exception {
         var provider = new JwtTokenProvider(SECRET, 1800);

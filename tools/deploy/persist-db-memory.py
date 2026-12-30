@@ -50,6 +50,7 @@ def same_except_command(before, after):
         raise ValueError('UNRELATED_COMPOSE_CHANGE')
 
 
+# 데이터베이스 설정의 현재 상태를 읽는다.
 def snapshot():
     raw = json.loads(run(['docker', 'inspect', 'spring-api', 'mariadb']))
     identity = [[c['Id'], c['Image'], c['State']['StartedAt'], c['RestartCount'], c['State']['OOMKilled']]
@@ -149,6 +150,7 @@ def persist(root, apply=False, expected_hash=None):
         candidate.unlink(missing_ok=True)
 
 
+# 브라우저의 루트 요소에 React 앱을 연결한다.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true')

@@ -1,3 +1,4 @@
+// 이미지 생성 지침 비교용 DB 처리 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +48,7 @@ class AiPromptComparisonDatabaseTest {
         }
     }
 
+    // first.frame() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void savedInputFrameIsReadWithoutChangingDraftOrGenerations() throws Exception {
         var first = AiPromptComparisonTool.readDraft(env());
@@ -71,6 +73,7 @@ class AiPromptComparisonDatabaseTest {
         assertThat(AiPromptComparisonTool.readDraft(env()).frame()).isNull();
     }
 
+    // 이미 완성됐거나 만료된 초안, 삭제된 원본은 S3에서 읽지 않는다.
     @Test
     void finalizedExpiredOrDeletedOriginalStopsBeforeReadingS3() throws Exception {
         execute("UPDATE jar_design_drafts SET status='FINALIZED'");
@@ -81,6 +84,7 @@ class AiPromptComparisonDatabaseTest {
         assertThatThrownBy(() -> AiPromptComparisonTool.readDraft(env())).isInstanceOf(IllegalStateException.class);
     }
 
+    // 처리 중인 작업이나 관련 없는 과거 기록으로 비교를 진행할 수 없다.
     @Test
     void processingOrUnrelatedHistoricalGenerationStopsComparison() throws Exception {
         execute("UPDATE jar_ai_generations SET status='PROCESSING' WHERE generation_id=131");
@@ -89,6 +93,7 @@ class AiPromptComparisonDatabaseTest {
         assertThatThrownBy(() -> AiPromptComparisonTool.readDraft(env())).isInstanceOf(IllegalStateException.class);
     }
 
+    // 입력을 바꾸면 비교 기준도 바뀌고 읽기 전용 트랜잭션에서는 쓰기가 차단된다.
     @Test
     void snapshotChangesOnInputEditAndReadOnlyTransactionRejectsWrites() throws Exception {
         var before = AiPromptComparisonTool.readDraft(env());

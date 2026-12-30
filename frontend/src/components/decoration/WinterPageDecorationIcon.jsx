@@ -1,3 +1,4 @@
+// 겨울 테마의 화면 장식을 그린다.
 /*
  * WinterPageDecorationIcon 역할
  *

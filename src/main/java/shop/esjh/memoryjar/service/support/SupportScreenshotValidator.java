@@ -1,3 +1,4 @@
+// 문의에 첨부한 화면 사진을 검사하고 저장할 이미지로 준비한다.
 package shop.esjh.memoryjar.service.support;
 
 import org.springframework.stereotype.Component;
@@ -14,6 +15,7 @@ import java.util.*;
 @Component
 public class SupportScreenshotValidator {
     public static final int MAX_BYTES=2*1024*1024;
+    // 첨부 화면을 검증하고 저장 형식으로 변환한다.
     public byte[] normalize(byte[] bytes) {
         if (bytes==null || bytes.length==0 || bytes.length>MAX_BYTES) throw invalid();
         try (ImageInputStream stream=ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
@@ -88,5 +90,6 @@ public class SupportScreenshotValidator {
         }
         return false;
     }
+    // 허용하지 않는 화면 첨부 오류를 만든다.
     private ResponseStatusException invalid() { return new ResponseStatusException(HttpStatus.BAD_REQUEST,"2MB 이하의 PNG, JPEG, WebP 단일 이미지를 첨부해 주세요."); }
 }

@@ -1,3 +1,4 @@
+// SecurityConfig의 동작과 예외 처리를 확인한다.
 package shop.esjh.memoryjar.config;
 
 import org.springframework.http.MediaType;
@@ -52,6 +53,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class SecurityConfigTest {
 
+    // 소셜 계정을 연결하려면 현재 로그인 정보와 CSRF 토큰이 모두 필요하다.
     @Test
     void socialConnectionStartRequiresCurrentAuthenticationAndCsrf() throws Exception {
         String base = "/api/v1/me/social-connections";
@@ -71,6 +73,7 @@ class SecurityConfigTest {
                         .jsonPath("$.data.path").value(org.hamcrest.Matchers.startsWith("/oauth2/authorization/google?link=")));
     }
 
+    // 초안 삭제 시 인증과 CSRF 토큰을 함께 검사한다.
     @Test
     void deletingDesignDraftRequiresAuthenticationAndCsrf() throws Exception {
         String path = "/api/v1/design-drafts/10";
@@ -80,6 +83,7 @@ class SecurityConfigTest {
                 .andExpect(status().isForbidden());
     }
 
+    // 운영 문의도 로그인한 사용자만 열 수 있다.
     @Test
     void operatorInquiryStillRequiresLogin() throws Exception {
         mockMvc.perform(get("/api/v1/admin/support/inquiries")).andExpect(status().isUnauthorized());
@@ -87,6 +91,7 @@ class SecurityConfigTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    // 운영 문의 요청에도 CSRF 검사를 적용한다.
     @Test
     void operatorInquiryDoesNotBypassCsrf() throws Exception {
         mockMvc.perform(post("/api/v1/admin/support/inquiries/1/resolve").with(user("csrf-fixture")))

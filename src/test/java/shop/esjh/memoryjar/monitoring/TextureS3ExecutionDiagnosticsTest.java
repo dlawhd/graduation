@@ -1,3 +1,4 @@
+// TextureS3ExecutionDiagnostics의 동작을 확인한다.
 package shop.esjh.memoryjar.monitoring;
 
 import java.util.concurrent.Executors;
@@ -11,6 +12,7 @@ class TextureS3ExecutionDiagnosticsTest {
     private final ExecutionAttributes attributes = new ExecutionAttributes();
     private LoginDiagnostics enabled() { return new LoginDiagnostics(false, false, true, () -> null); }
 
+    // sdk.durations() 결과가 기대값과 일치하는지 확인한다.
     @Test void completeLifecycleRecordsEntryPreparationResponseAndReturnSeparately() {
         var diagnostics = enabled(); var attempt = diagnostics.start(LoginDiagnostics.RequestKind.TEXTURE_IMAGE);
         try { assertThat(TextureS3ExecutionDiagnostics.call(() -> { callbacks(); return 7; })).isEqualTo(7); }
@@ -25,6 +27,7 @@ class TextureS3ExecutionDiagnosticsTest {
         assertThat(sdk.counters()).doesNotContainKey(LoginDiagnostics.S3SdkCounter.SDK_PHASE_INCOMPLETE);
     }
 
+    // 원래 오류를 전달하고 다음 요청에 이전 스레드 상태를 남기지 않는다.
     @Test void failureIsOriginalAndDoesNotLeaveThreadStateForNextRequest() {
         var diagnostics = enabled(); var attempt = diagnostics.start(LoginDiagnostics.RequestKind.TEXTURE_IMAGE);
         var original = new IllegalStateException("fixture private-error");
@@ -39,6 +42,7 @@ class TextureS3ExecutionDiagnosticsTest {
                 .doesNotContainKey(LoginDiagnostics.S3SdkCounter.SDK_PHASE_INCOMPLETE);
     }
 
+    // 중첩되거나 다른 스레드에서 온 콜백을 정상적인 단일 시도로 집계하지 않는다.
     @Test void disabledNestedAndOtherThreadCallbacksCannotMasqueradeAsCleanSingleAttempt() throws Exception {
         assertThat(TextureS3ExecutionDiagnostics.call(() -> 3)).isEqualTo(3);
         var diagnostics = enabled(); var attempt = diagnostics.start(LoginDiagnostics.RequestKind.TEXTURE_IMAGE);
@@ -56,6 +60,7 @@ class TextureS3ExecutionDiagnosticsTest {
                 .doesNotContainKey(LoginDiagnostics.S3SdkDuration.SDK_CALL_ENTRY);
     }
 
+    // 중복되거나 순서가 바뀐 콜백은 불완전한 기록으로 표시한다.
     @Test void repeatedOrOutOfOrderCallbacksAreExplicitlyMarkedIncomplete() {
         var diagnostics = enabled(); var attempt = diagnostics.start(LoginDiagnostics.RequestKind.TEXTURE_IMAGE);
         try { TextureS3ExecutionDiagnostics.call(() -> { observer.beforeTransmission(null, attributes); callbacks(); callbacks(); return true; }); }

@@ -83,6 +83,7 @@ class GcTuningTest(unittest.TestCase):
     def test_wrong_collector_restores_config(self):
         self.assertTrue(self.case('collector')['rollbackAttempted'])
 
+    # tune.deploy.DeployError 예외를 던지는지 확인한다.
     def test_existing_options_or_missing_environment_are_rejected(self):
         for value in [SOURCE.replace('      PRIVATE_VALUE', '      JAVA_TOOL_OPTIONS'), 'services:\n  api:\n    image: old\n']:
             with self.assertRaises(tune.deploy.DeployError):

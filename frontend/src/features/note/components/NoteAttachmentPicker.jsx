@@ -1,3 +1,4 @@
+// 쪽지에 넣을 사진과 영상을 선택하고 순서를 조정한다.
 import { PrivateImage, PrivateVideo } from "../../../components/PrivateMedia";
 import { useRef, useState } from "react";
 import AttachmentOrderDialog from "../../../components/AttachmentOrderDialog";
@@ -53,6 +54,7 @@ const sizeGuide = "사진은 10MB, 영상은 30MB를 넘으면 자동 압축을 
  */
 const NOTE_ATTACHMENT_POINTER_SENSOR =
   PointerSensor.configure({
+    // 일반 터치와 순서 변경용 드래그를 구분할 기준을 정한다.
     activationConstraints(event) {
       // 휴대폰/태블릿 터치
       if (event.pointerType === "touch") {

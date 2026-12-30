@@ -1,3 +1,4 @@
+// 답글을 포함한 댓글 페이지 처리 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildCommentTree, mergeCommentPages, countCommentTree, commentPath } from "./commentPaging.mjs";

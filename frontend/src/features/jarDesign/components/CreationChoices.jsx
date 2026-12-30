@@ -1,3 +1,4 @@
+// 직접 그리기와 준비된 모양, 사진으로 만들기 중 시작 방식을 고르게 한다.
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import MemoryJarPageBackground from "../../../components/layout/MemoryJarPageBackground";
@@ -49,6 +50,7 @@ export default function CreationChoices({ userId }) {
     }
   }
 
+  // 선택한 제작 방식의 다음 단계로 넘어간다.
   function handleContinue(event) {
     if (showGuide && !event.defaultPrevented && event.button === 0 &&
         !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {

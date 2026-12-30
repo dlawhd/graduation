@@ -1,3 +1,4 @@
+// 개봉 조건을 확인하고 저금통 개봉 결과를 기록한다.
 package shop.esjh.memoryjar.service.jar;
 
 import shop.esjh.memoryjar.dto.jar.response.JarOpenSocketEventResponse;

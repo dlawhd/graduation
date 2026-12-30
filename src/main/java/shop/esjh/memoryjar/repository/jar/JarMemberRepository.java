@@ -1,3 +1,4 @@
+// 저금통 참여자의 역할과 상태 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository.jar;
 
 import jakarta.persistence.LockModeType;
@@ -113,7 +114,9 @@ public interface JarMemberRepository extends JpaRepository<JarMember, Long> {
      * 여기서는 저금통 ID와 멤버 수만 필요합니다.
      */
     interface JarMemberCountView {
+        // 참여 인원을 집계한 저금통 번호를 반환한다.
         Long getJarId();
+        // 해당 저금통의 참여 인원수를 반환한다.
         Long getMemberCount();
     }
 
@@ -124,8 +127,11 @@ public interface JarMemberRepository extends JpaRepository<JarMember, Long> {
      * jarId와 role만 있으면 화면을 만들 수 있습니다.
      */
     interface MyJarRoleView {
+        // 회원별 설정이 속한 저금통 번호를 반환한다.
         Long getJarId();
+        // 회원이 해당 저금통에서 맡는 역할을 반환한다.
         shop.esjh.memoryjar.enums.jar.JarRole getRole();
+        // 회원이 즐겨찾기로 지정했는지 반환한다.
         boolean getFavorite();
     }
 

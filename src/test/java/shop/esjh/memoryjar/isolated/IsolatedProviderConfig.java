@@ -1,3 +1,4 @@
+// 시험 소스에만 존재하는 외부 연동 경계. 실제 SDK 클라이언트 설정은 가져오지 않는다.
 package shop.esjh.memoryjar.isolated;
 
 import com.fasterxml.jackson.databind.ObjectMapper;

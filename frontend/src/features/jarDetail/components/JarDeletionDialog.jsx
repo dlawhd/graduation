@@ -1,3 +1,4 @@
+// 삭제 전 함께한 기간과 참여자, 열람할 수 있는 사진을 보여 주고 의사를 확인한다.
 import { useEffect, useRef, useState } from "react";
 import { getJarDeletionPreview } from "../../../api/jarDeletionApi";
 import { PrivateImage, PrivateVideo } from "../../../components/PrivateMedia";
@@ -17,6 +18,7 @@ function PressedFlower() {
   </svg>;
 }
 
+// 삭제 전에 돌아볼 사진을 액자에 표시한다.
 function Print({ file }) {
   const [failed, setFailed] = useState(false);
   if (!file || failed) return <img className="keepsake-letter" src={letter} alt="" />;
@@ -25,6 +27,7 @@ function Print({ file }) {
     : <PrivateImage src={file.url} alt="" onError={() => setFailed(true)} />;
 }
 
+// 저금통 개봉 여부와 쪽지 수에 맞게 안내 문구를 고른다.
 function message(data) {
   if (!data) return "이 저금통을 정말 삭제할까요?";
   if (!data.noteCount) return "아직 저금통이 비어 있지만..\n앞으로 채워질 소중한 순간들을 위해\n조금 더 간직해 보는 건 어떨까요?";
@@ -35,9 +38,11 @@ function message(data) {
 // 화면 낭독기는 최종 값만 읽고, 숫자가 바뀌는 동안 사진은 다시 렌더링하지 않는다.
 function Stats({ data, start }) {
   const [progress, setProgress] = useState(1);
+  // 브라우저가 다음 화면을 그릴 시점에 맞춰 표시를 갱신한다.
   useEffect(() => {
     if (!data || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame;
+    // 경과 시간에 맞춰 통계 숫자의 표시 비율을 높인다.
     function tick() {
       const t = Math.min(1, Math.max(0, (performance.now() - start.current - 800) / 400));
       setProgress(1 - (1 - t) ** 3);
@@ -61,6 +66,7 @@ export default function JarDeletionDialog({ jarId, onCancel, onConfirm }) {
   const start = useRef(0);
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
+  // 조회 대상이 바뀌거나 화면을 닫으면 이전 요청을 취소한다.
   useEffect(() => {
     const element = dialog.current;
     start.current = performance.now();

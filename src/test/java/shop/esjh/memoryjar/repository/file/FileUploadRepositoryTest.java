@@ -1,3 +1,4 @@
+// FileUploadRepository의 동작을 확인한다.
 package shop.esjh.memoryjar.repository.file;
 
 import jakarta.persistence.LockModeType;

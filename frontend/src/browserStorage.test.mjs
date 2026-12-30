@@ -1,3 +1,4 @@
+// 브라우저 저장소 접근 실패 처리 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createStorage } from "./browserStorage.mjs";

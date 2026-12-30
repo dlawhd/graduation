@@ -1,3 +1,4 @@
+// 문의 첨부 파일 정보를 관리한다.
 package shop.esjh.memoryjar.entity.support;
 
 import jakarta.persistence.*;
@@ -22,7 +23,10 @@ public class SupportAttachment {
         this.inquiryId=inquiryId;clientRequestId=requestId;this.authorId=authorId;guestSessionId=guestId;
         storageKey=key;expiresAt=expiry;createdAt=now;status="UPLOADING";
     }
+    // 업로드가 끝난 첨부를 열람 가능한 상태로 바꾼다.
     public void ready(long bytes) { status="READY";byteSize=bytes; }
+    // 첨부 처리 실패를 기록한다.
     public void fail() { if ("UPLOADING".equals(status)) status="FAILED"; }
+    // 첨부 삭제가 끝났음을 표시한다.
     public void deleted(LocalDateTime now) { deletedAt=now; }
 }

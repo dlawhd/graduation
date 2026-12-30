@@ -1,3 +1,4 @@
+// 회원과 비회원의 문의 기록을 목록으로 표시한다.
 import { Link } from "react-router-dom";
 import SupportStatusBadge from "./SupportStatusBadge";
 import { supportTime } from "./supportView.mjs";

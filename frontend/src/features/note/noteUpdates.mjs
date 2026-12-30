@@ -1,3 +1,4 @@
+// 쪽지 변경 사항을 기존 목록과 상세 정보에 반영한다.
 // 리액션 응답을 기존 note 객체에 합쳐주는 함수
 export function mergeReactionSummary(note, summary) {
   if (!note) return note;

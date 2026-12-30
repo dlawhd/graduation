@@ -1,3 +1,4 @@
+/* 저금통 모양을 만드는 작업 공간과 도구를 배치한다. */
 /* 틀과 원본 입력을 같은 작업실로 배치한다. 캔버스는 하나만 유지해 크기 변경에도 그림/이력을 보존한다. */
 .studio-workspace { display: grid; gap: 18px; align-items: start; }
 .studio-intro { display: flex; flex-direction: column; }

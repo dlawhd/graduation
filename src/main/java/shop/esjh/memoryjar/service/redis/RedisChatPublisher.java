@@ -1,3 +1,4 @@
+// 현재 비활성화된 Redis 채팅 발행 코드를 참고용으로 보관한다.
 /*
 package com.example.demo.service.redis;
 

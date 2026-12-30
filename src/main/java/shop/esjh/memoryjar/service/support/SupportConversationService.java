@@ -1,3 +1,4 @@
+// 문의에 참여할 수 있는 사용자를 확인하고 대화 이력을 관리한다.
 package shop.esjh.memoryjar.service.support;
 
 import lombok.RequiredArgsConstructor;
@@ -77,6 +78,7 @@ public class SupportConversationService {
         userState.supportChanged(ticket);
         return SupportInquiryResponse.from(ticket, false, now);
     }
+    // 문의 내용과 대화를 상세 화면에 맞게 구성한다.
     public SupportInquiryResponse detail(SupportActor actor, Long id) {
         return SupportInquiryResponse.from(access.require(actor,id,false), actor.operator(), SupportInquiryPersistenceService.now());
     }
@@ -92,12 +94,14 @@ public class SupportConversationService {
         return new SupportDetailResponse(response,new SupportMessageResponse.MessagePage(items,rows.size()>20?items.get(19).messageId():null),
                 attachments.visible(id,now,PageRequest.of(0,SupportAttachmentPersistenceService.MAX_ATTACHMENTS_PER_INQUIRY)).stream().map(SupportAttachmentResponse::from).toList(), readThroughId);
     }
+    // 비회원 세션에서 접근 가능한 문의 목록을 반환한다.
     public SupportInquiryResponse.InquiryPage guestList(SupportActor actor, Long before) {
         if (actor.guestSessionId() == null) throw problem(HttpStatus.FORBIDDEN, "로그인 도움 문의만 조회할 수 있습니다.");
         var rows = inquiries.findByGuestSessionIdAndInquiryIdLessThanOrderByInquiryIdDesc(actor.guestSessionId(), cursor(before), PageRequest.of(0,13));
         var items = rows.stream().limit(12).map(i -> SupportInquiryResponse.from(i,false,SupportInquiryPersistenceService.now())).toList();
         return new SupportInquiryResponse.InquiryPage(items, rows.size()>12 ? items.get(11).inquiryId() : null);
     }
+    // 같은 문의의 대화를 페이지 단위로 조회한다.
     public SupportMessageResponse.MessagePage messages(SupportActor actor, Long id, Long before) {
         var i = access.require(actor,id,false); access.activeContent(i);
         var rows = messages.findByInquiryIdAndMessageIdLessThanOrderByMessageIdDesc(id,cursor(before),PageRequest.of(0,21));
@@ -133,6 +137,7 @@ public class SupportConversationService {
         userState.supportChanged(i);
         return SupportMessageResponse.from(message);
     }
+    // 문의 대화를 종료 상태로 전환한다.
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public SupportInquiryResponse resolve(SupportActor actor,Long id,boolean resolved) {
         var stateLimit = rates.lock("support-state:" + actor.scope());
@@ -147,6 +152,7 @@ public class SupportConversationService {
         userState.supportChanged(i);
         return SupportInquiryResponse.from(i,actor.operator(),now);
     }
+    // 이전 메시지를 이어 읽을 기준 번호를 정한다.
     private long cursor(Long before) { if (before!=null && before<=0) throw problem(HttpStatus.BAD_REQUEST,"조회 번호가 올바르지 않습니다."); return before==null?Long.MAX_VALUE:before; }
     /** 본문에 구분 문자가 있어도 혼동하지 않도록 각 값을 Base64로 묶어 요청 전체의 지문을 만든다. */
     private String fingerprint(SupportGeneralCreateRequest r) {
@@ -155,6 +161,7 @@ public class SupportConversationService {
                 .collect(java.util.stream.Collectors.joining("|"));
         return crypto.hash(encoded);
     }
+    // 화면 이동에 허용할 경로를 검사한다.
     private String safePath(String path) {
         return path!=null && Set.of("/","/jars","/jars/new","/jars/design/new","/help","/signup","/find-id","/find-password").contains(path) ? path : null;
     }

@@ -1,3 +1,4 @@
+// 개봉 조건을 확인하고 시각이 된 저금통의 개봉 처리를 요청하는 과정을 검증한다.
 package shop.esjh.memoryjar.service.jar;
 
 import shop.esjh.memoryjar.repository.jar.DueJar;
@@ -206,6 +207,7 @@ class JarOpenServiceTest {
         );
     }
 
+    // jarOpenService.openDueJars() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void fullBatchAdvancesPastFailedLastJarWithoutOffset() {
         var time = LocalDateTime.now().minusHours(1);

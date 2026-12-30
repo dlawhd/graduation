@@ -1,3 +1,4 @@
+// 업로드 용량과 건수 제한 동작을 확인한다.
 package shop.esjh.memoryjar.service.file;
 import java.time.*;import java.util.*;import java.util.concurrent.*;
 import org.junit.jupiter.api.*;
@@ -27,6 +28,7 @@ class FileUploadQuotaIntegrationTest extends AbstractMariaDbRepositoryTest {
   when(presigner.createPresignedUrl(any())).thenAnswer(call->{assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isFalse();return new FilePresignResponse("https://fixture.invalid/put","notes/"+UUID.randomUUID()+".png","/api/v1/files/pending",OffsetDateTime.now().plusMinutes(5));});}
  Long user(){return new TransactionTemplate(manager).execute(tx->{String id=UUID.randomUUID().toString();return saveUser(id,id+"@example.invalid","시험").getId();});}
  FilePresignRequest request(){return new FilePresignRequest(FilePurpose.NOTE,"photo.png","image/png",1024L);}
+ // PRESIGNED 상태를 다루는 경로를 확인한다.
  @Test void sameAccountConcurrentPresignsHaveThreeSuccessesAndOnly429Rejections()throws Exception{
   Long user=user();var pool=Executors.newFixedThreadPool(8);var start=new CountDownLatch(1);var results=new ArrayList<Future<Boolean>>();
   try{for(int i=0;i<12;i++)results.add(pool.submit(()->{start.await();try{files.createPresignedUrl(user,request());return true;}catch(ResponseStatusException limit){assertThat(limit.getStatusCode().value()).isEqualTo(429);return false;}}));
@@ -35,11 +37,13 @@ class FileUploadQuotaIntegrationTest extends AbstractMariaDbRepositoryTest {
      .allSatisfy(upload->assertThat(upload.getPublicUrl()).isEqualTo("/api/v1/files/uploads/"+upload.getId()+"/content"));
   }finally{start.countDown();pool.shutdownNow();}
  }
+ // e.getStatusCode() 결과가 기대값과 일치하는지 확인한다.
  @Test void pendingAndStoredByteLimitsAreIndependent(){Long first=user();properties.setMaxPendingUploads(1);files.createPresignedUrl(first,request());
   assertThatThrownBy(()->files.createPresignedUrl(first,request())).isInstanceOfSatisfying(ResponseStatusException.class,e->assertThat(e.getStatusCode().value()).isEqualTo(429));
   Long second=user();properties.setMaxPendingUploads(20);properties.setMaxAccountBytes(1500);files.createPresignedUrl(second,request());
   assertThatThrownBy(()->files.createPresignedUrl(second,request())).isInstanceOfSatisfying(ResponseStatusException.class,e->assertThat(e.getStatusCode().value()).isEqualTo(409));
  }
+ // e.getStatusCode() 결과가 기대값과 일치하는지 확인한다.
  @Test void expiredButUncleanedStagingStillReservesAccountBytes() {
   Long owner=user();properties.setMaxAccountBytes(1500);
   var ticket=files.createPresignedUrl(owner,request());

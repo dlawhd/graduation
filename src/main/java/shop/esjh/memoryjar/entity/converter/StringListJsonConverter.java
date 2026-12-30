@@ -1,3 +1,4 @@
+// 문자열 목록과 데이터베이스에 저장할 JSON을 서로 변환한다.
 package shop.esjh.memoryjar.entity.converter;
 
 import com.fasterxml.jackson.core.JsonProcessingException;

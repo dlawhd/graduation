@@ -1,3 +1,4 @@
+// 조회 성능 지표 집계 동작을 확인한다.
 package shop.esjh.memoryjar.monitoring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,6 +12,7 @@ import static org.assertj.core.api.Assertions.*;
 
 /** 조회 허용 경로·기본 꺼짐·보관 상한·개인정보·요청별 DB 집계 분리를 외부 통신 없이 확인한다. */
 class ReadDiagnosticsTest {
+    // LoginDiagnostics.beginDatabaseOperation() 결과가 기대값과 일치하는지 확인한다.
     @Test void readFlagIsSeparateFromExistingLoginFlagAndDisabledDoesNotReadGc() throws Exception {
         var off = new LoginDiagnostics(true, false, () -> { throw new AssertionError("GC must not be read"); });
         new LoginDiagnosticsFilter(off).doFilter(new MockHttpServletRequest("GET", "/api/v1/me"),
@@ -26,6 +28,7 @@ class ReadDiagnosticsTest {
         assertThat(readsOnly.snapshot().reads().recent()).hasSize(1);
     }
 
+    // 조회 경로만 분류하고 식별자와 검색 조건, 개인 정보는 남기지 않는다.
     @Test void exactGetRoutesAreClassifiedButIdsQueriesAndPrivateDataAreNotRetained() throws Exception {
         var diagnostics = new LoginDiagnostics(false, true);
         var filter = new LoginDiagnosticsFilter(diagnostics);
@@ -53,6 +56,7 @@ class ReadDiagnosticsTest {
         assertThat(diagnostics.snapshot().reads().completedCount()).isEqualTo(4);
     }
 
+    // timings.values() 결과가 기대값과 일치하는지 확인한다.
     @Test void databaseCountsAreAggregatedAndOldMeasurementCannotLeakIntoNextRequest() {
         var diagnostics = new LoginDiagnostics(false, true);
         var attempt = diagnostics.start(LoginDiagnostics.RequestKind.ME);
@@ -73,6 +77,7 @@ class ReadDiagnosticsTest {
         assertThat(LoginDiagnostics.beginDatabaseOperation()).isNull();
     }
 
+    // 빠른 조회나 로그인이 많아도 느린 조회와 실패 기록은 따로 제한해 보관한다.
     @Test void slowAndFailedReadRetentionIsBoundedAndIndependentOfFastReadsAndLogins() throws Exception {
         var diagnostics = new LoginDiagnostics(true, true);
         diagnostics.finish(diagnostics.start(), 200, true);
@@ -95,6 +100,7 @@ class ReadDiagnosticsTest {
         assertThatThrownBy(() -> diagnostics.snapshot().reads().slow().clear()).isInstanceOf(UnsupportedOperationException.class);
     }
 
+    // sample.responseStatus() 결과가 기대값과 일치하는지 확인한다.
     @Test void exceptionsRemainUnchangedAndThreadLocalIsRemovedAfterFailedRead() throws Exception {
         var diagnostics = new LoginDiagnostics(false, true);
         var original = new IllegalArgumentException("private-database-error");
@@ -110,6 +116,7 @@ class ReadDiagnosticsTest {
         assertThat(new ObjectMapper().writeValueAsString(sample)).doesNotContain("private-database-error");
     }
 
+    // 동시에 들어온 조회마다 DB 호출 횟수를 따로 집계한다.
     @Test void concurrentReadRequestsHaveSeparateDatabaseCounters() throws Exception {
         var diagnostics = new LoginDiagnostics(false, true);
         var workers = Executors.newFixedThreadPool(2);
@@ -121,6 +128,7 @@ class ReadDiagnosticsTest {
         } finally { workers.shutdownNow(); }
     }
 
+    // sample.database() 결과가 기대값과 일치하는지 확인한다.
     @Test void databaseTimingsBelongToTheInnermostStageWithoutDoubleCountingParents() {
         var diagnostics = new LoginDiagnostics(false, true);
         var attempt = diagnostics.start(LoginDiagnostics.RequestKind.ME);

@@ -1,3 +1,4 @@
+// 쪽지를 저장하고 개봉 여부와 작성자에 따라 읽을 수 있는 쪽지의 범위를 정하는 과정을 검증한다.
 package shop.esjh.memoryjar.service.note;
 
 import shop.esjh.memoryjar.dto.note.request.NoteAttachmentCreateRequest;
@@ -81,6 +82,7 @@ class NoteServiceTest {
     @Mock
     private NoteCommentRepository noteCommentRepository;
 
+    // 각 시험을 독립적으로 실행하도록 공통 준비 상태를 만든다.
     @BeforeEach
     void setUp() {
         // 가짜 Repository들을 넣어서 NoteService만 단독으로 테스트
@@ -104,6 +106,7 @@ class NoteServiceTest {
         lenient().when(noteCommentService.countComments(anyLong())).thenReturn(0L);
     }
 
+    // result.totalElements() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void lockedJarDoesNotExposePrivateContentThroughSearchCounts() {
         var jar = createJar(10L, LocalDateTime.now().plusDays(1), JarLockLevel.HIDDEN);
@@ -119,6 +122,7 @@ class NoteServiceTest {
         verifyNoMoreInteractions(noteRepository);
     }
 
+    // noteRepository 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void nonMemberCannotSearchNotes() {
         when(jarRepository.findByJarId(10L)).thenReturn(Optional.of(createJar(10L, LocalDateTime.now().minusDays(1), JarLockLevel.HIDDEN)));
@@ -127,6 +131,7 @@ class NoteServiceTest {
         verifyNoInteractions(noteRepository);
     }
 
+    // noteRepository 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void oversizedSearchAndInvalidPageAreRejectedBeforeQuery() {
         when(jarRepository.findByJarId(10L)).thenReturn(Optional.of(createJar(10L, LocalDateTime.now().plusDays(1), JarLockLevel.HIDDEN)));
@@ -339,6 +344,7 @@ class NoteServiceTest {
         assertThat(item.createdAt()).isEqualTo(OffsetDateTime.parse("2026-03-20T09:00:00+09:00"));
     }
 
+    // 개봉 쪽지 수를 세기 전에 저금통 참여 여부와 개봉 여부를 확인한다.
     @Test
     void countOpenedNotes_requiresMembershipAndOpeningBeforeCounting() {
         when(jarRepository.findByJarId(10L)).thenReturn(Optional.of(
@@ -354,6 +360,7 @@ class NoteServiceTest {
         verifyNoInteractions(noteAttachmentService, noteReactionService, noteCommentService);
     }
 
+    // 개봉 후 전체 쪽지와 내가 쓴 쪽지에 같은 반응과 댓글 수가 표시되는지 확인한다.
     @Test
     void listMyNotes_openJar_matchesAllNotesForReactionsAndComments() {
         var jar = createJar(10L, LocalDateTime.now().minusDays(1), JarLockLevel.HIDDEN);
@@ -833,6 +840,7 @@ class NoteServiceTest {
         verify(noteAttachmentService).getAttachmentsByNoteIds(List.of(101L));
     }
 
+    // item.previewContent() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void listPreviewKeepsExistingUtf16WhitespaceAndLongContentRules() {
         Jar jar = createJar(10L, LocalDateTime.now().minusDays(1), JarLockLevel.HIDDEN);

@@ -1,3 +1,4 @@
+// 저금통 속에 배치한 사진의 위치와 배율을 보관한다.
 package shop.esjh.memoryjar.entity.ai;
 
 import jakarta.persistence.Column;
@@ -37,5 +38,6 @@ public class JarPhotoFrame {
 
     /** Entity 자체가 아닌 읽기 전용 DTO 값으로 내보낸다. */
     public JarPhotoFrameValue toValue() { return new JarPhotoFrameValue(x, y, width, height, fit); }
+    // 사진 배치 값을 저장용 객체로 변환한다.
     public static JarPhotoFrameValue valueOf(JarPhotoFrame frame) { return frame == null ? null : frame.toValue(); }
 }

@@ -1,3 +1,4 @@
+// 개봉 장면에 쓸 저금통의 윤곽을 배경과 구분한다.
 import { openTextureSource } from "../../jarDesign/textureSource.mjs";
 
 /** 바깥과 연결된 거의 흰 배경만 찾는다. 눈·사진 내부의 흰 부분은 지우지 않으며 원본 파일도 변경하지 않는다. */
@@ -11,6 +12,7 @@ export function foregroundAlpha(rgba, width, height) {
   for (let y = 1; y < height - 1; y++) { border.push(y * width); if (width > 1) border.push(y * width + width - 1); }
   const plainBorder = border.filter(nearWhite).length / border.length >= .94;
   let read = 0, write = 0;
+  // 투명하거나 테두리와 이어진 흰 픽셀을 배경 탐색 대기열에 넣는다.
   const add = index => {
     if (!background[index] && (rgba[index * 4 + 3] < 20 || plainBorder && nearWhite(index))) {
       background[index] = 1; queue[write++] = index;

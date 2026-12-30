@@ -1,3 +1,4 @@
+// 작성 중인 쪽지와 첨부를 브라우저에 임시 저장한다.
 const DB_NAME = "memoryjar-private-note-drafts";
 const DB_VERSION = 1;
 let database;
@@ -8,6 +9,7 @@ export function noteDraftScope(userId, jarId) {
   return valid(userId) && valid(jarId) ? `${userId}:${jarId}` : null;
 }
 
+// 초안을 보관할 브라우저 데이터베이스를 연다.
 function openDatabase() {
   if (!globalThis.indexedDB) return Promise.reject(new Error("이 브라우저에서는 초안 저장을 사용할 수 없어요."));
   if (!database) database = new Promise((resolve, reject) => {
@@ -34,6 +36,7 @@ export function draftSnapshot(form, attempt) {
     form: {
       title: form.title, content: form.content, noteDate: form.noteDate,
       location: form.location, tagsText: form.tagsText,
+      // 쪽지 초안에 보관할 첨부 목록을 구성한다.
       attachments: (form.attachments || []).map(attachment => {
         const { clientId, s3Key, contentType, size, fileName, lastModified, caption, uploadedAt, pending } = attachment;
         return { clientId, s3Key, contentType, size, fileName, lastModified, caption, uploadedAt, pending };
@@ -44,6 +47,7 @@ export function draftSnapshot(form, attempt) {
   };
 }
 
+// 이어 쓸 쪽지 초안이 남았는지 확인한다.
 export function hasNoteDraft(form) {
   return Boolean(form && [form.title, form.content, form.noteDate, form.location, form.tagsText].some(value => String(value || "").length)
     || form?.attachments?.length);
@@ -55,6 +59,7 @@ export function recoverableSubmission(attempt, payloadKey, attachments) {
     ? { key: attempt.key, id: attempt.id } : null;
 }
 
+// 브라우저에 저장한 쪽지 초안을 읽는다.
 export async function readNoteDraft(scope) {
   if (!scope) return null;
   const db = await openDatabase();

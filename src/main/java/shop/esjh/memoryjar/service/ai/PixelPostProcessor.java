@@ -1,3 +1,4 @@
+// 이미지의 크기와 색상 수를 조절해 도트 그림으로 변환한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.springframework.stereotype.Component;
@@ -46,6 +47,7 @@ public class PixelPostProcessor {
         return writePng(enlarged);
     }
 
+    // 입력 이미지를 읽고 예상한 해상도인지 확인한다.
     private BufferedImage decodeExpectedSource(byte[] imageBytes) {
         if (imageBytes == null || imageBytes.length == 0) {
             throw invalidImage("PIXEL 후처리할 이미지가 없습니다.");
@@ -68,6 +70,7 @@ public class PixelPostProcessor {
         }
     }
 
+    // 투명 영역을 흰 배경과 합성한다.
     private BufferedImage compositeOnWhite(BufferedImage source) {
         BufferedImage opaque = new BufferedImage(source.getWidth(), source.getHeight(), BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = opaque.createGraphics();
@@ -81,6 +84,7 @@ public class PixelPostProcessor {
         }
     }
 
+    // 이웃한 픽셀 색을 보간해 크기를 바꾼다.
     private BufferedImage resizeBilinear(BufferedImage source, int width, int height) {
         BufferedImage resized = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = resized.createGraphics();
@@ -95,6 +99,7 @@ public class PixelPostProcessor {
         }
     }
 
+    // 각 픽셀을 팔레트에서 가까운 색으로 바꾼다.
     private BufferedImage quantizeToPalette(BufferedImage source, int maxColors) {
         Map<Integer, Integer> frequencies = new HashMap<>();
         for (int y = 0; y < source.getHeight(); y++) {
@@ -122,6 +127,7 @@ public class PixelPostProcessor {
         return quantized;
     }
 
+    // 색상 분포를 나누어 대표 색상표를 만든다.
     private List<Integer> buildMedianCutPalette(List<ColorFrequency> colors, int maxColors) {
         List<ColorBox> boxes = new ArrayList<>();
         boxes.add(new ColorBox(colors));
@@ -145,6 +151,7 @@ public class PixelPostProcessor {
         return boxes.stream().map(ColorBox::weightedAverage).toList();
     }
 
+    // 팔레트에서 원래 색과 가장 가까운 색을 찾는다.
     private int nearestPaletteColor(int sourceRgb, List<Integer> palette) {
         int red = red(sourceRgb);
         int green = green(sourceRgb);
@@ -166,6 +173,7 @@ public class PixelPostProcessor {
         return closest;
     }
 
+    // 도트 경계가 흐려지지 않게 가장 가까운 픽셀을 복사한다.
     private BufferedImage resizeNearestNeighbor(BufferedImage source, int width, int height) {
         BufferedImage resized = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = resized.createGraphics();
@@ -180,6 +188,7 @@ public class PixelPostProcessor {
         }
     }
 
+    // 처리한 도트 이미지를 PNG로 저장한다.
     private byte[] writePng(BufferedImage image) {
         try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             if (!ImageIO.write(image, "png", output)) {
@@ -191,22 +200,27 @@ public class PixelPostProcessor {
         }
     }
 
+    // 처리할 수 없는 이미지 오류를 만든다.
     private InvalidPixelPostprocessException invalidImage(String message) {
         return new InvalidPixelPostprocessException(message);
     }
 
+    // 이미지 처리 오류를 원인과 함께 전달한다.
     private InvalidPixelPostprocessException invalidImage(String message, Throwable cause) {
         return new InvalidPixelPostprocessException(message, cause);
     }
 
+    // 빨간색 성분을 추출한다.
     private static int red(int rgb) {
         return (rgb >>> 16) & 0xFF;
     }
 
+    // 녹색 성분을 추출한다.
     private static int green(int rgb) {
         return (rgb >>> 8) & 0xFF;
     }
 
+    // 파란색 성분을 추출한다.
     private static int blue(int rgb) {
         return rgb & 0xFF;
     }
@@ -222,7 +236,9 @@ public class PixelPostProcessor {
         }
     }
 
+    // 대표 색 계산에 사용할 색상별 빈도를 나타낸다.
     private record ColorFrequency(int rgb, int count) {
+        // 지정한 색상 채널 값을 읽는다.
         private int component(int channel) {
             return switch (channel) {
                 case 0 -> red(rgb);
@@ -254,22 +270,27 @@ public class PixelPostProcessor {
             this.population = total;
         }
 
+        // 색상 묶음을 더 나눌 수 있는지 확인한다.
         private boolean canSplit() {
             return colors.size() > 1 && largestChannelRange() > 0;
         }
 
+        // 가장 넓게 분포한 채널의 값 범위를 계산한다.
         private int largestChannelRange() {
             return Math.max(maximum[0] - minimum[0], Math.max(maximum[1] - minimum[1], maximum[2] - minimum[2]));
         }
 
+        // 해당 색 묶음에 포함된 픽셀 수를 구한다.
         private int population() {
             return population;
         }
 
+        // 서로 다른 색의 개수를 구한다.
         private int colorCount() {
             return colors.size();
         }
 
+        // 픽셀 수를 반영한 중앙값을 기준으로 묶음을 나눈다.
         private List<ColorBox> splitAtWeightedMedian() {
             int channel = widestChannel();
             List<ColorFrequency> sorted = new ArrayList<>(colors);
@@ -292,6 +313,7 @@ public class PixelPostProcessor {
                     new ColorBox(sorted.subList(splitIndex, sorted.size())));
         }
 
+        // 값의 차이가 가장 큰 색상 채널을 찾는다.
         private int widestChannel() {
             int channel = 0;
             for (int candidate = 1; candidate < 3; candidate++) {
@@ -302,6 +324,7 @@ public class PixelPostProcessor {
             return channel;
         }
 
+        // 색상별 픽셀 수를 가중치로 대표 색을 계산한다.
         private int weightedAverage() {
             long redTotal = 0;
             long greenTotal = 0;

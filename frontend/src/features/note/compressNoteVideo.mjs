@@ -1,3 +1,4 @@
+// 업로드 제한을 넘는 쪽지 영상을 브라우저에서 압축한다.
 import {
   MP4, QTFF, WEBM, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat,
   Output, WebMOutputFormat, canEncodeAudio, canEncodeVideo,

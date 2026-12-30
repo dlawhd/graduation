@@ -1,3 +1,4 @@
+// 임시 업로드 주소 발급 요청에 필요한 입력값을 담는다.
 package shop.esjh.memoryjar.dto.file.request;
 
 import shop.esjh.memoryjar.enums.file.FilePurpose;

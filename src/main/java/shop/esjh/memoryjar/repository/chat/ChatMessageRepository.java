@@ -1,3 +1,4 @@
+// 저금통 안에서 주고받은 메시지 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository.chat;
 
 import shop.esjh.memoryjar.entity.chat.ChatMessage;

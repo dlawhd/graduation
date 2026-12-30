@@ -1,3 +1,4 @@
+// 초안에서 선택한 디자인을 서버에 저장할 요청값을 담는다.
 package shop.esjh.memoryjar.dto.ai.request;
 
 import jakarta.validation.constraints.NotNull;

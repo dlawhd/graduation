@@ -1,3 +1,4 @@
+// 내 프로필 수정 요청에 필요한 입력값을 담는다.
 package shop.esjh.memoryjar.dto.request;
 
 import jakarta.validation.constraints.NotBlank;

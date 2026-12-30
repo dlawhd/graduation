@@ -1,3 +1,4 @@
+// 로그인/저장 API 호출 없이 실제 사진 배치 UI와 키보드 조작을 확인한다.
 import React from "react";
 import {createRoot} from "react-dom/client";
 import "../src/index.css";

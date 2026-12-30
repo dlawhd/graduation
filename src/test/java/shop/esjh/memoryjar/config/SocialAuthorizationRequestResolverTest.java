@@ -1,3 +1,4 @@
+// SocialAuthorizationRequestResolver의 동작을 확인한다.
 package shop.esjh.memoryjar.config;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class SocialAuthorizationRequestResolverTest {
 
+    // result.getState() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void linkStateIsIncludedInTheActualProviderRedirect() {
         var path = "/oauth2/authorization/google";

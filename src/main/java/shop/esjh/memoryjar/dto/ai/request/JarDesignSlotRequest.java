@@ -1,3 +1,4 @@
+// 사용자가 조정한 투입구 설정을 전달한다.
 package shop.esjh.memoryjar.dto.ai.request;
 
 import jakarta.validation.constraints.NotNull;

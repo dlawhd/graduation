@@ -1,3 +1,4 @@
+// 로그인한 회원의 프로필 요청을 받아 서비스에 전달하고 결과를 응답한다.
 package shop.esjh.memoryjar.controller;
 
 import jakarta.validation.Valid;

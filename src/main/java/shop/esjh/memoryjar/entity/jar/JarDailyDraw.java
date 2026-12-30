@@ -1,3 +1,4 @@
+// 회원별 오늘의 추억 뽑기 정보를 관리한다.
 package shop.esjh.memoryjar.entity.jar;
 
 import shop.esjh.memoryjar.entity.BaseEntity;

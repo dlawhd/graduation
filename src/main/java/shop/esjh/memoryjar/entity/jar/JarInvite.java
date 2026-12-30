@@ -1,3 +1,4 @@
+// 저금통 초대코드와 사용 기한 정보를 관리한다.
 package shop.esjh.memoryjar.entity.jar;
 
 import shop.esjh.memoryjar.entity.User;
@@ -75,24 +76,29 @@ public class JarInvite {
         this.usedCount = 0;
     }
 
+    // 초대 유효 시간이 지났는지 확인한다.
     public boolean isExpired(LocalDateTime now) {
 
         // 현재 시간이 만료 시각과 같거나, 만료 시각보다 뒤라면 만료로 본다.
         return now.isEqual(this.expiresAt) || now.isAfter(this.expiresAt);
     }
 
+    // 발급 후 폐기된 코드인지 확인한다.
     public boolean isRevoked() {
         return this.revokedAt != null;
     }
 
+    // 허용된 사용 횟수를 모두 소진했는지 확인한다.
     public boolean isExhausted() {
         return this.usedCount >= this.maxUses;
     }
 
+    // 만료, 폐기, 사용 횟수를 종합해 초대 가능 여부를 판단한다.
     public boolean isAvailable(LocalDateTime now) {
         return !isExpired(now) && !isRevoked() && !isExhausted();
     }
 
+    // 초대가 사용된 횟수를 한 번 늘린다.
     public void increaseUsedCount() {
         if (isExhausted()) {
             throw new IllegalStateException("이미 최대 사용 횟수를 모두 사용한 초대장이야.");
@@ -100,6 +106,7 @@ public class JarInvite {
         this.usedCount++;
     }
 
+    // 추가 참여를 막도록 초대코드를 폐기한다.
     public void revoke() {
         this.revokedAt = LocalDateTime.now(KST);
     }

@@ -1,3 +1,4 @@
+// 격리 진단에서만 요청 10개 중 1개에 기존 상세 계측을 붙여 관찰 자체의 CPU·GC 비용을 제한한다.
 package shop.esjh.memoryjar.monitoring;
 
 import java.util.concurrent.atomic.AtomicLong;

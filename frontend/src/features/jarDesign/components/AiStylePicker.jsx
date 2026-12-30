@@ -1,3 +1,4 @@
+// AI 이미지 생성에 사용할 스타일을 미리 보고 선택하게 한다.
 import { useRef } from "react";
 import { AI_STYLE_PREVIEWS } from "../aiStylePreviews.mjs";
 import "../aiStudio.css";
@@ -6,6 +7,7 @@ import "../aiStudio.css";
 export default function AiStylePicker({ value, onChange, disabled = false }) {
   const strip = useRef(null);
   const current = AI_STYLE_PREVIEWS.find(style => style.id === value);
+  // 키보드 입력에 따라 스타일 선택 위치를 바꾼다.
   function move(direction) {
     strip.current.scrollBy({ left: direction * strip.current.clientWidth * .8, behavior: "auto" });
   }

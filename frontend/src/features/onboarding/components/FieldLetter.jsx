@@ -1,3 +1,4 @@
+// 기능을 처음 사용할 때 편지 형태로 안내를 표시한다.
 import { useContext, useEffect, useRef, useState } from "react";
 import { deviceStorage } from "../../../browserStorage.mjs";
 import { ONBOARDING_TUTORIAL_KEY } from "../../../api/onboardingApi";
@@ -26,10 +27,12 @@ export default function FieldLetter({ topic, children, rotated = false, force = 
   return <Letter key={storageKey} storageKey={storageKey} topic={topic} rotated={rotated} replay={replay}>{children}</Letter>;
 }
 
+// 단계별 안내를 편지 모양으로 표시한다.
 function Letter({ storageKey, topic, children, rotated, replay }) {
   const [visible, setVisible] = useState(() => replay || !deviceStorage.getItem(storageKey));
   const card = useRef(null);
   const passive = topic === "turn";
+  // 화면 상태가 달라지면 이전에 예약한 타이머를 정리한다.
   useEffect(() => {
     if (!visible || (passive && !rotated)) return;
     // 다른 단계로 바로 이동하거나 화면 밖에서 준비만 된 경우 읽음으로 남기지 않는다.

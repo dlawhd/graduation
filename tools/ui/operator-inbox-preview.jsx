@@ -1,3 +1,4 @@
+// 운영 API에 연결하지 않는 화면 비교용 데이터다.
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
@@ -38,6 +39,7 @@ function Preview() {
     if (variant === "split") setSelectedId(items.find(item => !value || item.status === value)?.inquiryId ?? null);
   }
   function choose(item) { setSelectedId(item.inquiryId); setReply(""); setNotice(""); }
+  // 예시 문의의 처리 상태를 바꾼다.
   function updateStatus(next) {
     setItems(previous => previous.map(item => item.inquiryId === selectedId ? { ...item, status: next } : item));
     setNotice("예시 화면에 반영했어요. 실제 문의는 변경되지 않아요.");

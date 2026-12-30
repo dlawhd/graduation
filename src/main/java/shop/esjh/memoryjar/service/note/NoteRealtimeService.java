@@ -1,3 +1,4 @@
+// 쪽지와 댓글, 반응이 바뀌면 구독자에게 변경 소식을 보낸다.
 package shop.esjh.memoryjar.service.note;
 
 import shop.esjh.memoryjar.service.BestEffortDelivery;

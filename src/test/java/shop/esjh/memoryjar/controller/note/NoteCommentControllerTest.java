@@ -1,3 +1,4 @@
+// NoteCommentController의 동작을 확인한다.
 package shop.esjh.memoryjar.controller.note;
 
 import shop.esjh.memoryjar.auth.OAuth2SuccessHandler;

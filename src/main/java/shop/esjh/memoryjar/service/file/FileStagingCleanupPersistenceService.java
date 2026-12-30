@@ -1,3 +1,4 @@
+// 임시 파일 삭제 대상의 조회와 처리 결과 기록을 맡는다.
 package shop.esjh.memoryjar.service.file;
 
 import java.time.LocalDateTime;
@@ -14,6 +15,7 @@ public class FileStagingCleanupPersistenceService {
 
     public FileStagingCleanupPersistenceService(FileUploadRepository uploads) { this.uploads = uploads; }
 
+    // 정리 시각이 된 임시 파일을 조회한다.
     @Transactional(readOnly = true)
     public List<Long> findDue(LocalDateTime now) { return uploads.findStagingCleanupIds(now); }
 
@@ -25,6 +27,7 @@ public class FileStagingCleanupPersistenceService {
         return key;
     }
 
+    // 임시 파일 삭제 완료를 기록한다.
     @Transactional
     public void markCleaned(Long id, LocalDateTime now) { uploads.markStagingCleaned(id, now); }
 }

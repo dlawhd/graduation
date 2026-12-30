@@ -1,3 +1,4 @@
+// 실제 문의 화면에 합성 문의를 공급하고 외부 연결은 차단한다.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
 const { base } = require("./test-server.cjs");

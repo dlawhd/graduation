@@ -1,3 +1,4 @@
+// AiPromptComparisonTool의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -61,6 +62,7 @@ class AiPromptComparisonToolTest {
         }
     }
 
+    // 지원하는 기존 모델과 정사각형 크기만 설정할 수 있다.
     @Test
     void configurationAcceptsOnlyExistingSupportedModelAndSquareDimensions() {
         var env = configuredEnvironment();
@@ -74,6 +76,7 @@ class AiPromptComparisonToolTest {
         assertThatThrownBy(() -> AiPromptComparisonTool.providerConfiguration(env)).isInstanceOf(IllegalArgumentException.class);
     }
 
+    // 인증 정보가 없으면 외부 요청 전에 중단한다.
     @ParameterizedTest
     @ValueSource(strings = {"APP_AI_CLOUDFLARE_ACCOUNT_ID", "APP_AI_CLOUDFLARE_API_TOKEN"})
     void missingAuthenticationFailsBeforeAnyExternalRequest(String key) {
@@ -107,6 +110,7 @@ class AiPromptComparisonToolTest {
         assertThat(observer.ray).isEqualTo("abc123-ICN");
     }
 
+    // body.readAllBytes() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void errorCaptureIsBoundedAndMalformedBodyIsNotPrinted() throws Exception {
         byte[] enormous = new byte[AiPromptComparisonTool.MAX_ERROR_BYTES * 2];
@@ -119,6 +123,7 @@ class AiPromptComparisonToolTest {
         assertThat(captured.get()).hasSize(AiPromptComparisonTool.MAX_ERROR_BYTES + 1);
     }
 
+    // body.readAllBytes() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void successBodyIsNotCopiedIntoPrivateErrorFile() throws Exception {
         AtomicReference<byte[]> captured = new AtomicReference<>();

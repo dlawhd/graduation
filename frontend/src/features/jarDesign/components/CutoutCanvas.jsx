@@ -1,3 +1,4 @@
+// 배경 제거 경로를 그리며 확대와 화면 이동 입력을 받는다.
 import {useEffect, useRef, useState} from "react";
 import {cutoutPointAtPointer, shouldAppendCutoutPoint, CUTOUT_MAX_POINTS_PER_REGION} from "../cutoutGeometry.mjs";
 
@@ -11,6 +12,7 @@ function zoom(view, factor, from={x:.5,y:.5}, to=from) {
   return {z,x:offset("x"),y:offset("y")};
 }
 
+// 두 손가락 사이의 거리에 맞춰 배율을 바꾼다.
 function pinch(pointers) {
   const [a,b] = pointers.values();
   return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.max(.001,Math.hypot(a.x-b.x,a.y-b.y))};
@@ -26,6 +28,7 @@ export default function CutoutCanvas({children,enabled,tool,regions,points,onUnd
   const [pan,setPan] = useState(false);
   const moving = pan && view.z > 1;
   const free = tool === "FREEHAND";
+  // wheel 이벤트에 맞춰 화면 상태를 갱신한다.
   useEffect(() => {
     if (!enabled) {
       pointers.current.clear();
@@ -35,6 +38,7 @@ export default function CutoutCanvas({children,enabled,tool,regions,points,onUnd
       return;
     }
     const el = frame.current;
+    // 마우스 휠로 확대하거나 축소한다.
     function wheel(event) {
       if (event.ctrlKey || event.metaKey) return;
       event.preventDefault();
@@ -46,9 +50,11 @@ export default function CutoutCanvas({children,enabled,tool,regions,points,onUnd
     return () => el.removeEventListener("wheel",wheel);
   },[enabled]);
 
+  // 화면에서 누른 지점을 편집 좌표로 바꾼다.
   function at(event,ref=frame) {
     return cutoutPointAtPointer(event.clientX,event.clientY,ref.current.getBoundingClientRect());
   }
+  // 경로 입력 또는 화면 이동을 시작한다.
   function start(e) {
     if (!enabled || e.button !== 0 || pointers.current.size >= 2) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -63,6 +69,7 @@ export default function CutoutCanvas({children,enabled,tool,regions,points,onUnd
       onLive(gesture.current.stroke);
     } else gesture.current = {tap:true};
   }
+  // 포인터를 따라 선택 경로나 화면 위치를 갱신한다.
   function move(e) {
     const g = gesture.current;
     if (!g || !pointers.current.has(e.pointerId)) return;
@@ -81,6 +88,7 @@ export default function CutoutCanvas({children,enabled,tool,regions,points,onUnd
       onLive(g.stroke);
     }
   }
+  // 현재 포인터 조작을 끝낸다.
   function end(e) {
     if (!pointers.current.delete(e.pointerId)) return;
     const g = gesture.current;
@@ -97,6 +105,7 @@ export default function CutoutCanvas({children,enabled,tool,regions,points,onUnd
   }
   const [cursor, setCursor] = useState({ x: .5, y: .5 });
   const [keyboard, setKeyboard] = useState(false);
+  // 키보드로 편집 위치를 옮긴다.
   function moveCursor(event) {
     if (!enabled || free || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === "Backspace") { event.preventDefault(); onUndo(); return; }

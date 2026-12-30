@@ -1,3 +1,4 @@
+// 개봉 조건을 확인하고 시각이 된 저금통의 개봉 처리를 요청한다.
 package shop.esjh.memoryjar.service.jar;
 
 import shop.esjh.memoryjar.repository.jar.DueJar;

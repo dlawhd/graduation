@@ -1,3 +1,4 @@
+// 문의에 파일을 첨부하고 미리보기와 만료 파일 정리를 처리한다.
 package shop.esjh.memoryjar.service.support;
 
 import lombok.RequiredArgsConstructor;
@@ -65,6 +66,7 @@ public class SupportAttachmentService {
             }
         } finally { imageSlots.release(); }
     }
+    // 첨부 미리보기 데이터를 불러온다.
     public JarAiGenerationPreviewResponse preview(SupportActor actor,Long inquiryId,Long id) {
         var target=persistence.preview(actor,inquiryId,id);var now=SupportInquiryPersistenceService.now();
         long seconds=Math.min(60,Duration.between(now,target.expiresAt()).getSeconds());
@@ -73,6 +75,7 @@ public class SupportAttachmentService {
                 .getObjectRequest(GetObjectRequest.builder().bucket(storage.getBucket()).key(target.key()).build()).build());
         return new JarAiGenerationPreviewResponse(signed.url().toString(),now.plusSeconds(seconds).atOffset(ZoneOffset.ofHours(9)));
     }
+    // 보관 기한을 넘긴 첨부를 정리한다.
     public void cleanup() {
         var now=SupportInquiryPersistenceService.now();
         for (Long id:attachments.cleanupIds(now,now.minusMinutes(10),PageRequest.of(0,50))) {

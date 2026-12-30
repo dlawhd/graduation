@@ -1,3 +1,4 @@
+// 외부 이미지 생성 과정과 분리해 작업 상태와 결과를 DB에 기록한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.springframework.http.HttpStatus;
@@ -145,6 +146,7 @@ public class JarAiGenerationPersistenceService {
                         && key.equals(g.getCandidateUploadS3Key())).isPresent();
     }
 
+    // 실패한 이미지 후보의 정리 완료를 기록한다.
     @Transactional
     public void markFailedCandidateCleaned(Long draftId, Long generationId, String key) {
         draftRepository.findByDraftIdForUpdate(draftId).orElseThrow();

@@ -1,3 +1,4 @@
+// 원본을 AI 모델에 전달할 입력 이미지로 가공한다.
 package shop.esjh.memoryjar.service.ai;
 
 import java.awt.Color;

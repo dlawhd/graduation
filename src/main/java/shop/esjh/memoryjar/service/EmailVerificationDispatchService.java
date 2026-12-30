@@ -1,3 +1,4 @@
+// 인증번호 발급과 메일 발송 절차를 연결한다.
 package shop.esjh.memoryjar.service;
 
 import org.springframework.stereotype.Service;

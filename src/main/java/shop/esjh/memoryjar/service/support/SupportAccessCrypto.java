@@ -1,3 +1,4 @@
+// 비회원 문의를 다시 찾을 인증 토큰과 확인용 해시를 만든다.
 package shop.esjh.memoryjar.service.support;
 
 import javax.crypto.Mac;
@@ -17,11 +18,14 @@ public class SupportAccessCrypto {
         if (secret == null || secret.length() < 32) throw new IllegalArgumentException("문의 접근 암호화 설정이 필요합니다.");
         this.secret = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }
+    // 비회원 문의를 식별할 임의 토큰을 만든다.
     public String newToken() { byte[] bytes = new byte[32]; random.nextBytes(bytes); return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes); }
+    // 토큰 원문과 대조할 해시를 계산한다.
     public String hash(String token) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8))); }
         catch (NoSuchAlgorithmException e) { throw new IllegalStateException("문의 접근 암호화 실패"); }
     }
+    // 비공개 식별에 사용할 키를 구성한다.
     public String privateKey(String value) {
         try { Mac mac = Mac.getInstance("HmacSHA256"); mac.init(secret);
             return HexFormat.of().formatHex(mac.doFinal(("SUPPORT_RATE_V1|" + value).getBytes(StandardCharsets.UTF_8)));

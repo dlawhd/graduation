@@ -1,3 +1,4 @@
+// 회원이 새 문의를 작성하고 접수 결과를 확인하게 한다.
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import SupportComposer from "../features/support/SupportComposer";
 import { supportContextFromSearch } from "../features/support/supportContext.mjs";

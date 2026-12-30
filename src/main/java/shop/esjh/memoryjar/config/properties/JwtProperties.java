@@ -1,3 +1,4 @@
+// 로그인 토큰의 발급과 만료에 필요한 설정을 읽는다.
 package shop.esjh.memoryjar.config.properties;
 
 import lombok.Getter;

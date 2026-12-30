@@ -1,3 +1,4 @@
+// 생성 후보의 상태 변경을 구독자에게 전달한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.slf4j.Logger;

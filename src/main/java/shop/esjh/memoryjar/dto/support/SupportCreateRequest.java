@@ -1,3 +1,4 @@
+// 디자인 관련 문의를 작성할 때 필요한 입력과 동의 정보를 받는다.
 package shop.esjh.memoryjar.dto.support;
 
 import jakarta.validation.constraints.*;

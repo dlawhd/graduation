@@ -54,6 +54,7 @@ def summarize(folder):
             raise ValueError('Only metrics may enter the stored summary')
         return raw['metrics']
 
+    # 해당 측정 구간에 포함되는 자원 기록을 찾는다.
     def resources_for(phase):
         sampled = {}
         for suffix, label in [('runner', 'application'), ('db', 'database'), (phase, 'loadGenerator')]:

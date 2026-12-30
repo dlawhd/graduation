@@ -1,3 +1,4 @@
+// 그림판의 윤곽과 입체 좌표 사이의 변환을 계산한다.
 import { customJarBody, customContainWindow } from "./customJarBody.mjs";
 import { insetBodyContours } from "./bodyContours.mjs";
 
@@ -21,6 +22,7 @@ export function bodyDomeDepth(progress) {
   return BODY_3D_EDGE_DEPTH/2+(BODY_3D_DEPTH-BODY_3D_EDGE_DEPTH)/2*Math.sin(t*Math.PI/2);
 }
 
+// 그림판의 점을 입체 모형 좌표로 변환한다.
 export function bodyWorldPoint(point) {
   return { x: (point.x - .5) * 2, y: (.5 - point.y) * 2 };
 }
@@ -51,6 +53,7 @@ function roundedOutline(points) {
   return result;
 }
 
+// 윤곽의 교차 지점을 계산한다.
 function crossing(a,b,c,d) {
   if(Math.max(a.x,b.x)<Math.min(c.x,d.x) || Math.max(c.x,d.x)<Math.min(a.x,b.x)
     || Math.max(a.y,b.y)<Math.min(c.y,d.y) || Math.max(c.y,d.y)<Math.min(a.y,b.y)) return false;
@@ -90,6 +93,7 @@ export function body3DContainWindow(profile,frame) {
 
 /** 양쪽 축으로 계속 돌릴 수 있게 각도만 한 바퀴 안으로 정규화한다. 비정상 입력은 정면으로 복구한다. */
 export function bodyRotation(yaw, pitch) {
+  // 계속 회전해도 각도가 지나치게 커지지 않도록 한 바퀴 범위로 맞춘다.
   const wrap = value => {
     if (!Number.isFinite(value)) return 0;
     // ±π에서 멈추지 않고 같은 방향으로 이어진다. 반복 조작으로 각도가 커져 정밀도가 줄어드는 것도 막는다.
@@ -141,6 +145,7 @@ export function canExtrudeHollowBody(body) {
   const contours=body.photoContours||[body.photoOutline];
   if(!contours.length||contours.some(p=>p.length<3)) return false;
   const cross = (a,b,c) => (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  // 주어진 점이 대상 영역 안에 있는지 판별한다.
   const inside = p => {
     let result = false;
     for (let i=0,j=outer.length-1;i<outer.length;j=i++) {

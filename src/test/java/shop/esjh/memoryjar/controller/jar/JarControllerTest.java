@@ -1,3 +1,4 @@
+// JarController의 동작을 확인한다.
 package shop.esjh.memoryjar.controller.jar;
 
 import shop.esjh.memoryjar.dto.jar.request.*;
@@ -61,6 +62,7 @@ class JarControllerTest {
     @MockitoBean
     private JwtTokenProvider jwtTokenProvider;
 
+    // 즐겨찾기에 지정한 최종 상태를 검증하고 로그인한 사용자에게 적용한다.
     @Test
     void favoriteValidatesFinalValueAndUsesAuthenticatedUser() throws Exception {
         var auth = new TestingAuthenticationToken(Map.of("userId",1L),null,"ROLE_USER");
@@ -75,6 +77,7 @@ class JarControllerTest {
         verifyNoInteractions(jarService);
     }
 
+    // 페이지를 나누기 전에 검색어와 상태, 즐겨찾기 조건을 전달한다.
     @Test
     void shelfForwardsSearchStateAndFavoritesBeforePagination() throws Exception {
         var auth = new TestingAuthenticationToken(Map.of("userId",1L),null,"ROLE_USER");

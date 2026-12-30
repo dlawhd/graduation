@@ -1,3 +1,4 @@
+// JarAnimalV41 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.flywaydb.core.Flyway;
@@ -15,6 +16,7 @@ class JarAnimalV41MigrationTest {
     @Container static final MariaDBContainer<?> database = new MariaDBContainer<>("mariadb:10.11")
             .withDatabaseName("animal_body_test").withUsername("test").withPassword("test");
 
+    // 기존 디자인을 다시 쓰지 않고 외형 목록을 확장한다.
     @Test void expandsCatalogWithoutRewritingExistingDesign() throws Exception {
         migrate("40");
         try (var connection=database.createConnection(""); var sql=connection.createStatement()) {

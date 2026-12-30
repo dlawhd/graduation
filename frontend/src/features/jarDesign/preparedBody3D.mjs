@@ -1,3 +1,4 @@
+// 미리 준비된 저금통 도면을 입체 모형으로 변환한다.
 import {photoFrameStyle} from "./photoFraming.mjs";
 import {SELECTABLE_JAR_BODIES} from "./jarBodies.mjs";
 import {canExtrudeHollowBody} from "./body3DGeometry.mjs";

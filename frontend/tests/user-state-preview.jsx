@@ -1,3 +1,4 @@
+// 실제 화면을 합성 데이터·가짜 브로커로 검증한다.
 import React,{useEffect} from "react";
 import {createRoot} from "react-dom/client";
 import {MemoryRouter,Route,Routes,Link} from "react-router-dom";

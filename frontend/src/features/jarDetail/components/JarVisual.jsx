@@ -1,3 +1,4 @@
+// 저장된 디자인에 맞춰 저금통의 실제 모습을 표시한다.
 import { useEffect, useRef, useState } from "react";
 import { ROLE_LABEL } from "../constants/jarDetailLabels";
 import {

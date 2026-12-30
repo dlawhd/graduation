@@ -1,3 +1,4 @@
+# 운영 환경에 적용할 연결과 인증 설정을 지정한다.
 server:
   servlet:
     session:

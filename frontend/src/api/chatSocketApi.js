@@ -1,3 +1,4 @@
+// 공유 중인 실시간 연결에서 채팅 메시지의 발신과 구독을 처리한다.
 /*
  * chatSocketApi.js 역할
  *
@@ -14,6 +15,7 @@ export function subscribeChatSocket({
     destination:
       `/topic/jars/${jarId}/chat`,
 
+    // 구독한 채널에서 받은 메시지를 화면에 전달한다.
     onMessage: (message) => {
       try {
         const receivedMessage = JSON.parse(

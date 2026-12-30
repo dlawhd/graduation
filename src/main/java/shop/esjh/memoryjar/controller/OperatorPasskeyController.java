@@ -1,3 +1,4 @@
+// 운영자 패스키 인증 요청을 받아 서비스에 전달하고 결과를 응답한다.
 package shop.esjh.memoryjar.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,11 +37,13 @@ public class OperatorPasskeyController {
         this.limits = limits;
     }
 
+    // 운영자 인증과 등록 상태를 알려 준다.
     @GetMapping("/status")
     public ResponseEntity<ApiResponse<Map<String, Boolean>>> status(HttpServletRequest request) {
         return noStore(Map.of("enrollment", passkeys.requiresEnrollment(request)));
     }
 
+    // 브라우저가 패스키 인증을 시작하는 데 필요한 값을 발급한다.
     @PostMapping("/options")
     public ResponseEntity<ApiResponse<Map<String, String>>> options(@Valid @RequestBody Options body,
                                                                      HttpServletRequest request) throws IOException {
@@ -48,6 +51,7 @@ public class OperatorPasskeyController {
         return noStore(Map.of("options", passkeys.options(request, body.setupCode())));
     }
 
+    // 브라우저가 제출한 패스키 결과를 검증한다.
     @PostMapping("/finish")
     public ResponseEntity<ApiResponse<Map<String, Boolean>>> finish(@Valid @RequestBody Finish body,
             HttpServletRequest request, HttpServletResponse response) {
@@ -71,10 +75,13 @@ public class OperatorPasskeyController {
         return noStore(Map.of("authenticated", true));
     }
 
+    // 인증 응답이 캐시에 남지 않도록 헤더를 설정한다.
     private <T> ResponseEntity<ApiResponse<T>> noStore(T value) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponse.of(value));
     }
 
+    // 패스키 절차를 시작하기 위한 설정을 나타낸다.
     public record Options(@Size(max = 43) String setupCode) {}
+    // 패스키 완료 요청의 입력을 나타낸다.
     public record Finish(@NotBlank @Size(max = 16384) String credential) {}
 }

@@ -1,3 +1,4 @@
+// 저금통 메뉴에서 사용할 수 있는 관리 기능을 보여 준다.
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
@@ -27,6 +28,7 @@ export default function JarMenuModal({
   maxWidthClass = "max-w-4xl",
 }) {
   const closeButton = useRef(null);
+  // 창이 열린 동안 키보드 초점을 관리한다.
   useEffect(() => {
     if (open && centered) closeButton.current?.focus();
   }, [open, centered, closeLabel]);

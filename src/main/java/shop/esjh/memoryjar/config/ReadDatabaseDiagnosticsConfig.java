@@ -1,3 +1,4 @@
+// 조회 성능을 분석할 때 Hibernate에 시간 측정 기능을 연결한다.
 package shop.esjh.memoryjar.config;
 
 import org.hibernate.cfg.SessionEventSettings;
@@ -11,6 +12,7 @@ import shop.esjh.memoryjar.monitoring.ReadDatabaseDiagnosticsListener;
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(name = "app.monitoring.read-diagnostics-enabled", havingValue = "true")
 public class ReadDatabaseDiagnosticsConfig {
+    // Hibernate가 조회 구간의 DB 작업 시간을 기록하도록 연결한다.
     @Bean
     HibernatePropertiesCustomizer readDatabaseDiagnosticsCustomizer() {
         return properties -> {

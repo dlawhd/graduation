@@ -1,3 +1,4 @@
+/* 개봉 장면과 도착 안내, 여행 조작 버튼을 배치한다. */
 /* 창틀의 실제 선반은 원본 높이의 83%에 있다. 그림, 시간선, 도착역이 같은 비율을 사용한다. */
 dialog.jar-opening-dialog {
   margin: auto; padding: 0; border: 0; overflow: hidden;
@@ -60,11 +61,13 @@ dialog.jar-opening-dialog {
 .train-timeline { flex: 1; min-width: 0; }
 .train-timeline input { display: block; width: 100%; height: max(25px, 4cqw); accent-color: #ffce68; cursor: pointer; }
 .train-timeline div { display: flex; justify-content: space-between; font-weight: 700; line-height: 1.1; font-size: clamp(11px,2.25cqw,16px); }
+/* 세로로 긴 휴대폰 화면에 맞춰 장면과 조작 영역을 배치한다. */
 @media (max-width: 550px) and (orientation: portrait) {
   .train-stage { aspect-ratio: .79; }
   .train-passenger { width: 33%; }
   .train-arrival { font-size: 4.8cqw; }
 }
+/* 사용자가 움직임을 제한하지 않은 경우에만 이 효과를 적용한다. */
 @media (prefers-reduced-motion: no-preference) {
   [data-phase="riding"] .train-passenger { animation: rail-sway .82s ease-in-out infinite alternate; }
   [data-phase="complete"] .train-passenger { animation: rail-glow 2s ease both; }

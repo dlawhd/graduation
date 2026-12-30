@@ -1,3 +1,4 @@
+// 저금통의 실시간 변경 소식을 받아 관련 화면을 갱신한다.
 import { notifyUser } from "../../../components/userFeedback";
 import { useEffect, useRef } from "react";
 import apiClient from "../../../api/apiClient";
@@ -85,17 +86,20 @@ export function useJarRealtimeEvents({
   const resyncRequests=useRequestGate(refreshScope);
   useUserStateRefresh({userId:currentUserId,scope:`jar:${jarId}`,enabled:Boolean(jarId),
     accepts:event=>Number(event.jarId)===Number(jarId)&&["JAR_CHANGED","JAR_ACCESS_REVOKED","INVITES_CHANGED"].includes(event.type),
+    // 수신한 상태 변경을 관련 화면에 반영한다.
     onEvent:event=>{
       if(event.type==="JAR_ACCESS_REVOKED"){navigate("/jars",{replace:true,state:{jarAccessChanged:true}});return;}
       const previous=refreshKind.current?.scope===refreshScope?refreshKind.current.type:null;
       refreshKind.current={scope:refreshScope,type:previous&&previous!==event.type?"ALL":event.type};
     },
+    // 변경된 저금통 정보를 다시 요청한다.
     refresh:async()=>{
       // 다른 저금통·계정에서 남은 초대 갱신 예약을 새 화면에 적용하지 않는다.
       const kind=refreshKind.current?.scope===refreshScope?refreshKind.current.type:null;
       refreshKind.current=null;
       if(kind==="INVITES_CHANGED"){await loadInvites();return;}
       const current=resyncRequests.begin("reaction");
+      // 쪽지의 최신 이모지 반응을 반영한다.
       const refreshReaction=async()=>{
         const response=await apiClient.get(`/api/v1/jars/${jarId}/notes/${jarZoomDetailNoteId}/reactions`);
         const latest=noteEventLatestRef.current;
@@ -232,6 +236,7 @@ export function useJarRealtimeEvents({
         subscribe,
         jarId,
 
+        // 참여자 변경 소식으로 목록을 갱신한다.
         onMemberEventReceived: async (event) => {
           const eventType = event?.type;
           const targetUserId = Number(
@@ -274,6 +279,7 @@ export function useJarRealtimeEvents({
           ]);
         },
 
+        // 참여자 알림 연결 실패에 대응한다.
         onError: (error) => {
           console.error(
             "저금통 멤버 WebSocket 오류",
@@ -331,6 +337,7 @@ export function useJarRealtimeEvents({
       subscribe,
       jarId,
 
+      // 도착한 채팅을 반영한다.
       onMessageReceived: (message) => {
         if (disconnectedByCleanup) {
           return;
@@ -505,6 +512,7 @@ export function useJarRealtimeEvents({
         subscribe,
         jarId,
 
+      // 개봉 알림에 맞춰 저금통 상태를 바꾼다.
       onJarOpened: async (event) => {
         /*
          * 이미 페이지를 떠나면서 정리된 연결이라면
@@ -592,6 +600,7 @@ export function useJarRealtimeEvents({
         }
       },
 
+      // 개봉 알림 연결 실패에 대응한다.
       onError: (error) => {
         /*
          * React cleanup 때문에 우리가 직접 종료한 연결에서는
@@ -671,6 +680,7 @@ export function useJarRealtimeEvents({
         subscribe,
         jarId,
 
+      // 쪽지 변경에 맞춰 화면을 갱신한다.
       onNoteEventReceived: async (event) => {
         if (disconnectedByCleanup) {
           return;
@@ -800,6 +810,7 @@ export function useJarRealtimeEvents({
         }
       },
 
+      // 쪽지 알림 연결 실패에 대응한다.
       onError: (error) => {
         /*
          * React cleanup으로 직접 종료한 연결의 오류는 무시한다.
@@ -879,6 +890,7 @@ export function useJarRealtimeEvents({
         subscribe,
         jarId,
 
+        // 다른 화면에서 추억을 받으면 오늘의 결과를 동기화한다.
         onDailyDrawRevealed: async (event) => {
           /*
            * 이벤트가 도착한 순간의
@@ -938,6 +950,7 @@ export function useJarRealtimeEvents({
           await latest.loadJarZoomNotes();
         },
 
+        // 추억 뽑기 알림 연결 실패에 대응한다.
         onError: (error) => {
           console.error(
             "Daily Draw WebSocket 오류",

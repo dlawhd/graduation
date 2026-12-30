@@ -1,3 +1,4 @@
+// 저금통에서 역할별로 사용할 수 있는 기능을 안내한다.
 import { useId, useRef } from "react";
 import {
   ROLE_GUIDE_ITEMS,

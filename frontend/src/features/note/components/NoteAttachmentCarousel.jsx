@@ -1,3 +1,4 @@
+// 쪽지의 여러 첨부 파일을 차례로 넘겨 볼 수 있게 한다.
 import { PrivateImage, PrivateVideo } from "../../../components/PrivateMedia";
 import {
   useEffect,

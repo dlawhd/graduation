@@ -1,3 +1,4 @@
+/* 저금통 외형의 움직임을 정의한다. */
 /* 움직임은 작은 장식에만 제한한다. 사진·본체·투입구의 기준 사각형은 고정이다. */
 .jar-artwork .jar-motion {
   animation-duration: var(--jar-motion-duration, 9s);

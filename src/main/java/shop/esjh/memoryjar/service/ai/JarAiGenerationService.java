@@ -1,3 +1,4 @@
+// 초안 원본을 불러와 이미지 생성을 요청하고 결과 저장과 실패 시 정리를 조율한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.slf4j.Logger;
@@ -238,6 +239,7 @@ public class JarAiGenerationService {
         logTiming(task, System.nanoTime(), new StageTimings(), "QUEUE_REJECTED_" + outcome);
     }
 
+    // 제공자가 요구하는 형식으로 이미지 생성 입력을 준비한다.
     private List<CloudflareWorkersAiClient.CloudflareImageInput> cloudflareInputs(
             byte[] originalImage, AiPromptCatalog.AiPromptDefinition definition) {
         List<CloudflareWorkersAiClient.CloudflareImageInput> inputs = new ArrayList<>();
@@ -248,6 +250,7 @@ public class JarAiGenerationService {
         return List.copyOf(inputs);
     }
 
+    // 초안에 저장된 원본 이미지를 불러온다.
     private byte[] loadOriginalImage(String originalS3Key) {
         long maxBytes = draftProperties.getMaxOriginalImageSize();
         if (maxBytes < 1 || maxBytes >= Integer.MAX_VALUE) {
@@ -267,6 +270,7 @@ public class JarAiGenerationService {
         }
     }
 
+    // 생성 후보를 전용 저장 경로에 보관한다.
     private void putCandidate(String s3Key, byte[] candidateImage) {
         try {
             s3Client.putObject(PutObjectRequest.builder()
@@ -281,6 +285,7 @@ public class JarAiGenerationService {
         }
     }
 
+    // 생성 실패 원인과 작업 상태를 기록한다.
     private String recordFailure(JarAiGenerationPersistenceService.GenerationStartTarget target,
                                  JarAiStyle style, JarAiGenerationErrorCode errorCode, String errorMessage) {
         boolean changed = persistenceService.completeFailed(
@@ -292,6 +297,7 @@ public class JarAiGenerationService {
         return changed ? "FAILED_" + errorCode.name() : "STALE_" + errorCode.name();
     }
 
+    // 외부 생성 오류를 서비스 오류로 바꾼다.
     private JarAiGenerationErrorCode mapCloudflareFailure(CloudflareWorkersAiClient.FailureType failureType) {
         return switch (failureType) {
             case CONTENT_POLICY_REJECTED -> JarAiGenerationErrorCode.PROVIDER_CONTENT_POLICY_REJECTED;
@@ -305,6 +311,7 @@ public class JarAiGenerationService {
         };
     }
 
+    // 기능별 예외를 생성 실패 원인으로 분류한다.
     private JarAiGenerationErrorCode mapFeatureFailure(ApiException exception) {
         if (exception.getErrorCode() == AiDraftErrorCode.DRAFT_CONTENT_POLICY_REJECTED) {
             return JarAiGenerationErrorCode.CANDIDATE_CONTENT_POLICY_REJECTED;
@@ -318,6 +325,7 @@ public class JarAiGenerationService {
         return JarAiGenerationErrorCode.INTERNAL_ERROR;
     }
 
+    // DB에 연결되지 못한 후보 파일을 정리한다.
     private void deleteUncommittedCandidate(String s3Key) {
         try {
             s3Client.deleteObject(DeleteObjectRequest.builder()
@@ -330,6 +338,7 @@ public class JarAiGenerationService {
         }
     }
 
+    // 생성 단계별 소요 시간을 기록한다.
     private void logTiming(GenerationTask task, long processStartedAtNanos,
                            StageTimings timings, String outcome) {
         log.info("[AI_GENERATION_TIMING] draftId={} generationId={} style={} outcome={} "
@@ -343,10 +352,12 @@ public class JarAiGenerationService {
                 timings.dbCompleteMs, nanosToMillis(System.nanoTime() - task.requestedAtNanos()));
     }
 
+    // 시작 이후 지난 시간을 밀리초로 구한다.
     private long elapsedMillis(long startedAtNanos) {
         return nanosToMillis(System.nanoTime() - startedAtNanos);
     }
 
+    // 측정한 나노초를 밀리초로 환산한다.
     private long nanosToMillis(long nanos) {
         return Math.max(0L, nanos / 1_000_000L);
     }
@@ -362,6 +373,7 @@ public class JarAiGenerationService {
     ) {
     }
 
+    // 이미지 생성 단계별 소요 시간을 나타낸다.
     private static class StageTimings {
         private long s3GetMs = -1L;
         private long cloudflareMs = -1L;
@@ -372,6 +384,7 @@ public class JarAiGenerationService {
         private long dbCompleteMs = -1L;
     }
 
+    // 원본 이미지를 가져오지 못한 상황을 나타낸다.
     private static class SourceImageLoadException extends RuntimeException {
         private SourceImageLoadException() {
         }
@@ -381,6 +394,7 @@ public class JarAiGenerationService {
         }
     }
 
+    // 생성한 후보를 보관하지 못한 상황을 나타낸다.
     private static class CandidateUploadException extends RuntimeException {
         private CandidateUploadException(Throwable cause) {
             super(cause);

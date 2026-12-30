@@ -1,3 +1,4 @@
+// JarDesignDraftUploadService의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,7 @@ class JarDesignDraftUploadServiceTest {
     @Mock private S3Properties s3Properties;
     @InjectMocks private JarDesignDraftUploadService uploadService;
 
+    // 테두리 그림을 별도로 심사하고 DB 저장 실패 시 두 파일 모두 정리하는지 확인한다.
     @Test void borderIsModeratedAndStoredSeparatelyAndBothObjectsAreCompensatedOnDbFailure() throws Exception {
         byte[] border=JarBodyArtworkImageValidatorTest.png(480,true);
         var original=new MockMultipartFile("image","photo.jpg","image/jpeg",new byte[]{1,2,3});
@@ -65,6 +67,7 @@ class JarDesignDraftUploadServiceTest {
         assertThat(deletes.getAllValues().stream().map(DeleteObjectRequest::key)).containsExactlyInAnyOrder(keys.get(0).key(),keys.get(1).key());
     }
 
+    // 테두리가 잘못되면 콘텐츠 검사와 파일 저장, DB 쓰기를 진행하지 않는다.
     @Test void invalidBorderStopsBeforeModerationStorageOrDbWrite() {
         when(userRepository.existsById(1L)).thenReturn(true);
         assertThatThrownBy(()->uploadService.uploadOriginalAndCreateDraft(1L,null,JarBodyStyle.CUSTOM,CustomJarBodyTest.outline(),
@@ -95,6 +98,7 @@ class JarDesignDraftUploadServiceTest {
         order.verify(persistenceService).createDraft(eq(1L), eq(key), isNull(), isNull());
     }
 
+    // 원본의 형식과 내용 검사를 모두 통과한 뒤에만 저장하는지 확인한다.
     @Test
     void uploadOriginalAndCreateDraft_savesOnlyAfterValidationAndModeration() {
         MockMultipartFile image = new MockMultipartFile("image", "ignored.jpg", "image/jpeg", new byte[]{1, 2, 3});
@@ -118,6 +122,7 @@ class JarDesignDraftUploadServiceTest {
         assertThat(response.draftId()).isEqualTo(100L);
     }
 
+    // DRAFT_NOT_ACTIVE 상태를 다루는 경로를 확인한다.
     @Test
     void uploadOriginalAndCreateDraft_deletesS3ObjectWhenDraftPersistenceFails() {
         MockMultipartFile image = new MockMultipartFile("image", "canvas.png", "image/png", new byte[]{1, 2, 3});
@@ -137,6 +142,7 @@ class JarDesignDraftUploadServiceTest {
         assertThat(deleteCaptor.getValue().key()).startsWith("jar-design-drafts/originals/");
     }
 
+    // DRAFT_SOURCE_UPLOAD_FAILED 상태를 다루는 경로를 확인한다.
     @Test
     void uploadOriginalAndCreateDraft_returnsFeatureCodeWhenOriginalUploadFails() {
         MockMultipartFile image = new MockMultipartFile("image", "canvas.png", "image/png", new byte[]{1, 2, 3});
@@ -178,6 +184,7 @@ class JarDesignDraftUploadServiceTest {
         verify(moderationService).verifyAllowed(new byte[]{8});
         verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
     }
+    // 세 번째 원본 요청은 이미지를 읽기 전에 막고 실패한 작업의 자리는 다시 사용할 수 있다.
     @Test void thirdConcurrentOriginalIsRejectedBeforeReadingImageAndSlotsReturnAfterFailure() throws Exception {
         var entered=new java.util.concurrent.CountDownLatch(2);var release=new java.util.concurrent.CountDownLatch(1);
         when(userRepository.existsById(1L)).thenAnswer(call->{entered.countDown();if(!release.await(10,java.util.concurrent.TimeUnit.SECONDS))throw new AssertionError("timeout");return false;});

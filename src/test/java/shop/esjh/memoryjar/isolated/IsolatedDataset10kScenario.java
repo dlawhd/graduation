@@ -1,3 +1,4 @@
+// 빈 격리 시험 DB에 1만 계정을 만들고, 조회 시험 뒤 해당 실행의 데이터가 모두 삭제됐는지 확인한다.
 package shop.esjh.memoryjar.isolated;
 
 import com.fasterxml.jackson.databind.ObjectMapper;

@@ -1,3 +1,4 @@
+// 저금통 디자인 초안을 조회하고 같은 초안이 동시에 변경되지 않도록 잠금 조회를 제공한다.
 package shop.esjh.memoryjar.repository.ai;
 
 import jakarta.persistence.LockModeType;
@@ -36,6 +37,7 @@ public interface JarDesignDraftRepository extends JpaRepository<JarDesignDraft, 
     /** Draft 실시간 topic은 OWNER만 구독할 수 있도록 민감한 데이터 없이 소유 여부만 확인한다. */
     boolean existsByDraftIdAndOwner_Id(Long draftId, Long ownerId);
 
+    // 동시에 같은 초안을 변경하지 못하도록 해당 행에 쓰기 잠금을 걸고 읽는다.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT draft
@@ -44,6 +46,7 @@ public interface JarDesignDraftRepository extends JpaRepository<JarDesignDraft, 
             """)
     Optional<JarDesignDraft> findByDraftIdForUpdate(@Param("draftId") Long draftId);
 
+    // 만료 시각이 지난 활성 초안의 번호를 만료 순서대로 조회한다.
     @Query("""
             SELECT draft.draftId AS draftId
             FROM JarDesignDraft draft
@@ -55,11 +58,13 @@ public interface JarDesignDraftRepository extends JpaRepository<JarDesignDraft, 
                                                                 @Param("activeStatus") JarDraftStatus activeStatus,
                                                                 org.springframework.data.domain.Pageable pageable);
 
+    // 정리 작업에 필요한 만료 초안 목록을 페이지 단위로 구한다.
     default List<DraftReference> findActiveReferencesExpiredAtOrBefore(LocalDateTime now, int batchSize) {
         return findActiveReferencesExpiredAtOrBefore(now, JarDraftStatus.ACTIVE,
                 org.springframework.data.domain.PageRequest.of(0, batchSize));
     }
 
+    // 종료된 초안에서 정리가 필요한 원본의 저장 정보를 조회한다.
     @Query("""
             SELECT draft.draftId AS draftId, draft.originalS3Key AS originalS3Key, draft.bodyArtworkS3Key AS bodyArtworkS3Key
             FROM JarDesignDraft draft
@@ -74,6 +79,7 @@ public interface JarDesignDraftRepository extends JpaRepository<JarDesignDraft, 
             @Param("terminalStatuses") List<JarDraftStatus> terminalStatuses,
             org.springframework.data.domain.Pageable pageable);
 
+    // 보관 기한이 지난 초안의 원본 정리 대상을 묶어서 읽는다.
     default List<DraftS3Reference> findUndeletedOriginalReferencesForTerminalDrafts(
             LocalDateTime terminalCutoff, int batchSize) {
         return findUndeletedOriginalReferencesForTerminalDrafts(terminalCutoff,
@@ -81,14 +87,20 @@ public interface JarDesignDraftRepository extends JpaRepository<JarDesignDraft, 
                 org.springframework.data.domain.PageRequest.of(0, batchSize));
     }
 
+    // 만료 처리를 위한 초안 번호를 나타낸다.
     interface DraftReference {
+        // 정리 대상 초안의 번호를 반환한다.
         Long getDraftId();
     }
 
+    // 초안과 정리할 원본 파일의 연결 정보를 나타낸다.
     interface DraftS3Reference extends DraftReference {
+        // 원본 이미지가 저장된 S3 키를 반환한다.
         String getOriginalS3Key();
+        // 외형 그림이 저장된 S3 키를 반환한다.
         String getBodyArtworkS3Key();
     }
 
+    // 이 회원의 초안이 해당 외형 그림을 아직 참조하는지 확인한다.
     boolean existsByOwner_IdAndBodyArtworkS3Key(Long userId, String bodyArtworkS3Key);
 }

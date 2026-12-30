@@ -1,3 +1,4 @@
+// 삭제 확인창에서 보여 줄 통계와 허용된 미리보기 정보를 담는다.
 package shop.esjh.memoryjar.dto.jar.response;
 
 import java.util.List;

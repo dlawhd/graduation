@@ -1,3 +1,4 @@
+// 세션 변경과 채팅의 동시 처리 동작을 확인한다.
 package shop.esjh.memoryjar.service;
 
 import java.time.LocalDateTime;
@@ -73,6 +74,7 @@ class SessionAndChatConcurrencyIntegrationTest extends AbstractMariaDbRepository
         } finally { executor.shutdownNow(); }
     }
 
+    // 비밀번호 재설정과 토큰 교체가 겹쳐도 예전 세션은 남지 않는다.
     @Test
     void resetAndRotationCannotLeaveActiveOldSession() throws Exception {
         Fixture data = fixture();
@@ -100,6 +102,7 @@ class SessionAndChatConcurrencyIntegrationTest extends AbstractMariaDbRepository
         } finally { executor.shutdownNow(); }
     }
 
+    // 재설정 전에 시작한 로그인으로 새 갱신 토큰을 발급할 수 없다.
     @Test
     void staleLoginTransactionCannotIssueRefreshAfterReset() throws Exception {
         Fixture data = fixture();

@@ -1,3 +1,4 @@
+// 문의 접수와 공유 이미지 처리, 상세 조회를 연결한다.
 package shop.esjh.memoryjar.service.support;
 
 import lombok.RequiredArgsConstructor;
@@ -49,6 +50,7 @@ public class SupportInquiryService {
         return persistence.detail(userId, target.inquiryId(), false);
     }
 
+    // 공유 이미지의 미리보기를 제공한다.
     public JarAiGenerationPreviewResponse preview(Long userId, Long id, boolean operator) {
         var target = persistence.image(userId, id, operator);
         var now = SupportInquiryPersistenceService.now();

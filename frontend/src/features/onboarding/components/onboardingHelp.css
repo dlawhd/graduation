@@ -1,3 +1,4 @@
+/* 이용 방법을 다시 볼 수 있는 도움말 항목을 배치한다. */
 /* 둥근 편지지 안에서 목록과 연습 영역만 스크롤한다. */
 dialog.help-post {
   --help-height: 100dvh;
@@ -177,6 +178,7 @@ dialog.help-post {
 .help-arrow::before { content: ""; position: absolute; width: 14px; border-bottom: var(--shaft, 0px) solid; }
 .help-arrow::after { content: ""; width: 11px; height: 11px; border: solid currentColor; border-width: 2px 2px 0 0; transform: translateX(var(--arrow-x, -2px)) rotate(45deg); }
 .help-topic:is(:focus-visible, :active) { --topic-bg: #8389432a; --arrow-bg: #738449; --arrow-ink: white; --arrow-x: 2px; --shaft: 2px; }
+/* 포인터를 올릴 수 있는 기기에서만 마우스 반응을 표시한다. */
 @media (hover: hover) {
   .help-topic:hover { --topic-bg: #8389432a; --arrow-bg: #738449; --arrow-ink: white; --arrow-x: 2px; --shaft: 2px; }
 }
@@ -223,6 +225,7 @@ dialog.help-post[data-practice] { width: min(96vw, 1120px); }
   .help-bird { width: 21%; right: 10%; top: 60%; }
   .help-index h2 { padding-right: 33px; }
 }
+/* 세로 공간이 부족할 때에도 조작 영역을 볼 수 있도록 배치를 조정한다. */
 @media (max-width: 374px), (max-height: 520px) {
   .help-bird { display: none; }
 }
@@ -234,6 +237,7 @@ dialog.help-post[data-practice] { width: min(96vw, 1120px); }
   .help-post .help-close { top: 8px; right: 14px; }
   .help-search { margin-right: 44px; }
 }
+/* 사용자가 움직임을 제한하지 않은 경우에만 이 효과를 적용한다. */
 @media (prefers-reduced-motion: no-preference) {
   .help-post[open] { animation: help-arrive .2s ease-out; }
   .help-post .help-topic, .help-arrow { transition: background-color .14s ease; }

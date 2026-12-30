@@ -1,3 +1,4 @@
+// 가을 테마의 화면 장식을 그린다.
 /*
  * AutumnPageDecorationIcon 역할
  *

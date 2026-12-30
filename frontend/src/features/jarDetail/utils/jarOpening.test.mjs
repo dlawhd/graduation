@@ -1,3 +1,4 @@
+// 개봉 여행 날짜와 도착 문구 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { canShowJarOpening, journeyDates, seasonAt } from "./jarOpening.mjs";

@@ -1,3 +1,4 @@
+// 쪽지의 댓글과 답글에 대한 작성 권한을 검사하고 대화 순서를 관리한다.
 package shop.esjh.memoryjar.service.note;
 
 import shop.esjh.memoryjar.dto.note.request.NoteCommentCreateRequest;
@@ -476,6 +477,7 @@ public class NoteCommentService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, message));
     }
 
+    // 댓글을 이용할 수 있는 현재 참여자인지 확인한다.
     private void validateActiveMember(Long jarId, Long currentUserId, String message) {
         boolean isActiveMember = jarMemberRepository
                 .existsByJar_JarIdAndUser_IdAndDeletedAtIsNull(jarId, currentUserId);
@@ -586,11 +588,13 @@ public class NoteCommentService {
     }
 
 
+    // 댓글 개수를 센다.
     @Transactional(readOnly = true)
     public long countComments(Long noteId) {
         return noteCommentRepository.countByNote_NoteId(noteId);
     }
 
+    // 쪽지별 댓글 수를 한꺼번에 조회해 번호로 묶는다.
     @Transactional(readOnly = true)
     public Map<Long, Long> getCommentCountMapByNoteIds(List<Long> noteIds) {
         if (noteIds == null || noteIds.isEmpty()) {
@@ -686,12 +690,14 @@ public class NoteCommentService {
         return converted.get(comment.getCommentId());
     }
 
+    // 이전 방식으로 반환하기에 댓글 트리가 너무 큰 경우를 알린다.
     private ResponseStatusException legacyTreeTooLarge() {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST,
                 "댓글이 많거나 답글이 깊습니다. /comments/page 페이지 조회를 사용해 주세요.");
     }
 
 
+    // 다른 쪽지의 댓글에 답글이 연결되지 않도록 부모 댓글을 확인한다.
     private void validateParentCommentBelongsToNote(NoteComment parentComment, Long noteId) {
         if (parentComment != null && !parentComment.isNote(noteId)) {
             throw new ResponseStatusException(

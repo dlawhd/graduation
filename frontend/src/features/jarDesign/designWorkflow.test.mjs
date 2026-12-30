@@ -1,3 +1,4 @@
+// 디자인 작업 단계 이동 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { designPanel, designSelectionKey, canEditDesignDetails, hasSlotEdits, resumableDesignStep } from "./designWorkflow.mjs";

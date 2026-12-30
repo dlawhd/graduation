@@ -1,3 +1,4 @@
+// 네이버 장소 검색에 사용할 연결 설정을 읽는다.
 package shop.esjh.memoryjar.config.properties;
 
 import lombok.Getter;

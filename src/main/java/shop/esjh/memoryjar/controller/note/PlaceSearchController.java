@@ -1,3 +1,4 @@
+// 쪽지에 장소를 기록할 때 사용할 검색 요청을 받는다.
 package shop.esjh.memoryjar.controller.note;
 
 import jakarta.validation.Valid;
@@ -26,6 +27,7 @@ public class PlaceSearchController {
 
     public PlaceSearchController(NaverPlaceSearchService service) { this.service = service; }
 
+    // 검색어에 맞는 장소 후보를 조회한다.
     @GetMapping("/search")
     public ResponseEntity<ApiResponse<List<PlaceSearchItem>>> search(Authentication authentication,
             @Valid @ModelAttribute PlaceSearchRequest request) {

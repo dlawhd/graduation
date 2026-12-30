@@ -1,3 +1,4 @@
+// JarOpenProcessor의 동작과 예외 처리를 확인한다.
 package shop.esjh.memoryjar.service.jar;
 
 import shop.esjh.memoryjar.dto.jar.response.JarOpenSocketEventResponse;

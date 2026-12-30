@@ -1,3 +1,4 @@
+// 모양 선택 목록의 페이지 이동 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { shapePage, SHAPE_PAGE_SIZE } from "./shapePaging.mjs";

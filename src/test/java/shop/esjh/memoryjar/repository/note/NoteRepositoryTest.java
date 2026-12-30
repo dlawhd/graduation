@@ -1,3 +1,4 @@
+// NoteRepository의 동작을 확인한다.
 package shop.esjh.memoryjar.repository.note;
 
 import jakarta.persistence.PersistenceUnitUtil;
@@ -32,6 +33,7 @@ class NoteRepositoryTest extends AbstractMariaDbRepositoryTest {
     @Autowired
     private NoteRepository noteRepository;
 
+    // stats.getPrepareStatementCount() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void drawAtNonzeroOffsetOnlyReadsOneNoteAndItsAuthor() {
         var owner = saveUser("draw-offset", "draw-offset@example.invalid", "작성자");
@@ -54,6 +56,7 @@ class NoteRepositoryTest extends AbstractMariaDbRepositoryTest {
         }
     }
 
+    // rows.getTotalElements() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void memoryDatesSortAscendingAcrossPagesWithUndatedLastForAllOwnAndSearch() {
         var owner = saveUser("date-sort", "date-sort@example.invalid", "작성자");
@@ -86,6 +89,7 @@ class NoteRepositoryTest extends AbstractMariaDbRepositoryTest {
         assertThat(all).containsExactlyElementsOf(expected);
     }
 
+    // rows.getTotalElements() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void ownRowsAndCountsNeverIncludeOtherAuthorsJarsOrDeletedNotes() {
         var owner = saveUser("own-rows", "own-rows@example.invalid", "나");
@@ -109,6 +113,7 @@ class NoteRepositoryTest extends AbstractMariaDbRepositoryTest {
                 .isEmpty();
     }
 
+    // statistics.getEntityLoadCount() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void listRowsKeepPagingTagsAndFullContentWithoutHydratingEntities() {
         User owner = saveUser("row-owner", "row-owner@example.invalid", "작성자");
@@ -144,6 +149,7 @@ class NoteRepositoryTest extends AbstractMariaDbRepositoryTest {
         } finally { statistics.setStatisticsEnabled(previouslyEnabled); }
     }
 
+    // rows.getTotalElements() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void rowSearchMatchesExistingFullBodyTagsAndSoftDeleteRules() {
         User owner = saveUser("row-search", "row-search@example.invalid", "작성자");
@@ -170,6 +176,7 @@ class NoteRepositoryTest extends AbstractMariaDbRepositoryTest {
                 .isEmpty();
     }
 
+    // first.getTotalElements() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void searchFindsFullContentBeyondPreviewAndPaginatesAllNotes() {
         User owner = saveUser("search-owner", "search-owner@example.com", "owner");

@@ -1,3 +1,4 @@
+// 작업 중인 저금통 디자인 초안 정보를 관리한다.
 package shop.esjh.memoryjar.entity.ai;
 
 import jakarta.persistence.Column;
@@ -216,10 +217,12 @@ public class JarDesignDraft {
         clearCutout();
     }
 
+    // 원본 이미지에서 실제 내용이 차지하는 범위를 기록한다.
     public void setOriginalContentFrame(JarPhotoFrame frame) { this.originalContentFrame = frame; }
 
     /** 원본/AI 후보 선택과 무관하게 직접 만든 틀을 유지한다. */
     public void setCustomBody(shop.esjh.memoryjar.dto.ai.CustomJarBodyValue value) { this.customBody = value; }
+    // 저금통 외형 그림의 저장소 키를 기록한다.
     public void setBodyArtworkS3Key(String key) { this.bodyArtworkS3Key=key; }
 
     /** 의미 있는 사용자 편집이 끝났을 때만 Draft의 유효 기간을 새로 계산한다. */
@@ -227,6 +230,7 @@ public class JarDesignDraft {
         this.expiresAt = expiresAt;
     }
 
+    // 이전 투입구 설정을 초기화한다.
     private void clearSlot() {
         this.slotCenterX = null;
         this.slotCenterY = null;
@@ -234,18 +238,22 @@ public class JarDesignDraft {
         this.slotStyle = JarSlotStyle.CAPSULE;
     }
 
+    // 기존 배경 제거 설정을 비운다.
     private void clearCutout() {
         this.cutoutPathJson = null;
     }
 
+    // 초안을 만든 회원인지 확인한다.
     public boolean isOwner(Long userId) {
         return owner != null && owner.getId().equals(userId);
     }
 
+    // 작업을 계속할 수 있는 상태와 만료 시각을 함께 확인한다.
     public boolean isActiveAndNotExpired(LocalDateTime now) {
         return status == JarDraftStatus.ACTIVE && expiresAt.isAfter(now);
     }
 
+    // 사용자 지정 디자인 선택 여부를 확인한다.
     public boolean hasCustomDesignSelection() {
         return selectedDesignType == JarDraftDesignType.ORIGINAL
                 || selectedDesignType == JarDraftDesignType.AI;
@@ -285,6 +293,7 @@ public class JarDesignDraft {
         this.finalizedJar = jar;
     }
 
+    // 추가 작업 없이 끝난 초안인지 판별한다.
     public boolean isTerminal() {
         return status == JarDraftStatus.FINALIZED
                 || status == JarDraftStatus.ABANDONED

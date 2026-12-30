@@ -1,3 +1,4 @@
+// 중단된 생성 작업과 만료된 초안을 찾아 불필요한 파일을 정리한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.slf4j.Logger;
@@ -54,6 +55,7 @@ public class AiDraftCleanupService {
         return new CleanupResult(timedOut, expired, candidatesDeleted, originalsDeleted);
     }
 
+    // 장시간 끝나지 않은 생성 요청을 시간 초과로 처리한다.
     private int timeoutStaleGenerations(LocalDateTime cutoff, LocalDateTime now) {
         int timedOut = 0;
         for (JarAiGenerationRepository.GenerationReference reference
@@ -67,6 +69,7 @@ public class AiDraftCleanupService {
         return timedOut;
     }
 
+    // 기한을 넘긴 활성 초안을 만료시킨다.
     private int expireDueDrafts(LocalDateTime now) {
         int expired = 0;
         for (JarDesignDraftRepository.DraftReference reference
@@ -78,6 +81,7 @@ public class AiDraftCleanupService {
         return expired;
     }
 
+    // 생성에 실패한 후보의 잔여 파일을 정리한다.
     private int cleanupFailedCandidates(LocalDateTime cutoff, LocalDateTime now) {
         int deleted = 0;
         for (var reference : persistenceService.findFailedCandidateReferences(cutoff, properties.getBatchSize())) {
@@ -92,6 +96,7 @@ public class AiDraftCleanupService {
         return deleted;
     }
 
+    // 종료된 초안에서 보관 기한을 넘긴 후보를 정리한다.
     private int cleanupTerminalCandidates(LocalDateTime terminalCutoff, LocalDateTime now) {
         int deleted = 0;
         for (JarAiGenerationRepository.GenerationS3Reference reference
@@ -105,6 +110,7 @@ public class AiDraftCleanupService {
         return deleted;
     }
 
+    // 종료된 초안에 남은 원본 이미지를 정리한다.
     private int cleanupTerminalOriginals(LocalDateTime terminalCutoff, LocalDateTime now) {
         int deleted = 0;
         for (JarDesignDraftRepository.DraftS3Reference reference
@@ -119,6 +125,7 @@ public class AiDraftCleanupService {
         return deleted;
     }
 
+    // 파일 하나의 삭제 실패가 나머지 정리를 중단하지 않도록 처리한다.
     private boolean deleteQuietly(String s3Key, String objectType, Long id) {
         try {
             s3Client.deleteObject(DeleteObjectRequest.builder()
@@ -133,6 +140,7 @@ public class AiDraftCleanupService {
         }
     }
 
+    // 정리 주기와 한도가 허용 범위인지 검사한다.
     private void validateProperties() {
         if (properties.getGenerationTimeoutSeconds() < 1 || properties.getTerminalDraftGraceSeconds() < 0
                 || properties.getBatchSize() < 1) {
@@ -142,6 +150,7 @@ public class AiDraftCleanupService {
 
     /** 한 주기에 실제로 상태/객체 정리가 완료된 수를 운영 로그에 전달한다. */
     public record CleanupResult(int timedOut, int expiredDrafts, int candidatesDeleted, int originalsDeleted) {
+        // 추가 정리할 대상이 남았는지 확인한다.
         public boolean hasWork() {
             return timedOut > 0 || expiredDrafts > 0 || candidatesDeleted > 0 || originalsDeleted > 0;
         }

@@ -1,3 +1,4 @@
+# 시험용 데이터와 결과물의 보관 규칙을 확인한다.
 # Docker/DB를 실행하지 않고 실제 정리 함수의 경로 제한과 세션 제거를 검사한다.
 $ErrorActionPreference = 'Stop'
 $taskRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path

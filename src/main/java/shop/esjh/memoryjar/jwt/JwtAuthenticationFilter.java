@@ -1,3 +1,4 @@
+// 브라우저의 로그인 토큰을 검사하고 요청에 회원 정보를 연결한다.
 package shop.esjh.memoryjar.jwt;
 
 import io.jsonwebtoken.Claims;
@@ -34,6 +35,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         this.operatorUserIds = operatorUserIds;
     }
 
+    // 요청의 토큰과 세션을 확인하고 인증된 사용자 정보를 설정한다.
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
@@ -102,6 +104,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    // 요청 쿠키에서 접근 토큰을 찾는다.
     private String extractAccessTokenFromCookie(HttpServletRequest request) {
         Cookie[] cookies = request.getCookies();
         if (cookies == null) return null;

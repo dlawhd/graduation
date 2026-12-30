@@ -1,3 +1,4 @@
+// MariaDB 저장소 테스트의 공통 실행 조건 동작을 확인한다.
 package shop.esjh.memoryjar.repository.support;
 
 import org.testcontainers.utility.DockerImageName;

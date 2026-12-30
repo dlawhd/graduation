@@ -1,3 +1,4 @@
+// 저금통 상세 조회 결과를 클라이언트에 전달한다.
 package shop.esjh.memoryjar.dto.jar.response;
 
 import shop.esjh.memoryjar.enums.jar.JarLockLevel;

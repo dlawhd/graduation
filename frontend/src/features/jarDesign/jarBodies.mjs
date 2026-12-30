@@ -1,3 +1,4 @@
+// 모양 선택 화면에서 사용할 저금통 도면과 검색 조건을 관리한다.
 import { PLUSH_FRIENDS } from "./plush/friends.mjs";
 import { ANIMAL_BODY_CATALOG } from "./animalBodyCatalog.mjs";
 import { customJarBody } from "./customJarBody.mjs";
@@ -49,6 +50,7 @@ const finishes = {
   FLOWER: ["#f9c8ce", "#d77e99", "#9b4b78", "#be9c60", "#f8e6ed", "#e5cbdc", "겹겹의 피오니 · 잎사귀 받침", "피오니 에나멜 · 골드 꽃술"],
 };
 
+// 선택 목록에 쓸 저금통 외형 설정을 구성한다.
 function body(id, name, description, collection, palette, path, window, slotY, extra = {}) {
   const [light, base, shade, accent, stageLight, stageShade, detail, material] = extra.finish || finishes[id] || palettes[palette];
   return Object.freeze({ id, name, description, collection, colors: Object.freeze({ light, base, shade, accent }), path,

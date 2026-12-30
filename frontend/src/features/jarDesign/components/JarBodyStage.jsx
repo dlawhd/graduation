@@ -1,3 +1,4 @@
+// 저금통 외형을 확인할 미리보기 영역을 구성한다.
 import JarBodyArtwork from "./JarBodyArtwork";
 import JarDesignImage from "./JarDesignImage";
 

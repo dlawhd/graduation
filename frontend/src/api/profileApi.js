@@ -1,3 +1,4 @@
+// 회원이 수정한 프로필 정보를 서버에 전송한다.
 import apiClient, {
   fetchCsrf,
 } from "./apiClient";

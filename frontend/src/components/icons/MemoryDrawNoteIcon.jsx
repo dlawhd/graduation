@@ -1,3 +1,4 @@
+// 이 컴포넌트는 "접힌 쪽지 모양" 공용 SVG 아이콘이다.
 /*
  * MemoryDrawNoteIcon 역할
  *

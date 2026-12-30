@@ -1,3 +1,4 @@
+// 초대 링크를 확인하고 해당 저금통의 참여 절차를 진행한다.
 import { tabStorage } from "../browserStorage.mjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -206,6 +207,7 @@ function JoinedJarPreview({ jarId }) {
   const [jar, setJar] = useState(null);
   const [failed, setFailed] = useState(false);
 
+  // 조회 대상이 바뀌거나 화면을 닫으면 이전 요청을 취소한다.
   useEffect(() => {
     const controller = new AbortController();
     apiClient.get(`/api/v1/jars/${jarId}`, { signal: controller.signal }).then(({ data }) => {

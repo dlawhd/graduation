@@ -1,3 +1,4 @@
+// 업로드 파일의 용도에 사용하는 값을 정의한다.
 package shop.esjh.memoryjar.enums.file;
 
 // 이 값은 "이 파일이 어디에 쓰이는지"를 구분하는 기준

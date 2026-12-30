@@ -1,3 +1,4 @@
+// 확대 화면에서 전체 쪽지와 내 쪽지를 검색하고 페이지별로 보여 준다.
 import { useModalFocus } from "../hooks/useModalFocus";
 import { useLayoutEffect, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -109,6 +110,7 @@ export default function JarZoomModal({
     onQueryChange?.({ page: 0, q: "", tag: "", scope: isJarOpen ? "ALL" : "MINE" });
   }, [open, isJarOpen]);
 
+  // 전체 쪽지와 내가 쓴 쪽지 사이를 전환한다.
   function changeScope(nextScope) {
     setSearchForm("");
     setComposingSearch(false);
@@ -116,10 +118,12 @@ export default function JarZoomModal({
     onQueryChange?.({ page: 0, q: "", tag: "", scope: isJarOpen ? nextScope : "MINE" });
   }
 
+  // 선택한 쪽지 목록 페이지로 이동한다.
   function changePage(page) {
     onQueryChange?.({ page: page - 1, q: appliedSearch, tag: "" });
   }
 
+  // 현재 조건으로 쪽지를 검색한다.
   function runSearch(query) {
     setAppliedSearch(query);
     onQueryChange?.({ page: 0, q: query, tag: "" });
@@ -127,6 +131,7 @@ export default function JarZoomModal({
 
   // 한글 조합이 끝나고 입력이 멈췄을 때만 조회한다. 범위 변경과 닫기 때 예약도 정리된다.
   const runScheduledSearch = useEffectEvent(runSearch);
+  // 화면 상태가 달라지면 이전에 예약한 타이머를 정리한다.
   useEffect(() => {
     const query = searchForm.trim();
     if (!open || composingSearch || query === appliedSearch) return;
@@ -134,6 +139,7 @@ export default function JarZoomModal({
     return () => window.clearTimeout(timer);
   }, [open, scope, composingSearch, searchForm, appliedSearch]);
 
+  // 입력한 검색 조건을 목록에 반영한다.
   function applySearch(event) {
     event.preventDefault();
     const query = searchForm.trim();

@@ -1,3 +1,4 @@
+// 실시간 연결과 구독 요청의 권한 확인 처리를 담당한다.
 package shop.esjh.memoryjar.config;
 
 import shop.esjh.memoryjar.repository.jar.JarMemberRepository;

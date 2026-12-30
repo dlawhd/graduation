@@ -1,3 +1,4 @@
+// 화면을 불러오지 못했을 때 복구를 시도하고 대체 안내를 표시한다.
 import { Component, lazy } from "react";
 
 // 일시적인 전송 실패에만 한 번 더 요청한다. 자동 새로고침은 작성 중인 작업을 잃을 수 있다.
@@ -17,10 +18,12 @@ export function lazyPage(load) {
 export default class RecoveryBoundary extends Component {
   state = { failed: false };
 
+  // 자식 화면의 오류를 복구 화면에 필요한 상태로 바꾼다.
   static getDerivedStateFromError() {
     return { failed: true };
   }
 
+  // 현재 설정에 맞게 화면 요소를 구성한다.
   render() {
     if (!this.state.failed) return this.props.children;
     return (

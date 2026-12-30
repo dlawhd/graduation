@@ -1,3 +1,4 @@
+// 외부 파일 작업과 DB 트랜잭션의 구분 동작을 확인한다.
 package shop.esjh.memoryjar.service.file;
 
 import org.junit.jupiter.api.DisplayName;

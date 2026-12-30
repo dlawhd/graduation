@@ -1,3 +1,4 @@
+// 현재 닉네임을 편집하고 변경 요청 결과를 표시한다.
 import {
   useEffect,
   useState,

@@ -1,3 +1,4 @@
+// 로그인과 계정 복구 화면의 공통 제목 영역을 그린다.
 import MemoryJarLogoIcon from "../icons/MemoryJarLogoIcon";
 
 /** 가입과 계정 찾기의 브랜드 영역을 공유하고 재설정 단계는 자식으로 받는다. */

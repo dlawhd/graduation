@@ -1,3 +1,4 @@
+# 격리된 시험에서 동시 조회 단계를 실행하고 측정값을 남긴다.
 # run-e2e.ps1이 만든 임시 internal 네트워크에서만 인증 준비와 100→300→선택한 최종 인원 조회를 실행한다.
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$TaskId, [Parameter(Mandatory)][string]$ResultsPath,

@@ -1,3 +1,4 @@
+/* 첫 방문 안내창과 강조 표시를 배치한다. */
 /* 환영 화면, 스포트라이트, 이용 방법의 공통 종이색과 버튼을 정의한다. */
 .guide-paper {
   --guide-cream: #fff9e9;
@@ -107,11 +108,13 @@
   .field-letter {padding:9px 6px 9px 12px;font-size:13px;gap:4px}
   .field-letter::before {display:none}
 }
+/* 사용자가 움직임을 제한하지 않은 경우에만 이 효과를 적용한다. */
 @media(prefers-reduced-motion:no-preference){
   .guide-paper,.field-letter:not([data-letter=turn]) {animation:letter-arrive .24s ease-out}
   @keyframes letter-arrive {from{opacity:0;translate:0 7px} to{opacity:1;translate:0 0}}
 }
 
+/* 세로 공간이 부족할 때에도 조작 영역을 볼 수 있도록 배치를 조정한다. */
 @media (max-height: 680px) {
   form[data-invite-guide] {padding:9px}
   form[data-invite-guide] > p {display:none}

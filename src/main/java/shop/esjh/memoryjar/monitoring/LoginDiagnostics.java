@@ -1,3 +1,4 @@
+// 선택한 요청에서 서버 처리 단계별 소요 시간을 모은다.
 package shop.esjh.memoryjar.monitoring;
 
 import java.io.IOException;
@@ -18,21 +19,26 @@ import org.springframework.stereotype.Component;
 /** 명시적으로 켠 로그인·CSRF 요청만 시간 구간으로 측정한다. 입력값·사용자·토큰·예외 원문은 받지 않는다. */
 @Component
 public class LoginDiagnostics {
+    // 측정할 요청 종류를 구분한다.
     public enum RequestKind { LOGIN, CSRF, ME, JAR_LIST, JAR_DETAIL, NOTE_LIST, TEXTURE_IMAGE, TEXTURE_BODY }
+    // 요청 시간을 나누어 측정하는 단계를 구분한다.
     public enum Stage { CREDENTIAL_LOOKUP, PASSWORD_VERIFY, AUTH_SERVICE, REFRESH_TRANSACTION, JWT_CREATE, COOKIE_WRITE,
         JWT_VALIDATE, JWT_CLAIMS_PARSE, SESSION_VERSION_QUERY, CSRF_CONTROLLER,
         ME_SERVICE, JAR_LIST_SERVICE, JAR_DETAIL_SERVICE, NOTE_LIST_SERVICE,
         TEXTURE_DB, TEXTURE_MEMBER_LOOKUP, TEXTURE_DESIGN_LOOKUP, TEXTURE_S3_OPEN, TEXTURE_S3_READ,
         TEXTURE_CACHE_HIT, TEXTURE_CACHE_MISS, TEXTURE_CACHE_WAIT, TEXTURE_CACHE_BYPASS, TEXTURE_S3_REQUEST_BUILD }
+    // S3 호출의 시간 측정 항목을 구분한다.
     public enum S3SdkDuration { API_CALL, CREDENTIALS_FETCH, TOKEN_FETCH, ENDPOINT_RESOLVE, MARSHALLING,
         SIGNING, SERVICE_CALL, UNMARSHALLING, TIME_TO_FIRST_BYTE, TIME_TO_LAST_BYTE, CONNECTION_ACQUIRE, BACKOFF_DELAY,
         HTTP_CONNECT, HTTP_TLS_UPGRADE, HTTP_SEND, HTTP_RECEIVE_HEADERS,
         HTTP_DNS, HTTP_SOCKET_CREATE, HTTP_TCP_CONNECT, HTTP_TLS_SOCKET_CREATE, HTTP_TLS_HANDSHAKE, HTTP_TLS_HOSTNAME_VERIFY,
         SDK_CALL_ENTRY, SDK_BEFORE_MARSHALLING, SDK_MARSHALLING_PIPELINE, SDK_PRE_TRANSMISSION,
         SDK_POST_TRANSMISSION, SDK_UNMARSHALLING_PIPELINE, SDK_AFTER_UNMARSHALLING, SDK_RETURN, SDK_GET_OBJECT }
+    // S3 호출에서 횟수를 집계할 항목을 구분한다.
     public enum S3SdkCounter { RETRY_COUNT, MAX_CONCURRENCY, AVAILABLE_CONCURRENCY, LEASED_CONCURRENCY, PENDING_CONCURRENCY_ACQUIRES,
         HTTP_TRANSPORT_OBSERVER, HTTP_TRANSPORT_FAILURE, HTTP_SOCKET_OBSERVER,
         SDK_PHASE_OBSERVER, SDK_PHASE_INCOMPLETE }
+    // 측정 대상 데이터베이스 작업을 구분한다.
     public enum DatabaseOperation { CONNECTION_ACQUIRE, STATEMENT_PREPARE, STATEMENT_EXECUTE, BATCH_EXECUTE }
     private static final ThreadLocal<Attempt> CURRENT = new ThreadLocal<>();
     private static final int CAPACITY = 64;
@@ -93,6 +99,7 @@ public class LoginDiagnostics {
         return attempt;
     }
 
+    // 현재 측정 구간을 종료한다.
     void finish(Attempt attempt, Integer status, boolean completed) {
         if (attempt == null) return;
         CURRENT.remove();
@@ -164,9 +171,11 @@ public class LoginDiagnostics {
         }
     }
 
+    // 입출력 오류가 발생할 수 있는 측정 대상 작업을 표현한다.
     @FunctionalInterface
     public interface IoSupplier<T> { T get() throws IOException; }
 
+    // 한 시점의 측정 결과를 묶어 반환한다.
     public Snapshot snapshot() {
         synchronized (recent) {
             return new Snapshot(enabled, CAPACITY, List.copyOf(recent),
@@ -177,7 +186,9 @@ public class LoginDiagnostics {
         }
     }
 
+    // 저금통 이미지 요청에 해당하는지 구분한다.
     private static boolean isTexture(RequestKind kind) { return kind == RequestKind.TEXTURE_IMAGE || kind == RequestKind.TEXTURE_BODY; }
+    // 조회 시간 측정 대상인지 확인한다.
     private static boolean isRead(RequestKind kind) { return kind != RequestKind.LOGIN && kind != RequestKind.CSRF && !isTexture(kind); }
 
     /** 로컬 이미지 진단 요청만 SDK 관찰자를 붙일 수 있다. 다른 요청/운영 환경은 null로 즉시 우회한다. */
@@ -186,6 +197,7 @@ public class LoginDiagnostics {
         return attempt != null && isTexture(attempt.requestKind) ? attempt : null;
     }
 
+    // 현재 측정 대상에 이미지 저장소 호출이 포함되는지 판단한다.
     static boolean ownsTextureSdk(Attempt owner) { return owner != null && CURRENT.get() == owner; }
 
     /** S3 설정도 같은 local/!prod 판정을 사용해 운영 클라이언트에 내부 관찰자를 설치하지 않는다. */
@@ -216,12 +228,14 @@ public class LoginDiagnostics {
                 : new SdkDuration(old.count() + 1, Math.addExact(old.totalNanos(), nanos), Math.max(old.maxNanos(), nanos)));
     }
 
+    // S3 호출의 횟수 지표를 누적한다.
     static void recordS3Counter(Attempt owner, S3SdkCounter metric, int value) {
         if (!ownsTextureSdk(owner) || value < 0) return;
         var values = owner.s3Counters.computeIfAbsent(metric, ignored -> new ArrayList<>());
         if (values.size() < 32) values.add(value); else owner.s3Truncated = true;
     }
 
+    // S3 클라이언트 측정값을 결과에 복사한다.
     private static S3SdkSnapshot copyS3Sdk(Attempt attempt) {
         var counters = new EnumMap<S3SdkCounter, List<Integer>>(S3SdkCounter.class);
         attempt.s3Counters.forEach((key, values) -> counters.put(key, List.copyOf(values)));
@@ -235,6 +249,7 @@ public class LoginDiagnostics {
         return attempt == null ? null : new DatabaseMeasurement(attempt, System.nanoTime(), attempt.currentStage);
     }
 
+    // 현재 데이터베이스 작업의 소요 시간을 기록한다.
     static void endDatabaseOperation(DatabaseOperation operation, DatabaseMeasurement measurement) {
         // 세션이 재사용되거나 비동기 스레드로 넘어가도 다른 요청에 시간을 섞지 않는다.
         if (measurement == null || CURRENT.get() != measurement.owner()) return;
@@ -248,6 +263,7 @@ public class LoginDiagnostics {
         }
     }
 
+    // 작업별로 데이터베이스 소요 시간을 누적한다.
     private static void addDatabaseTiming(Map<DatabaseOperation, DatabaseTiming> timings,
                                           DatabaseOperation operation, long elapsed) {
         var old = timings.get(operation);
@@ -255,19 +271,24 @@ public class LoginDiagnostics {
                 : new DatabaseTiming(old.count() + 1, old.totalNanos() + elapsed, Math.max(old.maxNanos(), elapsed)));
     }
 
+    // 데이터베이스 단계별 측정값을 결과에 복사한다.
     private static Map<Stage, Map<DatabaseOperation, DatabaseTiming>> copyDatabaseStages(Attempt attempt) {
         var copy = new EnumMap<Stage, Map<DatabaseOperation, DatabaseTiming>>(Stage.class);
         attempt.databaseByStage.forEach((stage, timings) -> copy.put(stage, Map.copyOf(timings)));
         return Map.copyOf(copy);
     }
 
+    // 데이터베이스 구간별 측정값을 모은다.
     record DatabaseMeasurement(Attempt owner, long startedNanos, Stage stage) { }
+    // 데이터베이스 작업에 걸린 시간을 나타낸다.
     public record DatabaseTiming(long count, long totalNanos, long maxNanos) { }
 
+    // 사용 가능한 가비지 수집 지표를 읽는다.
     private JvmGcMetrics.Snapshot safeGc() {
         try { return gc.get(); } catch (RuntimeException unavailable) { return null; }
     }
 
+    // 측정 전후의 차이를 계산한다.
     private static Long delta(JvmGcMetrics.Snapshot before, JvmGcMetrics.Snapshot after, boolean count) {
         if (before == null || after == null) return null;
         Long a = count ? before.totalCollectionCount() : before.totalCollectionTimeMillis();
@@ -275,6 +296,7 @@ public class LoginDiagnostics {
         return a == null || b == null || b < a ? null : b - a;
     }
 
+    // 소셜 계정 연결을 시작할 때 보관하는 정보를 나타낸다.
     static final class Attempt {
         final long id;
         final String startedAt = Instant.now().toString();
@@ -295,18 +317,25 @@ public class LoginDiagnostics {
         }
     }
 
+    // 요청 처리에 걸린 시간을 담는다.
     public record Timing(long elapsedNanos, boolean completed) { }
+    // 한 번의 요청에서 수집한 표본을 나타낸다.
     public record Sample(long diagnosticId, String startedAt, String completedAt, long elapsedNanos,
                          Integer responseStatus, boolean completed, Map<Stage, Timing> stages,
                          Long jvmGcCountDelta, Long jvmGcTimeMillisDelta, RequestKind requestKind,
                          Map<DatabaseOperation, DatabaseTiming> database,
                          Map<Stage, Map<DatabaseOperation, DatabaseTiming>> databaseByStage, S3SdkSnapshot s3Sdk) { }
+    // 저장소 클라이언트 작업의 경과 시간을 담는다.
     public record SdkDuration(long count, long totalNanos, long maxNanos) { }
+    // 저장소 요청 시점의 측정 정보를 담는다.
     public record S3SdkSnapshot(int publications, boolean truncated, Map<S3SdkDuration, SdkDuration> durations,
                                 Map<S3SdkCounter, List<Integer>> counters, Map<S3SdkDuration, SdkDuration> cpuDurations) { }
+    // 조회 요청에서 측정한 정보를 담는다.
     public record ReadSnapshot(boolean enabled, int capacity, int slowCapacity, long slowThresholdNanos,
                                long completedCount, long recentEvictedCount, long slowEvictedCount,
                                List<Sample> recent, List<Sample> slow) { }
+    // 디자인 이미지 로딩 과정의 측정 결과를 담는다.
     public record TextureSnapshot(boolean enabled, int capacity, long completedCount, long evictedCount, List<Sample> recent) { }
+    // 측정한 시점의 지표를 하나의 결과로 묶는다.
     public record Snapshot(boolean enabled, int capacity, List<Sample> recent, ReadSnapshot reads, TextureSnapshot textures) { }
 }

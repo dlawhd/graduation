@@ -1,3 +1,4 @@
+// 요청 제한을 적용할 기준별 사용량을 기록한다.
 package shop.esjh.memoryjar.entity;
 
 import jakarta.persistence.*;

@@ -1,3 +1,4 @@
+// 초안 작업 중 발생할 수 있는 오류마다 코드와 HTTP 상태, 안내 문구를 정한다.
 package shop.esjh.memoryjar.enums.ai;
 
 import org.springframework.http.HttpStatus;
@@ -42,5 +43,6 @@ public enum AiDraftErrorCode implements ErrorCode {
     AI_PROVIDER_CONFIGURATION_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Cloudflare AI 실행 설정이 준비되지 않았습니다.");
     private final HttpStatus status; private final String message;
     AiDraftErrorCode(HttpStatus status, String message) { this.status=status; this.message=message; }
+    // 초안 오류 안내문을 반환한다.
     public String code(){ return name(); } public HttpStatus status(){ return status; } public String message(){ return message; }
 }

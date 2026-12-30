@@ -1,3 +1,4 @@
+// 쪽지별 이모지 반응 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository.note;
 
 import shop.esjh.memoryjar.entity.note.NoteReaction;
@@ -92,14 +93,19 @@ public interface NoteReactionRepository extends JpaRepository<NoteReaction, Long
      * 목록 화면에서 "내가 누른 리액션"을 담아주는 작은 프로젝션
      */
     interface MyReactionView {
+        // 개인 반응이 달린 쪽지 번호를 반환한다.
         Long getNoteId();
+        // 회원이 선택한 이모지를 반환한다.
         NoteReactionEmoji getEmoji();
     }
 
     // 이 인터페이스는 "리액션 개수 묶음" 한 줄을 담는 작은 창고, 10번 쪽지에 LOVE가 3개 있어
     interface ReactionCountView {
+        // 반응 수를 집계한 쪽지 번호를 반환한다.
         Long getNoteId();
+        // 집계 기준이 된 이모지를 반환한다.
         NoteReactionEmoji getEmoji();
+        // 같은 이모지를 선택한 횟수를 반환한다.
         long getCount();
     }
 }

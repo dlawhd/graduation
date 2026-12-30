@@ -1,3 +1,4 @@
+// CustomJarBodyV52 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.flywaydb.core.Flyway;
@@ -15,6 +16,7 @@ class CustomJarBodyV52MigrationTest {
     private void migrate(String version) {Flyway.configure().dataSource(database.getJdbcUrl(),database.getUsername(),database.getPassword())
         .locations("classpath:db/migration").target(version).load().migrate();}
     private void sql(String value) throws Exception {try(var c=database.createConnection("");var s=c.createStatement()){s.execute(value);}}
+    // 기존 기록을 보존하고 외형 없는 그림 데이터는 거절한다.
     @Test void upgradePreservesOldDataAndRejectsArtworkWithoutShape() throws Exception {
         migrate("51");
         sql("INSERT INTO users(id,name,email,provider,provider_id) VALUES(1,'시험','body-v52@example.test','NAVER','body-v52')");

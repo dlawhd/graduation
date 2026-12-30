@@ -1,3 +1,4 @@
+// 운영자 문의 API 접근 권한 동작을 확인한다.
 package shop.esjh.memoryjar.security;
 
 import java.util.*;
@@ -23,6 +24,7 @@ class SupportOperatorAccessHttpTest {
     SupportAttachmentService attachments;
     SupportAttachmentPersistenceService attachmentPersistence;
     MockMvc mvc;
+    // 각 시험을 독립적으로 실행하도록 공통 준비 상태를 만든다.
     @BeforeEach void setup() {
         authorization = mock(SupportAuthorization.class); service = mock(SupportInquiryService.class);
         persistence = mock(SupportInquiryPersistenceService.class); conversations = mock(SupportConversationService.class);
@@ -51,10 +53,12 @@ class SupportOperatorAccessHttpTest {
         verifyNoInteractions(service, persistence, conversations, attachments, attachmentPersistence);
     }
     @Test void anonymousCannotReadOrMutateInquiriesAndPhotos() throws Exception { deniedEverywhere(false); }
+    // FORBIDDEN 상태를 다루는 경로를 확인한다.
     @Test void ordinaryMemberCannotReadOrMutateInquiriesAndPhotos() throws Exception {
         doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "운영자만 이용할 수 있습니다.")).when(authorization).requireOperator(1L);
         deniedEverywhere(true);
     }
+    // 다중 인증 설정이 없는 운영자의 진입 조건을 검사한다.
     @Test void operatorCanEnterWithoutMfaConfiguration() throws Exception {
         mvc.perform(get("/api/v1/admin/support/inquiries").principal(auth())).andExpect(status().isOk());
         verify(authorization).requireOperator(1L);

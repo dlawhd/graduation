@@ -1,3 +1,4 @@
+// 아이디와 비밀번호로 가입하거나 로그인할 때 회원 정보를 검사하는 흐름을 확인한다.
 package shop.esjh.memoryjar.service;
 
 import org.junit.jupiter.api.DisplayName;
@@ -97,6 +98,7 @@ class LocalAuthServiceTest {
     @InjectMocks
     private LocalAuthService localAuthService;
 
+    // credential.getPasswordHash() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void resetPasswordLocksUserAndRevokesEverySessionAfterCredentialChange() {
         User user = User.builder().id(1L).email("reset@example.com").name("시험").build();

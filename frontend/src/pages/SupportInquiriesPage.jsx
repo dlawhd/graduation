@@ -1,3 +1,4 @@
+// 현재 권한에 맞게 내 문의 목록과 운영 문의함을 표시한다.
 import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import SupportInquiryDetail from "../features/support/SupportInquiryDetail";

@@ -1,3 +1,4 @@
+// 저금통 사용법을 연습할 수 있는 예시를 표시한다.
 import { useState } from "react";
 import { tips } from "./FieldLetter";
 import HelpIcon from "./HelpIcon";

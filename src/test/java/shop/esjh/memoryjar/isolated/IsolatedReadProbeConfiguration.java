@@ -1,3 +1,4 @@
+// 운영 빈을 바꾸지 않고 명시적으로 켠 격리 시험에만 표본 계측 빈을 제공한다.
 package shop.esjh.memoryjar.isolated;
 
 import org.springframework.boot.test.context.TestConfiguration;

@@ -1,3 +1,4 @@
+// SupportConversationV56 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,7 @@ class SupportConversationV56MigrationTest {
     void sql(String command) throws Exception {
         try(var connection=database.createConnection("");var statement=connection.createStatement()){statement.execute(command);}
     }
+    // 과거 답변을 대화 한 건으로 옮기고 일반 문의에는 AI 정보를 요구하지 않는다.
     @Test void historicalAnswerBecomesOneMessageAndNewGeneralRowsNeedNoAiFields() throws Exception {
         migrate("55");
         sql("INSERT INTO users(id,name,email) VALUES(1,'시험','support-upgrade@example.invalid')");

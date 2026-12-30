@@ -1,6 +1,7 @@
 /** V44 입구 도면: 색만 바꾼 복제가 아닌 주제별 실루엣을 공유 렌더러에 전달한다. */
 import { slotFinish } from "./slotFinishes.mjs";
 const circle = (x,y,r) => `M${x-r} ${y}a${r} ${r} 0 1 0 ${r*2} 0a${r} ${r} 0 1 0 ${-r*2} 0Z`;
+// 중심에서 일정한 간격으로 장식 좌표를 만든다.
 const radial = (points, outer, inner, angle=-90) => Array.from({length:points*2},(_,i)=>{
   const a=(angle+i*180/points)*Math.PI/180,r=i%2?inner:outer;
   return `${i?"L":"M"}${(50+Math.cos(a)*r).toFixed(2)} ${(50+Math.sin(a)*r).toFixed(2)}`;

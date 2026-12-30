@@ -1,3 +1,4 @@
+// AiDraftS3KeyFactory의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ class AiDraftS3KeyFactoryTest {
                 .isEqualTo("jar-design-drafts/generations/1/10/100.png");
     }
 
+    // 후보 파일의 키를 만들 때 누락되거나 양수가 아닌 ID를 거부한다.
     @Test
     void candidateKey_rejectsMissingOrNonPositiveIds() {
         assertThatThrownBy(() -> keyFactory.candidateKey(1L, 0L, 100L))

@@ -1,3 +1,4 @@
+// 딸기 장식이 있는 돼지 저금통을 그린다.
 import { useId } from "react";
 import smallFrame from "../thumbnails/pig-frame.webp";
 import smallFriend from "../thumbnails/pig-friend.webp";

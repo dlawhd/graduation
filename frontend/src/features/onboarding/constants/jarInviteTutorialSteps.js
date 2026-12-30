@@ -1,3 +1,4 @@
+// 초대코드 생성부터 링크 복사까지 안내할 대상과 문구를 정의한다.
 // 설정은 한 번에 입력하고, 생성에 성공한 링크만 다음 단계에서 안내한다.
 export const JAR_INVITE_TUTORIAL_STEPS = Object.freeze([
   {

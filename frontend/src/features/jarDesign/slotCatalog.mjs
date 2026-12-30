@@ -1,3 +1,4 @@
+// 제작 화면에서 선택할 투입구의 종류와 설정을 모은다.
 import { badgeGroups, retiredBadges } from "./memoryBadges.mjs";
 /** 입구의 이름·분류·재질·외곽선을 한 곳에서 관리한다. 좌표와 크기는 기존 슬롯 계약을 그대로 쓴다. */
 import { EXTRA_SLOT_CATALOG } from "./extraSlotCatalog.mjs";

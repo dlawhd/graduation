@@ -35,12 +35,14 @@ function get(path, params) {
   return http.get(baseUrl + path, params);
 }
 
+// 부하 준비 단계에서 요청할 값을 구성한다.
 function preparationParams(params, step, accountIndex) {
   // 실제 사용자 ID·URL·쿠키 대신 고정 단계명과 순번만 기록한다. 준비 요청 제한은 그대로다.
   return Object.assign({}, params, { tags: { phase: 'prepare', name: 'prepare',
     step, account_index: String(accountIndex) } });
 }
 
+// 시험에 사용한 인증 세션을 정리한다.
 function closeSession(session) {
   const jar = new http.CookieJar();
   const params = { jar, redirects: 0, timeout, tags: { phase: 'cleanup', name: 'cleanup' } };
@@ -54,6 +56,7 @@ function closeSession(session) {
   } catch (_) { cleanupErrors.add(true); }
 }
 
+// 부하를 보내기 전 필요한 시험 상태를 준비한다.
 export function setup() {
   const sessions = [];
   try {
@@ -101,6 +104,7 @@ export default function (sessions) {
   sleep(1);
 }
 
+// 조회 시험을 끝내고 세션과 남은 자원을 정리한다.
 export function teardown(sessions) {
   // 강제 중단 시 실행되지 않을 수 있다. 남은 시험 세션은 묶음별 전용 범위에서만 정리한다.
   (sessions || []).forEach(closeSession);

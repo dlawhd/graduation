@@ -1,3 +1,4 @@
+// 현재 사용하지 않는 Redis 채팅 수신 방식을 참고용으로 보관한다.
 /*
 package com.example.demo.service.redis;
 

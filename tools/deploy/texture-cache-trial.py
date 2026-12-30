@@ -31,6 +31,7 @@ class TextureCacheTrial(deploy.Deployer):
                          **({} if pause is None else {'pause': pause}))
         self.active = self.root / 'texture-comparison.active.json'
 
+    # 캐시 비교 시험의 실행 설정을 적용한다.
     def configure(self):
         deploy.require(self.base.is_file() and not self.base.is_symlink(), 'UNSAFE_BASE_CONFIG')
         deploy.require(not self.diag.is_symlink(), 'UNSAFE_DIAGNOSTICS_CONFIG')
@@ -142,6 +143,7 @@ class TextureCacheTrial(deploy.Deployer):
         return {'status': 'RESTORED', 'record': str(record), 'sha': self.expected_sha, 'dbUnchanged': True}
 
 
+# 브라우저의 루트 요소에 React 앱을 연결한다.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['check', 'disable', 'restore'])

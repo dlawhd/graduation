@@ -1,3 +1,4 @@
+// AiCandidateCleanupV48 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import java.sql.SQLException;
@@ -16,6 +17,7 @@ class AiCandidateCleanupV48MigrationTest {
     static final MariaDBContainer<?> database = new MariaDBContainer<>("mariadb:10.11")
             .withDatabaseName("ai_cleanup_test").withUsername("test").withPassword("test");
 
+    // 기존 이력을 보존하고 업로드에 실패한 예약을 다시 처리할 수 있게 한다.
     @Test
     void upgradeKeepsLegacyHistoryAndMakesFailedUploadReservationRetryable() throws Exception {
         migrate("47");

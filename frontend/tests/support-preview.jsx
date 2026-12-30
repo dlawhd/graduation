@@ -1,3 +1,4 @@
+// 실제 화면에 로컬 합성 데이터만 공급한다.
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Routes, Route, Link } from "react-router-dom";

@@ -1,3 +1,4 @@
+// 요청 횟수와 동시 실행 한도 동작을 확인한다.
 package shop.esjh.memoryjar.security;
 import java.time.*;import java.util.*;import java.util.concurrent.*;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.*;
 class RequestBudgetIntegrationTest extends AbstractMariaDbRepositoryTest {
  @Autowired RequestBudgetService budgets;@Autowired JdbcTemplate jdbc;@Autowired PlatformTransactionManager manager;
  @org.junit.jupiter.api.BeforeEach void clearBudgets(){jdbc.update("DELETE FROM security_request_limits");}
+ // limit.getStatusCode() 결과가 기대값과 일치하는지 확인한다.
  @Test void parallelRequestsCannotExceedSharedBudget() throws Exception {
   String key=UUID.randomUUID().toString();var pool=Executors.newFixedThreadPool(8);var start=new CountDownLatch(1);
   try {var tasks=new ArrayList<Future<Boolean>>();for(int i=0;i<20;i++)tasks.add(pool.submit(()->{start.await();try{
@@ -29,6 +31,7 @@ class RequestBudgetIntegrationTest extends AbstractMariaDbRepositoryTest {
   start.countDown();int success=0;for(var task:tasks)if(task.get(30,TimeUnit.SECONDS))success++;assertThat(success).isEqualTo(3);
   }finally{start.countDown();pool.shutdownNow();}
  }
+ // 요청이 거절되거나 업무 처리가 취소돼도 횟수는 유지하고 개인 식별 정보는 저장하지 않는다.
  @Test void rejectionAndBusinessRollbackDoNotResetCountersAndNoIdentitiesAreStored() {
   String identity="account-"+UUID.randomUUID()+"@example.invalid";
   var rule=new RequestBudgetService.Rule(identity,1,Duration.ofHours(1));
@@ -64,6 +67,7 @@ class RequestBudgetIntegrationTest extends AbstractMariaDbRepositoryTest {
   global.email("one@example.invalid","203.0.113.1");global.email("two@example.invalid","203.0.113.2");
   rejected(()->global.email("three@example.invalid","203.0.113.3"));
  }
+ // 만료된 집계만 정리하고 집계 기간이 보존 기한을 넘지 않게 한다.
  @Test void onlyExpiredCountersArePurgedAndWindowsCannotExceedRetentionPolicy() {
   var rule=new RequestBudgetService.Rule(UUID.randomUUID().toString(),1,Duration.ofHours(1));budgets.consume(rule);
   assertThat(budgets.cleanup()).isZero();

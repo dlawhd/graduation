@@ -1,3 +1,4 @@
+/* 저금통 모양 선택 카드와 분류 메뉴를 배치한다. */
 .jar-catalog {
   --green: #075c3b;
   --gap: clamp(12px, 1.8vw, 28px);
@@ -90,6 +91,7 @@
 @media (min-width: 1024px) {
   .jar-catalog { padding-top: clamp(6px, calc(9vh - 65px), 32px); }
 }
+/* 세로 공간이 부족할 때에도 조작 영역을 볼 수 있도록 배치를 조정한다. */
 @media (min-width: 851px) and (max-height: 790px) {
   .catalog-tools { margin-bottom: 14px; }
   .catalog-pages { margin-top: 10px; }
@@ -142,6 +144,7 @@
   82% { opacity: .95; }
   100% { opacity: 0; transform: translate(-50%, 252px) rotate(85deg); }
 }
+/* 움직임을 줄이도록 설정한 기기에서는 전환 효과를 제한한다. */
 @media (prefers-reduced-motion: reduce) {
   .classic-particle { animation-play-state: paused; }
 }

@@ -1,3 +1,4 @@
+// 투입구 장식 움직임 동작을 확인한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -1,3 +1,4 @@
+// 이미지 생성 전후의 모습을 비교할 수 있게 배치한다.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { designImageRendering } from "../imageRendering.mjs";

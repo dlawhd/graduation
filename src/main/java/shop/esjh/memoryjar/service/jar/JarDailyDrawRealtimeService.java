@@ -1,3 +1,4 @@
+// 추억 뽑기 상태가 바뀌면 구독 중인 화면에 알린다.
 package shop.esjh.memoryjar.service.jar;
 
 import shop.esjh.memoryjar.service.BestEffortDelivery;

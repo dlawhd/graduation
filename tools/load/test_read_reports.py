@@ -19,6 +19,7 @@ class ReadReportTests(unittest.TestCase):
             {'targetVus': 0, 'generatorCpu': 2}, {'targetVus': 100, 'generatorCpu': 4},
             {'targetVus': 500, 'generatorCpu': 4}]), 4)
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_does_not_collapse_mixed_limits_into_one_condition(self):
         self.assertEqual(report.generator_cpu_limit([
             {'targetVus': 100, 'generatorCpu': 2}, {'targetVus': 500, 'generatorCpu': 4}]), [2, 4])

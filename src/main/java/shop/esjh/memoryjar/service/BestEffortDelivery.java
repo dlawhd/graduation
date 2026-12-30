@@ -1,3 +1,4 @@
+// DB에 확정된 작업의 성공 여부를 바꾸지 않도록, 실시간 알림 전송 실패만 따로 기록한다.
 package shop.esjh.memoryjar.service;
 
 import org.slf4j.Logger;

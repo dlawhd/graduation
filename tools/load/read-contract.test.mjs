@@ -1,3 +1,4 @@
+// 부하 시험 응답 형식 동작을 확인한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ENDPOINTS, operation, readThresholds, validResponse, validateFixture, createResponseValidator } from './read-contract.mjs';

@@ -1,3 +1,4 @@
+// 인증번호를 담은 이메일을 AWS SES로 전송하는 과정을 검증한다.
 package shop.esjh.memoryjar.service.mail;
 
 import org.junit.jupiter.api.DisplayName;

@@ -1,3 +1,4 @@
+// 개봉 기차 여행의 날짜 진행과 도착 문구를 계산한다.
 /** 오픈 연출은 서버가 이미 공개한 현재 저금통에서만 표시한다. 연출 자체는 공개 권한을 바꾸지 않는다. */
 export function canShowJarOpening(open, jar, event) {
   const jarId = Number(jar?.jarId);
@@ -7,6 +8,7 @@ export function canShowJarOpening(open, jar, event) {
 
 const DAY = 86400000;
 const KST = 9 * 3600000;
+// 값이 허용 범위를 벗어나지 않도록 보정한다.
 export const clamp = n => Math.min(1, Math.max(n, 0));
 export const smooth = n => clamp(n) ** 2 * (3 - 2 * clamp(n));
 
@@ -29,6 +31,7 @@ export function journeyDates(createdAt, openAt) {
   const valid = Number.isFinite(start) && Number.isFinite(end) && start <= end;
   const days = valid ? Math.floor(end / DAY) - Math.floor(start / DAY) + 1 : null;
   const at = p => new Date(valid ? start + (end - start) * clamp(p) : end);
+  // 여행 중인 시점에 맞는 표시 문구를 만든다.
   const label = p => {
     const d = at(p);
     if (!Number.isFinite(d.getTime())) return "";

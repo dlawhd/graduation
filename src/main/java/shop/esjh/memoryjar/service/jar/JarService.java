@@ -1,3 +1,4 @@
+// 저금통을 만들고 조회하며 참여자 권한에 따라 설정과 가입 상태를 관리한다.
 package shop.esjh.memoryjar.service.jar;
 
 import shop.esjh.memoryjar.dto.jar.request.*;
@@ -968,6 +969,7 @@ public class JarService {
         return members;
     }
 
+    // 참여 기록을 잠근 뒤 유효한 회원인지 확인한다.
     private JarMember requireLockedMember(Map<Long, JarMember> members, Long userId) {
         JarMember member = members.get(userId);
         if (member == null) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "현재 저금통 멤버가 아니야.");

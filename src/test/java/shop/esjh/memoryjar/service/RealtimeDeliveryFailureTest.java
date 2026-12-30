@@ -1,3 +1,4 @@
+// 실시간 전송 실패 시 기존 처리 결과 보존 동작을 확인한다.
 package shop.esjh.memoryjar.service;
 
 import org.junit.jupiter.params.ParameterizedTest;
@@ -41,6 +42,7 @@ class RealtimeDeliveryFailureTest {
         };
     }
 
+    // messages 호출 없이 처리가 끝나는지 확인한다.
     @ParameterizedTest @EnumSource(Channel.class)
     void committedDeliveryFailureNeverEscapesAndOtherDestinationsAreStillAttempted(Channel channel) {
         var messages = mock(SimpMessagingTemplate.class);
@@ -55,6 +57,7 @@ class RealtimeDeliveryFailureTest {
         } finally { TransactionSynchronizationManager.clearSynchronization(); }
     }
 
+    // messages 호출 없이 처리가 끝나는지 확인한다.
     @ParameterizedTest @EnumSource(Channel.class)
     void rollbackNeverDelivers(Channel channel) {
         var messages = mock(SimpMessagingTemplate.class);

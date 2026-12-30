@@ -1,3 +1,4 @@
+// 문의 등록과 처리 흐름 동작을 확인한다.
 package shop.esjh.memoryjar.service.support;
 
 import org.junit.jupiter.api.Test;
@@ -101,6 +102,7 @@ class SupportInquiryIntegrationTest extends AbstractMariaDbRepositoryTest {
         return new TransactionTemplate(transactions).execute(tx -> failedGeneration(entityManager.find(JarDesignDraft.class, f.draft)).getGenerationId());
     }
 
+    // 문의 접수와 디자인 확정이 회원 먼저, 초안 다음으로 같은 순서로 잠그는지 검사한다.
     @Test void inquiryAndFinalizationUseTheSameOwnerThenDraftLockOrder() throws Exception {
         var f = fixture();
         new TransactionTemplate(transactions).executeWithoutResult(tx -> drafts.findById(f.draft).orElseThrow().selectDefault());
@@ -135,6 +137,7 @@ class SupportInquiryIntegrationTest extends AbstractMariaDbRepositoryTest {
         } finally { continueInquiry.countDown(); pool.shutdownNow(); }
     }
 
+    // 동시 접수에서도 파일은 한 번만 복사하고 S3 응답을 기다리며 DB를 점유하지 않는지 검사한다.
     @Test void simultaneousSubmissionCopiesOnlyOnceAndDoesNotHoldDatabaseTransactionDuringS3() throws Exception {
         var f = fixture(); when(storage.getBucket()).thenReturn("fixture-bucket");
         var operator = fixture(); operators.setOperatorUserIds(Set.of(operator.owner));
@@ -162,6 +165,7 @@ class SupportInquiryIntegrationTest extends AbstractMariaDbRepositoryTest {
         } finally { release.countDown(); executor.shutdownNow(); }
     }
 
+    // messages.convertAndSend 호출 없이 처리가 끝나는지 확인한다.
     @Test void completedInquiryNotifiesOnlyExistingActiveOperatorsIncludingOperatorOwner() {
         var f = fixture(); var other = fixture(); var deleted = fixture(); var ordinary = fixture();
         users.deleteById(deleted.owner);
@@ -176,6 +180,7 @@ class SupportInquiryIntegrationTest extends AbstractMariaDbRepositoryTest {
         verify(messages, never()).convertAndSend(eq("/topic/users/" + ordinary.owner + "/notifications"), any(Object.class));
     }
 
+    // OPEN 상태를 다루는 경로를 확인한다.
     @Test void websocketFailureDoesNotTurnCommittedInquiryIntoFailedSubmission() {
         var f = fixture(); var operator = fixture(); operators.setOperatorUserIds(Set.of(operator.owner));
         when(storage.getBucket()).thenReturn("fixture-bucket");
@@ -188,6 +193,7 @@ class SupportInquiryIntegrationTest extends AbstractMariaDbRepositoryTest {
         verify(s3, times(1)).copyObject(any(CopyObjectRequest.class));
     }
 
+    // COPY_FAILED 상태를 다루는 경로를 확인한다.
     @Test void copyFailureDoesNotNotifyOperators() {
         var f = fixture(); var operator = fixture(); operators.setOperatorUserIds(Set.of(operator.owner));
         when(storage.getBucket()).thenReturn("fixture-bucket");
@@ -199,6 +205,7 @@ class SupportInquiryIntegrationTest extends AbstractMariaDbRepositoryTest {
         verifyNoInteractions(messages);
     }
 
+    // COPYING 상태를 다루는 경로를 확인한다.
     @Test void rolledBackCompletionDoesNotLeaveOrSendOperatorNotification() {
         var f = fixture(); var operator = fixture(); operators.setOperatorUserIds(Set.of(operator.owner));
         var target = persistence.reserve(f.owner, f.request());
@@ -213,6 +220,7 @@ class SupportInquiryIntegrationTest extends AbstractMariaDbRepositoryTest {
         verifyNoInteractions(messages);
     }
 
+    // OPEN 상태를 다루는 경로를 확인한다.
     @Test void inquiryCanCompleteWithoutConfiguredOperators() {
         var f = fixture(); var target = persistence.reserve(f.owner, f.request());
         persistence.completeCopy(f.owner, target);
@@ -223,6 +231,7 @@ class SupportInquiryIntegrationTest extends AbstractMariaDbRepositoryTest {
         verifyNoMoreInteractions(messages);
     }
 
+    // e.getStatusCode() 결과가 기대값과 일치하는지 확인한다.
     @Test void hourlyLimitIsSerializedAcrossDifferentCandidates() throws Exception {
         var f = fixture();
         for (int n = 0; n < 9; n++) persistence.reserve(f.owner, new SupportCreateRequest(f.draft, extraGeneration(f), "문의", true));
@@ -240,6 +249,7 @@ class SupportInquiryIntegrationTest extends AbstractMariaDbRepositoryTest {
         } finally { executor.shutdownNow(); }
     }
 
+    // 답변 한 건에 알림이 한 번만 가고 기존 화면의 알림 필드가 유지되는지 확인한다.
     @Test void oneReplyOneNotificationAndLegacyNotificationFieldsRemainCompatible() throws Exception {
         var f = fixture(); var target = persistence.reserve(f.owner, f.request()); persistence.completeCopy(f.owner, target);
         operators.setOperatorUserIds(Set.of(f.owner));
@@ -263,6 +273,7 @@ class SupportInquiryIntegrationTest extends AbstractMariaDbRepositoryTest {
         } finally { executor.shutdownNow(); }
     }
 
+    // ticket.getImageDeletedAt() 결과가 기대값과 일치하는지 확인한다.
     @Test void inquirySurvivesDraftExpiryButItsPhotoAndTextHaveIndependentRetention() {
         var f = fixture(); when(storage.getBucket()).thenReturn("fixture-bucket");
         var target = persistence.reserve(f.owner, f.request()); persistence.completeCopy(f.owner, target);
@@ -280,6 +291,7 @@ class SupportInquiryIntegrationTest extends AbstractMariaDbRepositoryTest {
         assertThat(ticket.getDescription()).isEmpty();
     }
 
+    // SUCCEEDED 상태를 다루는 경로를 확인한다.
     @Test void wrongOwnerAndSuccessfulCandidateCannotCreateInquiry() {
         var f = fixture(); var stranger = fixture();
         assertThatThrownBy(() -> persistence.reserve(stranger.owner, f.request())).isInstanceOf(ResponseStatusException.class);

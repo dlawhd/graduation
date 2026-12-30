@@ -1,3 +1,4 @@
+// 실시간으로 전할 쪽지 변경 종류에 사용하는 값을 정의한다.
 package shop.esjh.memoryjar.enums.note;
 
 //  "쪽지 상세 화면에서 실시간으로 알려줄 사건 종류"를 정리하는 표

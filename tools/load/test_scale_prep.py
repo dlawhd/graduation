@@ -41,6 +41,7 @@ class ScaleTest(unittest.TestCase):
             self.assertTrue(marker in sql, 'Missing safety guard')
         self.assertEqual(29, sql.count('FIXTURE_ALREADY_EXISTS'))
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_duplicate_and_missing_groups_rejected(self):
         for mutate in [lambda p: p['groups'].pop(),
                        lambda p: p['groups'].__setitem__(1, copy.deepcopy(p['groups'][0])),
@@ -57,6 +58,7 @@ class ScaleTest(unittest.TestCase):
         sql = scale.seed_sql(p, True)
         self.assertTrue(sql.index('LOCAL_ROLLBACK_PROBE') < sql.index('COMMIT;'))
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_real_container_refused_without_docker_call(self):
         with mock.patch.object(scale.prep, 'run') as run:
             with self.assertRaises(ValueError):

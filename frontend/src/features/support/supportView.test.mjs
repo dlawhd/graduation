@@ -1,3 +1,4 @@
+// 문의 화면의 상태별 표시 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { canSubmitInquiry, inquiryButtonLabel, supportNotificationPath, SUPPORT_STATUS, canViewSupportInquiries, supportStatusPresentation } from "./supportView.mjs";

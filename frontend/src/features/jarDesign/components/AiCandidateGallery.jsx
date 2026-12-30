@@ -1,3 +1,4 @@
+// 생성된 이미지 후보를 비교하고 사용할 디자인을 고르게 한다.
 import { askUser } from "../../../components/userFeedback";
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -91,6 +92,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
   const hasEdits = slotDirty || cutoutDirty || compositionDirty;
   const confirmDiscardEdits = () => askUser("아직 저장하지 않은 사진 배치, 투입구 또는 배경 편집이 있어요. 편집 내용을 버리고 계속할까요?");
 
+  // 초안과 후보의 현재 상태를 읽는다.
   const loadDraft = useCallback(async ({ showLoading = true } = {}) => {
     if (showLoading) setLoading(true);
     try {
@@ -125,6 +127,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
   useEffect(() => subscribeJarDesignGenerationSocket({
     subscribe,
     draftId,
+    // 후보 생성 알림을 받으면 상태를 갱신한다.
     onGenerationChanged: (event) => {
       if (Number(event?.draftId) === Number(draftId)) {
         void loadDraft({ showLoading: false });
@@ -158,6 +161,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
       ? CONNECTED_SAFETY_REFRESH_MS
       : DISCONNECTED_FALLBACK_REFRESH_MS;
 
+    // 진행 중인 생성이 끝날 때까지 상태를 확인한다.
     async function refreshUntilFinished() {
       await loadDraft({ showLoading: false });
       if (!cancelled) {
@@ -334,6 +338,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
     hasBody: Boolean(body || bodyOnly), resumeName,
   });
   const stepNumber = active === "name" ? 5 : active === "slot" || active === "cutout" ? 4 : 3;
+  // 창이 열린 동안 키보드 초점을 관리한다.
   useLayoutEffect(() => {
     if (loading || !draftStatus) return;
     onStepChange?.(stepNumber);
@@ -342,6 +347,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
     editorRef.current?.focus({ preventScroll: true });
   }, [loading, draftStatus, active, stepNumber, userId, draftId, onStepChange]);
 
+  // 지정한 이전 작업 단계로 돌아간다.
   async function goBackTo(target) {
     if (slotSaving || cutoutSaving || compositionSaving || finalizing || actionInFlight.current) return;
     if (hasEdits && !await confirmDiscardEdits()) return;
@@ -353,6 +359,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
   }
 
 
+  // 저장된 디자인 구성을 반영한다.
   function compositionSaved(value) {
     setDraft((current) => samePhotoFrame(current.photoFrame ?? null, value.photoFrame) && current.bodyStyle === value.bodyStyle
       ? current : ({ ...current, ...value, aiInputPhotoFrame: value.bodyStyle == null ? null : current.selectedDesignType === "ORIGINAL" ? value.photoFrame : current.aiInputPhotoFrame,
@@ -427,6 +434,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
       onRetry={() => draft.selectedDesignType === "ORIGINAL" ? refreshOriginalPreview() : refreshCandidatePreview(draft.selectedGenerationId)}/>
   </div>;
 
+  // 후보 생성 실패 원인과 가능한 조치를 표시한다.
   function renderFailure(generation) {
     const failure = getGenerationFailureGuidance(generation.errorCode);
     return (
@@ -543,6 +551,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
   );
 }
 
+// 스타일 식별자를 화면용 이름으로 바꾼다.
 function styleLabel(style) {
   return AI_STYLE_LABELS[style] || style;
 }

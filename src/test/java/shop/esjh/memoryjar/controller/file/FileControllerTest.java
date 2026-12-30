@@ -1,3 +1,4 @@
+// FileController의 동작을 확인한다.
 package shop.esjh.memoryjar.controller.file;
 
 import shop.esjh.memoryjar.dto.file.request.FileCompleteRequest;

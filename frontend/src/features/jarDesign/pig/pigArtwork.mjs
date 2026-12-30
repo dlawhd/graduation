@@ -1,3 +1,4 @@
+// 돼지 저금통의 외형과 인형 표면을 그릴 이미지를 준비한다.
 import { CELL, INSET } from "../plush/friends.mjs";
 import friend from "./friend.webp";
 import frame from "./frame.webp";
@@ -12,6 +13,7 @@ export function pigPose(withPhoto) {
 }
 
 export const crownUrl = crown;
+// 선택한 모양에 맞는 투입구 위치를 추천한다.
 export function recommendedSlot(body, withPhoto) {
   if (body?.friend) return body.friend.slots[Number(withPhoto)];
   if (body?.id !== "PIG") return body?.slot;
@@ -40,6 +42,7 @@ function silhouette(pixels) {
 
 // 사진은 뷰어에서 별도 재질로 처리한다. 공통 원화만 캐싱하고 실패한 작업은 재시도를 허용한다.
 const textures = new Map();
+// 인형 표면을 표현할 그림을 준비한다.
 function plushTexture(body, withPhoto) {
   const key = body.id + ":" + withPhoto;
   if (!textures.has(key)) {
@@ -51,6 +54,7 @@ function plushTexture(body, withPhoto) {
   return textures.get(key);
 }
 
+// 원본 그림을 그리기에 사용할 수 있도록 읽는다.
 async function decode(url) {
   const image = new Image();
   image.src = url;
@@ -58,6 +62,7 @@ async function decode(url) {
   return image;
 }
 
+// 캔버스의 그리기 영역을 준비하고 화면에 표시할 그림을 구성한다.
 async function composePlush(body, withPhoto) {
   const canvas=document.createElement("canvas");
   canvas.width=canvas.height=480;
@@ -87,6 +92,7 @@ async function composePlush(body, withPhoto) {
   return {points,artworkUrl:canvas.toDataURL("image/webp",.94),nose};
 }
 
+// 인형 외형을 미리보기에 사용할 수 있도록 준비한다.
 export async function preparePlush(body,bodyOnly,framed = !bodyOnly) {
   // 빈 액자도 액자 원화를 사용한다. 사진이 없으면 3D 사진 돔은 계속 생략한다.
   const {nose,points,artworkUrl}=await plushTexture(body,framed);

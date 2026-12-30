@@ -1,3 +1,4 @@
+// 그림 외곽선 추출 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {insetBodyContours, contoursFit, insideContour} from "./bodyContours.mjs";

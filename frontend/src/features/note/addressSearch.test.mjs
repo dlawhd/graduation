@@ -1,3 +1,4 @@
+// 장소와 주소 검색 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { looksLikeAddress, normalizeAddressResults, searchAddress, placeSelectionLabel } from "./addressSearch.mjs";

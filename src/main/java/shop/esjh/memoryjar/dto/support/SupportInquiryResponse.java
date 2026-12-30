@@ -1,3 +1,4 @@
+// 고객 문의와 처리 내역 결과를 클라이언트에 전달한다.
 package shop.esjh.memoryjar.dto.support;
 
 import shop.esjh.memoryjar.entity.support.SupportInquiry;
@@ -22,6 +23,7 @@ public record SupportInquiryResponse(Long inquiryId, Long generationId, Long dra
                 imageExpiresAt,contentExpiresAt,imageAvailable,contentExpired,model,promptVersion,
                 SupportCategory.AI_GENERATION,null,null,null,null,null,null,false);
     }
+    // 문의 기록을 화면에 전달할 응답으로 변환한다.
     public static SupportInquiryResponse from(SupportInquiry i, boolean operator, LocalDateTime now) {
         boolean expired = i.getContentDeletedAt() != null || !i.getContentExpiresAt().isAfter(now);
         return new SupportInquiryResponse(i.getInquiryId(), i.getGenerationId(), i.getDraftId(), i.getStyle(),
@@ -37,9 +39,12 @@ public record SupportInquiryResponse(Long inquiryId, Long generationId, Long dra
 
     /** 마지막 ID를 커서로 사용해 전체 목록을 한 번에 내려받지 않는다. */
     public enum InboxFilter { ALL, UNREAD, PENDING, COMPLETED }
+    // 운영 문의함의 상태별 수량을 나타낸다.
     public record InboxCounts(long all, long unread, long pending, long completed) { }
+    // 운영자가 조회한 문의 목록과 페이지 정보를 나타낸다.
     public record OperatorPage(List<SupportInquiryResponse> items, Long nextBefore,
                                java.util.Map<Long, String> badges, InboxCounts counts) { }
+    // 사용자가 작성한 문의 목록과 페이지 정보를 나타낸다.
     public record InquiryPage(List<SupportInquiryResponse> items, Long nextBefore) { }
 
     /** 내 문의에서 원하는 페이지 번호로 바로 이동하는 데 필요한 목록과 전체 페이지 수다. */

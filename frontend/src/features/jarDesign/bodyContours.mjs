@@ -1,3 +1,4 @@
+// 외형 그림에서 사진이 들어갈 부분의 윤곽을 찾는다.
 import { BODY_MARGIN, BODY_COORD_MAX, bodyRasterBounds } from "./bodyDrawingBounds.mjs";
 /** 틀 안의 실제 사진 공간을 픽셀 마스크로 구하고 제한된 좌표로 바꾼다. 좁은 부분은 사진 창이 아닌 테두리로 남긴다. */
 export function insideContour(p,polygon) {
@@ -8,6 +9,7 @@ export function insideContour(p,polygon) {
   }return result;
 }
 const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+// 두 선분이 만나는지 확인한다.
 const intersects=(a,b,c,d)=>Math.max(a.x,b.x)>=Math.min(c.x,d.x)&&Math.max(c.x,d.x)>=Math.min(a.x,b.x)
   &&Math.max(a.y,b.y)>=Math.min(c.y,d.y)&&Math.max(c.y,d.y)>=Math.min(a.y,b.y)
   &&cross(a,b,c)*cross(a,b,d)<=0&&cross(c,d,a)*cross(c,d,b)<=0;
@@ -42,6 +44,7 @@ export function contoursFit(outer,contours) {
 export function simplifyContour(points,tolerance) {
   let split=1,farthest=0;
   for(let i=1;i<points.length;i++) {const d=(points[i].x-points[0].x)**2+(points[i].y-points[0].y)**2;if(d>farthest){split=i;farthest=d;}}
+  // 모양을 유지하면서 불필요한 윤곽점을 줄인다.
   const simplify=chain=>{
     const keep=new Uint8Array(chain.length);keep[0]=keep[chain.length-1]=1;const stack=[[0,chain.length-1]];
     while(stack.length) {
@@ -90,6 +93,7 @@ export function insetBodyContours(points,ink=null) {
       const start=edges.keys().next().value,path=[];let at=start;
       do {path.push({x:at%stride,y:Math.floor(at/stride)});const next=edges.get(at);edges.delete(at);at=next;if(at===undefined){invalid=true;break;}} while(at!==start);
       if(invalid)break;
+      // 경로가 꺾이는 방향을 계산한다.
       const turns=path.filter((b,i)=>{const a=path[(i+path.length-1)%path.length],c=path[(i+1)%path.length];return cross(a,b,c)!==0;});
       let reduced=null;
       // 1px 계단을 그대로 입체 벽으로 만들지 않는다. 4px 이상 안전 여백 안에서 최대 2.5px만 근사한다.

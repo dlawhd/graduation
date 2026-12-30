@@ -1,3 +1,4 @@
+// 요청 실패나 비밀번호 오류로 바깥 트랜잭션이 롤백되어도 요청 횟수는 유지하는 공통 제한 서비스다.
 package shop.esjh.memoryjar.security;
 
 import java.time.*;
@@ -20,6 +21,7 @@ public class RequestBudgetService {
         this.crypto = crypto;
     }
 
+    // 요청 횟수를 제한하는 기준을 나타낸다.
     public record Rule(String identity, int maximum, Duration window) {
         public Rule {
             if (identity == null || maximum < 1 || window == null || window.isZero() || window.isNegative()

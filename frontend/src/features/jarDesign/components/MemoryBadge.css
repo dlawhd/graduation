@@ -1,3 +1,4 @@
+/* 저금통 위에 표시할 배지의 크기와 배치를 지정한다. */
 [data-memory-badge] {
   display: block;
   width: 100%;
@@ -16,6 +17,7 @@
 [data-memory-badge] :is([data-act="grow"],[data-act="flop"],[data-act="aerial"]) { transform-origin: center bottom; }
 [data-memory-badge] [data-act="flag"] { transform-origin: 14% bottom; transform: scaleY(.36); }
 [data-memory-badge] [data-act="orbit"] { transform-box: view-box; }
+/* 사용자가 움직임을 제한하지 않은 경우에만 이 효과를 적용한다. */
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
   .badge-choice { transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease; }
   .badge-choice:enabled:hover { transform: translateY(-5px); box-shadow: 0 7px 15px #65421c1a; z-index: 1; }

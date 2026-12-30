@@ -12,6 +12,7 @@ SNIPPET=Path(__file__).with_name('nginx').joinpath('support-attachments.conf').r
 
 class SupportUploadNginxTest(unittest.TestCase):
     """수정은 정해진 API 서버 한 곳에만 허용하고 장애 시 원본을 되돌리는지 검사한다."""
+    # 각 시험을 독립적으로 실행하도록 공통 준비 상태를 만든다.
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.root=Path(self.temp.name);self.site=self.root/'site.conf';self.site.write_text(ORIGINAL)
@@ -25,14 +26,17 @@ class SupportUploadNginxTest(unittest.TestCase):
         self.assertIn('location / { proxy_pass http://127.0.0.1:8080; }',result)
         self.assertEqual(result.count(module.MARKER),1);self.assertEqual(module.render(result),result)
 
+    # module.ChangeError 예외를 던지는지 확인한다.
     def test_refuses_unknown_server_ambiguous_root_and_duplicate_marker(self):
         for source in [ORIGINAL.replace('api.esjh.shop','other.invalid'),ORIGINAL+'\nlocation / { }',ORIGINAL+module.MARKER*2]:
             with self.subTest(source=source),self.assertRaises(module.ChangeError):module.render(source)
 
+    # module.ChangeError 예외를 던지는지 확인한다.
     def test_accepts_multiple_server_names_but_not_a_similar_domain(self):
         self.assertIn(module.MARKER,module.render(ORIGINAL.replace('server_name api.esjh.shop;','server_name esjh.shop api.esjh.shop;')))
         with self.assertRaises(module.ChangeError):module.render(ORIGINAL.replace('api.esjh.shop','notapi.esjh.shop'))
 
+    # module.ChangeError 예외를 던지는지 확인한다.
     def test_hash_change_aborts_before_writes_or_commands(self):
         calls=[]
         with self.assertRaises(module.ChangeError):module.apply(self.site,SNIPPET,'0'*64,calls.append)
@@ -44,6 +48,7 @@ class SupportUploadNginxTest(unittest.TestCase):
         self.assertEqual(Path(module.INCLUDE).read_bytes(),SNIPPET);self.assertEqual((Path(result['backup'])/'site.conf').read_text(),ORIGINAL)
         self.assertEqual(module.apply(self.site,SNIPPET,module.digest(self.site.read_bytes()),calls.append),{'changed':False})
 
+    # module.ChangeError 예외를 던지는지 확인한다.
     def test_failed_candidate_validation_restores_site_and_removes_new_snippet(self):
         calls=[]
         def command(args):
@@ -53,6 +58,7 @@ class SupportUploadNginxTest(unittest.TestCase):
         self.assertEqual(self.site.read_text(),ORIGINAL);self.assertFalse(Path(module.INCLUDE).exists())
         self.assertEqual(calls[-2:],[['nginx','-t'],['systemctl','reload','nginx']])
 
+    # module.ChangeError 예외를 던지는지 확인한다.
     def test_failed_reload_restores_preexisting_snippet(self):
         Path(module.INCLUDE).write_bytes(b'# previous snippet\n');calls=[]
         def command(args):

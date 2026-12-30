@@ -18,18 +18,21 @@ def command(args, timeout=4):
     return result.stdout
 
 
+# 누적된 시스템 사용량 수치를 읽는다.
 def counters(path):
     return {parts[0].rstrip(":"): int(parts[1])
             for line in pathlib.Path(path).read_text().splitlines()
             for parts in [line.split()] if len(parts) >= 2}
 
 
+# CPU 사용 시간의 누적값을 읽는다.
 def cpu_ticks():
     values = [int(v) for v in pathlib.Path("/proc/stat").read_text().splitlines()[0].split()[1:]]
     # guest 시간은 user/nice에 이미 포함되므로 중복 합산하지 않는다.
     return sum(values[:8]), values[3] + values[4], values[4], values[7]
 
 
+# 측정할 컨테이너의 실행 상태를 확인한다.
 def inspect_containers():
     template = ('{"name":{{json .Name}},"id":{{json .Id}},"image":{{json .Image}},'
                 '"running":{{.State.Running}},"pid":{{.State.Pid}},'
@@ -39,6 +42,7 @@ def inspect_containers():
         ["docker", "inspect", "--format", template, "spring-api", "mariadb"]).splitlines()]
 
 
+# 애플리케이션이 노출하는 지표를 읽는다.
 def read_application(pid):
     # 관리 HTTP 요청은 5초까지 기다리고, 바깥 명령에는 종료 처리용 1초를 더 준다.
     # 다른 Docker 명령의 제한과 수집 실패 시 부하 중단 기준은 변경하지 않는다.

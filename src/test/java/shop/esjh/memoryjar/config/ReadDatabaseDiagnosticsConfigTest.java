@@ -1,3 +1,4 @@
+// ReadDatabaseDiagnosticsConfig의 동작을 확인한다.
 package shop.esjh.memoryjar.config;
 
 import java.util.HashMap;
@@ -26,6 +27,7 @@ class ReadDatabaseDiagnosticsConfigTest {
         });
     }
 
+    // 이미 등록된 다른 DB 이벤트 리스너를 덮어쓰지 않는다.
     @Test void anExistingDifferentListenerIsNotReplaced() {
         var properties = new HashMap<String, Object>();
         properties.put(SessionEventSettings.AUTO_SESSION_EVENTS_LISTENER, "existing.Listener");

@@ -1,3 +1,4 @@
+// Git의 고정 기준본을 메모리에서만 불러온다.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";

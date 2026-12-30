@@ -1,3 +1,4 @@
+// 쪽지 투입구의 위치와 크기를 조절하고 저장한다.
 import FieldLetter from "../../onboarding/components/FieldLetter";
 import { recommendedSlot } from "../pig/pigArtwork.mjs";
 import { useEffect, useRef, useState } from "react";
@@ -20,11 +21,13 @@ const desktop = "(min-width: 768px)";
 // 한 번에 한 카드만 재생하고 탭 전환이나 화면 이탈 시 반복을 중단한다.
 function BadgeChoice({entry, selected, onChoose}) {
   const timer = useRef();
+  // 진행 중인 투입구 조작을 멈춘다.
   function stop() {
     clearInterval(timer.current);
     timer.current = null;
   }
   useEffect(() => () => clearInterval(timer.current), []);
+  // 조절한 투입구의 모습을 미리 보여 준다.
   function preview(event) {
     const svg = event.currentTarget.querySelector("svg");
     if (!svg || timer.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -33,6 +36,7 @@ function BadgeChoice({entry, selected, onChoose}) {
       if (!document.hidden) playBadge(svg);
     }, 4250);
   }
+  // 투입구 편집 상태를 정리하고 돌아간다.
   function leave(event) {
     if (!timer.current) return;
     stop();
@@ -82,6 +86,7 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
   const page = Math.floor(offset / perPage) + 1;
   const pages = Math.ceil(groups[collection].length / perPage);
   const entries = groups[collection].slice((page - 1) * perPage, page * perPage);
+  // change 이벤트에 맞춰 화면 상태를 갱신한다.
   useEffect(() => {
     const media = window.matchMedia(desktop);
     const update = () => setWide(media.matches);
@@ -119,6 +124,7 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
     setSlot((current) => slotAtPointer(current, event.clientX, event.clientY, bounds));
   }
 
+  // 키보드로 투입구 위치를 조절한다.
   function moveWithKeyboard(event) {
     const offsets = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     if (locked || !offsets[event.key]) return;

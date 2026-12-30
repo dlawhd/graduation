@@ -98,6 +98,7 @@ export const AI_STYLE_LABELS = {
   NEON_DRAWING: "네온 드로잉", WATERCOLOR: "수채화", CHROME_MIRROR: "크롬 미러", RISO_PRINT: "리소 프린트",
 };
 
+// 현재 선택할 수 있는 생성 스타일인지 확인한다.
 export function isSelectableStyle(id) {
   return AI_STYLE_PREVIEWS.some(style => style.id === id);
 }

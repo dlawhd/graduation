@@ -1,3 +1,4 @@
+/* 동물 저금통의 크기와 움직임을 지정한다. */
 .plush-stage:has(> .plush-friend) > [data-slot-style="CAPSULE"] .slot-artwork > span:first-child {
   inset: 18% 4%;
   width: 92%;
@@ -64,6 +65,7 @@
 }
 .jar-artwork:not([data-motion-active="true"]) .plush-stage,
 .jar-artwork:not([data-motion-active="true"]) .plush-friend * { animation-play-state: paused !important; }
+/* 움직임을 줄이도록 설정한 기기에서는 전환 효과를 제한한다. */
 @media (prefers-reduced-motion: reduce) {
   .plush-stage, .plush-friend * { animation: none !important; }
   .plush-friend :is(.friend-jet,.friend-star) { opacity:0; }

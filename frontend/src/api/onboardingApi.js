@@ -1,3 +1,4 @@
+// 회원별 이용 안내 진행 상태를 조회하고 저장한다.
 // src/api/onboardingApi.js
 
 import apiClient, { fetchCsrf } from "./apiClient";

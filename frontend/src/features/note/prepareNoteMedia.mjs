@@ -4,11 +4,13 @@ export const NOTE_VIDEO_MAX_SIZE = 30 * 1024 ** 2;
 const MAX_PIXELS = 16_777_216;
 const MAX_EDGE = 8192;
 
+// 사진의 비율을 유지해 쪽지에 맞는 크기를 구한다.
 export function fitNoteImage(width, height) {
   const scale = Math.min(1, MAX_EDGE / width, MAX_EDGE / height, Math.sqrt(MAX_PIXELS / (width * height)));
   return { width: Math.max(1, Math.floor(width * scale)), height: Math.max(1, Math.floor(height * scale)) };
 }
 
+// 업로드할 사진을 크기와 용량 기준에 맞게 준비한다.
 async function preparePhoto(file, report, current) {
   const url = URL.createObjectURL(file);
   const image = new Image();

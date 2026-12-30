@@ -1,3 +1,4 @@
+// 알림의 종류에 사용하는 값을 정의한다.
 package shop.esjh.memoryjar.enums.notification;
 
 /*

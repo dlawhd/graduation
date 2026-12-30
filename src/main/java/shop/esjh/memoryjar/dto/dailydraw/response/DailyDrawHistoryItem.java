@@ -1,3 +1,4 @@
+// DailyDrawHistoryItem 한 건을 표현한다.
 package shop.esjh.memoryjar.dto.dailydraw.response;
 
 import java.time.LocalDate;

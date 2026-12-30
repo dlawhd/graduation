@@ -1,3 +1,4 @@
+// 저금통 채팅 내역과 읽음 상태를 서버와 주고받는다.
 // src/api/chatApi.js
 import apiClient, { fetchCsrf } from "./apiClient";
 

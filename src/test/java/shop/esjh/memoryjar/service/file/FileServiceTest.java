@@ -1,3 +1,4 @@
+// 업로드할 파일을 등록하고 저장소에 올라간 파일을 확인한 뒤 사용 가능 상태로 바꾸는 과정을 검증한다.
 package shop.esjh.memoryjar.service.file;
 
 import org.junit.jupiter.api.DisplayName;

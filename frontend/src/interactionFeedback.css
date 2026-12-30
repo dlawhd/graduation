@@ -1,3 +1,4 @@
+/* 버튼과 입력 요소의 선택, 포커스와 작동 표시를 정의한다. */
 /* 기존 Tailwind hover·모션·인증 화면 효과는 유지하고, 효과가 없는 컨트롤에만 기본 피드백을 제공한다. */
 @layer base {
   /* 따로 모양을 지정한 펼침 버튼은 기존 스타일을 우선한다. */
@@ -31,6 +32,7 @@
   }
 }
 
+/* 움직임을 줄이도록 설정한 기기에서는 전환 효과를 제한한다. */
 @media (prefers-reduced-motion: reduce) {
   /* 레이어 밖에서 전환만 끈다. 기존 transition 유틸리티가 있어도 사용자 모션 감소 설정을 존중한다. */
   :where(button, [role="button"], a[href], summary, input[type="button"], input[type="submit"], input[type="reset"]):not([class*="hover:"]):not([data-hover-feedback="custom"]):not(.naver-btn, .ghost-btn, .danger-btn, .toplink) { transition: none; }

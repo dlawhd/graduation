@@ -1,3 +1,4 @@
+// 저장소에서 이미지를 가져올 때 S3 클라이언트의 성능 지표를 수집한다.
 package shop.esjh.memoryjar.monitoring;
 
 import java.time.Duration;
@@ -24,7 +25,9 @@ public final class TextureS3Diagnostics {
         return request.build();
     }
 
+    // 경과 시간을 기록할 지표를 구분한다.
     private record DurationMetric(SdkMetric<Duration> sdk, LoginDiagnostics.S3SdkDuration target) { }
+    // 횟수로 기록할 지표를 구분한다.
     private record CounterMetric(SdkMetric<Integer> sdk, LoginDiagnostics.S3SdkCounter target) { }
 
     /** SDK가 전달한 숫자만 읽고 즉시 버리는 동기 관찰자다. 지연 콜백은 원래 요청과 다르면 버린다. */
@@ -51,6 +54,7 @@ public final class TextureS3Diagnostics {
         private final LoginDiagnostics.Attempt owner;
         SafePublisher(LoginDiagnostics.Attempt owner) { this.owner = owner; }
 
+        // 수집한 S3 호출 지표를 진단 결과에 반영한다.
         @Override public void publish(MetricCollection collection) {
             if (!LoginDiagnostics.ownsTextureSdk(owner) || collection == null) return;
             try {
@@ -87,6 +91,7 @@ public final class TextureS3Diagnostics {
             }
         }
 
+        // 사용 중인 자원을 정리한다.
         @Override public void close() { /* 외부 연결·파일·인증정보를 보유하지 않는다. */ }
     }
 }

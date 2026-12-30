@@ -40,6 +40,7 @@ export default function PigParts({id,src,withPhoto,onError}) {
   const pose=withPhoto ? framed : friend;
   const {left,right,mouth,...joints}=pose;
   const cutouts=["ear","other","tail",...(withPhoto ? [] : ["paw"])];
+  // 돼지 저금통의 한 부분을 그린다.
   const piece=name=>{
     const [x,y]=joints[name];
     return <g className={"pig-"+name} style={{transformOrigin:x+"px "+y+"px"}}>

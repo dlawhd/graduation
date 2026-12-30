@@ -1,3 +1,4 @@
+// PixelPostProcessor의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ class PixelPostProcessorTest {
 
     private final PixelPostProcessor postProcessor = new PixelPostProcessor();
 
+    // result.getWidth() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void postProcess_createsOpaque480PngWithAtMost64Colors() throws Exception {
         BufferedImage source = colorfulImage();
@@ -48,6 +50,7 @@ class PixelPostProcessorTest {
         assertThat(distinctColors(result)).containsExactlyInAnyOrder(0x00FF0000, 0x000000FF);
     }
 
+    // 가로와 세로가 1024픽셀인 이미지에만 후처리를 허용한다.
     @Test
     void postProcess_rejectsInputThatDidNotPassThe1024SquareContract() throws Exception {
         BufferedImage unexpectedSize = new BufferedImage(1024, 768, BufferedImage.TYPE_INT_RGB);
@@ -57,12 +60,14 @@ class PixelPostProcessorTest {
                 .hasMessageContaining("1024×1024");
     }
 
+    // 손상된 이미지 바이트는 후처리하지 않는다.
     @Test
     void postProcess_rejectsCorruptedBytes() {
         assertThatThrownBy(() -> postProcessor.postProcess(new byte[]{1, 2, 3}))
                 .isInstanceOf(PixelPostProcessor.InvalidPixelPostprocessException.class);
     }
 
+    // 흰색 배경이 대부분이어도 작은 빨간 영역이 색상 변환 뒤에 남는지 확인한다.
     @Test
     void postProcess_preservesSmallRedRegionOnDominantWhiteBackground() throws Exception {
         BufferedImage source = new BufferedImage(1024, 1024, BufferedImage.TYPE_INT_RGB);
@@ -109,6 +114,7 @@ class PixelPostProcessorTest {
         assertThat(postProcessor.postProcess(source)).isEqualTo(postProcessor.postProcess(source));
     }
 
+    // result.getColorModel() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void postProcess_compositesTransparentAndTranslucentPixelsOnWhite() throws Exception {
         BufferedImage source = new BufferedImage(1024, 1024, BufferedImage.TYPE_INT_ARGB);
@@ -127,6 +133,7 @@ class PixelPostProcessorTest {
         assertThat(result.getRGB(380, 240) & 0xFFFFFF).isEqualTo(0xFF7F7F);
     }
 
+    // 이미지 바이트가 없으면 후처리를 시작하지 않는다.
     @ParameterizedTest
     @NullAndEmptySource
     void postProcess_rejectsMissingBytes(byte[] bytes) {

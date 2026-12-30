@@ -1,3 +1,4 @@
+// 실제 loopback HTTP로 합성 PNG 서버의 경로·메서드·출처 제한을 검사한 뒤에만 사진 서버를 시작한다.
 package shop.esjh.memoryjar.compat;
 
 import java.net.InetSocketAddress;
@@ -11,6 +12,7 @@ import java.util.Arrays;
 
 /** 실제 loopback HTTP로 합성 PNG 서버의 경로·메서드·출처 제한을 검사한 뒤에만 사진 서버를 시작한다. */
 public final class LocalFixtureServerCheck {
+    // 로컬 시험 서버의 동작을 점검한다.
     public static void main(String[] args) throws Exception {
         LocalComparisonLauncher.verifyIsolation();
         byte[] png=LocalFixtureServer.syntheticPng();
@@ -32,10 +34,12 @@ public final class LocalFixtureServerCheck {
             Files.writeString(Path.of("/session/fixture-check-public.json"),"{\"checksPassed\":10,\"checksFailed\":0}");
         } finally {server.stop(0);}
     }
+    // 시험 서버에 확인 요청을 보낸다.
     private static int send(HttpClient http,String url,String method,String origin) throws Exception {
         var request=HttpRequest.newBuilder(URI.create(url)).method(method,HttpRequest.BodyPublishers.noBody());
         if(origin!=null)request.header("Origin",origin);
         return http.send(request.build(),HttpResponse.BodyHandlers.discarding()).statusCode();
     }
+    // 예상 결과가 아니면 검사를 실패시킨다.
     private static void check(boolean value,String name){if(!value)throw new AssertionError("Fixture boundary: "+name);}
 }

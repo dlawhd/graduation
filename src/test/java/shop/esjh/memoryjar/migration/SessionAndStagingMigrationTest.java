@@ -1,3 +1,4 @@
+// SessionAndStaging 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.flywaydb.core.Flyway;
@@ -18,6 +19,7 @@ class SessionAndStagingMigrationTest {
                 .locations("classpath:db/migration").target(target).load().migrate();
     }
 
+    // 누락된 값을 채울 때 파일 정보와 기존 취소 상태는 바꾸지 않는다.
     @Test void upgradeBackfillsExistingRowsWithoutChangingFilesOrRevocation() throws Exception {
         migrate("53");
         try (var connection = database.createConnection(""); var sql = connection.createStatement()) {

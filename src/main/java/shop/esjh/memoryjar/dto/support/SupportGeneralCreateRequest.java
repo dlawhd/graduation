@@ -1,3 +1,4 @@
+// 일반 문의 접수에 필요한 입력을 받는다.
 package shop.esjh.memoryjar.dto.support;
 
 import jakarta.validation.constraints.*;

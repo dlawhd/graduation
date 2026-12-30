@@ -1,3 +1,4 @@
+// 서버 배포 절차 동작을 확인한다.
 // 실제 배포 실행 경로와 artifact/commit 연결이 workflow에서 우회되지 않는지 검사한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';

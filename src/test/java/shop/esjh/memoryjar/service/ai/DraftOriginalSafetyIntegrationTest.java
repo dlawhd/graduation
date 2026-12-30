@@ -1,3 +1,4 @@
+// 초안 원본의 소유권과 파일 보호 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import java.util.UUID;
@@ -29,6 +30,7 @@ class DraftOriginalSafetyIntegrationTest extends AbstractMariaDbRepositoryTest {
     @Autowired PlatformTransactionManager transactions;
     @MockitoBean AiDraftProperties properties;
 
+    // 초안 등록 결과가 확정되기 전에 정리 작업이 원본을 지우지 않는지 확인한다.
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void cleanupWaitsForCreationOutcomeBeforeDeletingOriginal(boolean commit) throws Exception {

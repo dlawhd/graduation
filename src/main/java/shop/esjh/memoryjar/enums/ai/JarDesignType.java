@@ -1,3 +1,4 @@
+// 완성한 저금통의 디자인 유형을 구분한다.
 package shop.esjh.memoryjar.enums.ai;
 
 /**

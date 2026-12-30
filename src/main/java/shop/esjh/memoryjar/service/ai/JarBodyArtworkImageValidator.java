@@ -1,3 +1,4 @@
+// 저금통 외형으로 사용할 그림 파일의 유효성을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.springframework.http.HttpStatus;

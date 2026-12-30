@@ -1,3 +1,4 @@
+// 인증번호 만료와 재발송 대기 시간을 같은 시계로 계산한다.
 import { useEffect, useState } from "react";
 import { remainingSeconds } from "./verification.mjs";
 
@@ -10,6 +11,7 @@ export function useVerificationTimers() {
   const [now, setNow] = useState(Date.now);
   const running = Math.max(expiresAt, resendAt) > now;
 
+  // visibilitychange 이벤트에 맞춰 화면 상태를 갱신한다.
   useEffect(() => {
     if (!running) return;
     const tick = () => setNow(Date.now());
@@ -21,6 +23,7 @@ export function useVerificationTimers() {
     };
   }, [running]);
 
+  // 인증번호 확인과 재전송 대기 시간을 시작한다.
   function startVerification(deadline) {
     const sentAt = Date.now();
     setNow(sentAt);

@@ -1,4 +1,6 @@
+// 색상 선택 도구의 입력값을 검사하고 변환한다.
 export const isHexColor = value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+// 값이 허용 범위를 벗어나지 않도록 보정한다.
 const clamp = value => Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
 
 /** 밝기·채도·색조를 화면과 실제 펜에서 똑같이 사용하는 6자리 색상 코드로 바꾼다. */

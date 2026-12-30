@@ -1,3 +1,4 @@
+// 사용자가 문의 전에 확인할 수 있는 질문과 답변을 제공한다.
 package shop.esjh.memoryjar.service.support;
 
 import org.springframework.stereotype.Service;
@@ -16,6 +17,8 @@ public class SupportFaqService {
         new Faq("login","LOGIN_ACCOUNT","로그인할 수 없는데 어떻게 문의하나요","로그인 도움에서는 계정 로그인 없이 접수하고 이 브라우저에서 답변을 확인할 수 있어요. 문의 조회용 쿠키를 삭제하거나 다른 브라우저를 사용하면 기존 문의를 확인할 수 없어요. 비밀번호나 인증번호는 적지 마세요."),
         new Faq("privacy","OTHER","문의 사진과 내용은 얼마나 보관하나요","공유한 사진 사본과 화면 첨부는 최대 30일, 문의 본문과 대화는 최초 접수부터 90일 동안 보관해요. 보관 기간이 지나면 해당 자료를 볼 수 없으며, 이후 순차적으로 삭제돼요. 접수 번호와 중복 접수를 방지하기 위한 정보는 남을 수 있어요.")
     );
+    // 도움말에 표시할 자주 묻는 질문을 반환한다.
     public List<Faq> items() { return ITEMS; }
+    // 도움말에 표시할 질문과 답변을 나타낸다.
     public record Faq(String id,String category,String question,String answer) { }
 }

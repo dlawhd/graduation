@@ -1,3 +1,4 @@
+// 일정한 간격으로 채팅을 조회할 때의 서버 부하를 측정한다.
 import http from "k6/http";
 import { check, group, sleep } from "k6";
 import { Counter } from "k6/metrics";
@@ -92,6 +93,7 @@ if (!JAR_ID) {
   throw new Error("JAR_ID가 필요해. 예: -e JAR_ID=43");
 }
 
+// 실패한 부하 요청의 진단 정보를 기록한다.
 function logFailedResponse(name, res) {
   // 너무 많이 찍히면 보기 힘드니까 1번 가상 사용자, 첫 반복에서만 출력
   if (__VU === 1 && __ITER === 0 && res.status >= 300) {

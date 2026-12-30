@@ -1,3 +1,4 @@
+// 저금통 참여자의 역할과 상태 정보를 관리한다.
 package shop.esjh.memoryjar.entity.jar;
 
 import shop.esjh.memoryjar.entity.BaseEntity;
@@ -63,6 +64,7 @@ public class JarMember extends BaseEntity {
     @Column(name = "favorited_at")
     private LocalDateTime favoritedAt;
 
+    // 회원의 즐겨찾기 여부를 변경한다.
     public void changeFavorite(boolean favorite) {
         if (this.favorite == favorite) return;
         this.favorite = favorite;
@@ -83,6 +85,7 @@ public class JarMember extends BaseEntity {
         this.leftAt = null;
     }
 
+    // 저금통을 만든 사람의 방장 참여 기록을 만든다.
     public static JarMember createOwner(Jar jar, User user) {
         return JarMember.builder()
                 .jar(jar)
@@ -92,6 +95,7 @@ public class JarMember extends BaseEntity {
                 .build();
     }
 
+    // 새 참여자의 일반 회원 기록을 만든다.
     public static JarMember createMember(Jar jar, User user) {
         return JarMember.builder()
                 .jar(jar)
@@ -101,6 +105,7 @@ public class JarMember extends BaseEntity {
                 .build();
     }
 
+    // 저금통 안에서 맡는 역할을 변경한다.
     public void changeRole(JarRole role) {
         this.role = role;
     }
@@ -114,20 +119,24 @@ public class JarMember extends BaseEntity {
         this.softDelete();
     }
 
+    // 기존 참여 기록을 재가입 상태로 갱신한다.
     public void rejoin() {
         this.joinedAt = LocalDateTime.now(KST);
         this.leftAt = null;
         this.restore();
     }
 
+    // 현재 참여 중인 회원인지 확인한다.
     public boolean isActive() {
         return !this.isDeleted() && this.leftAt == null;
     }
 
+    // 방장 역할인지 확인한다.
     public boolean isOwner() {
         return this.role == JarRole.OWNER;
     }
 
+    // 관리자 또는 방장 역할인지 확인한다.
     public boolean isAdminOrOwner() {
         return this.role == JarRole.OWNER || this.role == JarRole.ADMIN;
     }

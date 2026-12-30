@@ -1,3 +1,4 @@
+// 회원에게 알림을 보내고 알림 목록과 읽음 상태를 관리한다.
 package shop.esjh.memoryjar.service.notification;
 
 import shop.esjh.memoryjar.service.BestEffortDelivery;
@@ -120,6 +121,7 @@ public class NotificationService {
         );
     }
 
+    // 운영 문의에 연결된 최근 미확인 알림을 찾는다.
     public long lastUnreadOperatorNotification(Long userId, Long inquiryId) {
         return notificationRepository.lastUnreadOperatorNotification(userId, inquiryId);
     }

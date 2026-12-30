@@ -92,6 +92,7 @@ class TextureCacheTrialTest(unittest.TestCase):
             self.assertEqual(obj.disable()['status'], 'FAILED')
             self.assertFalse(any('up' in call for call in fake.calls))
 
+    # trial_module.deploy.DeployError 예외를 던지는지 확인한다.
     def test_other_operator_changes_are_not_overwritten(self):
         for change in ['image', 'environment', 'container', 'database', 'compose']:
             with self.subTest(change=change), tempfile.TemporaryDirectory() as directory:

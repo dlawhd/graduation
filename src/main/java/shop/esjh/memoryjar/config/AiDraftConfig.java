@@ -1,3 +1,4 @@
+// 디자인 원본의 이미지 심사에 필요한 외부 서비스와 정책을 설정한다.
 package shop.esjh.memoryjar.config;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

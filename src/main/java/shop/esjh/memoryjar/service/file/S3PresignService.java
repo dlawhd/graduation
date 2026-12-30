@@ -1,3 +1,4 @@
+// 브라우저가 허용된 파일만 전송할 수 있도록 S3 임시 주소를 발급한다.
 package shop.esjh.memoryjar.service.file;
 
 import shop.esjh.memoryjar.config.properties.FileProperties;

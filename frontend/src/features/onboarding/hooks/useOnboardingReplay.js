@@ -1,3 +1,4 @@
+// 도움말에서 고른 안내를 실제 화면이 준비되면 다시 시작한다.
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ONBOARDING_REPLAY_STATE_KEY } from "../constants/onboardingReplay";

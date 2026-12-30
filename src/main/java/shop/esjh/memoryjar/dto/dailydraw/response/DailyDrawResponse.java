@@ -1,3 +1,4 @@
+// 오늘의 추억 뽑기 결과를 클라이언트에 전달한다.
 package shop.esjh.memoryjar.dto.dailydraw.response;
 
 import java.time.LocalDate;

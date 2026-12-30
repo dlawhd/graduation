@@ -1,3 +1,4 @@
+// 데이터베이스 조회 구간별 측정 동작을 확인한다.
 package shop.esjh.memoryjar.monitoring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,6 +12,7 @@ import static org.assertj.core.api.Assertions.*;
 
 /** 외부 DB 없이 실제 Hikari·Hibernate·메모리 H2에서 콜백 연결과 풀 대기를 검증한다. */
 class ReadDatabaseDiagnosticsIntegrationTest {
+    // 실제 Hibernate에서 연결 대기와 SQL 실행을 구분하고 발생한 예외는 그대로 전달한다.
     @Test void realHibernateCallbacksSeparatePoolAcquisitionFromStatementExecutionAndPreserveFailure() throws Exception {
         try (var source = new HikariDataSource()) {
             source.setJdbcUrl("jdbc:h2:mem:read_diagnostics;DB_CLOSE_DELAY=-1");

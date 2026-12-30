@@ -1,6 +1,7 @@
 // 운영 조회 시험의 주소·승인·전용 데이터 경계를 로컬 시험과 별도로 검사한다.
 import { validateFixtureData } from './read-contract.mjs';
 
+// 원격 조회 시험의 대상과 부하 조건을 검증한다.
 export function validateEc2Read(fixture, baseUrl, approval) {
   // 지속 시험도 임의 시간·VU를 받지 않는다. 실행 전 실제 토큰 만료 여유도 별도로 확인한다.
   const duration = approval === '10VU_60S_WITH_GUARD' ? '60s'
@@ -17,6 +18,7 @@ function validateEc2Target(fixture, baseUrl) {
   validateFixtureData(fixture);
 }
 
+// 선택한 원격 실행 프로필을 부하 조건으로 바꾼다.
 export function resolveEc2ReadProfile(fixture, baseUrl, approval) {
   // 최초 5초 진단은 최대 4계정의 순차 준비에만 적용했다. 후속 조회 모드는 아래에서 별도 승인한다.
   if (approval === '4ACCOUNTS_5S_PREPARE_ONLY_WITH_GUARD') {

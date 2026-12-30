@@ -1,3 +1,4 @@
+// 저장소의 파일을 직접 읽어 사진과 영상이 허용 조건을 만족하는지 검사한다.
 package shop.esjh.memoryjar.service.file;
 
 import java.io.*;
@@ -24,6 +25,7 @@ public class UploadedMediaValidator {
         this.s3=s3;this.storage=storage;this.properties=properties;this.json=json;
     }
 
+    // 업로드한 미디어의 유효성을 검사한다.
     public void validate(FileUploadCompletionTarget target,String etag) {
         validateObject(target,S3PresignService.stagingKey(target.s3Key()),etag);
     }
@@ -33,6 +35,7 @@ public class UploadedMediaValidator {
         validateObject(target,target.s3Key(),etag);
     }
 
+    // 저장소에 올라간 실제 파일을 검증한다.
     private void validateObject(FileUploadCompletionTarget target,String key,String etag) {
         if (etag==null || etag.isBlank()) throw problem(HttpStatus.BAD_GATEWAY,"파일 버전을 확인할 수 없어.");
         if (target.size()==null || target.size()<=0 || target.size()>30L*1024*1024) throw invalid();
@@ -63,6 +66,7 @@ public class UploadedMediaValidator {
         else throw invalid();
     }
 
+    // 이미지 형식과 크기를 검사한다.
     private void image(Path file,String contentType) {
         try(var input=ImageIO.createImageInputStream(file.toFile())) {
             var readers=ImageIO.getImageReaders(input); if(!readers.hasNext()) throw invalid();
@@ -84,6 +88,7 @@ public class UploadedMediaValidator {
         } catch(IOException | IllegalArgumentException failure) { throw invalid(); }
     }
 
+    // 영상 형식과 내용을 검사한다.
     private void video(Path file,String contentType) {
         Path output=null; Process process=null;
         try {
@@ -116,7 +121,10 @@ public class UploadedMediaValidator {
             delete(output);
         }
     }
+    // 유효하지 않은 미디어 오류를 만든다.
     private ResponseStatusException invalid() { return problem(HttpStatus.BAD_REQUEST,"첨부한 사진이나 영상의 파일 형식과 크기를 확인해 주세요."); }
+    // 파일 검증 중 발생한 문제를 서비스 오류로 변환한다.
     private ResponseStatusException problem(HttpStatus status,String message) { return new ResponseStatusException(status,message); }
+    // 검증에 실패한 파일을 저장소에서 지운다.
     private void delete(Path file) { if(file!=null) try { Files.deleteIfExists(file); } catch(IOException ignored) { file.toFile().deleteOnExit(); } }
 }

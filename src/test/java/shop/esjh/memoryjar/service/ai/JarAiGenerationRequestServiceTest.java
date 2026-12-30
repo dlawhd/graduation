@@ -1,3 +1,4 @@
+// JarAiGenerationRequestService의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,7 @@ class JarAiGenerationRequestServiceTest {
         verify(asyncWorker).process(task);
     }
 
+    // AI_GENERATION_QUEUE_FULL 상태를 다루는 경로를 확인한다.
     @Test
     void request_closesProcessingGenerationWhenExecutorQueueIsFull() {
         JarAiGenerationService.GenerationTask task = task();

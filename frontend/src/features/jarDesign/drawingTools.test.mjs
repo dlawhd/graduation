@@ -1,3 +1,4 @@
+// 펜과 그리기 도구 설정 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { drawingPoint, drawShape, hasDrawingPixels, SHAPES, BRUSHES, BODY_BRUSHES, constrainShape, drawBrushStroke, floodFill, sampledColor } from "./drawingTools.mjs";

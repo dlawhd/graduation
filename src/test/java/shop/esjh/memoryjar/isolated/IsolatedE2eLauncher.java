@@ -1,3 +1,4 @@
+// Docker 내부에서만 E2E를 실행한다.
 package shop.esjh.memoryjar.isolated;
 
 import java.io.PrintWriter;

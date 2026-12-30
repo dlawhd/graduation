@@ -1,3 +1,4 @@
+// JarAiGenerationRealtimeService의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ class JarAiGenerationRealtimeServiceTest {
 
     @Mock private SimpMessagingTemplate messagingTemplate;
 
+    // FAILED·PIXEL_POSTPROCESS_FAILED 상태를 다루는 경로를 확인한다.
     @Test
     void sendCompleted_publishesDraftScopedEvent() {
         JarAiGenerationRealtimeService service = new JarAiGenerationRealtimeService(messagingTemplate);
@@ -39,6 +41,7 @@ class JarAiGenerationRealtimeServiceTest {
         assertThat(eventCaptor.getValue().errorCode()).isEqualTo(JarAiGenerationErrorCode.PIXEL_POSTPROCESS_FAILED);
     }
 
+    // SUCCEEDED 상태를 다루는 경로를 확인한다.
     @Test
     void sendCompleted_doesNotRollbackResultWhenWebSocketSendFails() {
         doThrow(new IllegalStateException("broker unavailable"))

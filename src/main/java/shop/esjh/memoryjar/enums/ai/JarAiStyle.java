@@ -1,3 +1,4 @@
+// 디자인 후보를 생성할 때 선택할 수 있는 스타일을 정한다.
 package shop.esjh.memoryjar.enums.ai;
 
 /**

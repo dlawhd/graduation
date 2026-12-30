@@ -4,6 +4,7 @@ export function createCoalescedRefresh(refresh, delay = 100) {
   let running = false;
   let dirty = false;
   let disposed = false;
+  // 동시에 들어오는 갱신 요청을 모아 중복 조회를 줄인다.
   function request() {
     if (disposed) return;
     dirty = true;

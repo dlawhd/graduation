@@ -1,3 +1,4 @@
+// 인증 메일 발송 구현이 제공해야 할 동작을 정의한다.
 package shop.esjh.memoryjar.service.mail;
 
 import java.time.LocalDateTime;

@@ -1,3 +1,4 @@
+// 원본의 파일 조건과 촬영 방향을 확인하고 초안에 사용할 이미지로 변환한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.springframework.http.HttpStatus;
@@ -111,6 +112,7 @@ public class DraftOriginalImageValidator {
         }
     }
 
+    // 비율 계산에 사용할 분수를 구한다.
     private BigDecimal fraction(int pixels) {
         return BigDecimal.valueOf(pixels).divide(BigDecimal.valueOf(480), 6, RoundingMode.HALF_UP);
     }
@@ -122,6 +124,7 @@ public class DraftOriginalImageValidator {
         }
     }
 
+    // 이미지를 펴서 읽을 때 허용 크기를 넘는지 검사한다.
     private boolean exceedsDecodedImageLimit(int width, int height) {
         if (width < 1 || height < 1
                 || width > properties.getMaxOriginalImageDimension()
@@ -131,6 +134,7 @@ public class DraftOriginalImageValidator {
         return (long) width * height > properties.getMaxOriginalImagePixels();
     }
 
+    // 원본을 출력 영역 중앙에 배치한다.
     private BufferedImage centerOnCanvas(BufferedImage source, boolean transparent) {
         double scale = Math.min((double) CANVAS_WIDTH / source.getWidth(), (double) CANVAS_HEIGHT / source.getHeight());
         int scaledWidth = Math.max(1, (int) Math.round(source.getWidth() * scale));
@@ -157,6 +161,7 @@ public class DraftOriginalImageValidator {
         return canvas;
     }
 
+    // 검증한 이미지를 PNG로 인코딩한다.
     private byte[] writePng(BufferedImage image) throws IOException {
         try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             if (!ImageIO.write(image, "png", output)) {
@@ -175,6 +180,7 @@ public class DraftOriginalImageValidator {
         return applyExifOrientation(source, readJpegExifOrientation(bytes));
     }
 
+    // 사진의 촬영 방향에 맞게 회전과 반전을 적용한다.
     private static BufferedImage applyExifOrientation(BufferedImage source, int orientation) {
         if (orientation == 1) {
             return source;
@@ -205,6 +211,7 @@ public class DraftOriginalImageValidator {
         return oriented;
     }
 
+    // JPEG 메타데이터에서 촬영 방향을 읽는다.
     private static int readJpegExifOrientation(byte[] bytes) {
         if (bytes.length < 4 || unsignedByte(bytes, 0) != 0xFF || unsignedByte(bytes, 1) != 0xD8) {
             return 1;
@@ -230,12 +237,14 @@ public class DraftOriginalImageValidator {
         return 1;
     }
 
+    // 현재 구간이 EXIF 정보로 시작하는지 확인한다.
     private static boolean hasExifHeader(byte[] bytes, int offset) {
         return offset + 6 <= bytes.length
                 && bytes[offset] == 'E' && bytes[offset + 1] == 'x' && bytes[offset + 2] == 'i'
                 && bytes[offset + 3] == 'f' && bytes[offset + 4] == 0 && bytes[offset + 5] == 0;
     }
 
+    // TIFF 바이트 순서에 맞춰 방향 태그를 해석한다.
     private static int readTiffOrientation(byte[] bytes, int tiffStart, int endExclusive) {
         if (tiffStart + 8 > endExclusive) {
             return 1;
@@ -273,20 +282,24 @@ public class DraftOriginalImageValidator {
         return 1;
     }
 
+    // 한 바이트를 부호 없는 수로 읽는다.
     private static int unsignedByte(byte[] bytes, int offset) {
         return Byte.toUnsignedInt(bytes[offset]);
     }
 
+    // 상위 바이트부터 두 바이트를 읽는다.
     private static int unsignedShortBigEndian(byte[] bytes, int offset) {
         return (unsignedByte(bytes, offset) << 8) | unsignedByte(bytes, offset + 1);
     }
 
+    // 지정한 바이트 순서로 두 바이트를 해석한다.
     private static int unsignedShort(byte[] bytes, int offset, boolean littleEndian) {
         return littleEndian
                 ? unsignedByte(bytes, offset) | (unsignedByte(bytes, offset + 1) << 8)
                 : unsignedShortBigEndian(bytes, offset);
     }
 
+    // 네 바이트를 부호 없는 값으로 읽는다.
     private static long unsignedInt(byte[] bytes, int offset, boolean littleEndian) {
         long first = unsignedByte(bytes, offset);
         long second = unsignedByte(bytes, offset + 1);
@@ -297,6 +310,7 @@ public class DraftOriginalImageValidator {
                 : (first << 24) | (second << 16) | (third << 8) | fourth;
     }
 
+    // 원본 검증 실패에 사용할 오류를 만든다.
     private ApiException invalidImage() {
         return new ApiException(AiDraftErrorCode.DRAFT_SOURCE_IMAGE_INVALID);
     }

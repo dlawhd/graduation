@@ -1,3 +1,4 @@
+// 외부 서비스가 생성한 사진을 검사하고 저장할 이미지 형식으로 바꾼다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.springframework.stereotype.Component;
@@ -80,6 +81,7 @@ public class GeneratedAiImageValidator {
         }
     }
 
+    // 생성 결과를 PNG 바이트로 변환한다.
     private byte[] writePng(BufferedImage image) throws IOException {
         try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             if (!ImageIO.write(image, "png", output)) {
@@ -93,10 +95,12 @@ public class GeneratedAiImageValidator {
         }
     }
 
+    // 잘못된 생성 결과에 대한 오류를 만든다.
     private InvalidGeneratedAiImageException invalidResult(String message) {
         return new InvalidGeneratedAiImageException(message);
     }
 
+    // 원인 예외를 포함해 생성 결과 오류를 만든다.
     private InvalidGeneratedAiImageException invalidResult(String message, Throwable cause) {
         return new InvalidGeneratedAiImageException(message, cause);
     }

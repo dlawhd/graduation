@@ -1,3 +1,4 @@
+// 디자인 확정 후 생성한 저금통을 확인할 결과를 전달한다.
 package shop.esjh.memoryjar.dto.ai.response;
 
 import shop.esjh.memoryjar.enums.ai.JarDraftDesignType;

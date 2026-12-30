@@ -1,3 +1,4 @@
+// JarDesignViewService의 동작을 확인한다.
 package shop.esjh.memoryjar.service.jar;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -52,6 +53,7 @@ class JarDesignViewServiceTest {
     private S3Properties s3Properties;
     private JarDesignViewService service;
 
+    // 각 시험을 독립적으로 실행하도록 공통 준비 상태를 만든다.
     @BeforeEach
     void setUp() {
         s3Properties = new S3Properties();

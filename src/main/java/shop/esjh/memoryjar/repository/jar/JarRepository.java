@@ -1,3 +1,4 @@
+// 저금통 정보와 참여 관계 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository.jar;
 
 import shop.esjh.memoryjar.entity.jar.Jar;
@@ -19,9 +20,13 @@ public interface JarRepository extends JpaRepository<Jar, Long> {
     @Query("select j.openAt as openAt, j.openMode as openMode, j.lockLevel as lockLevel from Jar j where j.jarId = :jarId")
     Optional<OpenPolicyView> findOpenPolicy(@Param("jarId") Long jarId);
 
+    // 개봉 조건에 필요한 시각과 잠금 정보를 나타낸다.
     interface OpenPolicyView {
+        // 예정된 개봉 시각을 반환한다.
         LocalDateTime getOpenAt();
+        // 저금통을 여는 방식을 반환한다.
         shop.esjh.memoryjar.enums.jar.JarOpenMode getOpenMode();
+        // 설정한 잠금 수준을 반환한다.
         shop.esjh.memoryjar.enums.jar.JarLockLevel getLockLevel();
     }
 
@@ -72,6 +77,7 @@ public interface JarRepository extends JpaRepository<Jar, Long> {
                 or (:state = 'OPEN' and (j.openAt <= :now or exists (select e from JarOpenEvent e where e.jar = j)))
                 or (:state = 'LOCKED' and j.openAt > :now and not exists (select e from JarOpenEvent e where e.jar = j)))
             """;
+    // 참여 중인 저금통을 검색어, 개봉 상태, 즐겨찾기 조건으로 좁혀 페이지로 읽는다.
     @Query(value = "select j " + SHELF_FILTER + SHELF_ORDER,
            countQuery = "select count(j) " + SHELF_FILTER)
     Page<Jar> searchMyJars(@Param("userId") Long userId, @Param("q") String q,
@@ -90,6 +96,7 @@ public interface JarRepository extends JpaRepository<Jar, Long> {
             """)
     Optional<Jar> findByJarIdForUpdate(@Param("jarId") Long jarId);
 
+    // 개봉 시각이 지났지만 개봉 기록이 없는 저금통을 마지막 조회 지점부터 찾는다.
     @Query("""
             select new shop.esjh.memoryjar.repository.jar.DueJar(j.jarId, j.openAt)
             from Jar j

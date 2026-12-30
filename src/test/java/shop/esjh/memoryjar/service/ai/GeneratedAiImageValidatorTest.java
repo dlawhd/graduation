@@ -1,3 +1,4 @@
+// GeneratedAiImageValidator의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ class GeneratedAiImageValidatorTest {
 
     private final GeneratedAiImageValidator validator = new GeneratedAiImageValidator(properties());
 
+    // image.getWidth() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void validateAndNormalize_accepts1024Png() throws Exception {
         byte[] normalized = validator.validateAndNormalize(imageBytes("png", 1024, 1024));
@@ -37,18 +39,21 @@ class GeneratedAiImageValidatorTest {
         assertThat(isPng(normalized)).isTrue();
     }
 
+    // 정사각형이 아니거나 지정한 크기와 다른 생성 이미지를 거절한다.
     @Test
     void validateAndNormalize_rejectsNonSquareOrUnexpectedSize() throws Exception {
         assertThatThrownBy(() -> validator.validateAndNormalize(imageBytes("png", 1024, 768)))
                 .isInstanceOf(GeneratedAiImageValidator.InvalidGeneratedAiImageException.class);
     }
 
+    // 지원하지 않는 형식이나 움직이는 생성 이미지를 거절한다.
     @Test
     void validateAndNormalize_rejectsUnsupportedOrAnimatedFormat() throws Exception {
         assertThatThrownBy(() -> validator.validateAndNormalize(imageBytes("gif", 1024, 1024)))
                 .isInstanceOf(GeneratedAiImageValidator.InvalidGeneratedAiImageException.class);
     }
 
+    // WebP를 실제로 해독한 뒤 가로와 세로가 각각 1024픽셀인지 확인한다.
     @Test
     void validateAndNormalize_decodesWebpBeforeApplying1024By1024Contract() {
         // 정적 1×1 WebP fixture: WebP 디코더 경로를 통과한 뒤 크기 계약에서 거절되어야 한다.
@@ -59,6 +64,7 @@ class GeneratedAiImageValidatorTest {
                 .hasMessageContaining("1024×1024");
     }
 
+    // 크기가 너무 큰 원본 응답은 이미지로 해독하기 전에 거절한다.
     @Test
     void validateAndNormalize_rejectsOversizedRawResponseBeforeDecoding() {
         AiGenerationImageProperties strictProperties = properties();

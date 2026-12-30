@@ -1,3 +1,4 @@
+// 확정한 저금통 디자인 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository.ai;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,6 +18,7 @@ public interface JarDesignRepository extends JpaRepository<JarDesign, Long> {
     @org.springframework.data.jpa.repository.Query(value = "SELECT COALESCE(final_s3_key, body_artwork_s3_key) FROM jar_designs WHERE jar_id = :jarId", nativeQuery = true)
     Optional<String> findPermanentKeyIncludingDeleted(@org.springframework.data.repository.query.Param("jarId") Long jarId);
 
+    // 저금통 번호로 확정된 디자인을 찾는다.
     @EntityGraph(attributePaths = "selectedGeneration")
     Optional<JarDesign> findByJar_JarId(Long jarId);
 

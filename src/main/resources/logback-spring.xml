@@ -1,3 +1,4 @@
+<!-- 실행 환경별로 로그에 표시할 정보와 출력 방식을 정한다. -->
 <configuration>
     <property name="PATTERN"
               value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} traceId=%X{traceId} - %msg%n"/>

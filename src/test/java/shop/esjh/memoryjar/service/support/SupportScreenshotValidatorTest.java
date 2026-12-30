@@ -1,3 +1,4 @@
+// SupportScreenshotValidator의 동작을 확인한다.
 package shop.esjh.memoryjar.service.support;
 
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ class SupportScreenshotValidatorTest {
         var source=new BufferedImage(w,h,"jpeg".equals(format)?BufferedImage.TYPE_INT_RGB:BufferedImage.TYPE_INT_ARGB);
         var bytes=new ByteArrayOutputStream();ImageIO.write(source,format,bytes);source.flush();return bytes.toByteArray();
     }
+    // decoded.getWidth() 결과가 기대값과 일치하는지 확인한다.
     @Test void validJpegAndPngBecomeSmallPngWithoutMetadata() throws Exception {
         for(String format:new String[]{"jpeg","png"}) {
             byte[] result=validator.normalize(image(2400,1200,format));
@@ -24,6 +26,7 @@ class SupportScreenshotValidatorTest {
             assertThat(result).startsWith(new byte[]{(byte)137,80,78,71});decoded.flush();
         }
     }
+    // jpeg.size() 결과가 기대값과 일치하는지 확인한다.
     @Test void compressedJpegThatExpandsPastLimitIsResizedAndAccepted() throws Exception {
         int edge = 1200;
         int[] pixels = new java.util.Random(42).ints(edge * edge).toArray();
@@ -46,10 +49,12 @@ class SupportScreenshotValidatorTest {
         resized.flush();
     }
 
+    // 잘못된 이미지와 파일 크기 또는 해독 후 픽셀 수가 제한을 넘는 이미지를 차단한다.
     @Test void invalidOversizedAndHugeDecodedImagesAreRejected() throws Exception {
         for(byte[] bytes:new byte[][]{new byte[0],"<svg/>".getBytes(),new byte[SupportScreenshotValidator.MAX_BYTES+1],image(4001,3000,"png"),image(20,20,"gif")})
             assertThatThrownBy(()->validator.normalize(bytes)).isInstanceOf(ResponseStatusException.class);
     }
+    // 디코더가 첫 프레임만 보여 줘도 움직이는 PNG를 식별해 거절한다.
     @Test void animatedPngIsRejectedEvenWhenDecoderOnlyExposesFirstFrame() throws Exception {
         byte[] original=image(20,20,"png");var chunk=new ByteArrayOutputStream();var data=new DataOutputStream(chunk);
         data.writeInt(8);byte[] typeAndData=ByteBuffer.allocate(12).put("acTL".getBytes()).putInt(2).putInt(0).array();
@@ -57,6 +62,7 @@ class SupportScreenshotValidatorTest {
         var animated=new ByteArrayOutputStream();animated.write(original,0,33);animated.write(chunk.toByteArray());animated.write(original,33,original.length-33);
         assertThatThrownBy(()->validator.normalize(animated.toByteArray())).isInstanceOf(ResponseStatusException.class);
     }
+    // 정지 WebP는 해독하고 애니메이션 WebP는 거절한다.
     @Test void realStaticWebpIsDecodedAndAnimatedWebpIsRejected() throws Exception {
         byte[] webp=java.util.Base64.getDecoder().decode("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA");
         var decoded=ImageIO.read(new ByteArrayInputStream(validator.normalize(webp)));

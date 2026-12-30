@@ -1,3 +1,4 @@
+// 사진 모음의 선택과 이동 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { getNoteImages, nextImageIndex } from "./imageGallery.mjs";

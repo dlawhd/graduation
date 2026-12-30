@@ -1,3 +1,4 @@
+// 저금통 외형을 선택할 수 있는 창을 표시한다.
 import { useState } from "react";
 import StudioPickerDialog from "./StudioPickerDialog";
 import ShapeSwatch from "./ShapeSwatch";

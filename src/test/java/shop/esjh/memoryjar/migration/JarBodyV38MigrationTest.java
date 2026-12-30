@@ -1,3 +1,4 @@
+// JarBodyV38 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.flywaydb.core.Flyway;
@@ -15,6 +16,7 @@ class JarBodyV38MigrationTest {
     static final MariaDBContainer<?> database = new MariaDBContainer<>("mariadb:10.11")
             .withDatabaseName("body_style_test").withUsername("test").withPassword("test");
 
+    // 기존 이미지를 유지하고 목록에 등록된 외형만 허용한다.
     @Test
     void upgradePreservesLegacyImagesAndAllowsOnlyCatalogBodies() throws Exception {
         migrate("37");

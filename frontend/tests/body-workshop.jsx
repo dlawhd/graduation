@@ -1,3 +1,4 @@
+// 실제 공방을 로그인/API 저장 없이 검증한다.
 import React,{useState} from "react";
 import {createRoot} from "react-dom/client";
 import "../src/index.css";
@@ -11,6 +12,7 @@ import {insetBodyContours} from "../src/features/jarDesign/bodyContours.mjs";
 // 실제 공방을 로그인/API 저장 없이 검증한다. 기본 틀 안에 펜으로 선을 추가해 볼 수 있다.
 if(!import.meta.env.DEV)throw new Error("로컬 개발 전용 화면");
 const photo="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480"><rect width="480" height="480" fill="#f1bdc7"/></svg>');
+// 캔버스의 그리기 영역을 준비하고 화면에 표시할 그림을 구성한다.
 function thinBody(thickness=1){
   const canvas=document.createElement("canvas");canvas.width=canvas.height=480;
   const context=canvas.getContext("2d"),basic=basicBodyOutline("ROUND");

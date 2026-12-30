@@ -1,3 +1,4 @@
+// 계정 정보를 확인해 잊어버린 로그인 아이디를 찾는다.
 import { tabStorage } from "../browserStorage.mjs";
 // src/pages/FindLoginIdPage.jsx
 

@@ -1,3 +1,4 @@
+// 실제 모달과 저장 디자인 렌더러를 합성 그림으로 검증한다.
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../src/index.css";

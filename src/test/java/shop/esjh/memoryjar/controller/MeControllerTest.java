@@ -1,3 +1,4 @@
+// MeController의 동작을 확인한다.
 package shop.esjh.memoryjar.controller;
 
 import org.junit.jupiter.api.BeforeEach;

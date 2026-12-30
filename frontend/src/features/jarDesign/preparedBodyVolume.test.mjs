@@ -1,3 +1,4 @@
+// 기본 외형의 입체 두께 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {basicBodyOutline} from "./customJarBody.mjs";

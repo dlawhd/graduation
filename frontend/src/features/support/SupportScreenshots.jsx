@@ -1,3 +1,4 @@
+// 문의에 첨부할 화면 사진을 확인하고 순서를 정리한다.
 import { useEffect, useRef, useState } from "react";
 import AttachmentOrderDialog, { LocalAttachmentPreview as Preview } from "../../components/AttachmentOrderDialog";
 import { prepareSourceImage } from "../jarDesign/sourceImageFile.mjs";
@@ -11,6 +12,7 @@ export default function SupportScreenshots({files,onChange,disabled=false,savedC
   const [error,setError]=useState("");const [reading,setReading]=useState(false);const selection=useRef(0);
   useEffect(()=>()=>{selection.current++;onReadingChange?.(false);},[]);
   const remaining = Math.max(0, MAX_SUPPORT_ATTACHMENTS - savedCount - files.length);
+  // 문의에 첨부할 화면 이미지를 고른다.
   async function choose(event) {
     const selected=Array.from(event.target.files||[]);event.target.value="";if(!selected.length)return;
     const version=++selection.current;setError("");setReading(true);onReadingChange?.(true);
@@ -33,10 +35,12 @@ export default function SupportScreenshots({files,onChange,disabled=false,savedC
     }catch(e){if(version===selection.current)setError(e.message||"화면 자료를 읽지 못했어요.");}
     finally{if(version===selection.current){setReading(false);onReadingChange?.(false);}}
   }
+  // 미리 확인한 첨부 목록을 확정한다.
   function confirmSelection(selected) {
     onChange(previous=>[...previous,...selected.slice(0,Math.max(0,MAX_SUPPORT_ATTACHMENTS-savedCount-previous.length))]);
     setCandidates([]);
   }
+  // 첨부할 화면 사진의 순서를 바꾼다.
   function moveScreenshot(id, offset) {
     if (disabled || reading) return;
     onChange(previous => {

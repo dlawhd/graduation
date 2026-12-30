@@ -1,3 +1,4 @@
+// 선택한 조건으로 AI 이미지 생성을 시작할 입력값을 받는다.
 package shop.esjh.memoryjar.dto.ai.request;
 
 import jakarta.validation.constraints.AssertTrue;

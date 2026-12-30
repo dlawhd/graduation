@@ -1,3 +1,4 @@
+// 디자인 초안의 복원부터 외형 선택과 최종 생성까지 단계를 연결한다.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useRequestGate } from "../api/useRequestGate";
@@ -99,6 +100,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
   const early = useEarlyDesignDraft({ userId, id: workId, allowMissing,
     initial: { bodyStyle: body?.id, catalogOpen, catalogMode, imageOnly, step: imageStep ? 2 : 1 },
     onPromoted: id => setRawSearchParams({ draft: String(id) }, { replace: true }),
+    // 복구한 디자인을 편집 화면에 적용한다.
     onRestore: value => {
       setDrawingScope(value.drawingScope ?? "inside");
       setCustomBody(value.customBody); setSourceImage(value.sourceImage); setInputMode(value.inputMode);
@@ -120,6 +122,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
       setRawSearchParams(next, { replace: true, state: location.state });
     },
   });
+  // 현재 작업 단계를 주소에 반영한다.
   function setSearchParams(value, options = {}) {
     const next = new URLSearchParams(value);
     if (!next.has("draft") && workId) {
@@ -138,6 +141,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
   const previewReady = Boolean(sourceImage && previewFile === sourceImage && previewUrl && loadedPreviewUrl === previewUrl);
   const pendingDrawing = sourceDirty && (inputMode === "DRAW" || (directDrawing && sourceMode !== "UPLOAD"));
   const canContinue = (previewReady || (directDrawing && !sourceImage)) && !pendingDrawing;
+  // 완성 전 디자인 확인 단계로 이동한다.
   function showReview(open) {
     setError("");
     setSearchParams({ body: "CUSTOM", step: "image", ...(open && { review: "1" }) }, { replace: true });
@@ -170,6 +174,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
     return () => cancelAnimationFrame(frame);
   }, [stepKey]);
 
+  // 미리보기 주소를 만들고 더 이상 쓰지 않는 주소를 해제한다.
   useEffect(() => {
     setPreviewFile(sourceImage);
     if (!sourceImage) {
@@ -283,6 +288,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
     <button type="button" disabled={saving} role="tab" aria-selected={inputMode === "UPLOAD"} onClick={() => setInputMode("UPLOAD")} className={`min-h-12 rounded-xl px-2 text-xs font-bold ${inputMode === "UPLOAD" ? "bg-emerald-700 text-white" : "border border-slate-200 bg-white text-slate-600"}`}>이미지 불러오기</button>
   </div>;
   const previousDraftId = parseDraftId(location.state?.previousDesignDraftId);
+  // 이전에 거친 단계로 돌아간다.
   function selectEarlierStep(step) {
     if (saving || returningToStep) return;
     if (draftId) {
@@ -295,6 +301,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
   const aiPage = Boolean(draftId && !bodyOnlyDraft);
   const studioPage = !draftId && !catalogOpen;
   const catalogBody = body || SELECTABLE_JAR_BODIES[0];
+  // 제공된 모양을 저금통 외형으로 선택한다.
   function selectCatalogBody(id) {
     setError("");
     setSearchParams({ catalog: "1", catalogMode, body: id }, { replace: true });
@@ -452,6 +459,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
   );
 }
 
+// 주소에서 초안 번호를 읽고 유효성을 확인한다.
 function parseDraftId(value) {
   const draftId = Number(value);
   return Number.isSafeInteger(draftId) && draftId > 0 ? draftId : null;

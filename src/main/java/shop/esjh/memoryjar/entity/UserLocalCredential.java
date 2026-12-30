@@ -1,3 +1,4 @@
+// 일반 로그인 계정의 인증 정보 정보를 관리한다.
 package shop.esjh.memoryjar.entity;
 
 import jakarta.persistence.*;

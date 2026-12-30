@@ -1,3 +1,4 @@
+// 서비스 실행 환경에 필요한 값을 설정한다.
 package shop.esjh.memoryjar.config.properties;
 
 import lombok.Getter;

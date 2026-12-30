@@ -1,3 +1,4 @@
+// 업로드 진행 상태에 사용하는 값을 정의한다.
 package shop.esjh.memoryjar.enums.file;
 
 // 업로드가 지금 어떤 상태인지

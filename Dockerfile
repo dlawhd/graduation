@@ -1,3 +1,4 @@
+# 서버 실행에 필요한 파일을 컨테이너 이미지로 묶는다.
 # 로컬에서는 직접 빌드하고 CI에서는 검증한 JAR만 복사한다.
 ARG JAR_SOURCE=build
 # 1) Build stage

@@ -1,3 +1,4 @@
+/* 배경 제거 도구와 편집 영역을 배치한다. */
 .cut-editor {--green:#09674c;--line:#d5e5da;--edge:clamp(254px,calc(100dvh - 402px),520px);margin:2rem auto 0;padding:20px 0 12px;border-top:1px solid var(--line);color:#143f31;text-align:center;scroll-margin-top:86px}
 .cut-editor h3 {font-size:clamp(22px,3.5dvh,32px);font-weight:900;letter-spacing:-.05em}
 .cut-options,.cut-tools,.cut-history,.cut-regions,.cut-zoom,.cut-heading {display:flex;align-items:center;gap:6px}
@@ -39,6 +40,7 @@
 .cut-regions {margin-top:10px;font-size:13px;overflow:auto;white-space:nowrap}
 .cut-regions button {flex:none}
 .cut-editor .cut-go:disabled {background:#e3eee8;color:#446555;opacity:1}
+/* 포인터를 올릴 수 있는 기기에서만 마우스 반응을 표시한다. */
 @media(hover:hover){
  .cut-editor :is(.cut-tools,.cut-options,.cut-history,.cut-zoom,.cut-regions) button:not(:disabled,[aria-pressed=true]):hover {background:#d4f3e4}
  .cut-editor .cut-go:enabled:hover {background:#024e3a}
@@ -64,6 +66,7 @@
  .cut-tools button,.cut-go {min-height:44px}
  .cut-regions {margin-top:5px}
 }
+/* 움직임을 줄이도록 설정한 기기에서는 전환 효과를 제한한다. */
 @media(prefers-reduced-motion:reduce){
  .cut-editor * {animation:none!important;transition:none!important}
 }

@@ -1,3 +1,4 @@
+// 첫 방문 사용 안내와 진행 상태 요청을 받아 서비스에 전달하고 결과를 응답한다.
 package shop.esjh.memoryjar.controller.onboarding;
 
 import jakarta.validation.Valid;

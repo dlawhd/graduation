@@ -1,3 +1,4 @@
+// 기본 입체 저금통에 적용할 표면 장식을 구성한다.
 import {BufferGeometry,Float32BufferAttribute,Mesh,MeshStandardMaterial,ShapeGeometry} from "three";
 import {SVGLoader} from "three/addons/loaders/SVGLoader.js";
 import {insideContour} from "./bodyContours.mjs";
@@ -27,6 +28,7 @@ export function decorationPlacement(layer,attachment) {
 export function solidDecoration(flat,center=.105,depth=.08) {
   const source=flat.attributes.position,triangles=flat.index?.array||Array.from({length:source.count},(_,i)=>i);
   const points=[],lookup=new Map(),faces=[],edges=new Map();
+  // 입체 장식의 꼭짓점을 계산한다.
   const vertex=i=>{
     const x=source.getX(i),y=source.getY(i),key=`${x.toFixed(5)},${y.toFixed(5)}`;
     if(!lookup.has(key)){lookup.set(key,points.length);points.push({x,y});}return lookup.get(key);

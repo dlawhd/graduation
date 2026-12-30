@@ -1,3 +1,4 @@
+// 저금통에 담은 쪽지 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository.note;
 
 import shop.esjh.memoryjar.entity.note.Note;
@@ -11,7 +12,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface NoteRepository extends JpaRepository<Note, Long> {
+    // 해당 저금통에 담긴 쪽지 수를 센다.
     long countByJar_JarId(Long jarId);
+    // 같은 작성자가 같은 저금통에 재전송한 요청인지 기존 쪽지로 확인한다.
     Optional<Note> findByJar_JarIdAndAuthor_IdAndClientRequestId(Long jarId, Long authorId, String requestId);
     // API 응답 DTO와 분리한 목록 전용 값 조회다. 작성자 엔티티 전체나 변경 감지 상태를 읽지 않는다.
     String LIST_ROW_SELECT = """

@@ -1,3 +1,4 @@
+// 문의 권한 및 입력 검증 동작을 확인한다.
 package shop.esjh.memoryjar.service.support;
 
 import org.junit.jupiter.api.Test;
@@ -83,6 +84,7 @@ class SupportSafetyTest {
             assertThat(validator.validate(new SupportReplyRequest("가".repeat(3001)))).isNotEmpty();
         }
     }
+    // 저금통 관리 권한만으로는 서비스 운영자 권한을 얻지 못한다.
     @Test void jarAdminAuthorityDoesNotGrantServiceOperator() {
         var properties = new SupportProperties();
         var auth = new SupportAuthorization(properties, users);
@@ -99,6 +101,7 @@ class SupportSafetyTest {
         var props = new SupportProperties(); props.setOperatorUserIds(Set.of(2L));
         assertThat(new SupportAuthorization(props, users).isOperator(2L)).isFalse();
     }
+    // users 호출 없이 처리가 끝나는지 확인한다.
     @Test void inquiryRecipientsUseOnlyConfiguredExistingOperatorsInOneQuery() {
         var props = new SupportProperties();
         var auth = new SupportAuthorization(props, users);
@@ -111,6 +114,7 @@ class SupportSafetyTest {
         verify(users, times(1)).findAllById(Set.of(2L, 3L));
         verify(users, never()).existsById(any());
     }
+    // 익명 요청과 인증 정보가 잘못된 요청은 거절한다.
     @Test void anonymousAndMalformedPrincipalsAreDenied() {
         assertThatThrownBy(() -> SupportAuthorization.currentUserId(null)).isInstanceOf(ResponseStatusException.class);
         for (String value : List.of("not-a-number", "-1", "0")) {
@@ -118,10 +122,12 @@ class SupportSafetyTest {
             assertThatThrownBy(() -> SupportAuthorization.currentUserId(auth)).isInstanceOf(ResponseStatusException.class);
         }
     }
+    // 동의가 빠졌으면 파일을 읽거나 복사하기 전에 중단한다.
     @Test void missingConsentIsRejectedBeforeReadingOrCopying() {
         assertThatThrownBy(() -> database().reserve(1L, new SupportCreateRequest(40L, 50L, "문의", false))).isInstanceOf(ResponseStatusException.class);
         verifyNoInteractions(users, drafts, generations, inquiries);
     }
+    // 다른 사용자의 문의 내용과 첨부 미리보기에 접근할 수 없다.
     @Test void anotherUsersInquiryCannotBeReadOrPreviewed() {
         var t = ticket(SupportInquiryPersistenceService.now());
         when(inquiries.findById(10L)).thenReturn(Optional.of(t));
@@ -129,6 +135,7 @@ class SupportSafetyTest {
         assertThatThrownBy(() -> database().image(99L, 10L, false)).isInstanceOf(ResponseStatusException.class);
         verifyNoInteractions(audits, presigner);
     }
+    // FORBIDDEN 상태를 다루는 경로를 확인한다.
     @Test void operatorApisRejectBeforeReadingTickets() {
         doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN)).when(authorization).requireOperator(99L);
         var db = database();
@@ -139,6 +146,7 @@ class SupportSafetyTest {
         assertThatThrownBy(() -> db.reply(99L, 10L, "답변")).isInstanceOf(ResponseStatusException.class);
         verifyNoInteractions(inquiries, audits, notifications);
     }
+    // response.description() 결과가 기대값과 일치하는지 확인한다.
     @Test void responseNeverContainsStorageKeysAndExpiredContentIsHidden() throws Exception {
         var now = SupportInquiryPersistenceService.now(); var t = ticket(now.minusDays(91));
         t.finishCopy(now.minusDays(90)); t.answer("민감한 답변", now.minusDays(89));
@@ -148,6 +156,7 @@ class SupportSafetyTest {
         assertThat(response.description()).isEmpty(); assertThat(response.imageAvailable()).isFalse();
         assertThat(response.contentExpired()).isTrue();
     }
+    // 아직 파일을 정리하지 않았어도 보관 기한이 지난 원본은 보여 주지 않는다.
     @Test void expiredOriginalCannotBeViewedEvenBeforeCleanupRuns() {
         var now = SupportInquiryPersistenceService.now(); var t = ticket(now.minusDays(31)); t.finishCopy(now.minusDays(30));
         when(inquiries.findById(10L)).thenReturn(Optional.of(t));
@@ -160,6 +169,7 @@ class SupportSafetyTest {
         assertThat(database().image(2L, 10L, true).key()).isEqualTo(t.getImageS3Key());
         verify(authorization).requireOperator(2L); verify(audits).save(any());
     }
+    // GONE 상태를 다루는 경로를 확인한다.
     @Test void photoUrlIsNotIssuedWhenExpiryIsLessThanOneSecondAway() {
         when(persistence.image(1L, 10L, false)).thenReturn(new SupportInquiryPersistenceService.ImageTarget(
                 "private-key", SupportInquiryPersistenceService.now().plusNanos(500_000_000)));
@@ -167,12 +177,14 @@ class SupportSafetyTest {
                 ResponseStatusException.class, error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.GONE));
         verifyNoInteractions(presigner);
     }
+    // s3 호출 없이 처리가 끝나는지 확인한다.
     @Test void duplicateSubmittedInquiryDoesNotCopyAgain() {
         var request = new SupportCreateRequest(40L, 50L, "문의", true);
         when(persistence.reserve(1L, request)).thenReturn(new SupportInquiryPersistenceService.CopyTarget(10L, null, null, true));
         service().create(1L, request);
         verifyNoInteractions(s3); verify(persistence).detail(1L, 10L, false);
     }
+    // 파일 복사에 실패하면 문의를 접수하지 않고 정리 예약은 유지한다.
     @Test void copyFailureDoesNotSubmitAndRetainsCleanupReservation() {
         var request = new SupportCreateRequest(40L, 50L, "문의", true);
         var target = new SupportInquiryPersistenceService.CopyTarget(10L, "private-secret", "private-target", false);
@@ -183,6 +195,7 @@ class SupportSafetyTest {
         verify(persistence).failCopy(target); verify(persistence, never()).completeCopy(any(), any());
         verify(persistence, never()).detail(any(), any(), anyBoolean());
     }
+    // 복사 실패 로그에 예외 세부 내용과 이미지 키를 노출하지 않는다.
     @Test void copyFailureLogDoesNotExposeExceptionOrImageKeys() {
         var request = new SupportCreateRequest(40L, 50L, "문의", true);
         var target = new SupportInquiryPersistenceService.CopyTarget(10L, "private-source", "private-target", false);
@@ -199,6 +212,7 @@ class SupportSafetyTest {
             assertThat(captured.list.get(0).getThrowableProxy()).isNull();
         } finally { logger.detachAppender(captured); captured.stop(); }
     }
+    // persistence.deleted 호출 없이 처리가 끝나는지 확인한다.
     @Test void cleanupDeleteFailureIsRetriedWithoutDeletionMark() {
         when(inquiries.findImageCleanupIds(any(), any(), any())).thenReturn(List.of(10L));
         when(inquiries.findContentCleanupIds(any(), any())).thenReturn(List.of());
@@ -208,6 +222,7 @@ class SupportSafetyTest {
         verify(persistence, never()).deleted(any(), any());
         service.cleanup(); verify(persistence).deleted(10L, "private-key");
     }
+    // COPY_FAILED 상태를 다루는 경로를 확인한다.
     @Test void inProgressCopyIsNotDeletedAndStaleCopyBecomesRetryableOnlyAfterDeletion() {
         var now = SupportInquiryPersistenceService.now(); var t = ticket(now);
         when(inquiries.findForUpdate(10L)).thenReturn(Optional.of(t));
@@ -219,6 +234,7 @@ class SupportSafetyTest {
         database().deleted(10L, "wrong-key"); assertThat(t.getImageDeletedAt()).isNull();
         database().deleted(10L, t.getImageS3Key()); assertThat(t.getImageDeletedAt()).isNotNull();
     }
+    // 이미 답변한 문의에는 알림을 중복 발송하지 않는다.
     @Test void alreadyAnsweredInquiryCannotSendAnotherNotification() {
         var now = SupportInquiryPersistenceService.now(); var t = ticket(now); t.finishCopy(now); t.answer("첫 답변", now);
         when(inquiries.findForUpdate(10L)).thenReturn(Optional.of(t));

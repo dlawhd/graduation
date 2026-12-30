@@ -1,3 +1,4 @@
+// 브라우저 시험에서 사용할 로컬 페이지를 제공한다.
 // 직접 실행과 일괄 실행 모두 루프백 전용 포트를 사용한다.
 const host = "127.0.0.1";
 const port = Number(process.env.MEMORYJAR_TEST_PORT || 5398);

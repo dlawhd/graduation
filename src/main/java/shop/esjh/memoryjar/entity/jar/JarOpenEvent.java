@@ -1,3 +1,4 @@
+// 저금통 개봉 이력 정보를 관리한다.
 package shop.esjh.memoryjar.entity.jar;
 
 import shop.esjh.memoryjar.entity.BaseEntity;
@@ -45,6 +46,7 @@ public class JarOpenEvent extends BaseEntity {
         this.reason = reason;
     }
 
+    // 저금통이 열린 시점과 원인을 기록한다.
     public static JarOpenEvent create(Jar jar, LocalDateTime openedAt, JarOpenReason reason) {
         return JarOpenEvent.builder()
                 .jar(jar)

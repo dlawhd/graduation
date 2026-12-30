@@ -1,3 +1,4 @@
+// 댓글 목록에 표시할 댓글 한 건의 정보를 담는다.
 package shop.esjh.memoryjar.dto.note.response;
 
 import java.time.OffsetDateTime;

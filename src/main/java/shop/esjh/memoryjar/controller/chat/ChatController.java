@@ -1,3 +1,4 @@
+// 저금통 채팅과 읽음 상태 요청을 받아 서비스에 전달하고 결과를 응답한다.
 package shop.esjh.memoryjar.controller.chat;
 
 import org.springframework.messaging.simp.SimpMessagingTemplate;

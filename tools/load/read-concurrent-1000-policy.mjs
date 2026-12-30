@@ -3,6 +3,7 @@ import {validateFixture, createResponseValidator} from './read-contract.mjs';
 
 export const CONCURRENT_STAGES = [100, 300, 500, 1000];
 
+// 동시 조회를 실행해도 되는 시험 대상인지 확인한다.
 export function validateConcurrentTarget(baseUrl, isolated) {
   if (baseUrl !== 'http://app:8080' || !isolated) throw new Error('ISOLATED_APP_ONLY');
 }
@@ -55,6 +56,7 @@ export function createConcurrentReader(sessions, groups) {
   };
 }
 
+// 동시 사용자와 실행 시간에 맞춰 부하 단계를 설정한다.
 export function concurrentOptions(value) {
   const vus = Number(value);
   if (!CONCURRENT_STAGES.includes(vus)) throw new Error('INVALID_CONCURRENT_STAGE');

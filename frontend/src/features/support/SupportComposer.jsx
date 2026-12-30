@@ -1,3 +1,4 @@
+// 문의 내용과 첨부를 전송하고 실패한 작업을 다시 시도하게 한다.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { createGeneralSupportInquiry, uploadSupportScreenshot, supportError } from "../../api/supportApi";
@@ -22,11 +23,13 @@ export default function SupportComposer({guest=false,context={},userId,onCreated
   useEffect(()=>()=>busyCallback.current?.(false),[]);
   // 글과 선택 파일은 브라우저 저장소에 남기지 않는다. 작성 중 새로고침·창 종료는 확인을 요청한다.
   const dirty=Boolean((!ticket&&(title.trim()||description.trim()||files.length))||files.some(file=>!file.uploaded));
+  // beforeunload 이벤트에 맞춰 화면 상태를 갱신한다.
   useEffect(()=>{
     if(!dirty&&!busy)return;
     const warn=event=>{event.preventDefault();event.returnValue="";};window.addEventListener("beforeunload",warn);
     return()=>window.removeEventListener("beforeunload",warn);
   },[dirty,busy]);
+  // 문의 내용과 선택한 첨부를 접수한다.
   async function submit(event) {
     event.preventDefault();if(pending.current||filePending.current||!title.trim()||!description.trim()||(files.some(f=>!f.uploaded)&&!shared))return;
     pending.current=true;setBusy(true);setError("");const current=gate.begin("submit");

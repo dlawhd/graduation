@@ -1,3 +1,4 @@
+// SchedulerConfig의 동작을 확인한다.
 package shop.esjh.memoryjar.config;
 
 import java.util.concurrent.CountDownLatch;
@@ -7,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** AI 정리 스레드가 막혀 있어도 일반 자동 오픈 스케줄러는 실행되는지 실제 실행기로 검증한다. */
 class SchedulerConfigTest {
+    // release.getCount() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void blockedCleanupCannotBlockLifecycleScheduler() throws Exception {
         var config = new SchedulerConfig();

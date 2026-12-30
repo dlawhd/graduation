@@ -1,3 +1,4 @@
+// 운영 지표를 제공하는 관리용 주소의 접근 범위를 정한다.
 package shop.esjh.memoryjar.config;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -14,6 +15,7 @@ import org.springframework.security.web.SecurityFilterChain;
 /** 관리 지표는 별도 내부 포트의 loopback GET만 허용하고 일반 API 포트에서는 차단한다. */
 @Configuration(proxyBeanMethods = false)
 public class ManagementSecurityConfig {
+    // 관리용 경로에 별도의 접근 규칙을 적용한다.
     @Bean
     @Order(1)
     SecurityFilterChain managementSecurityFilterChain(HttpSecurity http,
@@ -36,11 +38,13 @@ public class ManagementSecurityConfig {
         return http.build();
     }
 
+    // 관리 엔드포인트의 경로를 결정한다.
     private static boolean actuatorPath(HttpServletRequest request) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
         return path.equals("/actuator") || path.startsWith("/actuator/");
     }
 
+    // 관리 요청을 허용할지 판정한다.
     static boolean isAllowed(HttpServletRequest request, int port) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
         if (!"GET".equals(request.getMethod()) || request.getLocalPort() != port

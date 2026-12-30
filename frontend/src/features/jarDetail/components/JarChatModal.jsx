@@ -1,3 +1,4 @@
+// 저금통의 대화창을 열고 닫을 때 키보드 초점과 표시 상태를 관리한다.
 import FieldLetter from "../../onboarding/components/FieldLetter";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -23,6 +24,7 @@ export default function JarChatModal({
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
 
+  // 창이 열린 동안 키보드 초점을 관리한다.
   useLayoutEffect(() => {
     if (!open) return;
     const dialog = dialogRef.current;

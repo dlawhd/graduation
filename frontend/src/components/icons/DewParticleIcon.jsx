@@ -1,3 +1,4 @@
+// 이슬 테마의 움직이는 장식 조각을 그린다.
 import { useId } from "react";
 
 /*

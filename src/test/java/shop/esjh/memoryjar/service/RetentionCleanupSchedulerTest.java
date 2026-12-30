@@ -1,3 +1,4 @@
+// RetentionCleanupScheduler의 동작을 확인한다.
 package shop.esjh.memoryjar.service;
 
 import java.time.LocalDateTime;
@@ -19,6 +20,7 @@ class RetentionCleanupSchedulerTest {
                 .run(context -> assertThat(context).doesNotHaveBean(RetentionCleanupScheduler.class));
     }
 
+    // cutoff.getValue() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void keepsIndependentWindowsAndContinuesAfterTimeout() {
         var tokens = mock(RefreshTokenRepository.class);

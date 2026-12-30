@@ -1,3 +1,4 @@
+// 저금통 안에서 주고받은 메시지 정보를 관리한다.
 package shop.esjh.memoryjar.entity.chat;
 
 import shop.esjh.memoryjar.entity.BaseEntity;
@@ -62,6 +63,7 @@ public class ChatMessage extends BaseEntity {
     @Column(name = "client_request_id", length = 64)
     private String clientRequestId;
 
+    // 같은 전송 요청을 구분할 식별자를 기록한다.
     public void identifyRequest(String requestId) { this.clientRequestId = requestId; }
 
     /*

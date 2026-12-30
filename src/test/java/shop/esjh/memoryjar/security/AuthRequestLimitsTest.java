@@ -1,3 +1,4 @@
+// AuthRequestLimits의 동작을 확인한다.
 package shop.esjh.memoryjar.security;
 import org.junit.jupiter.api.Test;import static org.mockito.Mockito.*;
 /** 제한 기록 정리는 짧은 배치만 수행하고 한 번에 무한 반복하지 않는다. */

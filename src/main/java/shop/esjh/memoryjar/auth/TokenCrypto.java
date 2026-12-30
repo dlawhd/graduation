@@ -1,3 +1,4 @@
+// 갱신 토큰 발급과 저장용 해시 생성 처리를 담당한다.
 package shop.esjh.memoryjar.auth;
 
 import java.nio.charset.StandardCharsets;

@@ -1,3 +1,4 @@
+// 실제 브라우저의 Canvas를 기존 저장 좌표로 변환한다.
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../src/index.css";
@@ -14,6 +15,7 @@ const previewPhoto = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="htt
 function ShapeProbe({ id, label, report }) {
   const canvas = useRef(null);
   const [result, setResult] = useState(null);
+  // 이전 그림을 지우고 현재 설정으로 캔버스를 다시 그린다.
   useEffect(() => {
     const context = canvas.current.getContext("2d", { willReadFrequently: true });
     let error = "";
@@ -43,6 +45,7 @@ function ShapeProbe({ id, label, report }) {
 function BrushProbe({ id, label }) {
   const canvas = useRef(null);
   const [error, setError] = useState(null);
+  // 이전 그림을 지우고 현재 설정으로 캔버스를 다시 그린다.
   useEffect(() => {
     const context = canvas.current.getContext("2d", { willReadFrequently: true });
     context.clearRect(0, 0, 480, 480); context.fillStyle = "#d7e9df"; context.fillRect(120, 120, 240, 260);

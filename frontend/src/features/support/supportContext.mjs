@@ -20,6 +20,7 @@ export function recordSupportFailure(error,location) {
   if(typeof window!=="undefined"&&typeof window.dispatchEvent==="function")window.dispatchEvent(new Event("memoryjar:support-context"));
 }
 export function clearSupportFailure(){lastFailure=null;}
+// 현재 화면에서 문의에 포함할 경로 정보를 고른다.
 export function supportContextFromLocation(location) {
   const result={};const match=location.pathname?.match(/^\/jars\/(\d+)$/);
   if(match) result.jarId=positive(match[1]);
@@ -28,6 +29,7 @@ export function supportContextFromLocation(location) {
   if(match || allowed.has(location.pathname)) result.contextPath=location.pathname;
   return Object.fromEntries(Object.entries(result).filter(([,value])=>value!=null));
 }
+// 문의 작성 화면으로 이동할 주소를 구성한다.
 export function supportNewUrl(location) {
   const context=supportContextFromLocation(location);const params=new URLSearchParams();
   if(context.jarId) params.set("jarId",String(context.jarId));
@@ -36,6 +38,7 @@ export function supportNewUrl(location) {
   if(lastFailure?.path===location.pathname&&Date.now()-lastFailure.recordedAt<5*60000){params.set("errorCode",lastFailure.errorCode);params.set("occurredAt",lastFailure.occurredAt);}
   return "/support/new"+(params.size?"?"+params.toString():"");
 }
+// 주소에 담긴 문의 출처를 읽는다.
 export function supportContextFromSearch(search) {
   const q=new URLSearchParams(search);const jarId=positive(q.get("jarId")),draftId=positive(q.get("draftId"));
   const raw=q.get("from")||"";

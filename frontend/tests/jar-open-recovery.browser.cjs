@@ -1,3 +1,4 @@
+// 공개 여부는 서버 응답으로만 결정한다.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const { base } = require("./test-server.cjs");

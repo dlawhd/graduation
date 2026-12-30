@@ -1,3 +1,4 @@
+// 저금통 목록, 상세 화면과 쪽지 조회를 섞어 읽기 부하를 측정한다.
 import http from "k6/http";
 import { check, sleep } from "k6";
 import { Rate } from "k6/metrics";
@@ -169,6 +170,7 @@ function request(apiName, path) {
   }
 }
 
+// 조회 요청에 필요한 헤더와 측정 정보를 준비한다.
 function requestParams(apiName) {
   return {
     headers: {
@@ -181,10 +183,12 @@ function requestParams(apiName) {
   };
 }
 
+// 다음에 조회할 저금통을 고른다.
 function selectJarId() {
   return JAR_IDS[(__VU + __ITER - 1) % JAR_IDS.length];
 }
 
+// 다음 요청 전 사용자의 대기 시간을 무작위로 정한다.
 function randomThinkSeconds() {
   return MIN_THINK_SECONDS + Math.random() * (MAX_THINK_SECONDS - MIN_THINK_SECONDS);
 }
@@ -195,6 +199,7 @@ function isJsonResponse(response) {
   return contentType.toLowerCase().includes("application/json");
 }
 
+// 시험 조건에 쓸 양수인지 확인한다.
 function positiveNumber(rawValue, fallback) {
   const parsed = Number(rawValue);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;

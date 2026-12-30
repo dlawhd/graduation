@@ -32,6 +32,7 @@ class Policy:
         self.last_remote_time = None
         self.oom_kills = None
 
+    # 관측값을 비교할 수 있는 숫자로 읽는다.
     @staticmethod
     def number(value, minimum=0):
         if type(value) not in (int, float) or not math.isfinite(value) or value < minimum:
@@ -144,6 +145,7 @@ def stop_owned(process):
     process.wait(timeout=5)
 
 
+# 수집한 출력을 한 줄씩 대기열에 넣는다.
 def lines_to_queue(stream, messages):
     try:
         for line in stream:
@@ -238,6 +240,7 @@ def run_session(collector_command, source, load_command, output, observe_seconds
     return result
 
 
+# 브라우저의 루트 요소에 React 앱을 연결한다.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ssh-target", required=True)

@@ -1,3 +1,4 @@
+// 쪽지에 연결된 파일과 표시 순서 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository.note;
 
 import shop.esjh.memoryjar.entity.note.Note;
@@ -9,7 +10,9 @@ import java.util.Optional;
 
 public interface NoteAttachmentRepository extends JpaRepository<NoteAttachment, Long> {
 
+    // 미리보기용 첨부 파일의 식별 정보를 나타낸다.
     interface PreviewFile {
+        // 첨부 항목에 연결된 파일 번호를 반환한다.
         Long getFileId();
     }
 
@@ -29,6 +32,7 @@ public interface NoteAttachmentRepository extends JpaRepository<NoteAttachment, 
         """, nativeQuery = true)
     List<PreviewFile> sampleForDeletion(Long jarId, boolean single, String mimePattern);
 
+    // 첨부 열람에 필요한 연관 정보를 함께 조회한다.
     @org.springframework.data.jpa.repository.Query("SELECT a FROM NoteAttachment a JOIN FETCH a.note n JOIN FETCH n.jar JOIN FETCH n.author WHERE a.id=:id")
     Optional<NoteAttachment> findForRead(@org.springframework.data.repository.query.Param("id") Long id);
 

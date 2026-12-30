@@ -1,3 +1,4 @@
+// 저금통 디자인용 AI 이미지 생성 정보를 관리한다.
 package shop.esjh.memoryjar.entity.ai;
 
 import jakarta.persistence.Column;
@@ -86,6 +87,7 @@ public class JarAiGeneration {
     @Column(name = "candidate_cleanup_at")
     private LocalDateTime candidateCleanupAt;
 
+    // 업로드할 후보의 저장 위치를 미리 기록한다.
     public void reserveCandidateUpload(String key) {
         if (status != JarAiGenerationStatus.PROCESSING || candidateUploadS3Key != null || key == null || key.isBlank()) {
             throw new IllegalStateException("진행 중인 후보의 업로드는 한 번만 예약할 수 있습니다.");
@@ -134,6 +136,7 @@ public class JarAiGeneration {
         this.postprocessVersion = postprocessVersion;
     }
 
+    // 생성에 성공한 후보 중 실제로 선택할 수 있는지 확인한다.
     public boolean isSelectableSucceededCandidate() {
         return status == JarAiGenerationStatus.SUCCEEDED
                 && generatedS3Key != null && !generatedS3Key.isBlank()

@@ -1,3 +1,4 @@
+// 격리 환경의 HTTP 및 실시간 통신 동작을 확인한다.
 package shop.esjh.memoryjar.isolated;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -54,6 +55,7 @@ class IsolatedHttpWebSocketTest {
     @MockitoBean SupportCleanupScheduler supportScheduler;
     private final Map<String, String> inbox = new ConcurrentHashMap<>();
 
+    // 내부 읽기 전용 관리 경로에 실제 연결 풀 통계를 노출한다.
     @Test void managementResourcesAreInternalReadOnlyAndContainLivePoolStats() throws Exception {
         Browser browser = new Browser();
         assertThat(browser.get("/actuator/resources").statusCode()).isEqualTo(403);
@@ -174,6 +176,7 @@ class IsolatedHttpWebSocketTest {
         System.out.println("EGRESS PASS: no IPv4 default route; public IPv4/IPv6 and metadata TCP blocked");
     }
 
+    // s3, presigner, rekognition, cloudflare 호출 없이 처리가 끝나는지 확인한다.
     @Test void emailSignupLoginAndHttpSecurity() throws Exception {
         Browser browser = new Browser();
         assertThat(browser.get("/api/v1/me").statusCode()).isEqualTo(401);
@@ -230,6 +233,7 @@ class IsolatedHttpWebSocketTest {
         assertThat(browser.post("/api/v1/auth/email-verifications", Map.of("email", email()), true).statusCode()).isEqualTo(502);
     }
 
+    // 채팅 저장과 재연결 후 수신을 검증하고 비회원의 구독을 차단하는지 확인한다.
     @Test void websocketChatPersistsBroadcastsRejoinsAndRejectsOutsiders() throws Exception {
         Browser owner = new Browser(); signup(owner);
         long jar = owner.okPost("/api/v1/jars", Map.of("name", "격리 시험", "theme", "SPRING", "maxMembers", 2,
@@ -257,6 +261,7 @@ class IsolatedHttpWebSocketTest {
         }
     }
 
+    // memberSocket.socket.isInputClosed() 결과가 기대값과 일치하는지 확인한다.
     @Test void personalRefreshAndOwnNotesRespectClosedJarPrivacy() throws Exception {
         Browser owner = new Browser(); signup(owner);
         Browser member = new Browser(); signup(member);

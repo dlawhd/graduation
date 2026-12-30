@@ -16,6 +16,7 @@ export function mergeCommentPages(previous, incoming) {
     .sort((a, b) => Number(a.commentId) - Number(b.commentId));
 }
 
+// 답글까지 포함해 댓글 수를 집계한다.
 export function countCommentTree(comments = []) {
   const pending = [...comments];
   const seen = new Set();

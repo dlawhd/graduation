@@ -1,3 +1,4 @@
+// 파일 업로드와 완료 확인 요청을 받아 서비스에 전달하고 결과를 응답한다.
 package shop.esjh.memoryjar.controller.file;
 
 import shop.esjh.memoryjar.dto.file.request.FileCompleteRequest;
@@ -28,6 +29,7 @@ public class FileController {
         this.fileService = fileService;
     }
 
+    // 저장소에 직접 업로드할 임시 주소를 발급한다.
     @PostMapping("/presign")
     public ApiResponse<FilePresignResponse> createPresignedUrl(
             Authentication authentication,
@@ -38,6 +40,7 @@ public class FileController {
         return ApiResponse.of(response);
     }
 
+    // 업로드 결과를 확인하고 파일 등록을 마무리한다.
     @PostMapping("/complete")
     public ApiResponse<FileCompleteResponse> completeUpload(
             Authentication authentication,
@@ -48,6 +51,7 @@ public class FileController {
         return ApiResponse.of(response);
     }
 
+    // 인증 정보에서 업로드한 회원의 번호를 구한다.
     static Long extractCurrentUserId(Authentication authentication) {
         if (authentication == null) {
             throw new ResponseStatusException(UNAUTHORIZED, "인증이 필요합니다.");

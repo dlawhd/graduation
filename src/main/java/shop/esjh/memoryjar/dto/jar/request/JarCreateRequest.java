@@ -1,3 +1,4 @@
+// 저금통 생성 요청에 필요한 입력값을 담는다.
 package shop.esjh.memoryjar.dto.jar.request;
 
 import shop.esjh.memoryjar.enums.jar.JarLockLevel;

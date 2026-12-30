@@ -1,3 +1,4 @@
+// 문의 첨부 파일의 업로드와 삭제 단계를 DB에 기록한다.
 package shop.esjh.memoryjar.service.support;
 
 import lombok.RequiredArgsConstructor;
@@ -24,12 +25,14 @@ public class SupportAttachmentPersistenceService {
     private final SupportRateGuard rates;
     private final SupportInquiryAuditRepository audits;
     private final shop.esjh.memoryjar.service.UserStateRealtimeService userState;
+    // 볼 수 있는 문의 첨부 목록을 읽는다.
     public List<SupportAttachmentResponse> list(SupportActor actor,Long inquiryId) {
         var i=access.require(actor,inquiryId,false); access.activeContent(i);
         var now=SupportInquiryPersistenceService.now();
         return attachments.visible(inquiryId,now,PageRequest.of(0,MAX_ATTACHMENTS_PER_INQUIRY))
                 .stream().filter(a->a.getExpiresAt().isAfter(now)).map(SupportAttachmentResponse::from).toList();
     }
+    // 중복 등록과 파일 개수 제한을 확인하고 첨부를 예약한다.
     @Transactional(isolation=Isolation.READ_COMMITTED)
     public UploadTarget reserve(SupportActor actor,Long inquiryId,String requestId) {
         var limit=rates.lock("support-upload:"+actor.scope());
@@ -54,6 +57,7 @@ public class SupportAttachmentPersistenceService {
                 "support-attachments/"+inquiryId+"/"+UUID.randomUUID()+".png",expiry,now));
         return target(a,false);
     }
+    // 저장소 업로드 결과를 첨부 기록에 반영한다.
     @Transactional
     public SupportAttachmentResponse finish(SupportActor actor,UploadTarget target,long bytes) {
         var inquiry=access.require(actor,target.inquiryId(),true);access.activeContent(inquiry);
@@ -74,6 +78,7 @@ public class SupportAttachmentPersistenceService {
         if ("READY".equals(a.getStatus())) return SupportAttachmentResponse.from(a);
         a.fail(); return null;
     }
+    // 첨부 미리보기에 필요한 정보를 읽는다.
     @Transactional
     public UploadTarget preview(SupportActor actor,Long inquiryId,Long id) {
         access.activeContent(access.require(actor,inquiryId,false));
@@ -83,6 +88,7 @@ public class SupportAttachmentPersistenceService {
         if (actor.operator()) audits.save(new shop.esjh.memoryjar.entity.support.SupportInquiryAudit(inquiryId,actor.authorId(),"ATTACHMENT_VIEWED",SupportInquiryPersistenceService.now()));
         return target(a,true);
     }
+    // 파일 삭제 전 대상과 현재 상태를 확인한다.
     @Transactional
     public UploadTarget prepareDelete(Long id) {
         var reference=attachments.findById(id).orElse(null); if (reference==null) return null;
@@ -91,14 +97,17 @@ public class SupportAttachmentPersistenceService {
         if (a.getDeletedAt()!=null || (a.getExpiresAt().isAfter(now) && ("READY".equals(a.getStatus()) || a.getCreatedAt().isAfter(now.minusMinutes(10))))) return null;
         a.fail(); return target(a,false);
     }
+    // 삭제 결과를 첨부 기록에 반영한다.
     @Transactional
     public void deleted(UploadTarget target) {
         inquiries.findForUpdate(target.inquiryId()).orElseThrow();
         var a=attachments.lock(target.id()).orElseThrow();
         if (Objects.equals(a.getStorageKey(),target.key())) a.deleted(SupportInquiryPersistenceService.now());
     }
+    // 처리할 첨부 대상을 찾는다.
     private UploadTarget target(SupportAttachment a,boolean ready) {
         return new UploadTarget(a.getAttachmentId(),a.getInquiryId(),a.getStorageKey(),a.getExpiresAt(),ready,SupportAttachmentResponse.from(a));
     }
+    // 첨부 파일 업로드에 필요한 대상 정보를 나타낸다.
     public record UploadTarget(Long id,Long inquiryId,String key,LocalDateTime expiresAt,boolean ready,SupportAttachmentResponse response) { }
 }

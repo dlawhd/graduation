@@ -1,3 +1,4 @@
+// 오류 코드와 안내 문구 결과를 클라이언트에 전달한다.
 package shop.esjh.memoryjar.dto.response;
 
 import lombok.AccessLevel;
@@ -19,6 +20,7 @@ public class ErrorResponse {
     private final String traceId;
     private final LocalDateTime timestamp;
 
+    // 오류의 코드와 설명을 응답으로 만든다.
     public static ErrorResponse of(String code, String message, String path) {
         return ErrorResponse.builder()
                 .code(code)

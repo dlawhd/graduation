@@ -1,3 +1,4 @@
+// 공개 로그인·인증메일 입구에서 계정/IP/서버 예산과 비밀번호 검증 동시 수를 제한한다.
 package shop.esjh.memoryjar.security;
 
 import java.time.Duration;
@@ -15,6 +16,7 @@ public class AuthRequestLimits {
     private final BoundedWorkGate passwordWork = new BoundedWorkGate(2);
     private final int loginAccount, loginIp, loginGlobal, emailAddress, emailIp, emailGlobal;
 
+    // 잘못된 초기값이 그대로 사용되지 않도록 생성 시점에 검사한다.
     public AuthRequestLimits(RequestBudgetService budgets,
             @Value("${app.security.login-account-per-15-minutes:10}") int loginAccount,
             @Value("${app.security.login-ip-per-minute:60}") int loginIp,
@@ -31,8 +33,10 @@ public class AuthRequestLimits {
         this.emailAddress = emailAddress; this.emailIp = emailIp; this.emailGlobal = emailGlobal;
     }
 
+    // 요청 제한에 사용할 접속 주소를 구한다.
     public String clientAddress(jakarta.servlet.http.HttpServletRequest request) { return clientAddresses.resolve(request); }
 
+    // 로그인 시도를 집계하고 허용 범위인지 확인한다.
     public BoundedWorkGate.Permit beginLogin(String loginId, String clientAddress) {
         budgets.consume(new Rule("login-account:" + normalized(loginId), loginAccount, Duration.ofMinutes(15)),
                 new Rule("login-ip:" + clientAddress, loginIp, Duration.ofMinutes(1)),
@@ -54,6 +58,7 @@ public class AuthRequestLimits {
                 new Rule(purpose + "-global", 300, window));
     }
 
+    // 같은 입력을 동일한 제한 키로 집계하도록 정규화한다.
     private String normalized(String value) { return value == null ? "" : value.strip().toLowerCase(Locale.ROOT); }
 
     // 새 키의 최대 생성량보다 빠르게 정리하되 한 번에 긴 삭제 트랜잭션을 만들지 않는다.

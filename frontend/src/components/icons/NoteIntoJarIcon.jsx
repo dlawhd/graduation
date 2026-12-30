@@ -1,3 +1,4 @@
+// 저금통에 쪽지를 넣는 모습을 그린다.
 import { useId } from "react";
 
 /*

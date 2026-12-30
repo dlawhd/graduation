@@ -1,3 +1,4 @@
+// 투입구의 위치와 크기가 디자인 안에서 허용되는지 검사한다.
 package shop.esjh.memoryjar.service.ai;
 
 import java.math.BigDecimal;
@@ -35,6 +36,7 @@ public final class JarSlotGeometry {
         }
     }
 
+    // 투입구 위치와 크기가 허용 범위 안에 있는지 검사한다.
     private static void validateValue(BigDecimal value) {
         if (value == null || value.scale() > 5
                 || value.compareTo(BigDecimal.ZERO) < 0 || value.compareTo(BigDecimal.ONE) > 0) {

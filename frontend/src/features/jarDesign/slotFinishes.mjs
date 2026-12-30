@@ -30,6 +30,7 @@ const themedFinishes = {
   "취미와 일상": ["charcoal", "cocoa", "violet", "silver", "peach", "aurora", "rose", "sky", "coral", "mint", "cobalt", "honey"],
 };
 
+// 선택한 투입구의 색과 마감을 결정한다.
 export function slotFinish(collection, index, fallback) {
   return SLOT_FINISHES[themedFinishes[collection]?.[index]] || fallback;
 }

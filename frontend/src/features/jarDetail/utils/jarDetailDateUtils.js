@@ -1,3 +1,4 @@
+// 저금통과 쪽지의 날짜를 화면 표시 형식으로 바꾼다.
 /*
  * jarDetailDateUtils 역할
  *
@@ -28,6 +29,7 @@ export function formatDate(dateTime, timeZone) {
   });
 }
 
+// 시간을 제외한 쪽지 날짜를 표시한다.
 export function formatNoteDateOnly(value) {
   if (!value) return "-";
 

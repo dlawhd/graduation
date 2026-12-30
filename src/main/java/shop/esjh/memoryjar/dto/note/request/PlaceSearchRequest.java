@@ -1,3 +1,4 @@
+// 장소 검색을 위해 입력한 검색어를 받는다.
 package shop.esjh.memoryjar.dto.note.request;
 
 import jakarta.validation.constraints.NotBlank;

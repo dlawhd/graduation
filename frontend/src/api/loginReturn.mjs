@@ -1,3 +1,4 @@
+// 로그인을 마친 후 원래 화면으로 안전하게 돌아갈 경로를 관리한다.
 import { tabStorage } from "../browserStorage.mjs";
 const RETURN_KEY = "postLoginRedirect";
 const RETURN_ORIGIN = "https://memoryjar.invalid";
@@ -22,6 +23,7 @@ export function rememberLoginReturn(value) {
   else tabStorage.removeItem(RETURN_KEY);
 }
 
+// 로그인 뒤 돌아갈 수 있는 내부 주소를 읽는다.
 export function readLoginReturn() {
   return loginReturnTarget(tabStorage.getItem(RETURN_KEY));
 }

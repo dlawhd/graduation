@@ -1,3 +1,4 @@
+// 회원의 프로필과 로그인에 연결한 소셜 계정을 관리한다.
 package shop.esjh.memoryjar.service;
 
 import org.springframework.http.HttpStatus;
@@ -192,16 +193,19 @@ public class UserService {
         addOAuthAccount(user, normalizedProvider, providerId);
     }
 
+    // 회원이 연결해 둔 소셜 로그인 종류를 조회한다.
     public List<String> connectedOAuthProviders(long userId) {
         return userOAuthAccountRepository.findAllByUser_Id(userId).stream()
                 .map(UserOAuthAccount::getProvider).sorted().toList();
     }
 
+    // 기존 회원에게 소셜 계정을 연결한다.
     private void addOAuthAccount(User user, String provider, String providerId) {
         userOAuthAccountRepository.save(UserOAuthAccount.builder()
                 .user(user).provider(provider).providerId(providerId).build());
     }
 
+    // 이미 사용 중인 계정을 연결하려 할 때의 오류를 만든다.
     private ResponseStatusException linkConflict() {
         return new ResponseStatusException(HttpStatus.CONFLICT, "소셜 계정을 연결할 수 없습니다.");
     }

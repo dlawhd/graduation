@@ -1,3 +1,4 @@
+// 인증번호 발급과 메일 발송 절차를 연결하는 과정을 검증한다.
 package shop.esjh.memoryjar.service;
 
 import org.junit.jupiter.api.DisplayName;

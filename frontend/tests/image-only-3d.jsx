@@ -1,3 +1,4 @@
+// 서버 저장/로그인 없이 실제 이미지 단독 뷰어와 편집 미리보기 배치를 확인한다.
 import React,{useState} from "react";
 import {createRoot} from "react-dom/client";
 import "../src/index.css";

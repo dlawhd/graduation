@@ -1,3 +1,4 @@
+// 제품 화면·API·CSRF·재조회 훅은 실제 코드다.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -29,6 +30,7 @@ const assets = new Map(chunks.map(item => ["/" + item.fileName, item.type === "c
 const script = chunks.find(item => item.type === "chunk" && item.isEntry).fileName;
 const css = chunks.filter(item => item.fileName.endsWith(".css")).map(item => `<link rel="stylesheet" href="/${item.fileName}">`).join("");
 const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';font-src 'self';img-src 'self' blob: data:;connect-src 'self'"><title>제품 도움말·문의 검증</title>${css}</head><body><div id="root"></div><script type="module" src="/${script}"></script></body></html>`;
+// 브라우저에서 검증할 로컬 서버를 준비한다.
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, "http://localhost"), path = url.pathname;
   const reply = (data, status = 200) => { response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" }); response.end(JSON.stringify(status === 200 ? { data } : { error: { message: data } })); };

@@ -1,3 +1,4 @@
+// 투입구 주변에 반짝이는 장식을 그린다.
 import { useId } from "react";
 import { slotGlints, slotGlintTiming } from "../slotGlints.mjs";
 

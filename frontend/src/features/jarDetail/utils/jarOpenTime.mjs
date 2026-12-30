@@ -4,6 +4,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const LOCAL_MINUTE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 const LOCAL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/;
 
+// 한국 시각을 분 단위로 표시한다.
 function formatKstMinute(timestamp) {
   if (!Number.isFinite(timestamp)) return "";
   return new Date(timestamp + KST_OFFSET_MS).toISOString().slice(0, 16);

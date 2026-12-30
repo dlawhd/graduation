@@ -1,3 +1,4 @@
+// JarBodyOnlyV63 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.flywaydb.core.Flyway;
@@ -18,6 +19,7 @@ class JarBodyOnlyV63MigrationTest {
     static final MariaDBContainer<?> database = new MariaDBContainer<>("mariadb:10.11")
             .withDatabaseName("jar_body_v63").withUsername("test").withPassword("test");
 
+    // 기존 디자인을 보존하고 본체만 쓰는 방식의 저장 조건을 검사한다.
     @Test
     void upgradesExistingDesignsAndEnforcesTheBodyOnlyContract() throws SQLException {
         migrate("62");

@@ -1,3 +1,4 @@
+// 브라우저의 입체 모양 시험에 쓸 도형을 준비한다.
 import { paintedBodyOutline } from "../../src/features/jarDesign/bodyPainting.mjs";
 import {insetBodyContours} from "../../src/features/jarDesign/bodyContours.mjs";
 import {drawShape} from "../../src/features/jarDesign/drawingTools.mjs";

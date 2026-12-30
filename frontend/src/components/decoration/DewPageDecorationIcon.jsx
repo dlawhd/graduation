@@ -1,3 +1,4 @@
+// 이슬 테마의 화면 장식을 그린다.
 /*
  * DewPageDecorationIcon 역할
  *

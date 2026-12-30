@@ -1,3 +1,4 @@
+// 저금통 개봉 소식을 받도록 실시간 연결에 구독을 등록한다.
 /*
  * jarOpenSocketApi.js 역할
  *
@@ -14,6 +15,7 @@ export function subscribeJarOpenSocket({
     destination:
       `/topic/jars/${jarId}/open`,
 
+    // 구독한 채널에서 받은 메시지를 화면에 전달한다.
     onMessage: (message) => {
       try {
         const event = JSON.parse(message.body);

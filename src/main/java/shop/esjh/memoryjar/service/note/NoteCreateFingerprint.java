@@ -1,3 +1,4 @@
+// 같은 쪽지 작성 요청이 다시 도착했을 때 내용을 대조할 값을 계산한다.
 package shop.esjh.memoryjar.service.note;
 
 import java.io.*;
@@ -10,6 +11,7 @@ import shop.esjh.memoryjar.dto.note.request.NoteCreateRequest;
 final class NoteCreateFingerprint {
     private NoteCreateFingerprint() {}
 
+    // 재전송된 쪽지 요청의 내용이 같은지 비교할 값을 만든다.
     static String of(NoteCreateRequest request) {
         try {
             var bytes = new ByteArrayOutputStream();

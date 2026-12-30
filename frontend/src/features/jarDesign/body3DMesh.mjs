@@ -1,3 +1,4 @@
+// 저금통 앞면과 뒷면, 사진 가장자리를 삼각형으로 이어 표면을 만든다.
 import { BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2 } from "three";
 import { flatBodyBase } from "./body3DBase.mjs";
 import { bodyWorldPoint, body3DProfile, bodyDomeDepth, canExtrudeHollowBody, BODY_3D_DEPTH, BODY_3D_EDGE_DEPTH, BODY_3D_PHOTO_BULGE } from "./body3DGeometry.mjs";
@@ -28,6 +29,7 @@ export function roundedBodyGeometry(value, hollow = false, profile = body3DProfi
   };
   let smoothHeight=null;
   const height = p => smoothHeight(p);
+  // 표면을 구성할 꼭짓점을 등록한다.
   const vertex = (p,z) => {
     const key=`${p.x.toFixed(8)},${p.y.toFixed(8)},${z.toFixed(8)}`;
     if (!vertices.has(key)) {
@@ -35,6 +37,7 @@ export function roundedBodyGeometry(value, hollow = false, profile = body3DProfi
     }
     return vertices.get(key);
   };
+  // 모은 꼭짓점과 면으로 그리기용 형상을 완성한다.
   const finish = () => {
     if (!positions.every(Number.isFinite)) throw new Error("Invalid geometry");
     if((indices.length+photoIndices.length)/3>40000) throw new Error("Surface budget exceeded");
@@ -141,12 +144,14 @@ export function roundedBodyGeometry(value, hollow = false, profile = body3DProfi
   // 삼각형들이 같은 Vector2 정점을 공유한다. 좌표 반올림으로 묶지 않고 원래 점별 높이/번호만 재사용한다.
   // 보조 중심점도 같은 방식으로 다루되 앞면 세 점→뒷면 세 점의 등록 순서는 유지한다.
   const rimSamples=new WeakMap(),flatSamples=new WeakMap();
+  // 테두리를 따라 표면을 계산할 기준점을 구한다.
   const rimSample=(point,flat)=>{
     const samples=flat?flatSamples:rimSamples;
     let sample=samples.get(point);
     if(!sample){sample={height:flat?halfDepth:height(point)};samples.set(point,sample);}
     return sample;
   };
+  // 꼭짓점을 연결해 삼각형 면을 만든다.
   const face = (a,b,c,flat=false) => {
     const sa=rimSample(a,flat),sb=rimSample(b,flat),sc=rimSample(c,flat);
     // 좁은 모서리의 세 점이 모두 경계면이면 앞뒤가 겹쳐 법선이 상쇄된다. 내부 점을 하나 넣어 부피를 남긴다.
@@ -200,6 +205,7 @@ export function roundedBodyGeometry(value, hollow = false, profile = body3DProfi
 /** 사진 창마다 경계는 고정하고 안쪽 높이를 부드럽게 푼다. 깊은 골짜기를 막거나 좁은 가지를 과도하게 부풀리지 않는다. */
 export function photoDomeField(holes,distance) {
   const size=129,step=2/(size-1),count=size*size,inside=new Uint8Array(count);
+  // 점이 검사 중인 도형 안에 있는지 확인한다.
   const contains=(p,poly)=>{
     let result=false;
     for(let i=0,j=poly.length-1;i<poly.length;j=i++) {
@@ -236,6 +242,7 @@ export function smoothedDomeField(outer,inner,distance) {
   const holes=Array.isArray(inner[0])?inner:[inner];
   const photoDistance=p=>Math.min(...holes.map(poly=>distance(p,poly)));
   const size=129,step=2/(size-1),count=size*size;
+  // 주어진 점이 대상 영역 안에 있는지 판별한다.
   const inside=(p,polygon)=>{
     let result=false;
     for(let i=0,j=polygon.length-1;i<polygon.length;j=i++) {
@@ -286,6 +293,7 @@ function tessellateSurface(source,faces) {
   // 입력/분할 예산에서 정점 수는 수만 개라 Number의 정확한 정수 범위를 충분히 벗어나지 않는다.
   const key=(a,b)=>a<b?b*(b+1)/2+a:a*(a+1)/2+b;
   let edgeCache=null;
+  // 삼각형 사이의 변을 수집한다.
   const edges=()=>{
     // 삼각형이 바뀌지 않은 마지막 개선 패스의 연결 정보는 다음 분할/경계 찾기에서도 동일하다.
     if(edgeCache)return edgeCache;
@@ -298,6 +306,7 @@ function tessellateSurface(source,faces) {
     }
     edgeCache=result;return result;
   };
+  // 삼각형 분할 결과의 모양을 다듬는다.
   const improve=()=>{
     // 경계는 인접 삼각형이 하나뿐이므로 이동하지 않는다. 같은 패스의 정점을 중복 교체하지 않는다.
     for(let pass=0;pass<8;pass++) {

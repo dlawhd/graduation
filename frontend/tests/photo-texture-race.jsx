@@ -1,3 +1,4 @@
+// 합성 PNG와 로컬 대역 API만 사용한다.
 import React, { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../src/index.css";

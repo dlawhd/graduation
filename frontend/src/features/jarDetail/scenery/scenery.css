@@ -1,3 +1,4 @@
+/* 저금통과 배경 효과가 겹치는 순서와 위치를 정한다. */
 .jar-scenery-stage {
   container-type: inline-size;
   position: relative;
@@ -311,6 +312,7 @@ html:has(.jar-scenery-layout) { scrollbar-width: none; }
   transition-delay: var(--function-enter-delay, 0ms);
 }
 .jar-scenery-functions[data-open="true"] .jar-scenery-function-panel button:disabled { opacity: .65; }
+/* 움직임을 줄이도록 설정한 기기에서는 전환 효과를 제한한다. */
 @media (prefers-reduced-motion: reduce) {
   .jar-scenery-functions .jar-scenery-function-panel,
   .jar-scenery-functions[data-open="true"] .jar-scenery-function-panel button,

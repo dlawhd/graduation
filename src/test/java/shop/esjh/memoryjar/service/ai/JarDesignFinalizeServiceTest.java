@@ -1,3 +1,4 @@
+// JarDesignFinalizeService의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,7 @@ class JarDesignFinalizeServiceTest {
     @Mock private JarDesignCutoutImageProcessor cutoutImageProcessor;
     @Mock private ResponseBytes<GetObjectResponse> sourceBytes;
 
+    // copies.getAllValues() 결과가 기대값과 일치하는지 확인한다.
     @Test void aiImageAndOriginalBorderAreCopiedSeparatelyBeforeFinalize() {
         var target=new JarDesignFinalizePersistenceService.FinalizeTarget(JarDraftDesignType.AI,"candidate.png",100L,
             null,null,null,null,null,shop.esjh.memoryjar.enums.ai.JarBodyStyle.CUSTOM,null,CustomJarBodyTest.outline(),"original.png.body.png");
@@ -59,6 +61,7 @@ class JarDesignFinalizeServiceTest {
         assertThat(copies.getAllValues().stream().map(CopyObjectRequest::copySource)).containsExactly("test-bucket/candidate.png","test-bucket/original.png.body.png");
         assertThat(copies.getAllValues().stream().map(CopyObjectRequest::key)).containsExactly("final.png","final.png.body.png");
     }
+    // 테두리 복사에 실패하면 두 예약을 정리하고 완성 결과를 저장하지 않는다.
     @Test void failedBorderCopyCompensatesBothReservationsAndDoesNotCommit() {
         var target=new JarDesignFinalizePersistenceService.FinalizeTarget(JarDraftDesignType.ORIGINAL,"original.png",null,
             null,null,null,null,null,shop.esjh.memoryjar.enums.ai.JarBodyStyle.CUSTOM,null,CustomJarBodyTest.outline(),"original.png.body.png");
@@ -72,6 +75,7 @@ class JarDesignFinalizeServiceTest {
         assertThat(deletes.getAllValues().stream().map(DeleteObjectRequest::key)).containsExactlyInAnyOrder("final.png","final.png.body.png");
     }
 
+    // copy.getValue() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void finalizeDraft_customCopiesThenCommits() {
         var target = customTarget();
@@ -89,6 +93,7 @@ class JarDesignFinalizeServiceTest {
         assertThat(result.jarId()).isEqualTo(100L);
     }
 
+    // s3Client, keyFactory 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void finalizeDraft_defaultDoesNotCallS3() {
         var target = new JarDesignFinalizePersistenceService.FinalizeTarget(
@@ -102,6 +107,7 @@ class JarDesignFinalizeServiceTest {
         verifyNoInteractions(s3Client, keyFactory);
     }
 
+    // cutoutPathCodec 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void finalizeBodyOnlyCopiesNoPhotoAndPreservesOptionalArtwork() {
         var target = new JarDesignFinalizePersistenceService.FinalizeTarget(
@@ -122,6 +128,7 @@ class JarDesignFinalizeServiceTest {
         verifyNoInteractions(cutoutPathCodec);
     }
 
+    // s3Client, keyFactory 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void finalizePreparedBodyOnlyDoesNotCallS3() {
         var target = new JarDesignFinalizePersistenceService.FinalizeTarget(
@@ -163,6 +170,7 @@ class JarDesignFinalizeServiceTest {
     }
 
 
+    // FINAL_IMAGE_COPY_FAILED 상태를 다루는 경로를 확인한다.
     @Test
     void finalizeDraft_returnsFeatureCodeWhenPermanentCopyFails() {
         var target = customTarget();
@@ -179,6 +187,7 @@ class JarDesignFinalizeServiceTest {
         verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
     }
 
+    // 선택 영역 밖을 투명하게 만든 PNG가 최종 파일로 저장되는지 확인한다.
     @Test
     void finalizeDraft_cutoutWritesTransparentPngInsteadOfCopyingSource() throws Exception {
         List<JarDesignCutoutPoint> points = List.of(

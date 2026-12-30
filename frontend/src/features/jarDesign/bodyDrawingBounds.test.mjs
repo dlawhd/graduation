@@ -1,3 +1,4 @@
+// 그림판의 유효 영역 계산 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { bodyRasterBounds } from "./bodyDrawingBounds.mjs";

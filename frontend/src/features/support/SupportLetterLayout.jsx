@@ -1,3 +1,4 @@
+// 편지 형태로 보여 주는 고객 문의 화면의 공통 틀을 제공한다.
 import { Link } from "react-router-dom";
 import "./supportLetter.css";
 

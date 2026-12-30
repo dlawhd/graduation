@@ -1,3 +1,4 @@
+# 게시한 이미지와 커밋을 대조한 뒤 서버 배포를 진행한다.
 name: deploy
 
 on:
@@ -34,6 +35,7 @@ jobs:
             *) exit 1 ;;
           esac
 
+  # 검증한 이미지를 대상 서버에 적용한다.
   deploy:
     needs: published
     if: needs.published.outputs.ready == 'true'

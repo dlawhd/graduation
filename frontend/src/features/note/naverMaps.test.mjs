@@ -1,3 +1,4 @@
+// 지도 연결과 위치 표시 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";

@@ -1,3 +1,4 @@
+// JarPhotoV39 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.flywaydb.core.Flyway;
@@ -13,6 +14,7 @@ import static org.assertj.core.api.Assertions.*;
 class JarPhotoV39MigrationTest {
     @Container static final MariaDBContainer<?> database = new MariaDBContainer<>("mariadb:10.11")
             .withDatabaseName("photo_test").withUsername("test").withPassword("test");
+    // 기존 디자인을 보존하고 경계 안에 온전히 들어오는 배치 영역만 허용한다.
     @Test void upgradeKeepsLegacyAndEnforcesCompleteInBoundsFrames() throws Exception {
         migrate("38");
         try(var connection=database.createConnection("");var sql=connection.createStatement()) {

@@ -1,3 +1,4 @@
+// 이미지 생성 작업에 사용할 별도 스레드 풀을 구성한다.
 package shop.esjh.memoryjar.config;
 
 import org.slf4j.MDC;
@@ -18,6 +19,7 @@ import java.util.concurrent.Executor;
 @EnableAsync
 public class AiGenerationAsyncConfig {
 
+    // 이미지 생성 작업을 요청 처리 스레드와 분리할 실행기를 만든다.
     @Bean(name = "aiGenerationTaskExecutor")
     public Executor aiGenerationTaskExecutor(AiGenerationExecutionProperties properties) {
         int poolSize = Math.max(1, properties.getPoolSize());

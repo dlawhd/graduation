@@ -1,3 +1,4 @@
+// JarDesignV32 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.flywaydb.core.Flyway;
@@ -30,6 +31,7 @@ class JarDesignV32MigrationTest {
             .withUsername("test")
             .withPassword("test");
 
+    // 이미지 생성 초안과 후보를 저장할 테이블이 생성되는지 확인한다.
     @Test
     @DisplayName("V32는 Draft 기반 AI 디자인 스키마와 핵심 DB 제약을 생성한다")
     void v32CreatesAiJarDesignSchema() throws Exception {

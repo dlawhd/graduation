@@ -1,3 +1,4 @@
+// 이미지 생성 지침 후보 비교 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.DisplayName;

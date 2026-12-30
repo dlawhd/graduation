@@ -1,3 +1,4 @@
+// 사용자 문의의 접수와 처리에 필요한 설정을 읽는다.
 package shop.esjh.memoryjar.config.properties;
 
 import lombok.Getter;

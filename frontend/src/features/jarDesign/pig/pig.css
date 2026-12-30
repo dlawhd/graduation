@@ -1,3 +1,4 @@
+/* 돼지 저금통의 외형과 움직임을 지정한다. */
 .pig-crown { transform-origin: 0 38px; filter: drop-shadow(1px 3px 2px #7d33184a); }
 .pig-cheeks, .pig-rays, .pig-glint, .pig-peek, .pig-happy, .pig-surprise, .pig-hearts { opacity:0; }
 .pig-hearts { transform-origin: 240px 210px; }
@@ -37,6 +38,7 @@
   .strawberry-pig[data-reaction] [class] { animation-duration:2.5s; animation-iteration-count:1; }
   [data-motion-active="true"] .strawberry-pig [class] { animation-play-state: running; }
 }
+/* 사용자가 움직임을 제한하지 않은 경우에만 이 효과를 적용한다. */
 @media (prefers-reduced-motion:no-preference) {
   .plush-stage[data-character="pig"][data-framed="false"] { animation:pig-breathe 5s ease-in-out infinite; }
   .plush-stage[data-character="pig"][data-framed="false"]:has(> [data-reaction]) { animation:note-bounce 2.5s ease-in-out; }

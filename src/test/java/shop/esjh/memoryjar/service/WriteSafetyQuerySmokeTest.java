@@ -1,3 +1,4 @@
+// 쓰기 작업에 필요한 조회 구문 동작을 확인한다.
 package shop.esjh.memoryjar.service;
 
 import java.time.LocalDateTime;
@@ -47,6 +48,7 @@ class WriteSafetyQuerySmokeTest {
     @MockitoBean NoteRealtimeService realtime;
     @MockitoBean shop.esjh.memoryjar.service.jar.JarOpenService opening;
 
+    // 답글 깊이가 1,100단계여도 최초 댓글까지 연결이 유지되는지 실제 쿼리로 검증한다.
     @Test
     void actualQueriesKeepRootLinksAndHandle1100ReplyLevels() {
         var owner = owner();
@@ -84,6 +86,7 @@ class WriteSafetyQuerySmokeTest {
         assertThat(commentRepository.countByNote_NoteId(noteId)).isZero();
     }
 
+    // 작성자 30명의 정보를 댓글마다 따로 조회하지 않는지 확인한다.
     @Test
     void thirtyDifferentAuthorsAreReadWithoutPerCommentQueries() {
         var owner = owner();
@@ -113,6 +116,7 @@ class WriteSafetyQuerySmokeTest {
         } finally { statistics.setStatisticsEnabled(false); }
     }
 
+    // 실패 시 정리 기록을 남기되 이미 처리했거나 성공한 파일을 다시 지우지 않도록 한다.
     @Test
     void failureReservationSurvivesAndQueryExcludesSucceededOrCleanedFiles() {
         var now = LocalDateTime.of(2026, 10, 5, 12, 0);

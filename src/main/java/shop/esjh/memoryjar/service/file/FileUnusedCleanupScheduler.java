@@ -1,3 +1,4 @@
+// 사용되지 않은 업로드 파일의 정리를 주기적으로 실행한다.
 package shop.esjh.memoryjar.service.file;
 
 import java.time.*;
@@ -19,6 +20,7 @@ public class FileUnusedCleanupScheduler {
         this.persistence = persistence; this.s3 = s3; this.storage = storage;
     }
 
+    // 예약된 미사용 파일 정리 작업을 실행한다.
     @Scheduled(scheduler = "fileCleanupTaskScheduler", fixedDelayString = "${app.file-cleanup.unused-delay-ms:300000}",
             initialDelayString = "${app.file-cleanup.unused-initial-delay-ms:180000}")
     public void cleanup() {
@@ -33,5 +35,6 @@ public class FileUnusedCleanupScheduler {
             }
         }
     }
+    // 미사용 여부를 판단할 기준 시각을 구한다.
     private LocalDateTime now() { return LocalDateTime.now(ZoneId.of("Asia/Seoul")); }
 }

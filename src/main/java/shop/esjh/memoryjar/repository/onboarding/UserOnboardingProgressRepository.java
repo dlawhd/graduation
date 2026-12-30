@@ -1,3 +1,4 @@
+// 회원별 이용 안내 진행 기록 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository.onboarding;
 
 import org.springframework.data.jpa.repository.JpaRepository;

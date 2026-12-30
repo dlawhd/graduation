@@ -1,3 +1,4 @@
+// 저금통 개봉 방식에 사용하는 값을 정의한다.
 package shop.esjh.memoryjar.enums.jar;
 
 public enum JarOpenMode {

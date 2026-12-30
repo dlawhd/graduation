@@ -1,3 +1,4 @@
+// 입체 테두리 모양의 변경 전후 일치 여부 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";

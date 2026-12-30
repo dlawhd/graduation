@@ -1,3 +1,4 @@
+// JarSlotsAndAiInputV44 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import java.sql.SQLException;
@@ -15,6 +16,7 @@ class JarSlotsAndAiInputV44MigrationTest {
     @Container static final MariaDBContainer<?> database=new MariaDBContainer<>("mariadb:10.11")
         .withDatabaseName("slot_input_test").withUsername("test").withPassword("test");
 
+    // 기존 행에는 원본에 필요한 값만 채우고 새 저장 조건을 적용한다.
     @Test void preservesRowsBackfillsOnlyOriginalAndEnforcesNewConstraints() throws Exception {
         migrate("43");
         try(var connection=database.createConnection("");var sql=connection.createStatement()) {

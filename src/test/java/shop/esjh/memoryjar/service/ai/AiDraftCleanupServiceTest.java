@@ -1,3 +1,4 @@
+// AiDraftCleanupService의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import static org.mockito.Mockito.*;
 /** timeout·종료 Draft 정리가 S3 삭제 성공 뒤에만 DB 완료 시각을 남기는지 검증한다. */
 @ExtendWith(MockitoExtension.class)
 class AiDraftCleanupServiceTest {
+    // persistenceService.markOriginalS3Deleted 호출 없이 처리가 끝나는지 확인한다.
     @Test void borderDeletionFailureRetriesBothAssetsAndMarksCompletionOnlyAfterSuccess() {
         var original=mock(JarDesignDraftRepository.DraftS3Reference.class);
         when(original.getDraftId()).thenReturn(10L);when(original.getOriginalS3Key()).thenReturn("original.png");
@@ -44,6 +46,7 @@ class AiDraftCleanupServiceTest {
     @Mock private AiDraftCleanupPersistenceService persistenceService;
     @Mock private S3Client s3Client;
 
+    // s3Client 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void runCleanup_timesOutOnlyStillProcessingGenerationWithoutImmediateDeletion() {
         JarAiGenerationRepository.GenerationReference reference = mock(JarAiGenerationRepository.GenerationReference.class);
@@ -61,6 +64,7 @@ class AiDraftCleanupServiceTest {
         verifyNoInteractions(s3Client);
     }
 
+    // S3에서 지우기 전에 데이터베이스에 삭제 완료로 기록하지 않는지 확인한다.
     @Test
     void runCleanup_marksTerminalObjectsDeletedOnlyAfterS3Deletion() {
         JarAiGenerationRepository.GenerationS3Reference candidate = mock(JarAiGenerationRepository.GenerationS3Reference.class);
@@ -86,6 +90,7 @@ class AiDraftCleanupServiceTest {
         verify(persistenceService).markOriginalS3Deleted(eq(10L), eq("original.png"), any());
     }
 
+    // persistenceService.markCandidateS3Deleted 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void runCleanup_doesNotMarkCandidateDeletedWhenS3DeletionFails() {
         JarAiGenerationRepository.GenerationS3Reference candidate = mock(JarAiGenerationRepository.GenerationS3Reference.class);
@@ -110,6 +115,7 @@ class AiDraftCleanupServiceTest {
         return new AiDraftCleanupService(persistenceService, s3Client, s3Properties, cleanupProperties);
     }
 
+    // persistenceService.markFailedCandidateDeleted 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void failedCandidateDeletionIsRetriedAndMarkedOnlyAfterSuccess() {
         var failed = mock(JarAiGenerationRepository.FailedCandidateReference.class);
@@ -127,6 +133,7 @@ class AiDraftCleanupServiceTest {
         verify(persistenceService).markFailedCandidateDeleted(eq(10L), eq(100L), eq("candidate.png"), any());
     }
 
+    // s3Client 호출 없이 처리가 끝나는지 확인한다.
     @Test
     void changedOrSucceededCandidateIsProtectedDuringRetry() {
         var reference = mock(JarAiGenerationRepository.FailedCandidateReference.class);

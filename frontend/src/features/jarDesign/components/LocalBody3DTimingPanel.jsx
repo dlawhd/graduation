@@ -1,3 +1,4 @@
+// 개발 환경에서 입체 전환 단계별 소요 시간을 비교해 보여 준다.
 import {useEffect,useState} from "react";
 import {body3DTimingReport} from "../body3DTiming.mjs";
 
@@ -7,6 +8,7 @@ export default function LocalBody3DTimingPanel({rootRef}) {
   useEffect(()=>{
     const root=rootRef.current;if(!root)return;
     const seen=new WeakMap();
+    // 로컬에서 측정한 입체 전환 기록을 모은다.
     const collect=()=>{
       for(const stage of root.querySelectorAll("[data-body3d-timing]")) {
         const text=stage.getAttribute("data-body3d-timing");if(seen.get(stage)===text)continue;

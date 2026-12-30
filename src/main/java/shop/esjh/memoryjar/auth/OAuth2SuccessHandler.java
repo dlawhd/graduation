@@ -1,3 +1,4 @@
+// 소셜 로그인 성공 후 회원 식별과 로그인 처리 처리를 담당한다.
 package shop.esjh.memoryjar.auth;
 
 import jakarta.servlet.ServletException;
@@ -318,6 +319,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         response.sendRedirect(frontendUrl + "/account/connections?result=" + (linked ? "linked" : "failed"));
     }
 
+    // 로그인 시작 때와 같은 세션인지 확인한다.
     private boolean hasSameSession(HttpServletRequest request, SocialAccountLink.Identity identity) {
         if (request.getCookies() == null) return false;
         for (var cookie : request.getCookies()) {
@@ -332,6 +334,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         return false;
     }
 
+    // 제공자별 응답에서 소셜 계정을 구별할 정보를 추출한다.
     private OAuthProfile extractOAuthProfile(
             String registrationId,
             Map<String, Object> attributes

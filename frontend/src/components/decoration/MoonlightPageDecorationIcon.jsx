@@ -1,3 +1,4 @@
+// 달빛 테마의 화면 장식을 그린다.
 /*
  * MoonlightPageDecorationIcon 역할
  *

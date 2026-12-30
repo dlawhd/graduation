@@ -1,3 +1,4 @@
+// 직접 그린 저금통의 윤곽과 채우기 방식을 표현하고 도형을 검증한다.
 package shop.esjh.memoryjar.dto.ai;
 
 import jakarta.validation.Valid;
@@ -28,11 +29,13 @@ public record CustomJarBodyValue(@NotNull @Size(min=3, max=96) List<@NotNull @Va
         this(points, color, photoContours, null);
     }
 
+    // 외형 안쪽을 채우는 방식을 나타낸다.
     public enum FillMode { OUTLINE, SOLID, GRADIENT, GLASS }
 
     /** 사진 없이 사용할 때 본체 안쪽에 적용하는 색과 재질이다. */
     public record Fill(@NotNull FillMode mode, @Pattern(regexp="#[0-9a-fA-F]{6}") String color,
                        @Pattern(regexp="#[0-9a-fA-F]{6}") String endColor) {
+        // 직접 그린 저금통의 윤곽이 허용 조건에 맞는지 검사한다.
         private boolean valid() {
             if (mode == null) return false;
             if (mode == FillMode.OUTLINE) return color == null && endColor == null;
@@ -40,6 +43,7 @@ public record CustomJarBodyValue(@NotNull @Size(min=3, max=96) List<@NotNull @Va
             return mode == FillMode.GRADIENT ? endColor != null && endColor.matches("#[0-9a-fA-F]{6}") : endColor == null;
         }
     }
+    // 외곽선을 구성하는 점의 좌표를 나타낸다.
     public record Point(@NotNull @DecimalMin("0.01") @DecimalMax("0.99") Double x,
                         @NotNull @DecimalMin("0.01") @DecimalMax("0.99") Double y) { }
 
@@ -96,6 +100,7 @@ public record CustomJarBodyValue(@NotNull @Size(min=3, max=96) List<@NotNull @Va
         }
         return true;
     }
+    // 점이 허용 범위 안에 있는지 검사한다.
     private static boolean inside(Point p,List<Point> polygon) {
         boolean inside=false;
         for(int i=0,j=polygon.size()-1;i<polygon.size();j=i++) {
@@ -105,16 +110,20 @@ public record CustomJarBodyValue(@NotNull @Size(min=3, max=96) List<@NotNull @Va
         return inside;
     }
 
+    // 윤곽을 구성하는 좌표가 유효한지 검사한다.
     private static boolean valid(Point p) {
         return p!=null && p.x!=null && p.y!=null && Double.isFinite(p.x) && Double.isFinite(p.y)
                 && p.x>=.01 && p.x<=.99 && p.y>=.01 && p.y<=.99;
     }
+    // 세 점의 회전 방향을 외적으로 구한다.
     private static double cross(Point a, Point b, Point c) { return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x); }
+    // 두 선분이 서로 교차하는지 검사한다.
     private static boolean intersects(Point a, Point b, Point c, Point d) {
         double abC=cross(a,b,c), abD=cross(a,b,d), cdA=cross(c,d,a), cdB=cross(c,d,b);
         if (abC*abD<0 && cdA*cdB<0) return true;
         return onLine(a,b,c,abC) || onLine(a,b,d,abD) || onLine(c,d,a,cdA) || onLine(c,d,b,cdB);
     }
+    // 점이 선분 위에 놓이는지 판별한다.
     private static boolean onLine(Point a, Point b, Point p, double cross) {
         return Math.abs(cross)<1e-10 && p.x>=Math.min(a.x,b.x) && p.x<=Math.max(a.x,b.x)
                 && p.y>=Math.min(a.y,b.y) && p.y<=Math.max(a.y,b.y);

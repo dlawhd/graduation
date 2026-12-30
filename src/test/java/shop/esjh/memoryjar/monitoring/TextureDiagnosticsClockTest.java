@@ -1,3 +1,4 @@
+// TextureDiagnosticsClock의 동작을 확인한다.
 package shop.esjh.memoryjar.monitoring;
 
 import java.lang.management.ManagementFactory;
@@ -10,12 +11,14 @@ import static org.assertj.core.api.Assertions.*;
 class TextureDiagnosticsClockTest {
     private LoginDiagnostics enabled() { return new LoginDiagnostics(false, false, true, () -> null); }
 
+    // TextureDiagnosticsClock.begin() 결과가 기대값과 일치하는지 확인한다.
     @Test void disabledRequestDoesNotCreateMeasurementOrChangeCpuSetting() {
         var bean = ManagementFactory.getThreadMXBean(); boolean before = bean.isThreadCpuTimeEnabled();
         assertThat(TextureDiagnosticsClock.begin()).isNull(); TextureDiagnosticsClock.cpu();
         assertThat(bean.isThreadCpuTimeEnabled()).isEqualTo(before);
     }
 
+    // 유효한 CPU 사용량 차이만 보관하고 조회 결과의 수정을 막는다.
     @Test void onlyValidCpuDeltasAreStoredAndSnapshotIsImmutable() {
         var diagnostics = enabled(); var attempt = diagnostics.start(LoginDiagnostics.RequestKind.TEXTURE_IMAGE);
         try {
@@ -31,6 +34,7 @@ class TextureDiagnosticsClockTest {
         assertThat(cpu.get(LoginDiagnostics.S3SdkDuration.HTTP_CONNECT).count()).isEqualTo(1);
     }
 
+    // sdk.durations() 결과가 기대값과 일치하는지 확인한다.
     @Test void otherThreadCannotFinishOwnersMeasurement() throws Exception {
         var diagnostics = enabled(); var attempt = diagnostics.start(LoginDiagnostics.RequestKind.TEXTURE_IMAGE);
         var workers = Executors.newSingleThreadExecutor();

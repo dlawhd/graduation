@@ -41,6 +41,7 @@ function prepareGet(path, params) {
   return http.get(baseUrl + path, params);
 }
 
+// 시험에 사용한 인증 세션을 정리한다.
 function closeSession(session) {
   const jar = new http.CookieJar();
   const params = { jar, redirects: 0, timeout: profile.timeout, tags: { phase: 'cleanup', name: 'cleanup' } };
@@ -54,6 +55,7 @@ function closeSession(session) {
   } catch (_) { cleanupErrors.add(true); }
 }
 
+// 부하를 보내기 전 필요한 시험 상태를 준비한다.
 export function setup() {
   const sessions = [];
   try {
@@ -105,6 +107,7 @@ export default function (sessions) {
   sleep(1);
 }
 
+// 조회 시험을 끝내고 세션과 남은 자원을 정리한다.
 export function teardown(sessions) {
   (sessions || []).forEach(closeSession);
   // 강제 종료에서는 정리가 실행되지 않을 수 있다. 전용 계정에 한정해 잔존 세션을 확인한다.

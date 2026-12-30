@@ -1,3 +1,4 @@
+// 자유형 투입구의 윤곽과 장식을 그린다.
 import { useId } from "react";
 import { getSlotAppearance } from "../slotCatalog.mjs";
 

@@ -1,3 +1,4 @@
+// JarDesignTextureCache의 동작과 예외 처리를 확인한다.
 package shop.esjh.memoryjar.service.jar;
 
 import java.time.Duration;
@@ -103,6 +104,7 @@ class JarDesignTextureCacheTest {
         } finally { release.countDown(); workers.shutdownNow(); }
     }
 
+    // 느린 이미지 한 장이 전체 처리를 막지 않게 하고 처리 중인 항목 수를 제한한다.
     @Test void slowImageDoesNotHoldGlobalLockAndInFlightMapIsBounded() throws Exception {
         var cache = cache(new AtomicLong(), 2, 20, 10, 1); var workers = Executors.newSingleThreadExecutor();
         var entered = new CountDownLatch(1); var release = new CountDownLatch(1);
@@ -133,6 +135,7 @@ class JarDesignTextureCacheTest {
         } finally { release.countDown(); workers.shutdownNow(); }
     }
 
+    // 대기 시간이 지나도 원래 작업을 취소하거나 내부 저장 키를 노출하지 않는다.
     @Test void waitingTimeoutDoesNotCancelOwnerOrExposeObjectKey() throws Exception {
         var cache = new JarDesignTextureCache(true, 2, 20, 10, 2, Duration.ofSeconds(60), Duration.ofMillis(10), System::nanoTime);
         var workers = Executors.newSingleThreadExecutor(); var entered = new CountDownLatch(1); var release = new CountDownLatch(1);
@@ -146,6 +149,7 @@ class JarDesignTextureCacheTest {
         } finally { release.countDown(); workers.shutdownNow(); }
     }
 
+    // 대기가 중단되면 인터럽트 상태를 복원하고 다른 요청은 유지한다.
     @Test void interruptedWaiterRestoresInterruptAndDoesNotCancelOtherRequest() throws Exception {
         var cache = cache(new AtomicLong(), 2, 20, 10, 2); var workers = Executors.newFixedThreadPool(2);
         var entered = new CountDownLatch(1); var release = new CountDownLatch(1); var followerThread = new AtomicReference<Thread>();

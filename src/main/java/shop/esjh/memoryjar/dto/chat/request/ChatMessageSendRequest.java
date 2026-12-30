@@ -1,3 +1,4 @@
+// 저금통 대화 전송 요청에 필요한 입력값을 담는다.
 package shop.esjh.memoryjar.dto.chat.request;
 
 import jakarta.validation.constraints.NotBlank;

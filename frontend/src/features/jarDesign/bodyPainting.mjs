@@ -1,3 +1,4 @@
+// 그림판에서 선택한 영역의 경계를 찾아 색을 채운다.
 import { bodyRasterBounds } from "./bodyDrawingBounds.mjs";
 import { MAX_BODY_POINTS, outlineError } from "./customJarBody.mjs";
 import { floodFill } from "./drawingTools.mjs";
@@ -90,6 +91,7 @@ export function paintedBodyOutline(image, fallbackColor = "#d7e9df", { encloseIn
 
   const stride = width + 1, edges = new Map();
   let ambiguous = false;
+  // 칠할 영역의 경계선을 기록한다.
   const edge = (x, y, nx, ny) => {
     const a = y * stride + x;
     if (edges.has(a)) ambiguous = true;
@@ -113,6 +115,7 @@ export function paintedBodyOutline(image, fallbackColor = "#d7e9df", { encloseIn
   } while (vertex !== start);
   if (boundary.length !== edges.size) return failed("틀의 선이 겹치는 곳을 다시 다듬어주세요.");
 
+  // 경로가 꺾이는 방향을 계산한다.
   const turns = boundary.filter((b, i) => {
     const a = boundary[(i + boundary.length - 1) % boundary.length], c = boundary[(i + 1) % boundary.length];
     return (b.x - a.x) * (c.y - b.y) !== (b.y - a.y) * (c.x - b.x);
@@ -136,6 +139,7 @@ function simplifyClosedOutline(points, tolerance) {
     const distance = (points[i].x - points[0].x) ** 2 + (points[i].y - points[0].y) ** 2;
     if (distance > farthest) { farthest = distance; split = i; }
   }
+  // 모양을 유지하면서 불필요한 윤곽점을 줄인다.
   const simplify = chain => {
     const keep = new Uint8Array(chain.length); keep[0] = keep[chain.length - 1] = 1;
     const stack = [[0, chain.length - 1]];

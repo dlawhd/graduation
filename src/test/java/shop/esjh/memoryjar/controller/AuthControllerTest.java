@@ -1,3 +1,4 @@
+// AuthController의 동작을 확인한다.
 package shop.esjh.memoryjar.controller;
 
 import org.junit.jupiter.params.ParameterizedTest;
@@ -1202,6 +1203,7 @@ class AuthControllerTest {
                 "EunSeo01"
         );
     }
+    // TOO_MANY_REQUESTS 상태를 다루는 경로를 확인한다.
     @Test void requestLimitRejectsLoginBeforePasswordCheckOrCookieIssuance() throws Exception {
         given(requestLimits.beginLogin(anyString(),org.mockito.ArgumentMatchers.nullable(String.class)))
                 .willThrow(new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"limit fixture"));

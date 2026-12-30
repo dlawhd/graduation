@@ -1,3 +1,4 @@
+# 독립된 시험 환경을 준비하고 실제 요청 흐름을 검증한다.
 # 임시 DB와 시험 JVM만 연결한다. 호스트 인증정보·설정·Docker 소켓은 전달하지 않는다.
 [CmdletBinding()]
 param([switch]$ReadPreflight, [switch]$Dataset10k, [switch]$Concurrent1000, [switch]$Concurrent500, [switch]$DiagnoseRead,

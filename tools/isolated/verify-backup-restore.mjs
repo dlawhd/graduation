@@ -1,3 +1,4 @@
+// 백업 내용을 출력하지 않고 폐기 가능한 로컬 MariaDB에 실제 복원한다.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createReadStream, readFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
@@ -13,6 +14,7 @@ const fixtureFolder = process.argv[3] === '--check-read-fixture' && process.argv
 const scaleFolder = process.argv[3] === '--check-scale-fixture' && process.argv[4] ? resolve(process.argv[4]) : null;
 const container = `memoryjar-restore-${randomUUID().replaceAll('-', '').slice(0, 16)}`;
 let created = false;
+// 복원 검증에 필요한 컨테이너 명령을 실행한다.
 function docker(...args) {
   try {
     return execFileSync('docker', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 }).trim();

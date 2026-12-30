@@ -1,3 +1,4 @@
+// 업로드 전에 사용 가능한 용량과 건수를 확인하고 자리를 확보한다.
 package shop.esjh.memoryjar.service.file;
 
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ public class FileUploadReservationService {
         this.users=users;this.uploads=uploads;this.policy=policy;
     }
 
+    // 업로드 전 사용량을 확인하고 저장할 자리를 예약한다.
     @Transactional(isolation=Isolation.READ_COMMITTED)
     public FilePresignResponse reserve(Long userId,FilePresignRequest request,FilePresignResponse ticket) {
         var user=users.findByIdForUpdate(userId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"사용자를 찾을 수 없어."));

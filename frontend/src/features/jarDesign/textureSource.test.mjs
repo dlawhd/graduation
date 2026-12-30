@@ -1,3 +1,4 @@
+// 입체 표면에 쓸 사진 선택 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {draftTextureUrls, openTextureSource} from "./textureSource.mjs";

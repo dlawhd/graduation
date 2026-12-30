@@ -30,6 +30,7 @@ export function askUser(message) {
 }
 
 let timer;
+// 화면에 사용자 안내를 표시한다.
 export function notifyUser(message) {
   let toast = document.querySelector(".jar-notice");
   if (!toast) {

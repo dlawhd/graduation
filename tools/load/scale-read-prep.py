@@ -15,6 +15,7 @@ prep = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(prep)
 
 
+# 내용이 같은지 비교할 해시를 계산한다.
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
@@ -74,6 +75,7 @@ def seed_sql(plan, fail=False):
     return '\n'.join(lines) + '\n'
 
 
+# 실행 대상과 결과를 식별할 정보를 모은다.
 def manifest(plan, container=None):
     groups = [plan['base']] + [prep.manifest(g, container) for g in plan['groups']]
     return {'schema': 2, 'scope': 'ec2-grouped-read', 'groups': groups}
@@ -132,6 +134,7 @@ def local_check(folder, container, backup_sha):
     print('SCALE_LOCAL_SQL_CHECK_PASSED: 290 accounts; rollback, duplicate guard, original checksums')
 
 
+# 브라우저의 루트 요소에 React 앱을 연결한다.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=['plan', 'local-check', 'provision', 'status'])

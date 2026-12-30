@@ -1,3 +1,4 @@
+// 로그인 없이 문의를 이어갈 수 있도록 브라우저 쿠키를 설정한다.
 package shop.esjh.memoryjar.service.support;
 
 import jakarta.servlet.http.HttpServletResponse;
@@ -12,6 +13,7 @@ import java.time.Duration;
 public class SupportGuestCookieService {
     public static final String COOKIE = "supportGuest";
     private final AppProperties properties;
+    // 비회원 문의 세션을 브라우저 쿠키에 기록한다.
     public void write(HttpServletResponse response, SupportGuestService.GuestIssue issue) {
         if (issue.token() == null) return;
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(COOKIE, issue.token())

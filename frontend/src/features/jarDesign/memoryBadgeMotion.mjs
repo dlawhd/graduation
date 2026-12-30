@@ -62,6 +62,7 @@ const parts = {
   liquid:[670,1310,[0,160,250,360].map(n=>"hue-rotate("+n+"deg)"),undefined,"filter"],
 };
 
+// 현재 배지의 움직임을 멈춘다.
 export function stopBadge(svg) {
   svg?.getAnimations?.({subtree:true}).forEach(animation=>animation.cancel());
 }
@@ -77,8 +78,10 @@ export function playBadge(svg) {
   }
 }
 
+// 배지에 적용된 움직임을 순서대로 시작한다.
 function startTimeline(svg) {
   stopBadge(svg);
+  // 선택한 장식 효과를 재생한다.
   const run = (node, delay, duration, frames, opacity, property="transform") =>
     node.animate(frames.map((value,i)=>({
       [property]:value, ...(opacity && {opacity:opacity[i]}), easing:"cubic-bezier(.32,.06,.24,1)",

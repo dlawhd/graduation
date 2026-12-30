@@ -1,3 +1,4 @@
+// 참여자 권한을 확인하고 채팅 메시지 저장, 기록 조회와 읽음 처리를 담당하는 과정을 검증한다.
 package shop.esjh.memoryjar.service.chat;
 
 import shop.esjh.memoryjar.dto.chat.request.ChatMessageSendRequest;
@@ -67,6 +68,7 @@ class ChatServiceTest {
     private User otherUser;
     private Jar jar;
 
+    // 같은 요청 ID로 재시도하면 메시지를 중복 저장하지 않고 이전 결과를 반환한다.
     @Test
     void retryWithSameRequestIdReturnsSavedMessageWithoutSavingAgain() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(currentUser));

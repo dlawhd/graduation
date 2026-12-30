@@ -1,3 +1,4 @@
+// 서버 요청에 인증과 CSRF 처리를 적용하고 만료된 세션에 대응한다.
 // src/api/apiClient.js
 import axios from "axios";
 import { refreshSharedSession } from "./authRefreshCoordination.mjs";
@@ -44,14 +45,17 @@ export function beginAuthChange() {
   refreshPromise = null;
 }
 
+// 인증 변경 중 대기 중인 요청을 정리한다.
 export function finishAuthChange() {
   changingAuth = false;
 }
 
+// 요청을 보낸 뒤 로그인 상태가 달라졌는지 확인한다.
 function staleRequest(config) {
   return config?._authEpoch !== undefined && config._authEpoch !== authEpoch;
 }
 
+// 다른 계정의 응답을 구분할 오류를 만든다.
 function authChangedError() {
   return new axios.CanceledError("로그인 상태가 바뀌어 이전 요청을 취소했습니다.");
 }

@@ -1,3 +1,4 @@
+// 문의 대화 정보를 관리한다.
 package shop.esjh.memoryjar.entity.support;
 
 import jakarta.persistence.*;

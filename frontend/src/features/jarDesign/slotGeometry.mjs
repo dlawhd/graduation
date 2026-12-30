@@ -7,6 +7,7 @@ export const SLOT_ASPECT_RATIO = 3.5;
 export const DEFAULT_SLOT = { centerX: 0.5, centerY: 0.5, sizeRatio: 0.5 };
 export const slotStyle = (value) => getSlotAppearance(value).id;
 
+// 값이 허용 범위를 벗어나지 않도록 보정한다.
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const round = (value) => Number(value.toFixed(5));
 
@@ -42,6 +43,7 @@ export function slotAtPointer(slot, clientX, clientY, bounds) {
   });
 }
 
+// 투입구의 설정이 이전 값과 같은지 비교한다.
 export function sameSlot(first, second) {
   return Boolean(first && second && first.centerX === second.centerX
     && first.centerY === second.centerY && first.sizeRatio === second.sizeRatio

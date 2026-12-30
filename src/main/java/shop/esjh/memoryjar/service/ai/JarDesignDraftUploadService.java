@@ -1,3 +1,4 @@
+// 업로드한 원본을 확인하고 저장한 뒤 디자인 초안에 연결한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.slf4j.Logger;
@@ -128,6 +129,7 @@ public class JarDesignDraftUploadService {
         }
     }
 
+    // 업로드 원본을 검증하고 저장할 이미지로 준비한다.
     private JarDesignDraftCreateResponse processOriginal(Long userId, MultipartFile image, JarBodyStyle bodyStyle,
             shop.esjh.memoryjar.dto.ai.CustomJarBodyValue customBody, MultipartFile bodyArtwork, boolean wholeDrawing) {
         shop.esjh.memoryjar.dto.ai.CustomJarBodyValue.validateFor(bodyStyle, customBody);
@@ -175,6 +177,7 @@ public class JarDesignDraftUploadService {
         }
     }
 
+    // 업로드 파일에서 이미지 바이트를 읽는다.
     private byte[] readImageBytes(MultipartFile image) {
         if (image == null || image.isEmpty()) {
             throw new ApiException(AiDraftErrorCode.DRAFT_SOURCE_IMAGE_REQUIRED);
@@ -186,6 +189,7 @@ public class JarDesignDraftUploadService {
         }
     }
 
+    // 원본 이미지를 비공개 저장소에 올린다.
     private void putPrivateOriginal(String s3Key, byte[] imageBytes) {
         try {
             s3Client.putObject(
@@ -209,6 +213,7 @@ public class JarDesignDraftUploadService {
         }
     }
 
+    // 기존 원본을 덮어쓰지 않도록 새 저장 경로를 만든다.
     private String createImmutableOriginalS3Key(boolean wholeDrawing) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         return "jar-design-drafts/originals/"
@@ -218,6 +223,7 @@ public class JarDesignDraftUploadService {
                 + UUID.randomUUID() + (wholeDrawing ? WholeDrawing.SUFFIX : ".png");
     }
 
+    // 초안 저장 실패 시 참조되지 않는 원본 파일을 정리한다.
     private void deleteOriginalAfterPersistenceFailure(String s3Key) {
         try {
             s3Client.deleteObject(DeleteObjectRequest.builder()
@@ -230,6 +236,7 @@ public class JarDesignDraftUploadService {
         }
     }
 
+    // 저장소 예외에서 AWS 오류 코드를 추린다.
     private String awsErrorCode(S3Exception exception) {
         return exception.awsErrorDetails() == null || exception.awsErrorDetails().errorCode() == null
                 ? "unknown" : exception.awsErrorDetails().errorCode();

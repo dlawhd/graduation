@@ -1,3 +1,4 @@
+// 로컬 비교 결과 수집 동작을 확인한다.
 /** 격리 경로·관찰 코드의 원본 보존·로컬 게이트웨이 제한을 실제 HTTP와 고정 Git 소스로 검사한다. */
 import test from "node:test";
 import assert from "node:assert/strict";

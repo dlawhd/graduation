@@ -1,3 +1,4 @@
+// 이메일 인증 요청과 확인 상태 정보를 관리한다.
 package shop.esjh.memoryjar.entity;
 
 import jakarta.persistence.*;

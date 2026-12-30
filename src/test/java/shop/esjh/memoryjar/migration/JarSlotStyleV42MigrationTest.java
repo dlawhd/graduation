@@ -1,3 +1,4 @@
+// JarSlotStyleV42 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.flywaydb.core.Flyway;
@@ -15,6 +16,7 @@ class JarSlotStyleV42MigrationTest {
     @Container static final MariaDBContainer<?> database = new MariaDBContainer<>("mariadb:10.11")
             .withDatabaseName("decorative_slot_test").withUsername("test").withPassword("test");
 
+    // 기존 투입구의 의미가 변경되지 않도록 이전 결과를 검사한다.
     @Test void upgradesWithoutReinterpretingExistingSlots() throws Exception {
         migrate("41");
         try (var connection=database.createConnection(""); var sql=connection.createStatement()) {

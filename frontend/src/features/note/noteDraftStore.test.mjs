@@ -1,3 +1,4 @@
+// 쪽지 초안 저장과 복원 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { noteDraftScope, draftSnapshot, hasNoteDraft, recoverableSubmission } from "./noteDraftStore.mjs";

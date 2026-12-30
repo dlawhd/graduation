@@ -20,6 +20,7 @@ class ChangeError(RuntimeError):
     """설정 원문이나 서버 오류 대신 고정된 실패 코드만 전달한다."""
 
 
+# 내용이 같은지 비교할 해시를 계산한다.
 def digest(content):
     return hashlib.sha256(content).hexdigest()
 
@@ -100,6 +101,7 @@ def apply(config, snippet, expected, command=checked):
     return {'changed': True, 'beforeSha256': expected, 'afterSha256': digest(updated), 'backup': str(backup)}
 
 
+# 브라우저의 루트 요소에 React 앱을 연결한다.
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--config', default='/etc/nginx/sites-enabled/default')

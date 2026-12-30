@@ -1,3 +1,4 @@
+// 쪽지에 연결된 파일과 표시 순서 정보를 관리한다.
 package shop.esjh.memoryjar.entity.note;
 
 import shop.esjh.memoryjar.entity.BaseEntity;

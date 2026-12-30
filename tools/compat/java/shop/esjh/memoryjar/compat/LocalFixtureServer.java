@@ -1,3 +1,4 @@
+// AWS 대신 같은 합성 PNG 한 장만 제공한다.
 package shop.esjh.memoryjar.compat;
 
 import com.sun.net.httpserver.HttpServer;

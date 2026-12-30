@@ -1,3 +1,4 @@
+// 도움말과 고객 문의 화면의 구성과 반응형 배치를 지정한다.
 import { SUPPORT_CATEGORIES, supportContextFromSearch } from "./supportContext.mjs";
 
 /** 도움말 탭 사이에는 검증된 문제 화면 정보만 전달한다. 검색·조회·외부 URL은 문의에 섞지 않는다. */

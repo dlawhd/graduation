@@ -1,3 +1,4 @@
+// 사용법 안내에서 실제 저장 없이 디자인 도구를 연습하게 한다.
 import { useEffect, useState } from "react";
 import { basicBodyOutline, customJarBody } from "../../jarDesign/customJarBody.mjs";
 import JarDesignCanvas from "../../jarDesign/components/JarDesignCanvas";
@@ -45,6 +46,7 @@ function ScopePractice() {
   const [source, setSource] = useState(null);
   const [failed, setFailed] = useState(false);
   const composite = useWholeDrawing(source ? frame : null, source, "UPLOAD");
+  // 조회 대상이 바뀌거나 화면을 닫으면 이전 요청을 취소한다.
   useEffect(() => {
     const controller = new AbortController();
     fetch(flower, { signal: controller.signal })

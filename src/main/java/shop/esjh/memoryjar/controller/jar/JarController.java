@@ -1,3 +1,4 @@
+// 저금통 정보와 참여 관계 요청을 받아 서비스에 전달하고 결과를 응답한다.
 package shop.esjh.memoryjar.controller.jar;
 
 import shop.esjh.memoryjar.dto.jar.request.*;
@@ -117,6 +118,7 @@ public class JarController {
                 .body(ApiResponse.of(deletionPreview.preview(extractCurrentUserId(authentication), jarId)));
     }
 
+    // 저금통에 참여한 회원 목록을 반환한다.
     @GetMapping("/{jarId}/members")
     public ApiResponse<JarMemberListResponse> listMembers(
             Authentication authentication,

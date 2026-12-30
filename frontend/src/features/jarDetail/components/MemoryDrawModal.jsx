@@ -1,3 +1,4 @@
+// 오늘 받은 추억과 이전에 뽑은 쪽지를 한 화면에서 살펴보게 한다.
 import { useModalFocus } from "../hooks/useModalFocus";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -31,6 +32,7 @@ export default function MemoryDrawModal({ open, ...props }) {
   return open ? <DrawSession key={props.jar?.jarId ?? props.jar?.id} {...props} /> : null;
 }
 
+// 이번 추억 뽑기와 이력 선택 상태를 관리한다.
 function DrawSession({
    jar,
    today,
@@ -103,6 +105,7 @@ function DrawSession({
      }
    }, [selectedHistoryItem]);
 
+   // 선택한 과거 쪽지를 닫고 오늘의 화면으로 돌아간다.
    function returnToOverview() {
      gate.begin();
      setSelectedHistoryItem(null);
@@ -111,6 +114,7 @@ function DrawSession({
      setSelectedHistoryLoading(false);
    }
 
+   // 선택한 추억의 미리보기를 다시 읽는다.
    function reloadPreview() {
      if (selectedHistoryItem && selectedHistoryItem.noteId !== today?.dailyDraw?.note?.noteId) {
        return handleSelectHistoryItem(selectedHistoryItem);
@@ -414,6 +418,7 @@ function shortDate(value, compact = false) {
   return compact ? parts[2] + ". " + parts[3] + "." : Number(parts[2]) + "월 " + Number(parts[3]) + "일";
 }
 
+// 기록에 표시할 대표 사진을 찾는다.
 function photoOf(note) {
   const image = note?.attachments?.find(file => file.contentType?.startsWith("image/") && (file.thumbnailUrl || file.url));
   return image?.thumbnailUrl || image?.url;
@@ -434,6 +439,7 @@ const paths = {
   refresh: "M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 16-1l1 2M3 14l1 2a8.5 8.5 0 0 0 16-1",
   pin: "M12 22s8-8 8-13a8 8 0 0 0-16 0c0 5 8 13 8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
 };
+// 뽑기 상태에 맞는 그림을 표시한다.
 function DrawIcon({ name }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
     strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>;

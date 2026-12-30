@@ -1,3 +1,4 @@
+// 예시 문의를 사용해 고객 지원 화면의 배치를 확인한다.
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, useSearchParams } from "react-router-dom";

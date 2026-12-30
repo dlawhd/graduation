@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+// 부하 단계별 결과를 비교할 수 있게 요약한다.
 export function summarizePhases(points, vus, incompleteLines = 0) {
   if (![50, 100, 150, 200, 300].includes(vus)) throw new Error('INVALID_SCALE_STAGE');
   const counts = { preparation_accounts: 0, preparation_ready: 0, preparation_failures: 0 };

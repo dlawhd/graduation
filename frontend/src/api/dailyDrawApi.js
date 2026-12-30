@@ -1,3 +1,4 @@
+// 오늘의 추억을 뽑고 지난 뽑기 기록을 불러온다.
 import { resolvePrivateMedia } from "./privateMedia.mjs";
 // src/api/dailyDrawApi.js
 import apiClient, { fetchCsrf } from "./apiClient";

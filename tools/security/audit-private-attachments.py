@@ -16,10 +16,12 @@ import xml.etree.ElementTree as ET
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     """인증 요청이나 익명 점검이 다른 서버로 전달되는 것을 막는다."""
+    # 요청이 다른 주소로 이동할 때 적용할 제한을 처리한다.
     def redirect_request(self, *args, **kwargs):
         return None
 
 
+# 저장소 응답에서 실패 원인을 구분할 코드를 추출한다.
 def error_code(body):
     match = re.search(br'<Code>([A-Za-z0-9_]+)</Code>', body)
     return match.group(1).decode() if match else 'UNAVAILABLE'
@@ -39,6 +41,7 @@ class AwsReader:
         self.http = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
         token = self.http.open(urllib.request.Request('http://169.254.169.254/latest/api/token', method='PUT',
             headers={'X-aws-ec2-metadata-token-ttl-seconds': '60'}), timeout=3).read().decode()
+        # 첨부 파일의 속성을 조회한다.
         def metadata(path):
             request = urllib.request.Request('http://169.254.169.254/latest/meta-data/' + path,
                 headers={'X-aws-ec2-metadata-token': token})
@@ -77,6 +80,7 @@ class AwsReader:
         except urllib.error.HTTPError as error:
             return error.code, error.read(65536), error.headers
 
+    # 인증 없이도 파일 정보가 노출되는지 HEAD 요청으로 확인한다.
     def anonymous_head(self, url):
         parsed = urllib.parse.urlsplit(url)
         if parsed.scheme != 'https' or parsed.username or parsed.password or parsed.port not in (None, 443):

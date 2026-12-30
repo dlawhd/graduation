@@ -1,3 +1,4 @@
+// 성능을 측정할 요청을 구분하고 시작과 종료를 기록한다.
 package shop.esjh.memoryjar.monitoring;
 
 import jakarta.servlet.FilterChain;
@@ -16,11 +17,13 @@ public class LoginDiagnosticsFilter extends OncePerRequestFilter {
     private final LoginDiagnostics diagnostics;
     public LoginDiagnosticsFilter(LoginDiagnostics diagnostics) { this.diagnostics = diagnostics; }
 
+    // 진단 대상이 아닌 요청은 건너뛴다.
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         return requestKind(request) == null;
     }
 
+    // 요청 경로에 맞는 측정 구간을 고른다.
     private LoginDiagnostics.RequestKind requestKind(HttpServletRequest request) {
         String uri = request.getRequestURI();
         if ("POST".equals(request.getMethod()) && uri.equals(request.getContextPath() + "/api/v1/auth/login")) {
@@ -47,6 +50,7 @@ public class LoginDiagnosticsFilter extends OncePerRequestFilter {
         return null;
     }
 
+    // 요청 처리 전후의 측정값을 모은다.
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {

@@ -1,3 +1,4 @@
+// 업로드할 파일을 등록하고 저장소에 올라간 파일을 확인한 뒤 사용 가능 상태로 바꾼다.
 package shop.esjh.memoryjar.service.file;
 
 import org.springframework.http.HttpStatus;
@@ -121,6 +122,7 @@ public class FileService {
         }
     }
 
+    // 검증을 통과한 업로드의 등록을 완료한다.
     private FileCompleteResponse completeVerifiedUpload(Long currentUserId, FileCompleteRequest request, FileUploadCompletionTarget target) {
 
         /*

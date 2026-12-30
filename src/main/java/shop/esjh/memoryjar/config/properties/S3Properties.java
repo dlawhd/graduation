@@ -1,3 +1,4 @@
+// S3 파일 저장소에 필요한 값을 설정한다.
 package shop.esjh.memoryjar.config.properties;
 
 import lombok.Getter;

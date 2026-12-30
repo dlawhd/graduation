@@ -1,3 +1,4 @@
+// 삭제 확인창에서 사용할 저금통 통계와 미리보기 정보를 불러온다.
 import apiClient from "./apiClient";
 import { resolvePrivateMedia } from "./privateMedia.mjs";
 

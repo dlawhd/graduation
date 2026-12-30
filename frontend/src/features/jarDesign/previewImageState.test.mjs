@@ -1,3 +1,4 @@
+// 미리보기 이미지 상태 전환 동작을 확인한다.
 import assert from "node:assert/strict";
 import test from "node:test";
 import {

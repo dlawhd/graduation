@@ -1,3 +1,4 @@
+// UserOnboardingProgressRepository의 동작을 확인한다.
 package shop.esjh.memoryjar.repository.onboarding;
 
 import org.junit.jupiter.api.DisplayName;

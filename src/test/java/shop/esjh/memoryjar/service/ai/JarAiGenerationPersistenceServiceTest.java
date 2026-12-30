@@ -1,3 +1,4 @@
+// JarAiGenerationPersistenceService의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class JarAiGenerationPersistenceServiceTest {
 
+    // draft.getPhotoFrame 호출 없이 처리가 끝나는지 확인한다.
     @Test void startCapturesOriginalCropSeparatelyFromSelectedAiOutputFrame() {
         var draft=mock(JarDesignDraft.class);var owner=mock(User.class);var saved=mock(JarAiGeneration.class);
         when(draftService.findOwnedActiveDraftForUpdate(1L,10L)).thenReturn(draft);
@@ -44,6 +46,7 @@ class JarAiGenerationPersistenceServiceTest {
         verify(draft,never()).getPhotoFrame();
     }
 
+    // draft.getPhotoFrame 호출 없이 처리가 끝나는지 확인한다.
     @Test void oldAiOutputCropMustNotBeMistakenForOriginalCrop() {
         var draft=mock(JarDesignDraft.class);var owner=mock(User.class);var saved=mock(JarAiGeneration.class);
         when(draftService.findOwnedActiveDraftForUpdate(1L,10L)).thenReturn(draft);
@@ -60,6 +63,7 @@ class JarAiGenerationPersistenceServiceTest {
     @Mock private JarDesignDraftRepository draftRepository;
     @Mock private JarAiGenerationRepository generationRepository;
 
+    // 새 생성 지침 버전을 기록하면서 누락된 참고 이미지 정보는 임의로 채우지 않는지 확인한다.
     @ParameterizedTest
     @EnumSource(JarAiStyle.class)
     void start_recordsNewPromptVersionsWithoutInventingReferenceMetadata(JarAiStyle style) {
@@ -87,6 +91,7 @@ class JarAiGenerationPersistenceServiceTest {
         assertThat(generation.getValue().getStatus()).isEqualTo(JarAiGenerationStatus.PROCESSING);
     }
 
+    // PROCESSING·AI_GENERATION_ALREADY_PROCESSING 상태를 다루는 경로를 확인한다.
     @Test
     void start_rejectsDuplicateProcessingWhileDraftIsLocked() {
         JarAiGenerationPersistenceService service = service();
@@ -103,6 +108,7 @@ class JarAiGenerationPersistenceServiceTest {
         verify(generationRepository, never()).saveAndFlush(any());
     }
 
+    // DRAFT_NOT_OWNER 상태를 다루는 경로를 확인한다.
     @Test
     void start_preservesDraftOwnerErrorAndDoesNotCreateGeneration() {
         JarAiGenerationPersistenceService service = service();
@@ -118,6 +124,7 @@ class JarAiGenerationPersistenceServiceTest {
         verify(generationRepository, never()).saveAndFlush(any());
     }
 
+    // FAILED 상태를 다루는 경로를 확인한다.
     @Test
     void completeSucceeded_doesNotReviveGenerationAfterStaleTimeout() {
         JarAiGenerationPersistenceService service = service();
@@ -139,6 +146,7 @@ class JarAiGenerationPersistenceServiceTest {
         return new JarAiGenerationPersistenceService(draftService, draftRepository, generationRepository, properties);
     }
 
+    // 전송 실패 후에도 예약 기록과 기존 상태 규칙이 유지되는지 확인한다.
     @Test
     void uploadReservationSurvivesFailureAndKeepsExistingStatusContract() {
         var draft = mock(JarDesignDraft.class);

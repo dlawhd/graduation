@@ -1,3 +1,4 @@
+// 화면 전환 뒤 끝난 요청이 새 화면의 결과를 덮지 않도록 한다.
 import { useLayoutEffect, useMemo } from "react";
 import { createRequestGate } from "./requestGate.mjs";
 

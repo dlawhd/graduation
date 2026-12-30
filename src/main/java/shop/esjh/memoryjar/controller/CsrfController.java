@@ -1,3 +1,4 @@
+// 위조 요청을 구별할 CSRF 토큰 요청을 받아 서비스에 전달하고 결과를 응답한다.
 package shop.esjh.memoryjar.controller;
 
 import shop.esjh.memoryjar.dto.response.ApiResponse;

@@ -1,3 +1,4 @@
+// 반복 조회 방식에서 상대방에게 채팅이 도착하기까지 걸린 시간을 측정한다.
 // k6/chat-polling-latency.js
 
 import http from "k6/http";

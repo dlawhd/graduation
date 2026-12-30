@@ -1,3 +1,4 @@
+// 파일 업로드 요청과 저장 상태 정보를 관리한다.
 package shop.esjh.memoryjar.entity.file;
 
 import shop.esjh.memoryjar.entity.BaseEntity;

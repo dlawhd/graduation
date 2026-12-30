@@ -1,3 +1,4 @@
+// 문의 접수와 처리 결과를 외부 파일 전송과 분리해 DB에 기록한다.
 package shop.esjh.memoryjar.service.support;
 
 import lombok.RequiredArgsConstructor;
@@ -46,6 +47,7 @@ public class SupportInquiryPersistenceService {
             SupportInquiryStatus.IN_PROGRESS, SupportInquiryStatus.ANSWERED,
             SupportInquiryStatus.WAITING_USER, SupportInquiryStatus.RESOLVED);
 
+    // 문의 처리 기준 시각을 구한다.
     public static LocalDateTime now() { return LocalDateTime.now(ZoneId.of("Asia/Seoul")); }
 
     /** 사용자 행과 Draft를 잠가 동시 중복 접수와 시간당 제한 우회를 막는다. 실패 정보는 DB에서만 읽는다. */
@@ -81,6 +83,7 @@ public class SupportInquiryPersistenceService {
         return new CopyTarget(ticket.getInquiryId(), draft.getOriginalS3Key(), key, false);
     }
 
+    // 공유 이미지 복사 성공을 저장한다.
     @Transactional
     public void completeCopy(Long userId, CopyTarget target) {
         var i = inquiries.findForUpdate(target.inquiryId()).orElseThrow();
@@ -95,18 +98,21 @@ public class SupportInquiryPersistenceService {
         userState.supportChanged(i);
     }
 
+    // 공유 이미지 복사 실패를 저장한다.
     @Transactional
     public void failCopy(CopyTarget target) {
         var i = inquiries.findForUpdate(target.inquiryId()).orElseThrow();
         if (i.getStatus() == SupportInquiryStatus.COPYING && i.getImageS3Key().equals(target.imageKey())) i.failCopy(now());
     }
 
+    // 열람 가능한 문의 상세 정보를 구성한다.
     public SupportInquiryResponse detail(Long userId, Long id, boolean operator) {
         if (operator) authorization.requireOperator(userId);
         var i = ownedOrOperator(userId, id, operator);
         return SupportInquiryResponse.from(i, operator, now());
     }
 
+    // 선택한 초안의 문의 이력을 읽는다.
     public List<SupportInquiryResponse> forDraft(Long userId, Long draftId) {
         if (!drafts.existsByDraftIdAndOwner_Id(draftId, userId)) throw problem(HttpStatus.NOT_FOUND, "디자인을 찾을 수 없습니다.");
         return inquiries.findByOwnerIdAndDraftIdOrderByInquiryIdDesc(userId, draftId, PageRequest.of(0, 200))
@@ -152,6 +158,7 @@ public class SupportInquiryPersistenceService {
                 new InboxCounts(all, unread, pending, completed));
     }
 
+    // 조건에 맞는 문의 목록을 읽는다.
     public InquiryPage list(Long userId, Long before, SupportInquiryStatus status, boolean operator) {
         if (operator) authorization.requireOperator(userId);
         long cursor = before == null ? Long.MAX_VALUE : before;
@@ -195,6 +202,7 @@ public class SupportInquiryPersistenceService {
         return new ImageTarget(i.getImageS3Key(), i.getImageExpiresAt());
     }
 
+    // 운영자가 검토를 시작한 사실을 기록한다.
     @Transactional
     public SupportInquiryResponse review(Long operatorId, Long id) {
         authorization.requireOperator(operatorId);
@@ -224,11 +232,13 @@ public class SupportInquiryPersistenceService {
         return SupportInquiryResponse.from(i, true, now());
     }
 
+    // 변경이 허용된 상태인지 확인한다.
     private void requireEditable(SupportInquiry i) {
         if (!i.isSubmitted() || !i.getContentExpiresAt().isAfter(now()))
             throw problem(HttpStatus.CONFLICT, "접수되지 않았거나 문의 보관 기간이 지났습니다.");
     }
 
+    // 작성자 또는 운영자만 문의에 접근하도록 검사한다.
     private SupportInquiry ownedOrOperator(Long userId, Long id, boolean operator) {
         var i = inquiries.findById(id).orElseThrow(() -> problem(HttpStatus.NOT_FOUND, "문의를 찾을 수 없습니다."));
         if (!operator && !java.util.Objects.equals(i.getOwnerId(), userId)) throw problem(HttpStatus.NOT_FOUND, "문의를 찾을 수 없습니다.");
@@ -248,12 +258,14 @@ public class SupportInquiryPersistenceService {
         return i.getImageExpiresAt().isAfter(now) ? null : new ImageTarget(i.getImageS3Key(), i.getImageExpiresAt());
     }
 
+    // 공유 파일 삭제 결과를 반영한다.
     @Transactional
     public void deleted(Long id, String key) {
         var i = inquiries.findForUpdate(id).orElseThrow();
         if (i.getImageS3Key().equals(key)) i.markImageDeleted(now());
     }
 
+    // 보관 기한이 지난 본문을 지운다.
     @Transactional
     public void redact(Long id) {
         var i = inquiries.findForUpdate(id).orElseThrow();
@@ -262,13 +274,17 @@ public class SupportInquiryPersistenceService {
         }
     }
 
+    // 기한을 넘긴 감사 기록을 지운다.
     @Transactional
     public void purgeAudits() {
         audits.deleteExpiredBatch(now().minusDays(90));
         guests.expire(now()); limits.purge(now().minusDays(2));
     }
 
+    // 문의 처리 오류를 구성한다.
     private static ResponseStatusException problem(HttpStatus status, String message) { return new ResponseStatusException(status, message); }
+    // 공유를 위해 복사할 파일 정보를 나타낸다.
     public record CopyTarget(Long inquiryId, String sourceKey, String imageKey, boolean alreadySubmitted) { }
+    // 문의에 연결된 이미지의 저장 정보를 나타낸다.
     public record ImageTarget(String key, LocalDateTime expiresAt) { }
 }

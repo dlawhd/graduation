@@ -1,3 +1,4 @@
+// 회원별 이용 안내 진행 기록 정보를 관리한다.
 package shop.esjh.memoryjar.entity.onboarding;
 
 import jakarta.persistence.*;
@@ -93,6 +94,7 @@ public class UserOnboardingProgress extends BaseEntity {
     @Column(name = "finished_at", nullable = false)
     private LocalDateTime finishedAt;
 
+    // 필수 설정과 의존성을 확인하고 초기 상태를 구성한다.
     @Builder
     private UserOnboardingProgress(
             User user,

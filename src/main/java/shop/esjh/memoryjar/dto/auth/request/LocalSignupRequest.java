@@ -1,3 +1,4 @@
+// 이메일 인증을 거친 회원 가입 요청에 필요한 입력값을 담는다.
 package shop.esjh.memoryjar.dto.auth.request;
 
 import jakarta.validation.constraints.Email;

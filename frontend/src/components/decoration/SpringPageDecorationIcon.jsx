@@ -1,3 +1,4 @@
+// 봄 테마의 화면 장식을 그린다.
 /*
  * SpringPageDecorationIcon 역할
  *

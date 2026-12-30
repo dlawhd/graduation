@@ -1,3 +1,4 @@
+// 저금통 외형의 저장 결과 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import static org.mockito.Mockito.*;
 
 /** 본체를 선택한 Draft의 저장·조회와 예전 NULL 계약을 외부 서비스 없이 검증한다. */
 class JarBodyPersistenceTest {
+    // 원본을 변경하지 않고 저금통 외형을 따로 저장해 반환하는지 확인한다.
     @ParameterizedTest
     @EnumSource(value=JarBodyStyle.class, names="CUSTOM", mode=EnumSource.Mode.EXCLUDE)
     @NullSource
@@ -43,6 +45,7 @@ class JarBodyPersistenceTest {
         verify(generations).findByDraft_DraftIdOrderByGenerationIdDesc(10L);
     }
 
+    // draft.getSelectedDesignType() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void retainsCustomBorderWithoutStoringAnOriginalImage() {
         UserRepository users = mock(UserRepository.class);
@@ -60,6 +63,7 @@ class JarBodyPersistenceTest {
         assertThat(draft.getCustomBody()).isEqualTo(outline);
     }
 
+    // 존재하지 않는 회원의 초안은 생성하지 않는다.
     @Test
     void missingUserDoesNotCreateDraft() {
         UserRepository users = mock(UserRepository.class);

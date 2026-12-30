@@ -1,3 +1,4 @@
+// 운영자가 문의를 상태별로 찾아 읽고 답변할 수 있게 한다.
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import SupportLetterLayout from "./SupportLetterLayout";
@@ -38,6 +39,7 @@ export default function OperatorSupportInbox({ me, checkingAuth, onInquiryViewed
   useEffect(() => {
     if (!inbox.allowed) { drafts.current.clear(); setDraftIds([]); }
   }, [inbox.allowed]);
+  // 창이 열린 동안 키보드 초점을 관리한다.
   useEffect(() => {
     if (!selected || !inbox.allowed || !focusRequested.current) return;
     focusRequested.current = false;
@@ -45,6 +47,7 @@ export default function OperatorSupportInbox({ me, checkingAuth, onInquiryViewed
     detailRef.current?.focus({ preventScroll: true });
     if (window.matchMedia("(max-width: 767px)").matches) detailRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [selected, inbox.allowed]);
+  // beforeunload 이벤트에 맞춰 화면 상태를 갱신한다.
   useEffect(() => {
     if (!draftIds.length) return;
     const warn = event => { event.preventDefault(); event.returnValue = ""; };
@@ -52,6 +55,7 @@ export default function OperatorSupportInbox({ me, checkingAuth, onInquiryViewed
     return () => window.removeEventListener("beforeunload", warn);
   }, [draftIds.length]);
 
+  // 답변을 작성하던 문의의 임시 상태를 보관한다.
   function rememberDraft(id, draft) {
     if (!inbox.allowed) return;
     const dirty = Boolean(draft.content.trim() || draft.files.length || draft.waiting);

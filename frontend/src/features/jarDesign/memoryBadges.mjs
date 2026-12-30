@@ -38,6 +38,7 @@ export const badgeGroups = {
   ],
 };
 
+// 배지 종류별 표시 설정을 목록으로 구성한다.
 function makeBadges(category, rows) {
   return rows.map(([badge, name, x, y]) => ({
     id: "MJ_" + badge.toUpperCase() + "_GATE", badge, name, collection: category,

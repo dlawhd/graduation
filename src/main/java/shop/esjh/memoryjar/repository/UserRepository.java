@@ -1,3 +1,4 @@
+// 회원의 계정 및 프로필 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository;
 
 import jakarta.persistence.LockModeType;

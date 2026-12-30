@@ -1,3 +1,4 @@
+// JarDesignV33 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.flywaydb.core.Flyway;
@@ -27,6 +28,7 @@ class JarDesignV33MigrationTest {
             .withUsername("test")
             .withPassword("test");
 
+    // 종료된 초안만 원본 파일 정리 대상으로 추적하는지 확인한다.
     @Test
     @DisplayName("V33은 종료된 Draft 원본에만 S3 삭제 완료 시각을 기록하게 한다")
     void v33TracksOnlyTerminalDraftOriginalCleanup() throws Exception {

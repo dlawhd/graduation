@@ -1,3 +1,4 @@
+// 업로드 임시 파일 정리 동작을 확인한다.
 package shop.esjh.memoryjar.service.file;
 
 import java.time.LocalDateTime;
@@ -56,6 +57,7 @@ class FileStagingCleanupIntegrationTest extends AbstractMariaDbRepositoryTest {
         return new FileStagingCleanupScheduler(persistence, s3, properties);
     }
 
+    // PRESIGNED·EXPIRED 상태를 다루는 경로를 확인한다.
     @ParameterizedTest
     @EnumSource(value = FileUploadStatus.class, names = {"PRESIGNED", "COMPLETED", "CONSUMED"})
     void cleanupDeletesOnlyPendingAndPreservesCompletedState(FileUploadStatus status) {
@@ -70,6 +72,7 @@ class FileStagingCleanupIntegrationTest extends AbstractMariaDbRepositoryTest {
         scheduler(s3).cleanup(); verifyNoMoreInteractions(s3);
     }
 
+    // PRESIGNED 상태를 다루는 경로를 확인한다.
     @Test
     void validUrlAndCompletionGraceAreNotCleaned() {
         var upload = fixture(FileUploadStatus.PRESIGNED, -5); var s3 = mock(S3Client.class);
@@ -78,6 +81,7 @@ class FileStagingCleanupIntegrationTest extends AbstractMariaDbRepositoryTest {
         assertThat(uploads.findById(upload.getId()).orElseThrow().getStatus()).isEqualTo(FileUploadStatus.PRESIGNED);
     }
 
+    // COMPLETED 상태를 다루는 경로를 확인한다.
     @Test
     void failedDeleteRemainsDueForRetryWithoutChangingFinalFile() {
         var upload = fixture(FileUploadStatus.COMPLETED, -20); var s3 = mock(S3Client.class);
@@ -94,6 +98,7 @@ class FileStagingCleanupIntegrationTest extends AbstractMariaDbRepositoryTest {
         assertThat(uploads.findById(upload.getId()).orElseThrow().getStatus()).isEqualTo(FileUploadStatus.COMPLETED);
     }
 
+    // PRESIGNED 상태를 다루는 경로를 확인한다.
     @Test
     void simultaneousSchedulersClaimOnceAndExpiredUploadCannotComplete() throws Exception {
         var upload = fixture(FileUploadStatus.PRESIGNED, -20);

@@ -1,3 +1,4 @@
+// 저금통으로 확정하기 전 디자인 편집 단계에서 서버와 주고받는 요청을 모은다.
 import apiClient, { ensureCsrf } from "./apiClient";
 import { prepareSourceUpload } from "../features/jarDesign/sourceUpload.mjs";
 
@@ -7,6 +8,7 @@ import { prepareSourceUpload } from "../features/jarDesign/sourceUpload.mjs";
  */
 const DRAFT_BASE_URL = "/api/v1/design-drafts";
 
+// 응답에서 실제 초안 데이터를 꺼낸다.
 function unwrap(response) {
   return response.data?.data;
 }
@@ -41,6 +43,7 @@ export async function createBodyOnlyDesignDraft(bodyStyle, customBody) {
   return unwrap(await apiClient.post(DRAFT_BASE_URL, formData, { timeout: 90_000 }));
 }
 
+// 초안의 파일과 설정을 전송할 폼에 추가한다.
 function appendDraftBody(formData, bodyStyle, customBody) {
   // 본체는 이미지에 합성하지 않는다. 원본은 AI 입력으로 유지하고 서버에는 선택 코드만 함께 저장한다.
   if (bodyStyle) formData.append("bodyStyle", bodyStyle);

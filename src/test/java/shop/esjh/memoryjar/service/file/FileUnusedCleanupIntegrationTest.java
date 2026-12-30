@@ -1,3 +1,4 @@
+// 미사용 파일 정리 동작을 확인한다.
 package shop.esjh.memoryjar.service.file;
 
 import java.time.*;
@@ -45,12 +46,14 @@ class FileUnusedCleanupIntegrationTest extends AbstractMariaDbRepositoryTest {
     }
     LocalDateTime now(){return LocalDateTime.now(ZoneId.of("Asia/Seoul"));}
     FileUnusedCleanupScheduler scheduler(S3Client s3){var p=new S3Properties();p.setBucket("fixture-bucket");return new FileUnusedCleanupScheduler(persistence,s3,p);}
+    // UNUSED_DELETED 상태를 다루는 경로를 확인한다.
     @Test void onlyOldUnreferencedNoteFileIsDeleted() {
         var file=fixture(false);var s3=mock(S3Client.class);scheduler(s3).cleanup();
         verify(s3).deleteObject(argThat((DeleteObjectRequest r)->r.key().equals(file.getS3Key())));
         assertThat(uploads.findById(file.getId()).orElseThrow().getStatus()).isEqualTo(FileUploadStatus.UNUSED_DELETED);
         scheduler(s3).cleanup();verifyNoMoreInteractions(s3);
     }
+    // COMPLETED 상태를 다루는 경로를 확인한다.
     @Test void referenceAndConsumedAndYoungFilesArePreserved() {
         var referenced=fixture(true);var consumed=fixture(false);var young=fixture(false);
         jdbc.update("UPDATE file_uploads SET status='CONSUMED' WHERE upload_id=?",consumed.getId());
@@ -58,6 +61,7 @@ class FileUnusedCleanupIntegrationTest extends AbstractMariaDbRepositoryTest {
         var s3=mock(S3Client.class);scheduler(s3).cleanup();verifyNoInteractions(s3);
         assertThat(uploads.findById(referenced.getId()).orElseThrow().getStatus()).isEqualTo(FileUploadStatus.COMPLETED);
     }
+    // UNUSED_DELETING·UNUSED_DELETED 상태를 다루는 경로를 확인한다.
     @Test void storageFailureIsRetriedAndCannotBeConsumedWhileDeleting() {
         var f=fixture(false);var s3=mock(S3Client.class);
         when(s3.deleteObject(any(DeleteObjectRequest.class))).thenThrow(new IllegalStateException("fixture")).thenReturn(DeleteObjectResponse.builder().build());
@@ -69,6 +73,7 @@ class FileUnusedCleanupIntegrationTest extends AbstractMariaDbRepositoryTest {
         scheduler(s3).cleanup();verify(s3,times(2)).deleteObject(any(DeleteObjectRequest.class));
         assertThat(uploads.findById(f.getId()).orElseThrow().getStatus()).isEqualTo(FileUploadStatus.UNUSED_DELETED);
     }
+    // UNUSED_DELETING·CONSUMED 상태를 다루는 경로를 확인한다.
     @Test void attachmentClaimAndCleanupHaveExactlyOneWinner() throws Exception {
         var f=fixture(false);var executor=Executors.newFixedThreadPool(2);var start=new CountDownLatch(1);
         try {

@@ -1,3 +1,4 @@
+// 실제 API·쿠키 대신 응답 순서만 제어한다.
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, useNavigate } from "react-router-dom";

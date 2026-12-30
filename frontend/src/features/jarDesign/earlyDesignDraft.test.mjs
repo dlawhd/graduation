@@ -1,3 +1,4 @@
+// 제작 초기 초안 저장과 복원 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { earlyDesignId, earlyDesignScope, earlyDesignSnapshot, hasEarlyDesign, EARLY_DESIGN_TTL } from "./earlyDesignDraftStore.mjs";

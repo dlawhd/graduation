@@ -1,3 +1,4 @@
+// 처음 온 사용자에게 추억을 모으고 다시 여는 과정을 소개한다.
 import { useEffect, useRef } from "react";
 import { ONBOARDING_TUTORIAL_KEY } from "../../../api/onboardingApi";
 import useOnboarding from "../hooks/useOnboarding";
@@ -22,6 +23,7 @@ export default function WelcomeTutorialModal({ onStart }) {
     };
   }, [open]);
 
+  // 첫 방문 안내를 마무리한다.
   async function finish(start) {
     if (busy) return;
     try {

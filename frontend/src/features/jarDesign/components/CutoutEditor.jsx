@@ -1,3 +1,4 @@
+// 남길 영역의 윤곽을 지정하고 배경 제거 결과를 확인해 저장한다.
 import FieldLetter from "../../onboarding/components/FieldLetter";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { draftImageRendering } from "../imageRendering.mjs";
@@ -16,6 +17,7 @@ const options = [["keep","그대로 사용하기"],["auto","자동으로 배경 
 const empty = [];
 const total = regions => regions.reduce((sum,r) => sum+r.length,0);
 
+// 선택 영역 도구의 아이콘을 그린다.
 function ToolIcon({free}) {
   return <svg viewBox="0 0 40 30" aria-hidden="true">
     <path d={free ? "M6 21 C-1 9 20 1 30 7 S34 29 18 25 Q9 25 6 21Z" : "M6 22 L15 5 L34 12 L28 25 Z"} pathLength="100"/>
@@ -75,12 +77,14 @@ export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSav
     setManual({...manual,...next});
     setError("");
   }
+  // 기존에 저장한 선택 영역을 복원한다.
   function restore(from,to) {
     if (!from.length) return;
     to.push(manual);
     setManual(from.pop());
     setError("");
   }
+  // 배경에서 남길 윤곽에 점을 추가한다.
   function addPoint(p) {
     if (points.length>=CUTOUT_MAX_POINTS_PER_REGION || total(regions)+points.length>=CUTOUT_MAX_TOTAL_POINTS) {
       setError("점 개수 한도에 도달했어요. 영역을 완성하거나 점을 줄여 주세요.");
@@ -88,6 +92,7 @@ export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSav
     }
     change({points:[...points,p]});
   }
+  // 선택 영역의 윤곽을 완성한다.
   function finish(path) {
     const second = path.find(p=>p.x!==path[0].x || p.y!==path[0].y);
     if (path.length<3 || !second || !path.some(p => Math.abs((p.x-path[0].x)*(second.y-path[0].y)-(p.y-path[0].y)*(second.x-path[0].x))>1e-7)) {
@@ -100,6 +105,7 @@ export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSav
     }
     change({regions:[...regions,path],points:[]});
   }
+  // 영역을 지정할 도구를 선택한다.
   async function choose(id) {
     if (detection.current) return;
     setError("");
@@ -131,6 +137,7 @@ export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSav
       if (!controller.signal.aborted) setDetecting(false);
     }
   }
+  // 배경 제거 결과를 다시 불러온다.
   async function retryPreview() {
     if (retrying) return;
     setRetrying(true);
@@ -149,6 +156,7 @@ export default function CutoutEditor({draft,previewUrl,disabled,onContinue,onSav
     }
   }
 
+  // 선택한 영역을 초안에 저장한다.
   async function saveCutout(nextRegions = regions) {
     if (practice || locked || requestInFlightRef.current) return;
     if (pending) {

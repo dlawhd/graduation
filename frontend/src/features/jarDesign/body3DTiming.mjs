@@ -22,6 +22,7 @@ export function createBody3DTiming({ enabled = false, now = () => performance.no
         spans.push({ name, startMs, endMs, durationMs: endMs - startMs, ...(effect?{effectId:effect.id}:{}) });
       };
     },
+    // 작업 실행 전후의 시각으로 경과 시간을 측정한다.
     measure(name, task) {
       const end = this.start(name);
       try { return task(); } finally { end(); }
@@ -62,6 +63,7 @@ export function localBody3DTimingEnabled({development=false,hostname="",pathname
 export function body3DTimingReport(result) {
   const number=value=>Number.isFinite(value)&&value>=0?value:null;
   if(result?.status!=="complete"||number(result.marks?.texturedRenderEnd)===null)return null;
+  // 단계 사이의 소요 시간을 계산한다.
   const span=name=>{
     const matches=(Array.isArray(result.spans)?result.spans:[]).filter(item=>item?.name===name);
     return matches.length&&matches.every(item=>number(item.durationMs)!==null)
@@ -87,11 +89,13 @@ function body3DEffectBreakdown(result) {
   const rendered=effects.filter(item=>item.status==="rendered");if(rendered.length!==1)return null;
   const discarded=effects.filter(item=>item.status==="discarded"),ids=new Set(effects.map(item=>item.id));
   const spans=Array.isArray(result.spans)?result.spans:[];
+  // 지정한 측정 구간의 시간을 더한다.
   const sum=(name,selected)=>{
     const values=spans.filter(item=>item?.name===name&&selected.has(item.effectId));
     return values.length&&values.every(item=>Number.isFinite(item.durationMs)&&item.durationMs>=0)
       ?values.reduce((total,item)=>total+item.durationMs,0):null;
   };
+  // 입체 전환의 단계별 시간을 결과로 묶는다.
   const metrics=selected=>({setupMs:sum("effectSetup",selected),cleanupMs:sum("effectCleanup",selected),
     bodyGeometryMs:sum("bodyGeometry",selected),rendererInitMs:sum("rendererInit",selected),
     geometryStagesMs:Object.fromEntries(["rimTessellation","rimHeightField","rimSurfaceVertices",

@@ -1,3 +1,4 @@
+// 알림 대상과 관련 화면으로 연결할 부가 정보를 담는다.
 package shop.esjh.memoryjar.model.notification;
 
 /*

@@ -1,3 +1,4 @@
+// 현재 비활성화된 교차 출처 접근 설정을 참고용으로 남겨 둔다.
 /*
 package shop.esjh.memoryjar.config;
 

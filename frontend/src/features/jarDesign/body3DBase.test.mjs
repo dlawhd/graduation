@@ -1,3 +1,4 @@
+// 입체 외형의 기준 좌표 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Mesh, MeshBasicMaterial, Raycaster, Vector3, BufferGeometry, Float32BufferAttribute } from "three";

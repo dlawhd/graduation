@@ -1,3 +1,4 @@
+// 도움말과 문의 화면에 공통으로 쓰는 제목과 이동 메뉴를 배치한다.
 import { Link, useLocation } from "react-router-dom";
 import { supportCenterPaths } from "./supportCenter.mjs";
 import "./supportLetter.css";

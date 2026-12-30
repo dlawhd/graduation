@@ -1,3 +1,4 @@
+// 확장된 문의 접수와 대화 동작을 확인한다.
 package shop.esjh.memoryjar.service.support;
 
 import java.util.*;
@@ -88,6 +89,7 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
         } finally {start.countDown();pool.shutdownNow();}
     }
 
+    // OPEN 상태를 다루는 경로를 확인한다.
     @ParameterizedTest @EnumSource(SupportCategory.class)
     void generalNeedsNoPhotoDraftOrGeneration(SupportCategory category) {
         var actor=user();var result=conversations.create(actor,request(category,UUID.randomUUID().toString()));
@@ -102,6 +104,7 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
         verify(broker,times(1)).convertAndSend(eq("/topic/users/"+op.userId()+"/notifications"),any(Object.class));
         status(409,()->conversations.create(actor,new SupportGeneralCreateRequest(SupportCategory.OTHER,"바뀐 제목","문의 내용",request.requestId(),null,null,null,null,null)));
     }
+    // first.totalPages() 결과가 기대값과 일치하는지 확인한다.
     @Test void numberedPagesReturnOnlyOwnedInquiriesInNewestFirstOrder() {
         var owner = user();
         var other = user();
@@ -118,6 +121,7 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
         assertThat(legacy.listOwnedPage(owner.userId(), 3, null, Sort.Direction.DESC).items()).isEmpty();
         status(400, () -> legacy.listOwnedPage(owner.userId(), 0, null, Sort.Direction.DESC));
     }
+    // ascending.items() 결과가 기대값과 일치하는지 확인한다.
     @Test void numberedSearchMatchesTitleOrBodyAndRespectsOwnershipAndExpiry() {
         var owner = user();
         var title = conversations.create(owner, new SupportGeneralCreateRequest(SupportCategory.OTHER, "Plan 50%_Ready",
@@ -144,6 +148,7 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
         var results=simultaneous(()->{try{create(actor);return 200;}catch(ResponseStatusException e){return e.getStatusCode().value();}});
         assertThat(results).containsExactlyInAnyOrder(200,429);
     }
+    // PROVIDER_REQUEST_FAILED 상태를 다루는 경로를 확인한다.
     @Test void oldAiAndGeneralCreationShareTheSameHourlyLimitLock() throws Exception {
         var owner=user();for(int n=0;n<9;n++)create(owner);
         long[] fixture=new TransactionTemplate(transactions).execute(tx->{
@@ -160,6 +165,7 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
         });
         assertThat(results).containsExactlyInAnyOrder(200,429);
     }
+    // result.contextPath() 결과가 기대값과 일치하는지 확인한다.
     @Test void contextCannotReferenceAnotherUsersJarOrDraftAndQueryIsNotStored() {
         var actor=user();var other=user();
         Long[] ids=new TransactionTemplate(transactions).execute(tx->{var owner=entityManager.find(shop.esjh.memoryjar.entity.User.class,other.userId());
@@ -183,6 +189,7 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
         status(404,()->attachmentState.reserve(stranger,id,UUID.randomUUID().toString()));
         status(403,()->conversations.view(SupportActor.operator(stranger.userId()),id));
     }
+    // WAITING_USER·IN_PROGRESS·RESOLVED 상태를 다루는 경로를 확인한다.
     @Test void userAndOperatorCanContinueConversationAndConfirmOrReopenResolution() {
         var owner=user();var op=operator();var id=create(owner).inquiryId();
         conversations.append(op,id,new SupportMessageRequest("어느 단계인가요?",UUID.randomUUID().toString(),true));
@@ -204,6 +211,7 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
         status(409,()->conversations.append(owner,id,new SupportMessageRequest("다른 설명",request.requestId(),false)));
         status(400,()->conversations.append(owner,id,new SupportMessageRequest("권한 위조",UUID.randomUUID().toString(),true)));
     }
+    // first.items() 결과가 기대값과 일치하는지 확인한다.
     @Test void messageCursorIsBoundedAndDoesNotRepeatPreviousPage() {
         var owner=user();var id=create(owner).inquiryId();
         new TransactionTemplate(transactions).executeWithoutResult(tx->{for(int n=0;n<45;n++)messages.save(new SupportMessage(id,owner.userId(),"USER","설명 "+n,null,false,SupportInquiryPersistenceService.now()));});
@@ -253,6 +261,7 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
         var output=new ByteArrayOutputStream();ImageIO.write(new BufferedImage(24,16,BufferedImage.TYPE_INT_RGB),"png",output);
         return new MockMultipartFile("image","screen.png","image/png",output.toByteArray());
     }
+    // TransactionSynchronizationManager.isActualTransactionActive() 결과가 기대값과 일치하는지 확인한다.
     @Test void attachmentIsValidatedStoredOutsideTransactionAndReplayDoesNotUploadAgain() throws Exception {
         var owner=user();var id=create(owner).inquiryId();String requestId=UUID.randomUUID().toString();
         when(s3.putObject(any(PutObjectRequest.class),any(software.amazon.awssdk.core.sync.RequestBody.class))).thenAnswer(call->{assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();return PutObjectResponse.builder().build();});
@@ -261,6 +270,7 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
         verify(s3,times(1)).putObject(any(PutObjectRequest.class),any(software.amazon.awssdk.core.sync.RequestBody.class));
         assertThat(conversations.view(owner,id).attachments()).hasSize(1);
     }
+    // stored.status() 결과가 기대값과 일치하는지 확인한다.
     @Test void guestCanUploadScreenshotAndRetryWithoutCreatingAnotherInquiry() throws Exception {
         var issued=guests.issue(null,"192.0.2."+UUID.randomUUID());var guest=guests.require(issued.token());
         var ticket=conversations.create(guest,request(SupportCategory.LOGIN_ACCOUNT,UUID.randomUUID().toString()));
@@ -274,6 +284,7 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
         status(404,()->uploads.upload(other,ticket.inquiryId(),UUID.randomUUID().toString(),image(),true));
         verify(s3,times(1)).putObject(any(PutObjectRequest.class),any(software.amazon.awssdk.core.sync.RequestBody.class));
     }
+    // event.getFormattedMessage() 결과가 기대값과 일치하는지 확인한다.
     @Test void storageFailureLogsOnlySafeCategoryAndPreservesGuestInquiryForRetry() throws Exception {
         var issued=guests.issue(null,"192.0.2."+UUID.randomUUID());var guest=guests.require(issued.token());
         var ticket=conversations.create(guest,request(SupportCategory.LOGIN_ACCOUNT,UUID.randomUUID().toString()));
@@ -293,6 +304,7 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
             assertThat(conversations.guestList(guest,null).items()).hasSize(1);
         } finally {logger.detachAppender(capture);capture.stop();}
     }
+    // s3 호출 없이 처리가 끝나는지 확인한다.
     @Test void attachmentCapAndSharingConsentAreServerSide() throws Exception {
         var owner=user();var id=create(owner).inquiryId();
         status(400,()->uploads.upload(owner,id,UUID.randomUUID().toString(),image(),false));
@@ -309,6 +321,7 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
         status(413,()->uploads.upload(owner,id,UUID.randomUUID().toString(),new MockMultipartFile("image",new byte[2*1024*1024+1]),true));
         verifyNoInteractions(s3);
     }
+    // s3.deleteObject 호출 없이 처리가 끝나는지 확인한다.
     @Test void failedExternalUploadPreservesCleanupKeyAndCommittedAttachmentSurvivesUnknownResult() throws Exception {
         var owner=user();var id=create(owner).inquiryId();String requestId=UUID.randomUUID().toString();
         when(s3.putObject(any(PutObjectRequest.class),any(software.amazon.awssdk.core.sync.RequestBody.class))).thenThrow(S3Exception.builder().statusCode(503).build());
@@ -319,6 +332,7 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
         assertThat(attachmentState.failedOrCommitted(owner,target).status()).isEqualTo("READY");
         verify(s3,never()).deleteObject(any(DeleteObjectRequest.class));
     }
+    // retry.attachmentId() 결과가 기대값과 일치하는지 확인한다.
     @Test void lostAttachmentResponseReusesReadyResultWithoutAnotherStorageWrite() throws Exception {
         var owner=user();var id=create(owner).inquiryId();var requestId=UUID.randomUUID().toString();
         var first=uploads.upload(owner,id,requestId,image(),true);
@@ -337,6 +351,7 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
             assertThat(a.get(20,TimeUnit.SECONDS).status()).isEqualTo("READY");assertThat(b.get(20,TimeUnit.SECONDS).status()).isEqualTo("READY");
         } finally {release.countDown();pool.shutdownNow();}
     }
+    // statistics.getPrepareStatementCount() 결과가 기대값과 일치하는지 확인한다.
     @Test void viewUsesThreeQueriesWhetherOneOrManyMessagesExist() {
         var owner=user();var id=create(owner).inquiryId();var statistics=emf.unwrap(org.hibernate.SessionFactory.class).getStatistics();
         statistics.clear();conversations.view(owner,id);assertThat(statistics.getPrepareStatementCount()).isEqualTo(3);
@@ -352,6 +367,7 @@ class SupportExpansionIntegrationTest extends AbstractMariaDbRepositoryTest {
         when(s3.deleteObject(any(DeleteObjectRequest.class))).thenReturn(DeleteObjectResponse.builder().build());uploads.cleanup();
         assertThat(attachments.findById(target.id()).orElseThrow().getDeletedAt()).isNotNull();
     }
+    // RESOLVED 상태를 다루는 경로를 확인한다.
     @Test void resolveAndMessageRaceCannotCorruptOrReopenResolvedInquiry() throws Exception {
         var owner=user();var id=create(owner).inquiryId();var sequence=new java.util.concurrent.atomic.AtomicInteger();
         var results=simultaneous(()->{

@@ -1,3 +1,4 @@
+# 소스 코드와 의존성 변경에 보안 문제가 있는지 검사한다.
 name: Security analysis
 
 on:
@@ -18,6 +19,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
+  # 코드의 보안 위험을 정적 분석으로 점검한다.
   codeql:
     name: CodeQL (${{ matrix.language }})
     runs-on: ubuntu-latest
@@ -54,6 +56,7 @@ jobs:
       - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
         with:
           category: /language:${{ matrix.language }}
+  # 프론트엔드 의존성에서 알려진 보안 문제를 검사한다.
   frontend-audit:
     name: Frontend dependency audit
     runs-on: ubuntu-latest
@@ -67,6 +70,7 @@ jobs:
           node-version: '22'
       - run: npm audit --audit-level=high
         working-directory: frontend
+  # 추가하거나 변경한 의존성의 보안 영향을 검사한다.
   dependency-review:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

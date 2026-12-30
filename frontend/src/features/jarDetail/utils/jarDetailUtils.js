@@ -1,3 +1,4 @@
+// 상세 화면에서 쓸 회원 정보와 댓글, 태그, 쪽지 내용을 정리한다.
 /*
  * jarDetailUtils 역할
  *
@@ -18,6 +19,7 @@
  */
 import { buildCommentTree, countCommentTree, commentPath } from "./commentPaging.mjs";
 
+// 내 계정 응답에서 회원 번호를 꺼낸다.
 export function getCurrentUserIdFromMe(me) {
   const value = me?.userId ?? me?.id;
 
@@ -30,6 +32,7 @@ export function getCurrentUserIdFromMe(me) {
   return Number.isFinite(numberValue) ? numberValue : null;
 }
 
+// 댓글과 답글을 화면에서 사용할 구조로 맞춘다.
 export function normalizeCommentNode(comment) {
   if (!comment || typeof comment !== "object") {
     return {
@@ -104,6 +107,7 @@ export function normalizeJarZoomNotes(payload) {
   return Array.isArray(payload?.items) ? payload.items : [];
 }
 
+// 확대 화면에서 보여 줄 태그 목록을 정리한다.
 export function normalizeJarZoomTags(tags) {
   if (Array.isArray(tags)) {
     return tags
@@ -121,6 +125,7 @@ export function normalizeJarZoomTags(tags) {
   return [];
 }
 
+// 쪽지 내용을 표시 가능한 문자열로 바꾼다.
 export function toSafeNoteText(value) {
   return typeof value === "string" ? value.trim() : "";
 }

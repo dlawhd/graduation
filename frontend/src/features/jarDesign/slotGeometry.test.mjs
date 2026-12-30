@@ -1,3 +1,4 @@
+// 투입구의 위치 및 크기 계산 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizeSlot, slotDimensions, slotAtPointer, storedSlot, sameSlot } from "./slotGeometry.mjs";

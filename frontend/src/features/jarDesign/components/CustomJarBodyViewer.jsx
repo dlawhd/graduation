@@ -1,3 +1,4 @@
+// 사용자 디자인의 평면 보기와 입체 보기 전환을 관리한다.
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { customJarBody } from "../customJarBody.mjs";
@@ -12,6 +13,7 @@ const SILHOUETTE_MS=1500;
 /** 청크 다운로드/렌더 오류도 디자인 편집 전체가 아닌 3D 영역에서만 처리한다. */
 class ViewerBoundary extends Component {
   state={failed:false};
+  // 자식 화면의 오류를 복구 화면에 필요한 상태로 바꾼다.
   static getDerivedStateFromError() { return {failed:true}; }
   componentDidCatch() { this.props.onFailure(); }
   render() { return this.state.failed?null:this.props.children; }
@@ -25,10 +27,12 @@ export default function CustomJarBodyViewer({ customBody,imageUrl,photoFrame,ima
   const [phase,setPhase]=useState("paint");
   const ready=frameReady && phase==="elapsed";
   const loading=mode==="3D" && !ready;
+  // 브라우저가 다음 화면을 그릴 시점에 맞춰 표시를 갱신한다.
   useEffect(()=>{
     if(mode!=="3D")return;
     // 첫 화면을 그릴 기회를 준 뒤 무거운 3D 초기화를 시작한다. 표시 시간과 준비 시간은 겹친다.
     let timer;
+    // 다음 화면 갱신에 맞춰 미리보기 표시를 조정한다.
     let frame=requestAnimationFrame(()=>{
       timer=window.setTimeout(()=>setPhase("elapsed"),SILHOUETTE_MS);
       frame=requestAnimationFrame(()=>setPhase(current=>current==="paint"?"preparing":current));

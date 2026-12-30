@@ -1,3 +1,4 @@
+// 실제 사용자 브라우저·쿠키와 분리한 로컬 React 예시를 빌드하고 캡처한다.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -27,6 +28,7 @@ const css = chunks.filter(item => item.fileName.endsWith(".css")).map(item => `<
 const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Memory Jar 운영 문의함 예시</title>${css}</head><body><div id="root"></div><script type="module" src="/${entry}"></script></body></html>`;
 for (const [name, content] of assets) await writeFile(resolve(destination, name.slice(1)), content);
 await writeFile(resolve(destination, "index.html"), html);
+// 브라우저에서 검증할 로컬 서버를 준비한다.
 const server = createServer(async (request, response) => {
   try {
     const path = new URL(request.url, "http://localhost").pathname;

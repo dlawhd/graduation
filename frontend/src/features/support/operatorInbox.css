@@ -1,3 +1,4 @@
+/* 운영 문의함의 목록, 읽음 표시와 답변 영역을 배치한다. */
 /* 운영 문의함에만 적용한다. 일반 문의·비로그인 문의의 레이아웃은 유지한다. */
 .operator-inbox .support-letter-inner { max-width:1140px; }
 .operator-inbox .support-letter-page { padding-top:20px; }

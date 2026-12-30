@@ -1,3 +1,4 @@
+// 디자인 제작 과정에서 이동할 수 있는 단계와 조건을 판단한다.
 import { storedSlot, sameSlot } from "./slotGeometry.mjs";
 
 /** 사진 배치용 자동 선택과 사용자가 확정한 디자인 선택을 구분하는 제작 순서 규칙이다. */

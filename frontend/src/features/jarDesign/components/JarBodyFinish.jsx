@@ -1,3 +1,4 @@
+// 저금통 겉면의 색과 마감 효과를 미리 보여 준다.
 import { useId, useMemo, useState } from "react";
 import JarDesignImage from "./JarDesignImage";
 
@@ -56,6 +57,7 @@ function BodyChoice({ disabled, onBack, onFinish, onAddImage }) {
   );
 }
 
+// 선택 가능한 색과 현재 선택 상태를 보여 준다.
 function ColorButton({ label, value, onChange }) {
   return (
     <label className="relative flex min-h-11 items-center gap-2 rounded-full border border-[#e9dfce] bg-white px-3 text-sm font-bold has-focus-visible:outline-2">
@@ -73,6 +75,7 @@ export default function JarBodyFinish({ body, disabled, onBack, onAddImage, onUs
   const [color, setColor] = useState(body.fill?.color ?? "#f5b494");
   const [endColor, setEndColor] = useState(body.fill?.endColor ?? "#c291bc");
   const gradientId = useId();
+  // 표면 마감 선택 결과를 미리 표시한다.
   const preview = useMemo(() => ({
     ...body,
     fill: { mode, ...(mode !== "OUTLINE" && { color }), ...(mode === "GRADIENT" && { endColor }) },

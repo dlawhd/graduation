@@ -1,3 +1,4 @@
+// 파일 열람 권한 동작을 확인한다.
 package shop.esjh.memoryjar.service.file;
 import java.time.*;import java.util.*;
 import org.junit.jupiter.api.Test;

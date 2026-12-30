@@ -1,3 +1,4 @@
+// 저금통 정보와 참여 관계 정보를 관리한다.
 package shop.esjh.memoryjar.entity.jar;
 
 import shop.esjh.memoryjar.entity.BaseEntity;
@@ -84,6 +85,7 @@ public class Jar extends BaseEntity {
         this.lockLevel = lockLevel;
     }
 
+    // 저금통의 변경 가능한 기본 정보를 갱신한다.
     public void updateInfo(
             String name,
             String description,
@@ -120,6 +122,7 @@ public class Jar extends BaseEntity {
         this.scenery = scenery;
     }
 
+    // 회원이 이 저금통의 방장인지 확인한다.
     public boolean isOwner(Long userId) {
         return owner != null && owner.getId().equals(userId);
     }

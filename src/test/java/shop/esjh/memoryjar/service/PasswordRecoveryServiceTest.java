@@ -1,3 +1,4 @@
+// PasswordRecoveryService의 동작을 확인한다.
 package shop.esjh.memoryjar.service;
 
 import org.junit.jupiter.api.AfterEach;
@@ -24,6 +25,7 @@ class PasswordRecoveryServiceTest {
         recovery.stopMailWorker();
     }
 
+    // BAD_REQUEST 상태를 다루는 경로를 확인한다.
     @Test
     void acceptsBothRequestsAndOnlyMailsMatchingAccount() throws InterruptedException {
         var entered = new CountDownLatch(2);
@@ -47,6 +49,7 @@ class PasswordRecoveryServiceTest {
         verify(dispatch, timeout(3000).times(1)).sendPasswordResetVerificationCode("owner@example.com");
     }
 
+    // BAD_REQUEST·TOO_MANY_REQUESTS 상태를 다루는 경로를 확인한다.
     @Test
     void missingAccountAndRejectedCodeSharePublicError() {
         when(local.verifyPasswordResetIdentity("registered", "owner@example.com"))

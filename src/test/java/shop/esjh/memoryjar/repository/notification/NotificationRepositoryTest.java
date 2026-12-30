@@ -1,3 +1,4 @@
+// NotificationRepository의 동작을 확인한다.
 package shop.esjh.memoryjar.repository.notification;
 
 import shop.esjh.memoryjar.config.JpaAuditConfig;
@@ -35,6 +36,7 @@ class NotificationRepositoryTest extends AbstractMariaDbRepositoryTest {
     @Autowired
     private shop.esjh.memoryjar.repository.support.SupportInquiryRepository inquiries;
 
+    // row.getBadge() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void inboxCountsTicketsAndKeepsLateMessagesUnreadForEachOperator() {
         var user = saveUser("inbox-owner", "owner@example.com", "owner");
@@ -277,6 +279,7 @@ class NotificationRepositoryTest extends AbstractMariaDbRepositoryTest {
         assertThat(unchangedOtherUser.getReadAt()).isNull();
     }
 
+    // bell.getContent() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void readingBellDoesNotClearUnreadSupportBadges() {
         User receiver = saveUser("notification-badge-user", "notification-badge@example.com", "receiver");

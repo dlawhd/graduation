@@ -1,7 +1,9 @@
+// 저금통 그리기에 쓰는 브러시와 획의 표현을 정한다.
 import { drawCharacterShape } from "./characterShapes.mjs";
 
 // CSS 크기와 무관한 원본 좌표를 구하고 캔버스 밖 입력을 제한한다.
 export function drawingPoint(clientX, clientY, rect, size) {
+  // 값이 허용 범위를 벗어나지 않도록 보정한다.
   const clamp = (value) => Math.max(0, Math.min(size, value));
   return { x: clamp((clientX - rect.left) / rect.width * size), y: clamp((clientY - rect.top) / rect.height * size) };
 }
@@ -93,6 +95,7 @@ export function drawBrushStroke(ctx, points, { brush, color, size, opacity = 1, 
   ctx.globalAlpha = opacity * (silhouette ? 1 : brush === "marker" ? .35 : brush === "pencil" ? .72 : 1);
   ctx.lineWidth = brush === "pencil" ? Math.max(1, size * .35) : size;
   if (["flat", "ribbon", "soft", "scallop"].includes(brush)) {
+    // 선택한 브러시 설정으로 획을 그린다.
     const stroke = width => {
       ctx.lineWidth = width; ctx.beginPath();
       if (points.length === 1) {

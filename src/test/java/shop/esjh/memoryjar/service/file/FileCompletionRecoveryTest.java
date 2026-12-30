@@ -1,3 +1,4 @@
+// 업로드 완료 처리 복구 동작을 확인한다.
 package shop.esjh.memoryjar.service.file;
 
 import java.time.OffsetDateTime;
@@ -25,11 +26,13 @@ class FileCompletionRecoveryTest {
             "https://fixture.invalid/photo","image/png",10L,OffsetDateTime.parse("2026-11-08T12:00:00+09:00"));
     FileService service(){storage.setBucket("fixture");return new FileService(mock(S3PresignService.class),s3,storage,
             mock(UserRepository.class),database,mock(UploadedMediaValidator.class),mock(FileUploadReservationService.class));}
+    // s3 호출 없이 처리가 끝나는지 확인한다.
     @Test void completedSnapshotAvoidsAllStorageCalls() {
         when(database.getCompletionTarget(1L,request.s3Key(),request.purpose()))
                 .thenReturn(new FileUploadCompletionTarget(1L,request.s3Key(),"image/png",10L,receipt));
         assertThat(service().completeUpload(1L,request)).isEqualTo(receipt);verifyNoInteractions(s3);
     }
+    // s3.copyObject 호출 없이 처리가 끝나는지 확인한다.
     @Test void deletedPendingObjectDoesNotBreakAnotherCompletedRequest() {
         when(database.getCompletionTarget(1L,request.s3Key(),request.purpose()))
                 .thenReturn(new FileUploadCompletionTarget(1L,request.s3Key(),"image/png",10L));

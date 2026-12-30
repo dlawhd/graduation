@@ -1,3 +1,4 @@
+// 목록 카드에 필요한 값만 읽는다.
 package shop.esjh.memoryjar.repository.note;
 
 import java.time.LocalDate;

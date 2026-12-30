@@ -1,3 +1,4 @@
+// 내부 Docker 네트워크의 임시 DB만 준비하고 옛 앱의 실제 HTTP 호환 시험을 실행한다.
 package shop.esjh.memoryjar.compat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;

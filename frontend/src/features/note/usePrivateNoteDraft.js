@@ -1,3 +1,4 @@
+// 계정과 저금통에 맞는 쪽지 초안만 불러와 작성을 이어가게 한다.
 import { useEffect, useRef, useState } from "react";
 import { hasNoteDraft, noteDraftScope, readNoteDraft, writeNoteDraft, recoverableSubmission } from "./noteDraftStore.mjs";
 import fileApi from "../../api/fileApi";
@@ -32,6 +33,7 @@ export function usePrivateNoteDraft({ userId, jarId, form, setForm, attempt, get
     };
   }, [scope]);
 
+  // 저장된 쪽지와 현재 입력을 합친다.
   function mergedForm(ctx, value) {
     const ids = new Set(value.attachments.map(item => item.clientId));
     for (const id of ids) ctx.staged.delete(id);
@@ -48,6 +50,7 @@ export function usePrivateNoteDraft({ userId, jarId, form, setForm, attempt, get
     // 제출 실패 뒤 본문·사진 순서·설명을 바꾼 초안에는 이전 제출 번호를 붙이지 않는다.
     // 그래야 오래된 미사용 첨부를 복구할 때도 실제로 불확실한 제출만 원래 키를 유지한다.
     const savedAttempt = recoverableSubmission(attempt.current, getAttemptKey(snapshot), snapshot.attachments);
+    // 초안에 대한 저장 작업을 관리한다.
     const operation = ctx.queue.then(async () => {
       if (ctx.blocked) throw new Error("초안 저장을 확인해 주세요.");
       ctx.revision = await writeNoteDraft(ctx.scope, snapshot, savedAttempt, ctx.revision, ctx.writer, remove);
@@ -65,6 +68,7 @@ export function usePrivateNoteDraft({ userId, jarId, form, setForm, attempt, get
     if (ctx?.editing) void persist(form, { remove: !hasNoteDraft(form) && !ctx.staged.size });
   }, [form]);
 
+  // 브라우저에 남은 초안으로 작성을 이어간다.
   async function resume(record = saved) {
     const ctx = context.current;
     if (!ctx || !record || status === "restoring" || ctx.restoring) return;
@@ -106,6 +110,7 @@ export function usePrivateNoteDraft({ userId, jarId, form, setForm, attempt, get
     } finally { ctx.restoring = false; }
   }
 
+  // 저장한 초안을 버린다.
   async function discard(emptyForm) {
     const ctx = context.current;
     if (!ctx || status === "restoring" || ctx.restoring) return;
@@ -119,6 +124,7 @@ export function usePrivateNoteDraft({ userId, jarId, form, setForm, attempt, get
     } catch { /* persist가 저장 실패를 안내한다. 기존 내용은 유지한다. */ }
   }
 
+  // 작성 중인 내용을 저장할 수 있도록 준비한다.
   function stage(files) {
     const ctx = context.current;
     if (!ctx) return;
@@ -126,12 +132,14 @@ export function usePrivateNoteDraft({ userId, jarId, form, setForm, attempt, get
     setPendingCount([...ctx.staged.values()].filter(item => item.pending).length);
     return persist();
   }
+  // 작성 완료 후 초안 상태를 정리한다.
   function complete(attachment) {
     const ctx = context.current;
     if (ctx?.staged.has(attachment.clientId)) ctx.staged.set(attachment.clientId, attachment);
     setPendingCount([...ctx.staged.values()].filter(item => item.pending).length);
     return persist();
   }
+  // 중단된 저장 작업을 복구한다.
   async function recoverPending() {
     const ctx = context.current;
     await ctx.queue;
@@ -141,6 +149,7 @@ export function usePrivateNoteDraft({ userId, jarId, form, setForm, attempt, get
       await resume({ form: value, attempt: recoverableSubmission(attempt.current, getAttemptKey(value), value.attachments) });
     }
   }
+  // 현재 계정의 초안을 다시 읽는다.
   async function reload() {
     const ctx = context.current;
     if (!ctx?.scope) return;

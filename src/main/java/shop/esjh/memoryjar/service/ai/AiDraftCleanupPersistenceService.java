@@ -1,3 +1,4 @@
+// 초안 정리에 필요한 조회와 상태 변경을 파일 삭제와 분리해 처리한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.springframework.stereotype.Service;
@@ -30,23 +31,27 @@ public class AiDraftCleanupPersistenceService {
         this.generationRepository = generationRepository;
     }
 
+    // 처리 기한을 넘긴 생성 작업을 찾는다.
     @Transactional(readOnly = true)
     public List<JarAiGenerationRepository.GenerationReference> findStaleGenerationReferences(
             LocalDateTime cutoff, int batchSize) {
         return generationRepository.findProcessingReferencesCreatedBefore(cutoff, batchSize);
     }
 
+    // 만료 처리할 초안의 식별자를 읽는다.
     @Transactional(readOnly = true)
     public List<JarDesignDraftRepository.DraftReference> findExpiredDraftReferences(LocalDateTime now, int batchSize) {
         return draftRepository.findActiveReferencesExpiredAtOrBefore(now, batchSize);
     }
 
+    // 작업이 종료된 초안에서 삭제할 후보를 찾는다.
     @Transactional(readOnly = true)
     public List<JarAiGenerationRepository.GenerationS3Reference> findTerminalCandidateReferences(
             LocalDateTime terminalCutoff, int batchSize) {
         return generationRepository.findUndeletedSucceededReferencesForTerminalDrafts(terminalCutoff, batchSize);
     }
 
+    // 작업이 종료된 초안에서 삭제할 원본을 찾는다.
     @Transactional(readOnly = true)
     public List<JarDesignDraftRepository.DraftS3Reference> findTerminalOriginalReferences(
             LocalDateTime terminalCutoff, int batchSize) {
@@ -133,6 +138,7 @@ public class AiDraftCleanupPersistenceService {
                         && key.equals(g.getCandidateUploadS3Key())).isPresent();
     }
 
+    // 실패한 후보 파일을 지운 결과를 기록한다.
     @Transactional
     public void markFailedCandidateDeleted(Long draftId, Long generationId, String key, LocalDateTime now) {
         draftRepository.findByDraftIdForUpdate(draftId).orElseThrow();

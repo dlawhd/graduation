@@ -1,3 +1,4 @@
+// 첨부 영상 검증 동작을 확인한다.
 package shop.esjh.memoryjar.service.file;
 import java.nio.file.*;
 import org.junit.jupiter.api.*;import org.junit.jupiter.api.io.TempDir;
@@ -19,10 +20,12 @@ class UploadedMediaVideoTest {
   assertThatCode(()->validator.validateContent(Path.of("src/test/resources/media-security/video.mp4"),"video/mp4")).doesNotThrowAnyException();
   assertThatCode(()->validator.validateContent(Path.of("src/test/resources/media-security/video.mp4"),"video/quicktime")).doesNotThrowAnyException();
   assertThatCode(()->validator.validateContent(Path.of("src/test/resources/media-security/video.webm"),"video/webm")).doesNotThrowAnyException();}
+ // 오디오만 있거나 컨테이너 형식이 다른 파일은 영상으로 받지 않는다.
  @Test void audioOnlyAndWrongContainerAreNotVideos()throws Exception{var validator=validator();
   assertThatThrownBy(()->validator.validateContent(Path.of("src/test/resources/media-security/audio-only.mp4"),"video/mp4")).isInstanceOf(ResponseStatusException.class);
   assertThatThrownBy(()->validator.validateContent(Path.of("src/test/resources/media-security/video.mp4"),"video/webm")).isInstanceOf(ResponseStatusException.class);
  }
+ // 임의의 바이트나 중간에 끊긴 영상 파일을 차단한다.
  @Test void arbitraryBytesAndTruncatedContainerAreRejected()throws Exception{var validator=validator();var fake=temp.resolve("fake.mp4");Files.writeString(fake,"not a video");
   assertThatThrownBy(()->validator.validateContent(fake,"video/mp4")).isInstanceOfSatisfying(ResponseStatusException.class,e->assertThat(e.getStatusCode().value()).isEqualTo(400));
   Files.write(fake,java.util.Arrays.copyOf(Files.readAllBytes(Path.of("src/test/resources/media-security/video.mp4")),24));

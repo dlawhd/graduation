@@ -1,3 +1,4 @@
+// 실제 HTTP·쿠키·계정은 사용하지 않는다.
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, useNavigate } from "react-router-dom";

@@ -1,3 +1,4 @@
+// 선택 가능한 저금통 외형과 검색 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

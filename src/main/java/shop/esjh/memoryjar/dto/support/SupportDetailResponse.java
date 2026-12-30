@@ -1,3 +1,4 @@
+// 문의 상세 화면에서 보여 줄 내용을 담는다.
 package shop.esjh.memoryjar.dto.support;
 
 import java.util.List;

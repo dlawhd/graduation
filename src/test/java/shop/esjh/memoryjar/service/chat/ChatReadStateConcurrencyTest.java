@@ -1,3 +1,4 @@
+// 동시 읽음 처리 후 최신 채팅 위치 유지 동작을 확인한다.
 package shop.esjh.memoryjar.service.chat;
 
 import jakarta.persistence.EntityManager;

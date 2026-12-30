@@ -1,3 +1,4 @@
+// 격리 서버의 목록과 상세 조회 동작을 확인한다.
 package shop.esjh.memoryjar.isolated;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -86,6 +87,7 @@ class IsolatedReadScenarioTest {
         properties.add("spring.jpa.properties.hibernate.session.events.log", () -> false);
     }
 
+    // s3, presigner, rekognition, ses, cloudflare 호출 없이 처리가 끝나는지 확인한다.
     @Test void dedicatedFixtureAndRealReadScenarioAreLocalOnly() throws Exception {
         // 파일이나 데이터 생성 전에 실제 JDBC 목적지를 대조한다. 운영 주소가 섞이면 즉시 실패한다.
         try (var connection = dataSource.getConnection()) {

@@ -1,3 +1,4 @@
+// 외부 파일 작업과 분리해 업로드 상태 변경을 짧은 트랜잭션에서 처리한다.
 package shop.esjh.memoryjar.service.file;
 
 import org.springframework.http.HttpStatus;
@@ -129,6 +130,7 @@ public class FileUploadTransactionService {
         return receiptIfCompleted(upload);
     }
 
+    // 완료된 요청을 다시 받으면 기존 등록 결과를 반환한다.
     private FileCompleteResponse receiptIfCompleted(FileUpload upload) {
         if (upload.getStatus() != FileUploadStatus.COMPLETED && upload.getStatus() != FileUploadStatus.CONSUMED) return null;
         return new FileCompleteResponse(

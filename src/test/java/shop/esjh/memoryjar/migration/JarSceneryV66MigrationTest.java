@@ -1,3 +1,4 @@
+// JarSceneryV66 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.flywaydb.core.Flyway;
@@ -19,6 +20,7 @@ class JarSceneryV66MigrationTest {
     static final MariaDBContainer<?> database = new MariaDBContainer<>("mariadb:10.11")
             .withDatabaseName("jar_scenery_v66").withUsername("test").withPassword("test");
 
+    // 기존 저금통을 보존하면서 새 배경을 모두 선택할 수 있다.
     @Test
     void keepsExistingJarsAndAcceptsAllSceneryChoices() throws SQLException {
         migrate("65");

@@ -1,3 +1,4 @@
+// 쪽지 변경을 알리는 실시간 이벤트 결과를 클라이언트에 전달한다.
 package shop.esjh.memoryjar.dto.note.response;
 
 import shop.esjh.memoryjar.enums.note.NoteRealtimeEventType;

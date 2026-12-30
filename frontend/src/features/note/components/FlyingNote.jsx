@@ -1,3 +1,4 @@
+// 작성한 쪽지가 저금통으로 이동하는 모습을 보여 준다.
 import { createPortal } from "react-dom";
 import MemoryDrawNoteIcon from "../../../components/icons/MemoryDrawNoteIcon";
 import { NOTE_FLIGHT_DURATION, NOTE_FLIGHT_HEIGHT, NOTE_FLIGHT_WIDTH } from "../../jarDetail/utils/noteFlightGeometry.mjs";

@@ -1,3 +1,4 @@
+// RetentionV75 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import java.io.IOException;
@@ -21,6 +22,7 @@ class RetentionV75MigrationTest {
     @Container
     static final MariaDBContainer<?> database = new MariaDBContainer<>("mariadb:10.11");
 
+    // old.info() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void previousReleaseCanRestartAfterUpgradeAndNewReleaseCanReturn(@TempDir Path previous) throws IOException {
         // target(74)만 지정하면 V75 파일도 볼 수 있으므로 실제 구버전처럼 파일 자체를 분리한다.

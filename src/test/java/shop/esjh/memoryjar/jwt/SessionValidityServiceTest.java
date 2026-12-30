@@ -1,3 +1,4 @@
+// SessionValidityService의 동작을 확인한다.
 package shop.esjh.memoryjar.jwt;
 
 import java.util.Optional;

@@ -1,9 +1,11 @@
+// 기차 여행의 이동음과 도착 효과음을 준비하고 재생을 제어한다.
 /** 출발할 때만 음원을 읽고, 같은 여행에서 일시정지 후 다시 사용할 수 있도록 보관한다. */
 export function createJarOpeningAudio(Context = globalThis.AudioContext || globalThis.webkitAudioContext) {
   let context, disposed = false;
   const voices = new Set();
   let buffer, loading, layers, controller, arrived = false;
 
+  // 기차 이동에 사용할 소리를 불러온다.
   async function loadRide() {
     controller = new AbortController();
     try {
@@ -32,6 +34,7 @@ export function createJarOpeningAudio(Context = globalThis.AudioContext || globa
     return { voice, gain: gain.gain };
   }
 
+  // 기차 소리의 크기가 갑자기 바뀌지 않게 조절한다.
   function fadeRide() {
     if (!layers) return;
     const at = context.currentTime;
@@ -62,11 +65,13 @@ export function createJarOpeningAudio(Context = globalThis.AudioContext || globa
     layers[1].gain.setTargetAtTime(.55 * speed, at, .1);
     weights.forEach((weight, i) => layers[i + 2].gain.setTargetAtTime(.7 * weight, at, .12));
   }
+  // 재생 중인 개봉 효과음을 멈춘다.
   function stop() {
     layers = null;
     for (const voice of voices) { try { voice.stop(); } catch { /* 이미 끝난 음원도 안전하게 정리한다. */ } }
     voices.clear();
   }
+  // 효과음을 재생할 오디오 자원을 준비한다.
   function prepare() {
     if (disposed || !Context) return;
     try { context ||= new Context(); if (context.state === "suspended") context.resume()?.catch(() => {}); } catch { /* 오디오 미지원은 연출을 막지 않는다. */ }
@@ -90,6 +95,7 @@ export function createJarOpeningAudio(Context = globalThis.AudioContext || globa
 
   return {
     prepare, sync,
+    // 현재 개봉 단계에 맞는 소리를 재생한다.
     play(cue, season) {
       if (disposed || !Context) return;
       try {
@@ -119,6 +125,7 @@ export function createJarOpeningAudio(Context = globalThis.AudioContext || globa
       } catch { /* 브라우저에서 소리를 차단해도 화면은 계속 재생한다. */ }
     },
     stop,
+    // 개봉 화면에서 사용한 오디오 연결을 정리한다.
     close() {
       disposed = true; controller?.abort(); stop();
       try { context?.close()?.catch(() => {}); } catch { /* 브라우저가 먼저 닫은 경우는 무시한다. */ }

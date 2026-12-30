@@ -1,3 +1,4 @@
+// AiPromptCatalog의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.DisplayName;
@@ -33,6 +34,7 @@ class AiPromptCatalogTest {
                 .doesNotContain("ONE cohesive character", "Center the entire character");
     }
 
+    // definition.promptVersion() 결과가 기대값과 일치하는지 확인한다.
     @ParameterizedTest
     @CsvSource({
             "SHIN_CHAN,Crayon Shin-chan,Shinnosuke",

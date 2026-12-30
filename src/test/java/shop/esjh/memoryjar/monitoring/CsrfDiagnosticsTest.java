@@ -1,3 +1,4 @@
+// CSRF 검증 진단 동작을 확인한다.
 package shop.esjh.memoryjar.monitoring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -31,6 +32,7 @@ class CsrfDiagnosticsTest {
 
     @AfterEach void clearSecurityContext() { SecurityContextHolder.clearContext(); }
 
+    // CSRF 진단을 끄면 요청 정보와 가비지 컬렉션 수치도 수집하지 않는다.
     @Test void disabledCsrfDoesNotCollectOrReadGc() throws Exception {
         var disabled = new LoginDiagnostics(false, () -> { throw new AssertionError("must not sample GC"); });
         new LoginDiagnosticsFilter(disabled).doFilter(new MockHttpServletRequest("GET", "/api/v1/csrf"),
@@ -38,6 +40,7 @@ class CsrfDiagnosticsTest {
         assertThat(disabled.snapshot().recent()).isEmpty();
     }
 
+    // tokens.validate 호출 없이 처리가 끝나는지 확인한다.
     @Test void authenticatedCsrfSeparatesStagesWithoutRecordingTokensOrUserData() throws Exception {
         validToken();
         when(users.findSessionVersionById(1L)).thenReturn(Optional.of(0L));
@@ -63,6 +66,7 @@ class CsrfDiagnosticsTest {
         assertThat(json).doesNotContain("private-access-token", "private-csrf-token", "private@example.invalid");
     }
 
+    // tokens, users 호출 없이 처리가 끝나는지 확인한다.
     @Test void anonymousCsrfDoesNotIntroduceJwtOrDatabaseCalls() throws Exception {
         execute(false);
         assertThat(diagnostics.snapshot().recent().get(0).stages())
@@ -70,6 +74,7 @@ class CsrfDiagnosticsTest {
         verifyNoInteractions(tokens, users);
     }
 
+    // users 호출 없이 처리가 끝나는지 확인한다.
     @Test void invalidAndRevokedTokensDoNotBecomeAuthenticatedForPublicCsrf() throws Exception {
         when(tokens.parseValidatedClaims("private-access-token")).thenReturn(Optional.empty());
         execute(true);
@@ -85,6 +90,7 @@ class CsrfDiagnosticsTest {
         });
     }
 
+    // failed.responseStatus() 결과가 기대값과 일치하는지 확인한다.
     @Test void repositoryFailureIsPreservedAndCannotContaminateNextRequest() throws Exception {
         validToken();
         var failure = new IllegalStateException("private-database-error");
@@ -99,6 +105,7 @@ class CsrfDiagnosticsTest {
         assertThat(new ObjectMapper().writeValueAsString(diagnostics.snapshot())).doesNotContain("private-database-error");
     }
 
+    // 컨텍스트 경로를 고려해 CSRF 조회와 로그인 요청만 기록한다.
     @Test void onlyExactGetCsrfAndPostLoginRoutesAreRecordedIncludingContextPath() throws Exception {
         for (var request : java.util.List.of(new MockHttpServletRequest("POST", "/api/v1/csrf"),
                 new MockHttpServletRequest("GET", "/api/v1/csrf/extra"),

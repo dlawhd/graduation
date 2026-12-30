@@ -1,3 +1,4 @@
+// 응답 원문을 남기지 않고 이미지 생성 실패의 단서를 추린다.
 package shop.esjh.memoryjar.service.ai;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -66,6 +67,7 @@ final class CloudflareAiErrorDiagnostics {
         return Set.of(aiErrorPrefix ? ReasonSignal.AI_ERROR_UNRECOGNIZED : ReasonSignal.MESSAGE_UNRECOGNIZED);
     }
 
+    // 오류 응답의 구조를 구분한다.
     private static Shape shape(JsonNode value) {
         if (value == null || value.isMissingNode()) return Shape.ABSENT;
         if (value.isNull()) return Shape.NULL;
@@ -77,12 +79,14 @@ final class CloudflareAiErrorDiagnostics {
         return Shape.OTHER;
     }
 
+    // 제공자가 보낸 성공 표시를 해석한다.
     private static String successState(JsonNode envelope) {
         JsonNode value = envelope == null ? null : envelope.path("success");
         if (value != null && value.isBoolean()) return value.booleanValue() ? "TRUE" : "FALSE";
         return shape(value).name();
     }
 
+    // 오류 설명이 알려진 원인으로 시작하는지 검사한다.
     private static boolean startsWithReason(String message, String reason) {
         if (!message.startsWith(reason)) return false;
         if (message.length() == reason.length()) return true;
@@ -90,11 +94,14 @@ final class CloudflareAiErrorDiagnostics {
         return Character.isWhitespace(next) || next == '.' || next == ':' || next == '(';
     }
 
+    // 오류 응답 본문의 상태를 나타낸다.
     enum BodyState { JSON, EMPTY, NON_JSON, TOO_LARGE }
+    // 이미지 생성 실패 사유를 판별할 단서를 나타낸다.
     enum ReasonSignal {
         INPUT_PROMPT_POLICY, INPUT_IMAGE_POLICY, OUTPUT_IMAGE_POLICY, OUTPUT_IMAGE_FLAGGED, MODEL_INPUT_INVALID,
         MESSAGE_ABSENT, MESSAGE_NOT_TEXT, MESSAGE_EMPTY, MESSAGE_TOO_LONG,
         AI_ERROR_UNRECOGNIZED, MESSAGE_UNRECOGNIZED
     }
+    // 제공자 오류 응답의 구조를 나타낸다.
     private enum Shape { ABSENT, NULL, OBJECT, ARRAY, TEXT, BOOLEAN, NUMBER, OTHER }
 }

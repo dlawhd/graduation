@@ -1,3 +1,4 @@
+// 쪽지 목록에 표시할 한 장의 요약 정보를 담는다.
 package shop.esjh.memoryjar.dto.note.response;
 
 import shop.esjh.memoryjar.enums.note.NoteReactionEmoji;

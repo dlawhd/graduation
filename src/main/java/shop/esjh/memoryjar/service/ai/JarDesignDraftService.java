@@ -1,3 +1,4 @@
+// 완성 전의 저금통 디자인을 저장하고 본인의 만료되지 않은 작업을 이어가게 한다.
 package shop.esjh.memoryjar.service.ai;
 
 import lombok.RequiredArgsConstructor;
@@ -225,10 +226,12 @@ public class JarDesignDraftService {
         return draft;
     }
 
+    // 작업을 이어갈 수 있도록 초안 만료 시각을 연장한다.
     private void extendExpiration(JarDesignDraft draft) {
         draft.extendExpiration(LocalDateTime.now(KST).plusDays(properties.getExpiresAfterDays()));
     }
 
+    // 이미지를 사용할 수 있는 초안인지 검사한다.
     private void requireImageDraft(JarDesignDraft draft) {
         if (draft.getSelectedDesignType() == JarDraftDesignType.BODY_ONLY) {
             throw new ApiException(AiDraftErrorCode.DRAFT_IMAGE_ACTION_UNAVAILABLE);

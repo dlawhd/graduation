@@ -1,3 +1,4 @@
+// 현재 로그인한 계정의 알림 목록과 읽음 상태를 관리한다.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRequestGate } from "../../api/useRequestGate";
 import { getNotifications, getUnreadCount, readSupportInquiryNotifications, readJarTargetNotifications } from "../../api/notificationApi";
@@ -85,12 +86,14 @@ export function useHeaderNotifications(me, userId) {
     [me, notificationRequests]
   );
 
+  // 이전 알림 조회가 뒤늦게 화면을 바꾸지 못하게 한다.
   const invalidateNotificationReads = useCallback(() => {
     notificationRequests.begin("count");
     notificationRequests.begin("list");
     setNotificationsLoading(false);
   }, [notificationRequests]);
 
+  // 문의 열람을 관련 알림 상태에 반영한다.
   const handleSupportInquiryViewed = useCallback(async (inquiryId, operator, throughId) => {
     const isCurrent = notificationRequests.captureScope();
     try {
@@ -105,6 +108,7 @@ export function useHeaderNotifications(me, userId) {
     }
   }, [notificationRequests, invalidateNotificationReads, loadUnreadCount, loadNotifications]);
 
+  // 저금통의 항목을 열면 해당 알림을 갱신한다.
   const handleJarTargetViewed = useCallback(async (jarId, noteId = 0, commentIds = []) => {
     const isCurrent = notificationRequests.captureScope();
     try {

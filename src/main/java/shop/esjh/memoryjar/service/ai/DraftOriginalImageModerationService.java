@@ -1,3 +1,4 @@
+// 사용자가 올린 원본을 이미지 생성에 사용할 수 있는지 검사한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.slf4j.Logger;
@@ -59,6 +60,7 @@ public class DraftOriginalImageModerationService {
         }
     }
 
+    // AWS 예외에서 진단용 오류 코드를 꺼낸다.
     private String awsErrorCode(RekognitionException exception) {
         return exception.awsErrorDetails() == null || exception.awsErrorDetails().errorCode() == null
                 ? "unknown" : exception.awsErrorDetails().errorCode();

@@ -32,6 +32,7 @@ class TrialTest(unittest.TestCase):
             self.assertEqual(obj.value(),60)
         self.case(check)
 
+    # RuntimeError 예외를 던지는지 확인한다.
     def test_timer_failure_never_changes_policy(self):
         def check(obj,path,calls):
             obj.run=lambda _: (_ for _ in ()).throw(RuntimeError('MOCK_TIMER_FAILED'))
@@ -39,6 +40,7 @@ class TrialTest(unittest.TestCase):
             self.assertEqual(obj.value(),60)
         self.case(check)
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_inactive_timer_and_existing_unit_never_change_policy(self):
         for existing in (False,True):
             def check(obj,path,calls):
@@ -51,6 +53,7 @@ class TrialTest(unittest.TestCase):
                 self.assertEqual(obj.value(),60)
             self.case(check)
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_change_between_timer_and_apply_is_not_overwritten(self):
         def check(obj,path,calls):
             def run(args):
@@ -64,6 +67,7 @@ class TrialTest(unittest.TestCase):
             self.assertEqual(obj.value(),20)
         self.case(check)
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_other_original_and_other_restore_value_refused(self):
         def check(obj,path,calls):
             path.write_text('20\n')
@@ -82,6 +86,7 @@ class TrialTest(unittest.TestCase):
                 exec(compile(source,'<rollback-test>','exec'),{})
                 self.assertEqual(int(path.read_text()),expected)
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_only_explicit_values_and_unit_allowed(self):
         for pair in ((60,0),(10,60),(30,10)):
             with self.assertRaises(ValueError):trial.rollback_source(*pair)

@@ -1,3 +1,4 @@
+// PasswordEncoderConfig의 동작을 확인한다.
 package shop.esjh.memoryjar.config;
 
 import org.junit.jupiter.api.DisplayName;

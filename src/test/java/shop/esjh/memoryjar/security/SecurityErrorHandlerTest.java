@@ -1,3 +1,4 @@
+// SecurityErrorHandler의 동작과 예외 처리를 확인한다.
 package shop.esjh.memoryjar.security;
 
 import shop.esjh.memoryjar.jwt.JwtTokenProvider;

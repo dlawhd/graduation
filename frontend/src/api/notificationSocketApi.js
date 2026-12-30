@@ -1,3 +1,4 @@
+// 현재 회원에게 온 알림을 실시간으로 구독한다.
 /*
  * notificationSocketApi.js 역할
  *
@@ -13,6 +14,7 @@ export function subscribeNotificationSocket({
     destination:
       `/topic/users/${userId}/notifications`,
 
+    // 구독한 채널에서 받은 메시지를 화면에 전달한다.
     onMessage: (message) => {
       try {
         const notification = JSON.parse(

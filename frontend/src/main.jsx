@@ -1,3 +1,4 @@
+// 브라우저의 루트 요소에 React 앱을 연결한다.
 import RecoveryBoundary from "./components/RecoveryBoundary";
 import React from "react";
 import ReactDOM from "react-dom/client";

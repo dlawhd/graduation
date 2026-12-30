@@ -1,3 +1,4 @@
+// 조회 시험 지표 요약 동작을 확인한다.
 // 혼합된 새 진단과 구버전 자료를 외부 요청 없이 읽어 로그인/CSRF를 혼동하지 않는지 검사한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';

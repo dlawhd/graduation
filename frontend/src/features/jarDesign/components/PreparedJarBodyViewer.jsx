@@ -1,3 +1,4 @@
+// 준비된 저금통 외형의 미리보기를 표시한다.
 import { preparePlush } from "../pig/pigArtwork.mjs";
 import { useEffect, useRef, useState } from "react";
 import CustomJarBodyViewer from "./CustomJarBodyViewer";

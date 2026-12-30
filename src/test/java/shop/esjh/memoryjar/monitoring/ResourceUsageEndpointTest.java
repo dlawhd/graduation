@@ -1,3 +1,4 @@
+// ResourceUsageEndpoint의 동작을 확인한다.
 package shop.esjh.memoryjar.monitoring;
 
 import com.zaxxer.hikari.HikariDataSource;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.*;
 
 /** 실제 DB 연결을 만들지 않고 수치와 미측정 상태를 정확하게 반환하는지 검사한다. */
 class ResourceUsageEndpointTest {
+    // source.getConnection 호출 없이 처리가 끝나는지 확인한다.
     @Test void readsHeapAndPoolWithoutBorrowingConnection() throws Exception {
         var memory = mock(MemoryMXBean.class);
         when(memory.getHeapMemoryUsage()).thenReturn(new MemoryUsage(-1, 128, 256, 512));
@@ -36,6 +38,7 @@ class ResourceUsageEndpointTest {
         verify(source, never()).getConnection();
     }
 
+    // result.measurable() 결과가 기대값과 일치하는지 확인한다.
     @Test void uninitializedPoolAndUnknownHeapAreNotZeroUsage() {
         var memory = mock(MemoryMXBean.class);
         when(memory.getHeapMemoryUsage()).thenReturn(new MemoryUsage(-1, 128, 256, -1));
@@ -48,6 +51,7 @@ class ResourceUsageEndpointTest {
         assertThat(result.pools().get(0).initialized()).isFalse();
     }
 
+    // source 호출 없이 처리가 끝나는지 확인한다.
     @Test void unsupportedOrMissingDatasourceIsNotReportedAsHealthy() throws Exception {
         var memory = mock(MemoryMXBean.class);
         when(memory.getHeapMemoryUsage()).thenReturn(new MemoryUsage(-1, 128, 256, 512));

@@ -1,3 +1,4 @@
+// 이전에 뽑은 추억 목록을 화면에 전달한다.
 package shop.esjh.memoryjar.dto.dailydraw.response;
 
 import java.util.List;

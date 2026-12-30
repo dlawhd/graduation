@@ -1,3 +1,4 @@
+// 외부 API/로그인/유료 이미지 생성 없이 실제 3D 컴포넌트를 확인하는 개발 전용 화면이다.
 import React, {useState,useEffect} from "react";
 import {createRoot} from "react-dom/client";
 import "../src/index.css";

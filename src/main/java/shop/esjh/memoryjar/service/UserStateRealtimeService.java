@@ -1,3 +1,4 @@
+// 로그인한 본인에게 화면 재조회 신호만 보낸다.
 package shop.esjh.memoryjar.service;
 
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,7 @@ public class UserStateRealtimeService {
         }
     }
 
+    // 새 저금통이 생겼음을 알려 참여 목록을 갱신하게 한다.
     public void jarCreated(Long jarId, Long ownerId) {
         send(List.of(ownerId), new StateEvent("JAR_LIST_CHANGED", jarId, null));
     }

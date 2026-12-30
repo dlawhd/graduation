@@ -1,3 +1,4 @@
+// 실제 채팅 모달을 API 대역과 함께 검증한다.
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../src/index.css";

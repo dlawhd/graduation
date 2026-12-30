@@ -1,3 +1,4 @@
+// 로그인 갱신 토큰과 만료 정보 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository;
 
 import jakarta.persistence.LockModeType;
@@ -25,6 +26,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     int revokeSession(@Param("userId") Long userId, @Param("sessionId") String sessionId,
                       @Param("now") LocalDateTime now);
 
+    // 갱신 토큰 원문 대신 해시로 발급 대상 회원 번호를 찾는다.
     @Query("select t.user.id from RefreshToken t where t.tokenHash = :tokenHash")
     Optional<Long> findOwnerIdByTokenHash(@Param("tokenHash") String tokenHash);
 

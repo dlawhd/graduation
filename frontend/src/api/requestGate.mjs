@@ -12,6 +12,7 @@ export function createRequestGate() {
       const startedActive = active;
       return () => startedActive && active && epoch === startedEpoch;
     },
+    // 새 요청을 등록하고 나중에 결과를 반영해도 되는지 확인할 기준을 만든다.
     begin(lane = "default") {
       const version = (lanes.get(lane) || 0) + 1;
       lanes.set(lane, version);

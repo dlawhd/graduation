@@ -1,3 +1,4 @@
+// 확정한 저금통 디자인 정보를 관리한다.
 package shop.esjh.memoryjar.entity.ai;
 
 import jakarta.persistence.Column;

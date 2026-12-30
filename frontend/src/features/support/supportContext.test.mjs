@@ -1,3 +1,4 @@
+// 문의가 시작된 화면 정보 동작을 확인한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {supportTitle, supportContextFromLocation, supportContextFromSearch, supportNewUrl, recordSupportFailure, clearSupportFailure, SUPPORT_CATEGORIES} from './supportContext.mjs';

@@ -1,3 +1,4 @@
+// 저금통을 완성한 뒤 사용할 이미지의 저장 경로를 만든다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.springframework.stereotype.Component;
@@ -16,6 +17,7 @@ public class JarDesignFinalS3KeyFactory {
         return "jar-designs/finals/" + ownerId + "/" + draftId + "/" + UUID.randomUUID() + ".png";
     }
 
+    // 최종 디자인 경로에 쓸 번호가 양수인지 확인한다.
     private boolean isPositive(Long value) {
         return value != null && value > 0;
     }

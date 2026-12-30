@@ -1,3 +1,4 @@
+// 저금통이 열렸다는 소식을 구독 중인 화면에 전달한다.
 package shop.esjh.memoryjar.service.jar;
 
 import shop.esjh.memoryjar.service.BestEffortDelivery;

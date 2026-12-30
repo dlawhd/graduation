@@ -1,3 +1,4 @@
+// 상세 화면의 저금통 정보를 불러오고 변경 사항을 반영한다.
 import { isTemporaryOpenFailure } from "./useJarOpenCheck";
 import { useRequestGate } from "../../../api/useRequestGate";
 import { useCallback, useEffect, useState } from "react";

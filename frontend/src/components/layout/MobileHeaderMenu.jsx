@@ -1,3 +1,4 @@
+// 작은 화면에서 계정과 주요 기능을 찾을 수 있는 메뉴를 표시한다.
 /*
  * MobileHeaderMenu 역할
  *
@@ -64,6 +65,7 @@ export default function MobileHeaderMenu({
     // 메뉴가 열려 있는 동안 뒤쪽 화면 스크롤을 막는다.
     document.body.style.overflow = "hidden";
 
+    // Esc 키를 누르면 열린 메뉴를 닫는다.
     function handleEscape(event) {
       if (event.key === "Escape") {
         onClose();

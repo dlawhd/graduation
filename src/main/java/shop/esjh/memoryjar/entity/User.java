@@ -1,3 +1,4 @@
+// 회원의 계정 및 프로필 정보를 관리한다.
 package shop.esjh.memoryjar.entity;
 
 import jakarta.persistence.*;

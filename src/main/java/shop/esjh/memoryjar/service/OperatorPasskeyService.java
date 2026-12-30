@@ -1,3 +1,4 @@
+// 운영자 패스키 등록과 추가 인증을 진행하고 브라우저 응답을 검증한다.
 package shop.esjh.memoryjar.service;
 
 import com.yubico.webauthn.*;
@@ -39,6 +40,7 @@ public class OperatorPasskeyService {
     private final long setupUserId;
     private final String setupHash;
 
+    // 잘못된 초기값이 그대로 사용되지 않도록 생성 시점에 검사한다.
     public OperatorPasskeyService(OperatorPasskeyRepository credentials, SupportProperties support, UserRepository users,
                                   RefreshTokenService refresh, @Value("${app.frontend-url}") String frontend,
                                   @Value("${app.operator-passkey.setup-user-id:0}") long setupUserId,
@@ -61,6 +63,7 @@ public class OperatorPasskeyService {
                 .credentialRepository(credentials).origins(Set.of(origin)).build();
     }
 
+    // 현재 사용자에게 운영자 추가 인증이 필요한지 판단한다.
     public boolean isRequired(long userId) { return support.getOperatorUserIds().contains(userId); }
 
     /** Spring의 OAuth 로그인 결과와 패스키 완료를 분리하고 이 브라우저 세션에만 확인을 연결한다. */
@@ -70,6 +73,7 @@ public class OperatorPasskeyService {
                         new AtomicReference<>(), new AtomicBoolean()));
     }
 
+    // 아직 인증 수단을 등록해야 하는지 확인한다.
     public boolean requiresEnrollment(HttpServletRequest request) {
         return !credentials.exists(pending(request).userId());
     }
@@ -136,6 +140,7 @@ public class OperatorPasskeyService {
         }
     }
 
+    // 진행 중인 인증 요청을 확인한다.
     private Pending pending(HttpServletRequest request) {
         var session = request.getSession(false);
         if (session != null && session.getAttribute(KEY) instanceof Pending p
@@ -143,6 +148,7 @@ public class OperatorPasskeyService {
         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "구글 로그인부터 다시 시작해 주세요.");
     }
 
+    // 현재 조건에서 최초 등록을 허용할지 판단한다.
     private boolean setupAllowed(long userId, String code) {
         return userId == setupUserId && setupHash.matches("[a-f0-9]{64}") && code != null
                 && code.matches("[A-Za-z0-9_-]{43}")
@@ -150,12 +156,16 @@ public class OperatorPasskeyService {
                 TokenCrypto.sha256Hex(code).getBytes(StandardCharsets.US_ASCII));
     }
 
+    // 인증 거절에 사용할 오류를 구성한다.
     private static ResponseStatusException rejected() {
         return new ResponseStatusException(HttpStatus.FORBIDDEN, "패스키를 확인하지 못했어요. 다시 시도해 주세요.");
     }
 
+    // 패스키 응답을 검증할 일회성 인증 정보를 나타낸다.
     private record Challenge(Object options, Instant expiresAt) {}
+    // 아직 끝나지 않은 인증 단계를 나타낸다.
     private record Pending(long userId, long version, Instant expiresAt, AtomicReference<Challenge> challenge,
                            AtomicBoolean used) {}
+    // 검증에 성공한 인증 정보를 나타낸다.
     public record Verified(User user, String refreshToken) {}
 }

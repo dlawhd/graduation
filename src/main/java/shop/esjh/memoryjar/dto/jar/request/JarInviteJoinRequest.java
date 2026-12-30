@@ -1,3 +1,4 @@
+// 초대코드로 저금통 참여 요청에 필요한 입력값을 담는다.
 package shop.esjh.memoryjar.dto.jar.request;
 
 import jakarta.validation.constraints.NotBlank;

@@ -1,3 +1,4 @@
+// DraftOriginalImageValidator의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ class DraftOriginalImageValidatorTest {
 
     private final DraftOriginalImageValidator validator = new DraftOriginalImageValidator(properties());
 
+    // landscape.contentFrame() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void contentFrameExcludesOnlyNormalizationPadding() throws Exception {
         var landscape = validator.normalizeWithContentFrame(imageBytes("png", 800, 400));
@@ -36,6 +38,7 @@ class DraftOriginalImageValidatorTest {
         assertThat(decode(portrait.pngBytes()).getWidth()).isEqualTo(480);
     }
 
+    // normalized.getWidth() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void normalize_keepsCanvasPngAs480By480Png() throws Exception {
         BufferedImage normalized = decode(validator.normalize(imageBytes("png", 480, 480)));
@@ -58,6 +61,7 @@ class DraftOriginalImageValidatorTest {
         assertThat(decode(original.moderationPngBytes()).getRGB(10, 10)).isEqualTo(0xffffffff);
     }
 
+    // normalized.getWidth() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void normalize_acceptsJpegAndCentersItOnWhiteCanvas() throws Exception {
         BufferedImage source = new BufferedImage(400, 200, BufferedImage.TYPE_INT_RGB);
@@ -75,6 +79,7 @@ class DraftOriginalImageValidatorTest {
         assertThat(normalized.getRGB(240, 0) & 0x00FFFFFF).isEqualTo(0x00FFFFFF);
     }
 
+    // DRAFT_SOURCE_IMAGE_INVALID 상태를 다루는 경로를 확인한다.
     @Test
     void normalize_rejectsUnsupportedOrAnimatedFormat() throws Exception {
         assertThatThrownBy(() -> validator.normalize(imageBytes("gif", 480, 480)))
@@ -83,6 +88,7 @@ class DraftOriginalImageValidatorTest {
                 .isEqualTo(AiDraftErrorCode.DRAFT_SOURCE_IMAGE_INVALID);
     }
 
+    // DRAFT_SOURCE_IMAGE_INVALID 상태를 다루는 경로를 확인한다.
     @Test
     void normalize_rejectsExcessiveSourceDimensionBeforeFullDecode() throws Exception {
         assertThatThrownBy(() -> validator.normalize(imageBytes("png", 4097, 1)))
@@ -107,6 +113,7 @@ class DraftOriginalImageValidatorTest {
         assertThat(normalized.getRGB(240, 0) & 0x00FF0000).isGreaterThan(0x00CC0000);
     }
 
+    // readers.hasNext() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void webpImageReader_isRegisteredForServerSideByteValidation() {
         Iterator<ImageReader> readers = ImageIO.getImageReadersByFormatName("webp");
@@ -114,6 +121,7 @@ class DraftOriginalImageValidatorTest {
         assertThat(readers.hasNext()).isTrue();
     }
 
+    // normalized.getWidth() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void normalize_acceptsActualWebpBytesAndConvertsThemToPng() throws Exception {
         // 정적 1×1 WebP fixture: 확장자나 Content-Type이 아니라 실제 WebP 디코더 경로를 검증한다.

@@ -1,3 +1,4 @@
+// 인증 실패와 권한 부족을 API 오류 응답으로 바꾼다.
 package shop.esjh.memoryjar.security;
 
 import shop.esjh.memoryjar.dto.response.ErrorEnvelope;

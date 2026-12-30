@@ -1,3 +1,4 @@
+// 저금통보다 앞에 보이는 낙엽과 물방울 등의 풍경 요소를 그린다.
 
 /** 창틀 앞의 물방울, 낙엽, 나비처럼 그림과 별개로 움직이는 부분만 그린다. */
 export function drawSceneryForeground(id, ctx, frame, time, backdrop) {
@@ -7,10 +8,12 @@ export function drawSceneryForeground(id, ctx, frame, time, backdrop) {
   if (id === "RAINY_ALLEY") drawAlleyDrip(ctx, frame, time);
 }
 
+// 풍경의 기준점을 화면 위치로 변환한다.
 function locate(frame, x, y) {
   return [x * frame.imageWidth - frame.offsetX, y * frame.imageHeight - frame.offsetY];
 }
 
+// 가을 풍경에 단풍잎을 그린다.
 function drawMapleLeaf(ctx, frame, time) {
   const age = (time + 1.8) % 13.0;
   if (age > 8.0) return;
@@ -43,6 +46,7 @@ function drawMapleLeaf(ctx, frame, time) {
   ctx.restore();
 }
 
+// 풍경 앞쪽에 나비를 그린다.
 function drawButterfly(ctx, frame, time) {
   const age = (time + .65) % 16;
   if (age > 6.0) return;
@@ -86,6 +90,7 @@ const DROPS = [
   { x:.882, start:.255, end:.363, phase:3.5, interval:7.8 },
 ];
 
+// 창문 위에 보이는 효과를 그린다.
 function drawGlass(ctx, frame, time, backdrop) {
   for (const drop of DROPS) {
     const age = ((time + drop.phase) % drop.interval) / drop.interval;
@@ -117,6 +122,7 @@ function drawGlass(ctx, frame, time, backdrop) {
   }
 }
 
+// 창문을 따라 움직이는 물방울을 표현한다.
 function glassDrop(ctx, frame, backdrop, x, y, radius, stretch) {
   const [px,py] = locate(frame,x,y);
   ctx.save();
@@ -137,6 +143,7 @@ function glassDrop(ctx, frame, backdrop, x, y, radius, stretch) {
   ctx.restore();
 }
 
+// 골목 풍경에 떨어지는 물방울을 그린다.
 function drawAlleyDrip(ctx, frame, time) {
   const age = (time % 4.7) / 4.7;
   if (age < .79) return;

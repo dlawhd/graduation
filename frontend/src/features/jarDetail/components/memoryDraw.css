@@ -1,3 +1,4 @@
+/* 추억 뽑기와 기록 목록을 화면 크기에 맞춰 배치한다. */
 .memory-paper {
   --paper: #fff6e8;
   position: relative;
@@ -112,6 +113,7 @@
   box-shadow: 0 3px 12px #74491c24;
   transform: translateY(-55%) scale(1.25);
 }
+/* 사용자가 움직임을 제한하지 않은 경우에만 이 효과를 적용한다. */
 @media (prefers-reduced-motion: no-preference) {
   .memory-paper { animation: paper-arrive .32s ease-out; }
   .draw-letter:not([data-state="empty"]) i { animation-name: letter-star; animation-duration: 2.2s; animation-iteration-count: infinite; }
@@ -244,6 +246,7 @@
 .draw-byline { color: #646b62; font-size: 14px; }
 .draw-byline svg { display: inline; vertical-align: text-bottom; margin-right: 4px; width: 16px; height: 17px; }
 .draw-preview .draw-actions { margin-top: 12px; }
+/* 세로 공간이 부족할 때에도 조작 영역을 볼 수 있도록 배치를 조정한다. */
 @media (max-width: 800px), (max-height: 510px) {
   .memory-draw-dialog:has(.is-book) { padding: 10px; }
   .memory-paper.is-book { width: min(100%, 33rem); max-height: calc(100dvh - 20px); }

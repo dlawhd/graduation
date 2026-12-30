@@ -1,3 +1,4 @@
+// 운영 문의함의 읽음 상태, 필터와 목록 조회를 관리한다.
 import { useEffect, useRef, useState } from "react";
 import { getSupportInquiries, getSupportPermissions, supportError } from "../../api/supportApi";
 import { useRequestGate } from "../../api/useRequestGate";
@@ -24,6 +25,7 @@ export function useOperatorSupportInbox({ userId, checkingAuth }) {
   const gate = useRequestGate(scope);
   const allowed = canViewSupportInquiries(true, userId, permission);
 
+  // 조회 대상이 바뀌거나 화면을 닫으면 이전 요청을 취소한다.
   useEffect(() => {
     if (!userId || checkingAuth) return;
     const controller = new AbortController();
@@ -36,6 +38,7 @@ export function useOperatorSupportInbox({ userId, checkingAuth }) {
     return () => controller.abort();
   }, [userId, checkingAuth, permissionVersion]);
 
+  // 조회 대상이 바뀌거나 화면을 닫으면 이전 요청을 취소한다.
   useEffect(() => {
     if (!allowed || checkingAuth) return;
     const controller = new AbortController(), current = gate.begin("list");
@@ -76,6 +79,7 @@ export function useOperatorSupportInbox({ userId, checkingAuth }) {
     retryPermission: () => setPermissionVersion(value => value + 1),
     changeFilter(value, state = "") { setFilter(value); setStatus(state); setCursors([undefined]); setPage(0); },
     previous() { if (!refreshPending.current && page > 0) { refreshPending.current = true; setPage(value => value - 1); } },
+    // 운영 문의 목록의 다음 구간을 읽는다.
     next() {
       const cursor = snapshot?.scope === scope ? snapshot.data?.nextBefore : null;
       if (!cursor || refreshPending.current) return;

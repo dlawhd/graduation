@@ -1,3 +1,4 @@
+// 회원별 안내 진행 상태 조회 결과를 클라이언트에 전달한다.
 package shop.esjh.memoryjar.dto.onboarding.response;
 
 import java.util.List;

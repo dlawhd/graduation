@@ -1,3 +1,4 @@
+// 완성할 저금통의 모양을 검색하고 외형별 제작 단계로 연결한다.
 import { useId, useState } from "react";
 import { SELECTABLE_JAR_BODIES, getJarBody, filterJarBodies } from "../jarBodies.mjs";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -9,6 +10,7 @@ import JarBodyStage from "./JarBodyStage";
 import "../jarBodyPicker.css";
 
 const PAGE_SIZE = 6;
+// 기본 테마에서 선택할 수 있는 외형 목록을 만든다.
 const classicBodies = JAR_TEMPLATES.map(({ values, title, summary }) => ({
   id: values.theme, name: title, description: summary, preset: getVisualPreset(values.theme),
 }));
@@ -61,6 +63,7 @@ export default function JarBodyPicker({ classicTheme, value, onChange, onContinu
   const visible = bodies.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const imageUrl = bodyOnly ? "" : previewUrl;
 
+  // 고른 저금통 모양을 제작 설정에 반영한다.
   function choose(id) {
     if (!classicTheme) return onChange(id);
     const next = new URLSearchParams(params);
@@ -68,11 +71,13 @@ export default function JarBodyPicker({ classicTheme, value, onChange, onContinu
     setParams(next, { replace: true });
   }
 
+  // 클래식 테마는 정보 입력으로, 나머지 모양은 해당 디자인의 다음 단계로 이동한다.
   function start() {
     if (!classicTheme) return onContinue();
     navigate("/jars/new?mode=default&theme=" + selected.id);
   }
 
+  // 검색 조건에 맞는 저금통 모양을 찾는다.
   function search(text) {
     setQuery(text);
     setPage(text.trim() ? 0 : pageFor(all, selected.id));

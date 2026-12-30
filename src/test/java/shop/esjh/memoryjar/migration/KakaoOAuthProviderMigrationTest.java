@@ -1,3 +1,4 @@
+// KakaoOAuthProvider 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.flywaydb.core.Flyway;

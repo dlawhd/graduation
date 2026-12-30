@@ -1,3 +1,4 @@
+// Spring 서버·DB·외부 SDK를 시작하지 않고 표준 입력의 시험 비밀번호만 기존 설정으로 해시한다.
 package shop.esjh.memoryjar.isolated;
 
 import com.fasterxml.jackson.databind.ObjectMapper;

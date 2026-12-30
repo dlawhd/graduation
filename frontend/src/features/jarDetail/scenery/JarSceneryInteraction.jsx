@@ -1,3 +1,4 @@
+// 풍경 안에서 저금통을 조작하고 효과를 켜거나 끄는 입력을 처리한다.
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import kickFootImage from "./kick-foot.webp";
 import { playKickTerrain } from "./jarKickEffects";
@@ -21,7 +22,9 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
   const [moving, setMoving] = useState(false);
   const [status, setStatus] = useState("");
 
+  // resize 이벤트에 맞춰 화면 상태를 갱신한다.
   useEffect(() => {
+    // 진행 중인 효과를 중지한다.
     function stop() {
       pending.current?.abort();
     }
@@ -32,6 +35,7 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
     };
   }, [frontViewRequest]);
 
+  // 표시 영역의 크기가 바뀌면 화면 배치를 다시 맞춘다.
   useLayoutEffect(() => {
     const jar = shell.current;
     const stage = jar.closest(".jar-scenery-stage");
@@ -39,6 +43,7 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
     const element = menu.current;
     let frame;
 
+    // 풍경 위의 표시 위치를 맞춘다.
     function place() {
       const gap = 8;
       const scene = stage.getBoundingClientRect();
@@ -64,6 +69,7 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
       element.style.setProperty("--jar-functions-y", y + "px");
     }
 
+    // 다음 화면 갱신을 예약한다.
     function schedule() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(place);
@@ -80,6 +86,7 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
     };
   }, [controlsTarget]);
 
+  // 창이 열린 동안 키보드 초점을 관리한다.
   useEffect(() => {
     const menuElement = menu.current;
     // 뷰어에서 옮긴 버튼도 실제 메뉴 안에 있으므로 DOM에서 키보드와 포커스를 받는다.
@@ -89,6 +96,7 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
       setMenuOpen(false);
       trigger.current.focus({ preventScroll: true });
     }
+    // 초점이 메뉴를 벗어나면 메뉴를 닫는다.
     function closeOnBlur(event) {
       if (!menuElement.contains(event.relatedTarget)) setMenuOpen(false);
     }
@@ -100,6 +108,7 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
     };
   }, []);
 
+  // 저금통의 튀어 오르는 동작을 시작한다.
   async function kick() {
     if (pending.current) return;
     setMenuOpen(false);
@@ -121,6 +130,7 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
     const bareFoot = foot.current;
     const contactX = -direction * jar.width * .26;
     const footX = contactX - (direction === 1 ? bareFoot.offsetWidth * .92 : bareFoot.offsetWidth * .08);
+    // 현재 움직임에 맞는 발 위치를 계산한다.
     const footFrame = (distance, tilt, opacity) => ({
       translate: `${footX - direction * distance}px -50%`,
       rotate: `${direction * tilt}deg`,
@@ -132,6 +142,7 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
     setStatus("저금통을 찼어요. 잠시 뒤 제자리로 돌아와요.");
     bareFoot.style.setProperty("--kick-direction", direction);
     bareFoot.dataset.visible = "true";
+    // 선택한 효과를 재생한다.
     const play = (target, frames, timing) => {
       const animation = target.animate(frames, timing);
       animations.push(animation);

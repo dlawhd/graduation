@@ -1,3 +1,4 @@
+// 쪽지별 이모지 반응 요청을 받아 서비스에 전달하고 결과를 응답한다.
 package shop.esjh.memoryjar.controller.note;
 
 import shop.esjh.memoryjar.dto.note.request.NoteReactionCreateRequest;

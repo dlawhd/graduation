@@ -1,3 +1,4 @@
+// 실시간 상태 변경이나 탭 복귀가 발생하면 사용자 정보를 갱신한다.
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStompClient } from "./StompClientProvider";
 import { subscribeUserStateSocket } from "../api/userStateSocketApi";
@@ -15,6 +16,7 @@ export function useUserStateRefresh({ userId, scope, enabled = true, accepts, re
     latest.current = { userId, scope, enabled, connected, accepts, refresh, onEvent };
   });
 
+  // focus·visibilitychange 이벤트에 맞춰 화면 상태를 갱신한다.
   useEffect(() => {
     if (!userId || !enabled) return;
     let active = true;
@@ -24,6 +26,7 @@ export function useUserStateRefresh({ userId, scope, enabled = true, accepts, re
     queued.current = queue;
     const unsubscribe = subscribeUserStateSocket({
       subscribe, userId,
+      // 회원 정보 변경 알림을 받아 재조회를 요청한다.
       onChanged: event => {
         if (!current() || latest.current.accepts?.(event) === false) return;
         latest.current.onEvent?.(event);

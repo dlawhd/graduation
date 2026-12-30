@@ -1,3 +1,4 @@
+// 선택한 배경에 맞는 상세 화면의 색상과 스타일을 제공한다.
 import SandIcon from "../../../components/icons/SandIcon";
 import LavenderIcon from "../../../components/icons/LavenderIcon";
 import MoonlightIcon from "../../../components/icons/MoonlightIcon";

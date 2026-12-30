@@ -1,3 +1,4 @@
+// 실제 인증 화면을 열되 이메일은 보내지 않고 만료 시각을 로컬에서 제공한다.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const { base } = require("./test-server.cjs");

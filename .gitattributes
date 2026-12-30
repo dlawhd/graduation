@@ -1,3 +1,4 @@
+# 버전 관리 시 파일 종류에 따라 적용할 저장 규칙을 지정한다.
 /gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary

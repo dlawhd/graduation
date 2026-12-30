@@ -1,3 +1,4 @@
+// 저금통 곡면의 삼각형 구성 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Mesh, MeshBasicMaterial, Raycaster, Vector3, Group, OrthographicCamera } from "three";

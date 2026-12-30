@@ -1,3 +1,4 @@
+// NaverPlaceSearchService의 동작을 확인한다.
 package shop.esjh.memoryjar.service.note;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -34,6 +35,7 @@ class NaverPlaceSearchServiceTest {
              "address":"지번 주소","mapx":"1270374000","mapy":"375445000","link":"https://unused.example"}
             """;
 
+    // 각 시험을 독립적으로 실행하도록 공통 준비 상태를 만든다.
     @BeforeEach void setup() {
         properties.setClientId("test-search-id"); properties.setClientSecret("test-search-secret");
         service = new NaverPlaceSearchService(properties, new PlaceSearchRateLimiter(), new ObjectMapper(), http);
@@ -44,6 +46,7 @@ class NaverPlaceSearchServiceTest {
         when(response.statusCode()).thenReturn(200); when(response.body()).thenReturn(body);
     }
 
+    // 지정한 검색 서버에만 요청하고 정리한 장소 정보를 반환하는지 확인한다.
     @Test void sendsOnlyToFixedProviderAndReturnsNormalizedSelection() throws Exception {
         success("{\"items\":[" + ITEM + "]}");
         var result = service.search(1, "서울숲 & 공원");
@@ -69,11 +72,13 @@ class NaverPlaceSearchServiceTest {
         assertThat(new ObjectMapper().writeValueAsString(result)).doesNotContain("secret", "unused.example", "<b>");
     }
 
+    // http 호출 없이 처리가 끝나는지 확인한다.
     @Test void blankKeysDoNotCallProvider() {
         properties.setClientSecret("");
         assertStatus(503, () -> service.search(1, "서울숲")); verifyNoInteractions(http);
     }
 
+    // http 호출 없이 처리가 끝나는지 확인한다.
     @Test void invalidIdentityAndQueryDoNotCallProvider() {
         assertStatus(401, () -> service.search(0, "서울숲"));
         for (String q : new String[]{null, " ", "x".repeat(101), "서울\n숲"})
@@ -81,6 +86,7 @@ class NaverPlaceSearchServiceTest {
         verifyNoInteractions(http);
     }
 
+    // response.body 호출 없이 처리가 끝나는지 확인한다.
     @ParameterizedTest @ValueSource(ints = {300, 302, 400, 401, 403, 404, 429, 500, 503})
     void providerErrorsDoNotLeakOriginalDetails(int status) throws Exception {
         when(http.send(any(), org.mockito.ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(response);
@@ -130,6 +136,7 @@ class NaverPlaceSearchServiceTest {
         assertThat(service.search(1, "서울숲")).isEmpty();
     }
 
+    // row.address() 결과가 기대값과 일치하는지 확인한다.
     @Test void limitsResultsAndFallsBackToParcelAddress() throws Exception {
         success("{\"items\":[" + String.join(",", java.util.Collections.nCopies(8,
                 ITEM.replace("\"roadAddress\":\"서울 성동구 뚝섬로 273\"", "\"roadAddress\":\"\""))) + "]}");
@@ -141,6 +148,7 @@ class NaverPlaceSearchServiceTest {
         assertStatus(503, () -> service.search(1, "서울숲"));
     }
 
+    // Thread.currentThread() 결과가 기대값과 일치하는지 확인한다.
     @Test void interruptionRestoresThreadFlag() throws Exception {
         when(http.send(any(), any())).thenThrow(new InterruptedException());
         try { assertStatus(503, () -> service.search(1, "서울숲")); assertThat(Thread.currentThread().isInterrupted()).isTrue(); }

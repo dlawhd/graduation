@@ -1,3 +1,4 @@
+// ManagementSecurityConfig의 동작을 확인한다.
 package shop.esjh.memoryjar.config;
 
 import org.junit.jupiter.api.Test;
@@ -7,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** 프록시 헤더나 로그인 여부로 내부 전용 관리 포트 제한을 우회할 수 없도록 검사한다. */
 class ManagementSecurityConfigTest {
+    // 위험한 관리 설정은 보안 필터를 구성하기 전에 차단한다.
     @Test void refusesUnsafeManagementConfigurationBeforeBuildingChain() {
         var config = new ManagementSecurityConfig();
         assertThatThrownBy(() -> config.managementSecurityFilterChain(null, 8080, 8080, "127.0.0.1"))

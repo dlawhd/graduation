@@ -1,3 +1,4 @@
+# 변경 범위별 검사를 거친 서버 이미지를 GitHub 컨테이너 저장소에 게시한다.
 name: Publish Docker image to GHCR
 
 on:
@@ -8,6 +9,7 @@ permissions:
   contents: read
 
 jobs:
+  # 이미지를 게시하기 전에 프론트엔드 변경을 검사한다.
   frontend:
     uses: ./.github/workflows/frontend.yml
   security:
@@ -48,6 +50,7 @@ jobs:
             echo "api=true" >> "$GITHUB_OUTPUT"
           fi
 
+  # 서버 검증을 진행한다.
   backend:
     outputs:
       jar: api-${{ github.sha }}-${{ github.run_attempt }}
@@ -114,6 +117,7 @@ jobs:
           compression-level: 0
           retention-days: 1
 
+  # 검사를 통과한 결과를 이미지로 빌드해 게시한다.
   build-and-push:
     needs: [security, backend, frontend]
     runs-on: ubuntu-latest

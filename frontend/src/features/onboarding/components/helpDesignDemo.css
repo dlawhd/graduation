@@ -1,3 +1,4 @@
+/* 도움말의 체험용 그림판과 조작 영역을 배치한다. */
 .help-design-demo { padding: 4px; color: #1c392e; }
 .help-design-demo #practice-tip {
   margin: 0 auto 14px;

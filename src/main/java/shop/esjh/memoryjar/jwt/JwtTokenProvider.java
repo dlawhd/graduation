@@ -1,3 +1,4 @@
+// 로그인 토큰을 발급하고 서버가 인증에 필요한 정보를 읽도록 한다.
 package shop.esjh.memoryjar.jwt;
 
 import io.jsonwebtoken.Claims;
@@ -35,6 +36,7 @@ public class JwtTokenProvider {
         this.accessExpMillis = accessExpSeconds * 1000L;
     }
 
+    // 회원과 세션 정보를 담은 접근 토큰을 발급한다.
     public String createAccessToken(String subject, Map<String, Object> claims) {
         Date now = new Date();
         Date exp = new Date(now.getTime() + accessExpMillis);
@@ -67,6 +69,7 @@ public class JwtTokenProvider {
         return getClaims(token).getSubject();
     }
 
+    // 토큰에 담긴 인증 정보를 읽는다.
     private Claims getClaims(String token) {
         return parser.parseSignedClaims(token)
                 .getPayload();

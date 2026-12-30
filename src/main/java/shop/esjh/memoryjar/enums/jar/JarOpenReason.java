@@ -1,3 +1,4 @@
+// 개봉 사유에 사용하는 값을 정의한다.
 package shop.esjh.memoryjar.enums.jar;
 
 // 왜 열렸는지 남기는 값이야.

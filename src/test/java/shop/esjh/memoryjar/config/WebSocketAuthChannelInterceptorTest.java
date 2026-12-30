@@ -1,3 +1,4 @@
+// WebSocketAuthChannelInterceptor의 동작을 확인한다.
 package shop.esjh.memoryjar.config;
 
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,7 @@ class WebSocketAuthChannelInterceptorTest {
         assertThat(interceptor.preSend(message, channel)).isSameAs(message);
     }
 
+    // 다른 사용자의 메시지 채널을 구독할 수 없다.
     @Test
     void subscribe_rejectsOtherUser() {
         when(draftRepository.existsByDraftIdAndOwner_Id(10L, 2L)).thenReturn(false);
@@ -51,6 +53,7 @@ class WebSocketAuthChannelInterceptorTest {
         return new WebSocketAuthChannelInterceptor(jarMemberRepository, draftRepository);
     }
 
+    // 저금통을 나간 뒤에도 본인만 개인 상태를 구독할 수 있다.
     @Test
     void personalStateRequiresTheSameLoggedInUserEvenAfterLeavingJar() {
         var own = subscribeMessage(1L, "/topic/users/1/state");

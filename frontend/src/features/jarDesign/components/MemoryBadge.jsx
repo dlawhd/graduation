@@ -1,3 +1,4 @@
+// 저금통에 붙일 장식 배지를 종류별로 그린다.
 import "./MemoryBadge.css";
 
 const ink = "#472f30", cream = "#fff1cf", gold = "#ffbb48", coral = "#ed7057", leaf = "#509478", blue = "#4e7893";

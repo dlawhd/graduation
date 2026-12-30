@@ -1,3 +1,4 @@
+// 라벤더 테마의 화면 장식을 그린다.
 /*
  * LavenderPageDecorationIcon 역할
  *

@@ -1,3 +1,4 @@
+// 쪽지가 투입구로 들어가는 경로 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createNoteFlight, measureJarDropTarget, NOTE_FLIGHT_HEIGHT, NOTE_FLIGHT_WIDTH } from "./noteFlightGeometry.mjs";

@@ -1,3 +1,4 @@
+// 확정한 파일의 덮어쓰기 방지 동작을 확인한다.
 package shop.esjh.memoryjar.service.file;
 
 import com.sun.net.httpserver.HttpServer;
@@ -53,6 +54,7 @@ class FileUploadImmutabilityTest {
                 .thenReturn(HeadObjectResponse.builder().contentLength(4L).contentType("image/png").eTag("\"v1\"").build());
     }
 
+    // transactions.markCompleted 호출 없이 처리가 끝나는지 확인한다.
     @Test void changedSourceWithoutPublishedFileCannotComplete() {
         when(s3.copyObject(any(CopyObjectRequest.class))).thenThrow(S3Exception.builder().statusCode(412).build());
         when(s3.headObject(org.mockito.ArgumentMatchers.<Consumer<HeadObjectRequest.Builder>>any())).thenAnswer(call -> {
@@ -76,6 +78,7 @@ class FileUploadImmutabilityTest {
         verify(transactions, never()).markCompleted(anyLong(), anyLong(), any());
     }
 
+    // 파일 복사 후 DB 저장에 실패해도 재시도할 수 있도록 원본은 유지한다.
     @Test void copySuccessFollowedByDatabaseFailureKeepsSourceForRetry() {
         when(transactions.markCompleted(7L, 1L, FilePurpose.NOTE)).thenThrow(new IllegalStateException("fixture DB failure"));
         assertThatThrownBy(() -> service(s3).completeUpload(1L, request)).isInstanceOf(IllegalStateException.class);
@@ -87,6 +90,7 @@ class FileUploadImmutabilityTest {
         assertThat(service(s3).completeUpload(1L, request)).isEqualTo(receipt);
     }
 
+    // upload.getPath() 결과가 기대값과 일치하는지 확인한다.
     @Test void realPresignerBindsSizeAndNeverGrantsWriteAccessToPublishedKey() {
         properties.setRegion("us-east-1"); properties.setPresignExpSeconds(300);
         properties.setPublicBaseUrl("https://example.invalid");
@@ -105,6 +109,7 @@ class FileUploadImmutabilityTest {
         }
     }
 
+    // transactions.markCompleted 호출 없이 처리가 끝나는지 확인한다.
     @Test void wrongExistingDestinationMetadataCannotComplete() {
         when(s3.copyObject(any(CopyObjectRequest.class))).thenThrow(S3Exception.builder().statusCode(412).build());
         when(s3.headObject(org.mockito.ArgumentMatchers.<Consumer<HeadObjectRequest.Builder>>any()))
@@ -115,6 +120,7 @@ class FileUploadImmutabilityTest {
         verify(transactions, never()).markCompleted(anyLong(), anyLong(), any());
     }
 
+    // 같은 업로드 주소를 재사용해도 이미 공개한 파일이 덮어써지지 않는지 확인한다.
     @Test void realSdkSignsBothConditionsAndReusedUploadCannotReplacePublishedBytes() throws Exception {
         // 이 로컬 대역은 S3의 원본 버전 검사와 목적지 최초 쓰기 조건을 실제 HTTP 요청에 적용한다.
         var objects = new ConcurrentHashMap<String, String>();
@@ -170,6 +176,7 @@ class FileUploadImmutabilityTest {
             assertThat(signedConditions.get()).isEqualTo(2);
         } finally { server.stop(0); }
     }
+    // BAD_REQUEST 상태를 다루는 경로를 확인한다.
     @Test void existingFinalObjectMustPassContentValidationBeforeCompletion() {
         when(s3.copyObject(any(CopyObjectRequest.class))).thenThrow(S3Exception.builder().statusCode(412).build());
         doThrow(new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"invalid fixture media"))
@@ -179,6 +186,7 @@ class FileUploadImmutabilityTest {
         verify(transactions,never()).markCompleted(anyLong(),anyLong(),any());
     }
 
+    // BAD_REQUEST 상태를 다루는 경로를 확인한다.
     @Test void invalidStagingContentNeverGetsPublishedOrMarkedCompleted() {
         doThrow(new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"invalid fixture media"))
                 .when(mediaValidator).validate(eq(target),anyString());

@@ -1,3 +1,4 @@
+// 서버 예외를 공통 오류 응답으로 바꾼다.
 package shop.esjh.memoryjar.config.exception;
 
 import lombok.extern.slf4j.Slf4j;
@@ -205,11 +206,13 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "요청 파일 또는 형식이 올바르지 않습니다.", request);
     }
 
+    // 업로드 크기 제한 초과를 공통 오류 응답으로 변환한다.
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorEnvelope> handleMaxUploadSize(MaxUploadSizeExceededException ex, HttpServletRequest request) {
         return error(HttpStatus.PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE", "업로드 파일 크기가 허용 범위를 초과했습니다.", request);
     }
 
+    // 상태 코드와 오류 내용을 공통 응답 형식에 담는다.
     private ResponseEntity<ErrorEnvelope> error(HttpStatus status, String code, String message, HttpServletRequest request) {
         return ResponseEntity.status(status).body(ErrorEnvelope.of(ErrorResponse.of(code, message, request.getRequestURI())));
     }

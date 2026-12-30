@@ -1,3 +1,4 @@
+// CustomJarBodyV51 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.flywaydb.core.Flyway;
@@ -13,6 +14,7 @@ class CustomJarBodyV51MigrationTest {
     @Container static final MariaDBContainer<?> database=new MariaDBContainer<>("mariadb:10.11").withDatabaseName("custom_body_upgrade").withUsername("test").withPassword("test");
     private void migrate(String version) { Flyway.configure().dataSource(database.getJdbcUrl(),database.getUsername(),database.getPassword()).locations("classpath:db/migration").target(version).load().migrate(); }
     private void sql(String value) throws Exception { try(var c=database.createConnection("");var s=c.createStatement()){s.execute(value);} }
+    // 기존 데이터를 유지하고 직접 그린 외형의 JSON 크기를 제한한다.
     @Test void oldDataSurvivesAndCustomBodyRequiresBoundedJson() throws Exception {
         migrate("50");
         sql("INSERT INTO users(id,name,email,provider,provider_id) VALUES(1,'시험','body-v51@example.test','NAVER','body-v51')");

@@ -1,3 +1,4 @@
+// 열람 권한을 확인한 저금통 이미지를 메모리에서 잠시 재사용한다.
 package shop.esjh.memoryjar.service.jar;
 
 import jakarta.annotation.PreDestroy;
@@ -48,6 +49,7 @@ public class JarDesignTextureCache {
                 Duration.ofSeconds(60), Duration.ofSeconds(125), System::nanoTime);
     }
 
+    // 필수 설정과 의존성을 확인하고 초기 상태를 구성한다.
     JarDesignTextureCache(boolean enabled, int maxEntries, long maxBytes, int maxEntryBytes, int maxInFlight,
                          Duration ttl, Duration wait, LongSupplier clock) {
         if (maxEntries < 1 || maxBytes < 1 || maxEntryBytes < 1 || maxInFlight < 1
@@ -111,6 +113,7 @@ public class JarDesignTextureCache {
         finally { loadPermits.release(); }
     }
 
+    // 캐시가 추가 작업을 받을 수 없는 상태를 알린다.
     private ResponseStatusException busy() {
         return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                 "이미지 요청이 많습니다. 잠시 후 다시 시도해 주세요.");
@@ -142,6 +145,7 @@ public class JarDesignTextureCache {
         entries.put(key, new Entry(bytes, now)); storedBytes += bytes.length;
     }
 
+    // 보관 시간이 지난 이미지를 캐시에서 제거한다.
     private void removeExpired(long now) {
         var iterator = entries.values().iterator();
         while (iterator.hasNext()) {
@@ -154,13 +158,16 @@ public class JarDesignTextureCache {
     @Scheduled(fixedDelay = 15_000, initialDelay = 15_000)
     public synchronized void evictExpired() { removeExpired(clock.getAsLong()); }
 
+    // 캐시가 사용하던 자원을 정리한다.
     @PreDestroy
     public synchronized void close() { closed = true; entries.clear(); storedBytes = 0; }
 
     // 키는 서버에서 읽은 값만 받고 진단·로그·API에 출력하지 않는다. 이미지/테두리는 서로 다른 객체 키다.
     private record Key(String bucket, String objectKey) {
         private Key { Objects.requireNonNull(bucket); Objects.requireNonNull(objectKey); }
+        // 캐시 항목을 진단용 문자열로 표현한다.
         @Override public String toString() { return "TextureCacheKey[redacted]"; }
     }
+    // 저장소에서 관리하는 한 건의 정보를 나타낸다.
     private record Entry(byte[] bytes, long storedNanos) { }
 }

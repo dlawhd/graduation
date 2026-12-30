@@ -1,3 +1,4 @@
+// 그림 전체를 처리할 때 필요한 픽셀 영역을 찾는다.
 package shop.esjh.memoryjar.service.ai;
 
 import java.awt.image.BufferedImage;
@@ -62,6 +63,7 @@ final class WholeDrawing {
         }
     }
 
+    // 다음에 검사할 픽셀을 대기열에 추가한다.
     private static int enqueue(int i, int[] pixels, int[] queue, int end) {
         int color = pixels[i];
         if (color != 0 && ((color >>> 24) < 20 ||

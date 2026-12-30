@@ -26,18 +26,22 @@ export function canViewSupportInquiries(operator, userId, permission) {
   if (!operator) return true;
   return Boolean(userId != null && permission?.userId === userId && permission?.operator === true);
 }
+// 문의 작성과 제출이 가능한 상태인지 확인한다.
 export function canSubmitInquiry(description, agreed, imageReady, busy) {
   return Boolean(!busy && agreed && imageReady && description.trim().length > 0 && description.length <= 1000);
 }
+// 문의 상태에 맞는 버튼 문구를 정한다.
 export function inquiryButtonLabel(ticket) {
   return ticket && ["OPEN", "IN_PROGRESS", "ANSWERED", "WAITING_USER", "RESOLVED"].includes(ticket.status)
     ? "접수한 문의 보기" : ticket?.status === "COPYING" ? "접수 상태 확인" : "운영자에게 문의하기";
 }
+// 문의 시각을 화면에 맞게 표시한다.
 export function supportTime(value) {
   if (!value) return "—";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("ko-KR");
 }
+// 문의 알림에서 이동할 화면 주소를 구한다.
 export function supportNotificationPath(item) {
   if (!Number.isSafeInteger(item?.inquiryId) || item.inquiryId <= 0) return null;
   if (item.type === "SUPPORT_REPLIED") return `/support/inquiries/${item.inquiryId}`;

@@ -1,3 +1,4 @@
+// 내부 네트워크의 빈 V53 DB만 준비한다.
 package shop.esjh.memoryjar.compat;
 
 import java.nio.file.Files;

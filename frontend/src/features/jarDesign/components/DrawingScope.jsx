@@ -1,3 +1,4 @@
+// 그림의 어느 부분을 변환할지 고르고 결과를 비교하게 한다.
 import FieldLetter from "../../onboarding/components/FieldLetter";
 import { useEffect, useState } from "react";
 import { customJarBody } from "../customJarBody.mjs";
@@ -72,6 +73,7 @@ export async function composeDrawing(customBody, source, sourceMode) {
 /** 늦게 끝난 이전 합성이 새 사진을 덮지 않도록 입력이 일치하는 미리보기만 사용한다. */
 export function useWholeDrawing(body, source, sourceMode) {
   const [result, setResult] = useState(null);
+  // 미리보기 주소를 만들고 더 이상 쓰지 않는 주소를 해제한다.
   useEffect(() => {
     if (!body) { setResult(null); return; }
     let cancelled = false;

@@ -1,3 +1,4 @@
+// 실제 앱에서 환영, 제작 방식, 쪽지 저장과 안내 다시 보기를 검증한다.
 async function chooseClassic(page) {
   await page.getByRole("link", { name: /준비된 모양 고르기/ }).click();
   await page.getByRole("button", { name: "저금통 모양만 사용하기", exact:true }).click();

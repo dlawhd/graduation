@@ -1,3 +1,4 @@
+// 지면 위치와 충돌 판정 동작을 확인한다.
 
 import assert from "node:assert/strict";
 import test from "node:test";

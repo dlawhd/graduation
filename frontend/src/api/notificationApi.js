@@ -1,3 +1,4 @@
+// 알림 목록과 미확인 건수를 읽고 확인 여부를 서버에 반영한다.
 // src/api/notificationApi.js
 
 // 이 파일은 "알림(notification) 관련 API 요청"만 모아두는 곳

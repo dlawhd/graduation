@@ -1,3 +1,4 @@
+// 만료 초안과 이미지 파일의 정리 주기와 처리량을 설정한다.
 package shop.esjh.memoryjar.config.properties;
 
 import lombok.Getter;

@@ -1,3 +1,4 @@
+// 실제 S3 파일 검사에 필요한 값만 담는 내부 값 객체다.
 package shop.esjh.memoryjar.model.file;
 
 /*

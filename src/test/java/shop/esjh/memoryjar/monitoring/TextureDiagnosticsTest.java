@@ -1,3 +1,4 @@
+// 저금통 표면 이미지 처리 시간 측정 동작을 확인한다.
 package shop.esjh.memoryjar.monitoring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -36,6 +37,7 @@ import static shop.esjh.memoryjar.monitoring.LoginDiagnostics.Stage.*;
 class TextureDiagnosticsTest {
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
 
+    // 기본적으로 진단을 끄고 운영 환경이 아닌 로컬에서만 활성화한다.
     @Test void springBeanDefaultsToOffAndRequiresLocalWithoutProdEvenWhenFlagIsOn() {
         new ApplicationContextRunner().withUserConfiguration(LoginDiagnostics.class)
                 .withPropertyValues("spring.profiles.active=local")
@@ -52,6 +54,7 @@ class TextureDiagnosticsTest {
         assertThat(new LoginDiagnostics(false, false, false, local).snapshot().textures().enabled()).isFalse();
     }
 
+    // 조회 진단을 켜도 텍스처 진단이 꺼져 있으면 관련 수치를 수집하지 않는다.
     @Test void disabledTextureFlagDoesNotBorrowReadFlagOrSampleGc() throws Exception {
         var diagnostics = new LoginDiagnostics(true, true, () -> { throw new AssertionError("must not sample"); });
         new LoginDiagnosticsFilter(diagnostics).doFilter(request("IMAGE"), new MockHttpServletResponse(), (r, s) -> {
@@ -62,6 +65,7 @@ class TextureDiagnosticsTest {
         assertThat(diagnostics.snapshot().reads().recent()).isEmpty();
     }
 
+    // 텍스처 경로는 분류하되 ID와 검색 조건, 쿠키, 본문은 남기지 않는다.
     @Test void exactTextureRoutesAreClassifiedWithoutKeepingIdsQueriesCookiesOrBodies() throws Exception {
         var diagnostics = enabled(); var filter = new LoginDiagnosticsFilter(diagnostics);
         for (String part : List.of("IMAGE", "BODY", "")) {
@@ -87,6 +91,7 @@ class TextureDiagnosticsTest {
                 "secret-query", "secret-cookie", "private-photo", "/api/v1/", "\"jarId\"", "\"userId\"");
     }
 
+    // sample.completed() 결과가 기대값과 일치하는지 확인한다.
     @Test void realServiceStagesKeepPngAndEndDbTransactionBeforeS3() throws Exception {
         var fixture = new Fixture(); var diagnostics = enabled();
         when(fixture.s3.getObject(any(GetObjectRequest.class))).thenAnswer(call -> {
@@ -110,6 +115,7 @@ class TextureDiagnosticsTest {
         verify(fixture.designs, times(1)).findByJar_JarId(42L);
     }
 
+    // FORBIDDEN 상태를 다루는 경로를 확인한다.
     @Test void forbiddenStillStopsBeforeDesignAndStorageAndCannotLeakToNextRequest() {
         var fixture = new Fixture(); var diagnostics = enabled();
         when(fixture.members.existsByJar_JarIdAndUser_IdAndDeletedAtIsNull(42L, 1L)).thenReturn(false);
@@ -125,6 +131,7 @@ class TextureDiagnosticsTest {
         assertThat(sample.stages()).doesNotContainKey(TEXTURE_S3_OPEN);
     }
 
+    // 저장소 연결 실패는 기록하되 SDK의 민감한 메시지는 보관하지 않는다.
     @Test void storageOpenFailureIsMarkedButPrivateSdkMessageIsNotRetained() {
         var fixture = new Fixture(); var diagnostics = enabled();
         when(fixture.s3.getObject(any(GetObjectRequest.class))).thenThrow(S3Exception.builder()
@@ -137,6 +144,7 @@ class TextureDiagnosticsTest {
         assertThat(sample.stages()).doesNotContainKey(TEXTURE_S3_READ);
     }
 
+    // 읽기에 실패해도 스트림을 닫고 기존 오류 처리 방식을 유지한다.
     @Test void failedStreamReadStillClosesAndKeepsOriginalErrorPolicy() {
         var fixture = new Fixture(); var diagnostics = enabled(); var closed = new AtomicBoolean();
         when(fixture.s3.getObject(any(GetObjectRequest.class))).thenReturn(stream(new InputStream() {
@@ -150,6 +158,7 @@ class TextureDiagnosticsTest {
         assertThat(diagnostics.snapshot().textures().recent().get(0).stages().get(TEXTURE_S3_READ).completed()).isFalse();
     }
 
+    // LoginDiagnostics.beginDatabaseOperation() 결과가 기대값과 일치하는지 확인한다.
     @Test void ioMeasurementPreservesSameExceptionAndRemovesRequestContext() {
         var diagnostics = enabled(); var attempt = diagnostics.start(LoginDiagnostics.RequestKind.TEXTURE_BODY);
         var original = new IOException("not-stored");
@@ -159,6 +168,7 @@ class TextureDiagnosticsTest {
         assertThat(diagnostics.snapshot().textures().recent().get(0).completed()).isFalse();
     }
 
+    // 텍스처 진단 기록을 별도 크기 제한 버퍼에 보관하고 외부 수정을 막는다.
     @Test void boundedTextureBufferIsIndependentAndCannotBeMutated() {
         var diagnostics = new LoginDiagnostics(true, true, true, () -> null);
         diagnostics.finish(diagnostics.start(), 200, true);
@@ -171,6 +181,7 @@ class TextureDiagnosticsTest {
         assertThatThrownBy(() -> snapshot.textures().recent().clear()).isInstanceOf(UnsupportedOperationException.class);
     }
 
+    // 여러 종류의 텍스처를 동시에 요청해도 단계별 기록이 섞이지 않는다.
     @Test void parallelTextureKindsNeverShareStageContext() throws Exception {
         var diagnostics = enabled(); var workers = Executors.newFixedThreadPool(2);
         try {

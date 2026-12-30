@@ -1,3 +1,4 @@
+// 합성 도안으로 실제 렌더러를 실행한다.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const { base } = require("./test-server.cjs");

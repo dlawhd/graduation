@@ -1,3 +1,4 @@
+// 생성 요청을 Cloudflare에 전달하고 응답 크기와 오류를 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -139,6 +140,7 @@ public class CloudflareWorkersAiClient {
         }
     }
 
+    // 선택한 모델의 실행 주소를 만든다.
     private URI buildRunUri() {
         return URI.create(
                 API_BASE_URL + "/accounts/" + properties.getAccountId()
@@ -146,6 +148,7 @@ public class CloudflareWorkersAiClient {
         );
     }
 
+    // 외부 요청에 필요한 설정을 검사한다.
     private void validateConfiguration() {
         if (!StringUtils.hasText(properties.getAccountId())
                 || !SAFE_ACCOUNT_ID.matcher(properties.getAccountId()).matches()
@@ -160,10 +163,12 @@ public class CloudflareWorkersAiClient {
         }
     }
 
+    // 제공자가 허용하는 이미지 크기인지 확인한다.
     private boolean isSupportedOutputDimension(int dimension) {
         return dimension >= 256 && dimension <= 1920;
     }
 
+    // 모델에 전달할 입력과 옵션을 검증한다.
     private void validateRequest(CloudflareImageGenerationRequest request) {
         if (request == null || !StringUtils.hasText(request.prompt())) {
             throw new IllegalArgumentException("Cloudflare AI prompt가 필요합니다.");
@@ -182,6 +187,7 @@ public class CloudflareWorkersAiClient {
         }
     }
 
+    // 설명과 이미지 파일을 하나의 multipart 요청으로 묶는다.
     private byte[] buildMultipartBody(
             String boundary,
             CloudflareImageGenerationRequest request
@@ -213,6 +219,7 @@ public class CloudflareWorkersAiClient {
         return body;
     }
 
+    // 문자열 입력을 요청의 한 부분으로 만든다.
     private byte[] textPart(String boundary, String fieldName, String value) {
         String part = "--" + boundary + "\r\n"
                 + "Content-Disposition: form-data; name=\"" + fieldName + "\"\r\n\r\n"
@@ -220,6 +227,7 @@ public class CloudflareWorkersAiClient {
         return part.getBytes(StandardCharsets.UTF_8);
     }
 
+    // 이미지 바이트를 파일 형식으로 요청에 넣는다.
     private byte[] filePart(String boundary, String fieldName, CloudflareImageInput image) {
         // 현재 파일명은 서버가 고정한 ASCII 값이다. curl과 같은 filename= 형식을 써야
         // Workers AI가 multipart 파일 파트를 일관되게 해석한다.
@@ -236,6 +244,7 @@ public class CloudflareWorkersAiClient {
         return part;
     }
 
+    // 외부 서버의 HTTP 오류를 생성 실패로 변환한다.
     private CloudflareAiClientException providerHttpFailure(int statusCode, String cfRay, ErrorEnvelope parsed) {
         JsonNode envelope = parsed.envelope();
         FailureType failureType = CloudflareAiFailureClassifier.classify(statusCode, envelope);
@@ -303,10 +312,12 @@ public class CloudflareWorkersAiClient {
         }
     }
 
+    // 허용 바이트 수에 해당하는 Base64 길이 상한을 계산한다.
     private long maximumBase64Characters() {
         return ((generationImageProperties.getMaxGeneratedImageSize() + 2L) / 3L) * 4L;
     }
 
+    // 응답이 메모리 한도를 넘지 않도록 크기를 제한해 읽는다.
     private String readBoundedResponseBody(InputStream responseBody) throws IOException {
         long maxBodyBytes = maximumBase64Characters() + JSON_ENVELOPE_ALLOWANCE_BYTES;
         if (maxBodyBytes >= Integer.MAX_VALUE) {
@@ -427,27 +438,33 @@ public class CloudflareWorkersAiClient {
             this.safeDiagnostics = safeDiagnostics;
         }
 
+        // 생성 실패 원인 분류를 반환한다.
         public FailureType getFailureType() {
             return failureType;
         }
 
+        // 제공자가 응답한 HTTP 상태를 반환한다.
         public Integer getHttpStatus() {
             return httpStatus;
         }
 
+        // 제공자 측 요청 추적 번호를 반환한다.
         public String getCfRay() {
             return cfRay;
         }
 
+        // 제공자가 응답한 오류 코드 목록을 반환한다.
         public List<String> getCloudflareErrorCodes() {
             return cloudflareErrorCodes;
         }
 
+        // 민감한 값을 제외한 진단 정보만 반환한다.
         public String getSafeDiagnostics() {
             return safeDiagnostics;
         }
     }
 
+    // 외부 생성 요청의 실패 유형을 나타낸다.
     public enum FailureType {
         RATE_LIMITED,
         QUOTA_EXCEEDED,

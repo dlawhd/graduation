@@ -1,3 +1,4 @@
+// CloudflareWorkersAiClient의 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -53,6 +54,7 @@ class CloudflareWorkersAiClientTest {
     private CloudflareWorkersAiClient client;
     private AiGenerationImageProperties generationImageProperties;
 
+    // 각 시험을 독립적으로 실행하도록 공통 준비 상태를 만든다.
     @BeforeEach
     void setUp() {
         CloudflareAiProperties cloudflareProperties = new CloudflareAiProperties();
@@ -69,6 +71,7 @@ class CloudflareWorkersAiClientTest {
         client = new CloudflareWorkersAiClient(httpClient, new ObjectMapper(), cloudflareProperties, generationImageProperties);
     }
 
+    // 서버가 지정한 1024픽셀 정사각형 요청을 보내고 결과를 이미지로 읽는지 검사한다.
     @Test
     void generateImage_sendsServerControlled1024SquareRequestAndDecodesImage() throws Exception {
         when(response.statusCode()).thenReturn(200);
@@ -96,6 +99,7 @@ class CloudflareWorkersAiClientTest {
         assertThat(body).doesNotContain("filename*=");
     }
 
+    // 외부 서비스의 호출 한도 초과를 별도 오류로 구분한다.
     @Test
     void generateImage_mapsRateLimitToDedicatedFailureType() throws Exception {
         when(response.statusCode()).thenReturn(429);
@@ -109,6 +113,7 @@ class CloudflareWorkersAiClientTest {
                 .isEqualTo(CloudflareWorkersAiClient.FailureType.RATE_LIMITED);
     }
 
+    // 거절된 요청의 진단 기록에 HTTP 상태와 허용된 오류 코드만 남는지 확인한다.
     @Test
     void generateImage_retainsOnlySafeHttpStatusAndCloudflareErrorCodesForRejectedRequest() throws Exception {
         when(response.statusCode()).thenReturn(403);
@@ -132,6 +137,7 @@ class CloudflareWorkersAiClientTest {
                 });
     }
 
+    // Cloudflare가 HTTP 200을 반환해도 실패로 표시한 응답의 오류 코드는 유지한다.
     @Test
     void generateImage_retainsErrorCodesWhenCloudflareReturnsSuccessFalseWithHttp200() throws Exception {
         when(response.statusCode()).thenReturn(200);
@@ -150,6 +156,7 @@ class CloudflareWorkersAiClientTest {
                 });
     }
 
+    // 응답 시간 초과를 별도 실패 사유로 구분한다.
     @Test
     void generateImage_mapsTimeoutToDedicatedFailureType() throws Exception {
         when(httpClient.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<InputStream>>any()))
@@ -161,6 +168,7 @@ class CloudflareWorkersAiClientTest {
                 .isEqualTo(CloudflareWorkersAiClient.FailureType.TIMEOUT);
     }
 
+    // 잘못된 Base64 문자열을 유효하지 않은 응답으로 처리한다.
     @Test
     void generateImage_mapsMalformedBase64ToInvalidResponse() throws Exception {
         when(response.statusCode()).thenReturn(200);
@@ -175,6 +183,7 @@ class CloudflareWorkersAiClientTest {
                 .isEqualTo(CloudflareWorkersAiClient.FailureType.INVALID_RESPONSE);
     }
 
+    // 허용 크기를 넘는 응답은 Base64 해독 전에 차단한다.
     @Test
     void generateImage_rejectsOversizedResponseBodyBeforeBase64Decoding() throws Exception {
         generationImageProperties.setMaxGeneratedImageSize(3);
@@ -189,6 +198,7 @@ class CloudflareWorkersAiClientTest {
                 .isEqualTo(CloudflareWorkersAiClient.FailureType.INVALID_RESPONSE);
     }
 
+    // AI_PROVIDER_CONFIGURATION_UNAVAILABLE 상태를 다루는 경로를 확인한다.
     @Test
     void generateImage_rejectsMissingProviderConfigurationWithFeatureCode() {
         CloudflareAiProperties invalidProperties = new CloudflareAiProperties();
@@ -212,6 +222,7 @@ class CloudflareWorkersAiClientTest {
         );
     }
 
+    // 외부 응답 원문을 로그나 저장소에 남기지 않고 정책 거부 사유를 구분하는지 확인한다.
     @ParameterizedTest
     @ValueSource(ints = {400, 200})
     void policyReasonIsClassifiedWithoutKeepingOrLoggingProviderText(int httpStatus) throws Exception {
@@ -247,6 +258,7 @@ class CloudflareWorkersAiClientTest {
         }
     }
 
+    // failure.getFailureType() 결과가 기대값과 일치하는지 확인한다.
     @ParameterizedTest
     @ValueSource(strings = {"<html>DO_NOT_LOG_TEST_DETAIL</html>", "{broken DO_NOT_LOG_TEST_DETAIL", ""})
     void malformedErrorBodyUsesSafeGenericFailure(String body) throws Exception {
@@ -263,6 +275,7 @@ class CloudflareWorkersAiClientTest {
         });
     }
 
+    // failure.getFailureType() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void oversizedErrorBodyIsDiscardedRatherThanClassifiedFromPartialText() throws Exception {
         when(response.statusCode()).thenReturn(400);
@@ -277,6 +290,7 @@ class CloudflareWorkersAiClientTest {
         });
     }
 
+    // failure.getFailureType() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void arbitraryErrorCodesAndUnsafeRequestIdentifiersAreNotRetained() throws Exception {
         when(response.statusCode()).thenReturn(400);
@@ -294,6 +308,7 @@ class CloudflareWorkersAiClientTest {
         });
     }
 
+    // 정책에 걸린 결과는 재시도 없이 원문과 식별자를 뺀 안내만 반환하는지 확인한다.
     @ParameterizedTest
     @ValueSource(ints = {400, 200})
     void outputFlaggedReturnsPolicyGuidanceWithoutRawTextUuidOrRetries(int status) throws Exception {
@@ -364,6 +379,7 @@ class CloudflareWorkersAiClientTest {
         return output.toString(StandardCharsets.UTF_8);
     }
 
+    // 오류 세부 정보, 이미지 생성 지침, 사진과 인증 정보가 진단 기록에 남지 않는지 확인한다.
     @ParameterizedTest
     @ValueSource(ints = {400, 200})
     void diagnosticsNeverRetainRawErrorFieldsPromptImageOrCredentials(int status) throws Exception {
@@ -407,6 +423,7 @@ class CloudflareWorkersAiClientTest {
         }
     }
 
+    // failure.getSafeDiagnostics() 결과가 기대값과 일치하는지 확인한다.
     @ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({
             "'<html>PRIVATE_DETAIL</html>', NON_JSON",
@@ -427,6 +444,7 @@ class CloudflareWorkersAiClientTest {
         });
     }
 
+    // failure.getFailureType() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void malformedHttp200JsonDoesNotKeepRawParsingCause() throws Exception {
         when(response.statusCode()).thenReturn(200);
@@ -442,6 +460,7 @@ class CloudflareWorkersAiClientTest {
         });
     }
 
+    // failure.getFailureType() 결과가 기대값과 일치하는지 확인한다.
     @ParameterizedTest
     @ValueSource(strings = {"", "[]", "null"})
     void emptyOrNonObjectHttp200IsAnInvalidResponseRatherThanAnInternalError(String body) throws Exception {

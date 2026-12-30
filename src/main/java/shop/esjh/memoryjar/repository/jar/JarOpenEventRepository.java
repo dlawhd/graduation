@@ -1,3 +1,4 @@
+// 저금통 개봉 이력 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository.jar;
 
 import org.springframework.data.jpa.repository.Query;

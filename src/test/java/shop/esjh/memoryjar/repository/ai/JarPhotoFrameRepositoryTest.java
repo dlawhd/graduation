@@ -1,3 +1,4 @@
+// 사진 구도 저장 및 조회 동작을 확인한다.
 package shop.esjh.memoryjar.repository.ai;
 
 import org.junit.jupiter.api.Test;
@@ -88,6 +89,7 @@ class JarPhotoFrameRepositoryTest extends AbstractMariaDbRepositoryTest {
         assertThat(entityManager.find(JarDesignDraft.class,draftId).getPhotoFrame().toValue()).isEqualTo(photo);
         assertThat(entityManager.find(JarDesign.class,designId).getPhotoFrame().toValue()).isEqualTo(photo);
     }
+    // restored.getBodyStyle() 결과가 기대값과 일치하는지 확인한다.
     @Test
     void framingRoundTripsAndImageOnlyClearsCompositionWithoutChangingOriginal() {
         var owner = saveUser("photo-frame-owner", "frame@example.com", "테스트");

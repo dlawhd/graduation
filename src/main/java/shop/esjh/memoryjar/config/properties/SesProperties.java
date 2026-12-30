@@ -1,3 +1,4 @@
+// 인증 메일 발송에 필요한 값을 설정한다.
 package shop.esjh.memoryjar.config.properties;
 
 import lombok.Getter;

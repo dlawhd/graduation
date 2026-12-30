@@ -1,3 +1,4 @@
+// 이미지를 바꿀 스타일과 생성 요청, 결과 확인 단계를 연결한다.
 import { useState } from "react";
 import { AI_STYLE_PREVIEWS, AI_STYLE_LABELS, isSelectableStyle } from "../aiStylePreviews.mjs";
 import { designImageRendering } from "../imageRendering.mjs";

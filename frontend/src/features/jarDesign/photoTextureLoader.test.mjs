@@ -1,3 +1,4 @@
+// 입체 표면 사진 로딩 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createPhotoTextureLoader } from "./photoTextureLoader.mjs";

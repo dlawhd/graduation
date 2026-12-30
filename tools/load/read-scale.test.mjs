@@ -1,3 +1,4 @@
+// 사용자 수별 조회 조건 동작을 확인한다.
 // 상위 단계도 실제 통신 없이 VU별 계정·묶음 격리·호출 범위·k6 호환성을 검사한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';

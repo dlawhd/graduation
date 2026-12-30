@@ -1,3 +1,4 @@
+// 직접 그린 모양의 유효성 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { basicBodyOutline, customJarBody, customContainWindow, outlineError, readBodyDraft, writeBodyDraft, MAX_BODY_POINTS } from "./customJarBody.mjs";

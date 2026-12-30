@@ -1,3 +1,4 @@
+/* 쪽지 목록에서 사진과 내용을 스크랩북 형태로 배치한다. */
 /* 목록과 상세에 작성 화면의 아이보리·편지지·녹색을 공통으로 사용한다. */
 .note-scrapbook {
   --scrapbook-surface: #fffefa;
@@ -111,6 +112,7 @@
   /* 사진 옆에서 읽기 시작하고 긴 문단은 사진 아래의 전체 폭을 사용한다. */
   .scrapbook-media { float: left; width: 46%; margin-right: 1.125rem; }
 }
+/* 움직임을 줄이도록 설정한 기기에서는 전환 효과를 제한한다. */
 @media (prefers-reduced-motion: reduce) {
   .note-scrapbook.jar-zoom-pop { animation: none; }
 }

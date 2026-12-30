@@ -1,3 +1,4 @@
+// 선택한 배경 제거 영역의 점과 윤곽을 검사한다.
 package shop.esjh.memoryjar.service.ai;
 
 import shop.esjh.memoryjar.config.exception.ApiException;
@@ -22,6 +23,7 @@ final class JarDesignCutoutGeometry {
     private JarDesignCutoutGeometry() {
     }
 
+    // 배경 제거 경로가 유효한 도형인지 검사한다.
     static void validate(List<JarDesignCutoutPoint> points) {
         if (points == null || points.size() < MIN_POINTS || points.size() > MAX_POINTS_PER_REGION) {
             throw new ApiException(AiDraftErrorCode.DRAFT_CUTOUT_INVALID);
@@ -49,6 +51,7 @@ final class JarDesignCutoutGeometry {
         }
     }
 
+    // 좌표가 이미지 비율 범위 안에 있는지 검사한다.
     private static boolean isNormalized(BigDecimal value) {
         return value != null
                 && value.scale() <= MAX_SCALE

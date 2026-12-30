@@ -1,3 +1,4 @@
+// 저금통 초대코드와 사용 기한 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository.jar;
 
 import shop.esjh.memoryjar.entity.jar.JarInvite;
@@ -32,6 +33,7 @@ public interface JarInviteRepository extends JpaRepository<JarInvite, Long> {
     // 초대 폐기(revoke) 같은 관리자 기능에서 쓰기 좋아.
     Optional<JarInvite> findByInviteIdAndJar_JarId(Long inviteId, Long jarId);
 
+    // 초대가 해당 저금통에 속하는지 확인하며 행을 잠가 동시 사용을 제어한다.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select ji from JarInvite ji where ji.inviteId = :inviteId and ji.jar.jarId = :jarId")
     Optional<JarInvite> findByIdAndJarIdForUpdate(@Param("inviteId") Long inviteId, @Param("jarId") Long jarId);

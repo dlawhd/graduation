@@ -2,6 +2,7 @@
 export const SOURCE_IMAGE_ACCEPT = "image/*,.jpg,.jpeg,.png,.webp";
 export const MAX_SOURCE_IMAGE_BYTES = 10 * 1024 * 1024;
 
+// 저금통 제작에 사용할 원본 이미지를 준비한다.
 export async function prepareSourceImage(file) {
   if (!file?.size) throw new Error("내용이 없는 파일이에요. 다른 사진을 선택해 주세요.");
   if (file.size > MAX_SOURCE_IMAGE_BYTES) throw new Error("원본 이미지는 10MB를 초과할 수 없어요.");

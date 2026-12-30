@@ -1,3 +1,4 @@
+// 검증 기준이 어긋나는 일을 막아준다.
 package shop.esjh.memoryjar.policy.note;
 
 /*

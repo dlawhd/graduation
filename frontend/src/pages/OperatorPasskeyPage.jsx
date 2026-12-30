@@ -1,3 +1,4 @@
+// 운영자의 추가 인증을 위한 패스키를 등록하거나 확인한다.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import apiClient, { ensureCsrf } from "../api/apiClient";
@@ -17,6 +18,7 @@ export default function OperatorPasskeyPage() {
   const supported = Boolean(globalThis.isSecureContext && globalThis.PublicKeyCredential?.parseCreationOptionsFromJSON
     && globalThis.PublicKeyCredential?.parseRequestOptionsFromJSON && globalThis.PublicKeyCredential?.prototype.toJSON);
 
+  // 조회 대상이 바뀌거나 화면을 닫으면 이전 요청을 취소한다.
   useEffect(() => {
     const controller = new AbortController();
     apiClient.get(`${endpoint}/status`, { _skipAuthRefresh: true, signal: controller.signal }).then(({ data }) => {

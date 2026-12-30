@@ -1,3 +1,4 @@
+// 다른 화면에 알릴 참여자 변경 내역 결과를 클라이언트에 전달한다.
 package shop.esjh.memoryjar.dto.jar.response;
 
 import shop.esjh.memoryjar.enums.jar.JarMemberEventType;

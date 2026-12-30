@@ -1,3 +1,4 @@
+/* 투입구 장식의 움직임을 정한다. */
 /* 구멍·좌표는 고정한다. 낮은 빈도의 반사광·장식만 움직이고 화면 밖·숨긴 탭에서는 멈춘다. */
 .slot-artwork .slot-ambient { opacity: 0; background: radial-gradient(ellipse at 30% 20%,#fff9d9a0,transparent 62%); animation: slot-breathe 9s ease-in-out infinite paused; }
 .slot-artwork .slot-rim-glow { animation: slot-rim 10s ease-in-out infinite paused; }
@@ -18,4 +19,5 @@
 @keyframes slot-heartbeat { 0%,65%,100% { opacity:.5; } 71%,79% { opacity:1; } 75%,83% { opacity:.65; } }
 /* 한번의 발광은 약 0.7초다. 긴 정지 시간을 두어 넓은 면의 번쩍임 대신 작은 반사광만 보인다. */
 @keyframes slot-badge-glint { 0%,65%,75%,100% { opacity:0; transform:scale(.1); } 68% { opacity:.95; transform:scale(1); } 71% { opacity:.55; transform:scale(.65); } }
+/* 움직임을 줄이도록 설정한 기기에서는 전환 효과를 제한한다. */
 @media (prefers-reduced-motion:reduce) { .slot-artwork :is(.slot-ambient,.slot-rim-glow,.slot-details,.slot-glint) { animation:none!important; transform:none!important; } .slot-artwork :is(.slot-ambient,.slot-glint) { opacity:0!important; } }

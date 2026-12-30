@@ -21,6 +21,7 @@ class DbMemoryTest(unittest.TestCase):
         self.assertIn('    command: ' + json.dumps(memory.COMMAND), result)
         self.assertTrue(result.endswith('  api:\n    image: unchanged\n'))
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_unknown_or_existing_section_is_rejected(self):
         for source in ['services:\n', SOURCE + '  db:\n', SOURCE.replace('    image: mariadb:10.11', '    command: custom')]:
             with self.subTest(source=source), self.assertRaises(ValueError):

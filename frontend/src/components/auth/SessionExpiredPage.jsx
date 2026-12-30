@@ -1,3 +1,4 @@
+// 로그인이 만료된 사용자에게 다시 접속하는 방법을 안내한다.
 // src/components/auth/SessionExpiredPage.jsx
 
 import { rememberLoginReturn } from "../../api/loginReturn.mjs";

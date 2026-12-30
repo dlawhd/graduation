@@ -1,3 +1,4 @@
+// 브라우저의 비공개 첨부 접근 동작을 확인한다.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";

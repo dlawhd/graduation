@@ -1,3 +1,4 @@
+// 이메일 인증 요청과 확인 상태 관련 기록을 조회하고 저장한다.
 package shop.esjh.memoryjar.repository;
 
 import jakarta.persistence.LockModeType;

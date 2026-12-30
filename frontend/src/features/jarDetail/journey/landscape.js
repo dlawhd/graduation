@@ -1,3 +1,4 @@
+// 개봉 여행의 창밖 풍경을 계절과 열차 진행에 맞춰 그린다.
 import valley from "./valley.webp";
 import village from "./village.webp";
 import station from "./station.webp";

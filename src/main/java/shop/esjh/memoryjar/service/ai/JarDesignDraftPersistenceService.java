@@ -1,3 +1,4 @@
+// 디자인 초안의 생성과 변경을 데이터베이스에 반영한다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.springframework.http.HttpStatus;
@@ -93,6 +94,7 @@ public class JarDesignDraftPersistenceService {
         return persistDraft(userId, null, bodyStyle, null, customBody, bodyArtworkS3Key, true);
     }
 
+    // 준비한 디자인 초안을 데이터베이스에 저장한다.
     private JarDesignDraft persistDraft(Long userId, String originalS3Key, JarBodyStyle bodyStyle,
                                         JarPhotoFrameValue contentFrame, shop.esjh.memoryjar.dto.ai.CustomJarBodyValue customBody,
                                         String bodyArtworkS3Key, boolean bodyOnly) {

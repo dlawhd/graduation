@@ -1,3 +1,4 @@
+// 격리된 로컬 서버에서 조회 시험 절차를 미리 확인한다.
 // 로컬 사전 검증 전용이다. EC2 성능 기준값으로 사용하지 않고 이미지·메일 경로는 호출하지 않는다.
 import http from 'k6/http';
 import { check, sleep } from 'k6';
@@ -22,11 +23,13 @@ export const options = {
   thresholds: readThresholds(),
 };
 
+// 로컬 조회에 사용할 입력 데이터를 해석한다.
 function parseData(response) {
   if (response.status !== 200) throw new Error('LOCAL_SETUP_HTTP_FAILED');
   try { return JSON.parse(response.body).data; } catch (_) { throw new Error('LOCAL_SETUP_JSON_FAILED'); }
 }
 
+// 부하를 보내기 전 필요한 시험 상태를 준비한다.
 export function setup() {
   // 비용이 큰 Argon2 로그인을 조회 루프에 섞지 않고 10명을 미리 순차 인증한다.
   return fixture.accounts.map(account => {

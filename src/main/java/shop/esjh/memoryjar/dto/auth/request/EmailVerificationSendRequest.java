@@ -1,3 +1,4 @@
+// 인증번호 메일 발송 요청에 필요한 입력값을 담는다.
 package shop.esjh.memoryjar.dto.auth.request;
 
 import jakarta.validation.constraints.Email;

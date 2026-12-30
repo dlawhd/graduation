@@ -1,3 +1,4 @@
+// 평면 그림을 입체로 표현하는 데 필요한 모형의 기초 데이터를 준비한다.
 import { BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2 } from "three";
 
 /** 그림/사진을 고치지 않고 3D 몸통의 최하단만 수평으로 잘라 닫는다. 떨어진 발 사이를 임의로 메우지 않는다. */
@@ -23,6 +24,7 @@ function clipAndClose(source, plane, trim) {
   // 이 절단 호출 안에서만 보관하며 원본 BufferAttribute나 사진 데이터는 변경하지 않는다.
   const sourcePoints=new Array(position.count),bodyVertices=new WeakMap(),baseVertices=new WeakMap();
   const point=i=>sourcePoints[i]??(sourcePoints[i]={x:position.getX(i),y:position.getY(i),z:position.getZ(i)});
+  // 입체 모양을 구성할 꼭짓점 정보를 만든다.
   const vertex=(p,base=false)=>{
     // 바닥은 몸통과 좌표가 같아도 법선을 분리해야 한다. 두 번호 캐시는 섞지 않는다.
     const cached=base?baseVertices:bodyVertices,known=cached.get(p);
@@ -42,6 +44,7 @@ function clipAndClose(source, plane, trim) {
     const key=`${x},${z}`;if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(id);
     return id;
   };
+  // 세 점이 만드는 방향과 넓이를 계산한다.
   const crossArea=(a,b,c)=>{
     const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z,vx=c.x-a.x,vy=c.y-a.y,vz=c.z-a.z;
     return Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);

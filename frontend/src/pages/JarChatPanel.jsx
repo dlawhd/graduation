@@ -1,3 +1,4 @@
+// 채팅 기록과 새 메시지를 표시하며 연결 상태에 따라 수신 방식을 바꾼다.
 // src/pages/JarChatPanel.jsx
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -157,6 +158,7 @@ function isBlankMessage(value) {
   return typeof value !== "string" || value.trim().length === 0;
 }
 
+// 채팅 내역과 새 메시지를 한 대화창에서 관리한다.
 export default function JarChatPanel({ jarId, currentUserId, embedded = false }) {
 
   // 앱 전체가 공유하는 연결 상태, 구독 함수, 전송 함수를 사용한다.
@@ -256,6 +258,7 @@ export default function JarChatPanel({ jarId, currentUserId, embedded = false })
     return !box || box.scrollHeight - box.clientHeight - box.scrollTop <= 64;
   }, []);
 
+  // 새 메시지 도착 전 스크롤 위치를 확인한다.
   const prepareIncomingScroll = useCallback((incoming) => {
     if (isNearBottom()) return;
     shouldScrollToBottomRef.current = false;
@@ -264,6 +267,7 @@ export default function JarChatPanel({ jarId, currentUserId, embedded = false })
     }
   }, [isNearBottom]);
 
+  // 최신 메시지가 보이도록 아래로 이동한다.
   const scrollToBottom = useCallback(() => {
     const box = scrollBoxRef.current;
 
@@ -592,6 +596,7 @@ export default function JarChatPanel({ jarId, currentUserId, embedded = false })
         subscribe,
         jarId,
 
+        // 실시간으로 받은 메시지를 목록에 반영한다.
         onMessageReceived: (message) => {
           const normalizedMessage =
             normalizeSocketMessage(
@@ -623,6 +628,7 @@ export default function JarChatPanel({ jarId, currentUserId, embedded = false })
            */
         },
 
+        // 실시간 연결 오류를 처리한다.
         onError: () => {
           /*
            * 공용 connected 상태가 false가 되면
@@ -861,6 +867,7 @@ export default function JarChatPanel({ jarId, currentUserId, embedded = false })
 
     let stopped = false;
 
+    // 실시간 연결을 쓸 수 없을 때 새 메시지를 주기적으로 조회한다.
     async function pollNewMessages() {
       if (newerRequestRef.current || initialLoadingRef.current) return;
       const afterMessageId = historyCursorRef.current;

@@ -1,3 +1,4 @@
+// 사용자가 선택한 영역에 맞춰 투명 배경의 그림을 만든다.
 package shop.esjh.memoryjar.service.ai;
 
 import org.springframework.stereotype.Component;
@@ -22,6 +23,7 @@ import java.util.List;
 @Component
 public class JarDesignCutoutImageProcessor {
 
+    // 선택한 경로에 맞춰 배경을 투명하게 처리한다.
     public byte[] applyTransparentCutout(byte[] sourceBytes, List<JarDesignCutoutPoint> points) throws IOException {
         return applyTransparentCutoutRegions(sourceBytes, List.of(points));
     }
@@ -52,6 +54,7 @@ public class JarDesignCutoutImageProcessor {
         return output.toByteArray();
     }
 
+    // 점 목록을 이미지 연산용 영역으로 바꾼다.
     private Area toArea(List<List<JarDesignCutoutPoint>> regions, int width, int height) {
         Area combined = new Area();
         for (List<JarDesignCutoutPoint> points : regions) {

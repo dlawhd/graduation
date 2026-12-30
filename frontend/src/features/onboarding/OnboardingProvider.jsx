@@ -1,3 +1,4 @@
+// 처음 방문한 사용자의 안내 진행 상태를 화면 간에 공유한다.
 // src/features/onboarding/OnboardingProvider.jsx
 
 import {
@@ -186,6 +187,7 @@ export function OnboardingProvider({
     const abortController =
       new AbortController();
 
+    // 서버에서 회원의 이용 안내 진행 상태를 불러온다.
     async function loadProgress() {
       try {
         setLoading(true);

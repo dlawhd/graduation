@@ -1,3 +1,4 @@
+// 입체 저금통 표면에 장식 배지를 맞춰 그린다.
 import { CanvasTexture, Color, Mesh, MeshStandardMaterial, Raycaster, SRGBColorSpace, Vector3 } from "three";
 import { bodyWorldPoint, BODY_3D_DEPTH } from "./body3DGeometry.mjs";
 import { imageOnlyGeometry } from "./imageOnly3D.mjs";
@@ -52,6 +53,7 @@ export function placeBadge(mesh, slot, body) {
   // 회전 전 좌표로 측정한다. 기존 버퍼와 재질은 공유하고 측정용 객체는 장면에 추가하지 않는다.
   const surface = new Mesh(body.geometry, body.material);
   const ray = new Raycaster(new Vector3(x,y,2), new Vector3(0,0,-1));
+  // 장식 표면의 입체 높이를 계산한다.
   const height = (dx,dy) => {
     ray.ray.origin.set(x+dx,y+dy,2);
     return ray.intersectObject(surface,false)[0]?.point.z;
@@ -70,6 +72,7 @@ export function placeBadge(mesh, slot, body) {
 /** 한 뷰어에서 선택한 배지 하나만 유지한다. 회전이나 위치 이동 때는 텍스처를 다시 만들지 않는다. */
 export function createBadgeLayer(group, schedule) {
   let key, mesh, pending = false, version = 0, previousSlot, previousGeometry;
+  // 이전에 그린 입체 장식을 정리한다.
   function clear() {
     version++;
     pending = false;
@@ -80,6 +83,7 @@ export function createBadgeLayer(group, schedule) {
     mesh.material.forEach(material => material.dispose());
     mesh = null;
   }
+  // 선택한 배지를 입체 저금통에 반영한다.
   function update(slot, body, element) {
     const geometry = body.geometry;
     if (!geometry.attributes.position) return;

@@ -1,3 +1,4 @@
+// 실시간 구독 권한과 DB 상태 동작을 확인한다.
 package shop.esjh.memoryjar.config;
 
 import java.time.*;

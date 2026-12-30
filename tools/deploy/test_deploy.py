@@ -258,6 +258,7 @@ class DeploymentTest(unittest.TestCase):
             self.assertEqual(result['status'], 'FAILED')
             self.assertEqual(calls, [])
 
+    # ValueError 예외를 던지는지 확인한다.
     def test_manifest_producer_rejects_untrusted_values(self):
         with self.assertRaises(ValueError): manifest.manifest('../bad', SHA, DIGEST)
         with self.assertRaises(ValueError): manifest.manifest('dlawhd/graduation', 'latest', DIGEST)

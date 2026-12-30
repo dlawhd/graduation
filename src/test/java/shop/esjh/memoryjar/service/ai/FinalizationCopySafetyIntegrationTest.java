@@ -1,3 +1,4 @@
+// 디자인 확정 도중 복사한 파일의 처리 동작을 확인한다.
 package shop.esjh.memoryjar.service.ai;
 
 import java.math.BigDecimal;
@@ -37,6 +38,7 @@ class FinalizationCopySafetyIntegrationTest extends AbstractMariaDbRepositoryTes
     @Autowired PlatformTransactionManager transactions;
     @MockitoBean JarService jarService;
 
+    // 저장 성공 여부가 정해진 뒤에도 사용 중인 사진은 정리에서 제외하는지 확인한다.
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void compensationWaitsForCommitOrRollbackAndProtectsReferencedPhoto(boolean commit) throws Exception {

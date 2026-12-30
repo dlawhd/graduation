@@ -1,3 +1,4 @@
+// 마지막으로 읽은 메시지 위치 갱신 요청에 필요한 입력값을 담는다.
 package shop.esjh.memoryjar.dto.chat.request;
 
 import jakarta.validation.constraints.NotNull;

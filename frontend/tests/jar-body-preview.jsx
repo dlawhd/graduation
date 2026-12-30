@@ -1,3 +1,4 @@
+// jar-body-preview 동작을 브라우저에서 검증한다.
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, Link } from "react-router-dom";
@@ -190,6 +191,7 @@ function ContactSheet() {
 }
 const previewRoot = import.meta.hot?.data.root || createRoot(document.getElementById("root"));
 if (import.meta.hot) import.meta.hot.data.root = previewRoot;
+// 캔버스의 그리기 영역을 준비하고 화면에 표시할 그림을 구성한다.
 function FixtureApp() {
   const [version,setVersion] = useState(0);
   const [uploadResult,setUploadResult]=useState("");

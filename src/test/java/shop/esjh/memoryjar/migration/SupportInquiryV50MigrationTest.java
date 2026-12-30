@@ -1,3 +1,4 @@
+// SupportInquiryV50 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ class SupportInquiryV50MigrationTest {
         }
     }
 
+    // 기존 알림 유형을 보존하고 새 운영자 알림만 추가로 허용한다.
     @Test void upgradePreservesAllExistingTypesAndAllowsOnlyNewOperatorType() throws Exception {
         migrate("49");
         sql("INSERT INTO users(id,name,email,provider,provider_id) VALUES(1,'시험','support-v50@example.test','NAVER','support-v50')");

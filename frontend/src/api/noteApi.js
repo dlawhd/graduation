@@ -1,3 +1,4 @@
+// 쪽지와 댓글, 반응을 조회하거나 변경하는 요청을 모은다.
 import { resolvePrivateMedia } from "./privateMedia.mjs";
 // src/api/noteApi.js
 

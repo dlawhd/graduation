@@ -1,3 +1,4 @@
+// PixelReferenceV36 스키마 변경 후 데이터와 제약 조건을 검증한다.
 package shop.esjh.memoryjar.migration;
 
 import org.flywaydb.core.Flyway;
@@ -20,6 +21,7 @@ class PixelReferenceV36MigrationTest {
     static final MariaDBContainer<?> database = new MariaDBContainer<>("mariadb:10.11")
             .withDatabaseName("pixel_reference_test").withUsername("test").withPassword("test");
 
+    // 기존 데이터를 보존하면서 선택 입력인 참고 이미지의 제약이 적용되는지 확인한다.
     @Test
     @DisplayName("V36는 기존 후보를 보존하고 참조 없는 PIXEL을 허용하되 빈 버전과 다른 스타일의 메타데이터는 거절한다")
     void upgradePreservesLegacyAndValidatesOptionalReference() throws Exception {

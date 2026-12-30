@@ -1,3 +1,4 @@
+// 실제 선택 카드·미리보기·회전 조작을 로그인과 API 저장 없이 확인한다.
 import React,{useState} from "react";
 import {createRoot} from "react-dom/client";
 import "../src/index.css";

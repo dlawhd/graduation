@@ -1,3 +1,4 @@
+// 명시한 프록시에서 온 요청만 전달 IP를 읽는다.
 package shop.esjh.memoryjar.security;
 
 import java.util.*;
@@ -11,6 +12,7 @@ public final class TrustedClientAddress {
         proxies=Arrays.stream(trustedAddresses.split(",")).map(String::strip).filter(s->!s.isEmpty())
                 .map(IpAddressMatcher::new).toList();
     }
+    // 신뢰할 수 있는 프록시를 거친 경우에만 전달된 접속 주소를 사용한다.
     public String resolve(HttpServletRequest request) {
         String peer=request.getRemoteAddr();
         if(!trusted(peer)) return peer;
@@ -24,10 +26,12 @@ public final class TrustedClientAddress {
         }
         return current;
     }
+    // 접속한 주소가 신뢰 목록에 포함되는지 확인한다.
     private boolean trusted(String address) {
         if(!literal(address))return false;
         return proxies.stream().anyMatch(proxy->proxy.matches(address));
     }
+    // 호스트 이름과 IP 주소 표기를 구분한다.
     private boolean literal(String address) {
         if(address==null || !address.matches("[0-9a-fA-F:.]+")) return false;
         if(address.contains(":")) { try {return java.net.InetAddress.getByName(address) instanceof java.net.Inet6Address;}

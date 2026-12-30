@@ -1,3 +1,4 @@
+// 운영자가 문의에 남기는 답변을 받는다.
 package shop.esjh.memoryjar.dto.support;
 
 import jakarta.validation.constraints.NotBlank;
