@@ -11,32 +11,21 @@ import { tabStorage } from "./browserStorage.mjs";
 // - 라우팅
 // ------------------------------------------------------------
 
-import RecoveryBoundary, { lazyPage } from "./components/RecoveryBoundary";
+import RecoveryBoundary from "./components/RecoveryBoundary";
+import AppRoutes from "./AppRoutes";
+import { getCurrentUserId } from "./utils/currentUserId.mjs";
+import { useNotificationSocket } from "./components/layout/useNotificationSocket";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Routes, Route, Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import Home from "./pages/Home";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toggleJoinedJars, revealMenuItems } from "./utils/revealMenu";
 import { useHeaderMenu } from "./utils/useHeaderMenu";
 import StatusNotice from "./components/feedback/StatusNotice";
 import FeedbackToast from "./components/feedback/FeedbackToast";
-import LoginSuccess from "./pages/LoginSuccess";
-const OperatorPasskeyPage = lazyPage(() => import("./pages/OperatorPasskeyPage"));
-const InvitePage = lazyPage(() => import("./pages/InvitePage"));
 import { ROLE_LABEL } from "./features/jarDetail/constants/jarDetailLabels";
 import { useHeaderNotifications } from "./components/layout/useHeaderNotifications";
 import { formatNotificationBadge, formatNotificationTime, buildNotificationFallbackMessage, getNotificationEmoji } from "./components/layout/notificationView.mjs";
-import { createCoalescedRefresh } from "./api/coalescedRefresh.mjs";
 import apiClient, { beginAuthChange, finishAuthChange, clearCsrf, fetchCsrf } from "./api/apiClient";
-const SignupPage = lazyPage(() => import("./pages/SignupPage"));
-/*
- * 자체 로그인 아이디 찾기 페이지
- */
-const FindLoginIdPage = lazyPage(() => import("./pages/FindLoginIdPage"));
 import NicknameEditor from "./components/profile/NicknameEditor";
-/*
- * LOCAL 계정 비밀번호 찾기 / 재설정 페이지
- */
-const FindPasswordPage = lazyPage(() => import("./pages/FindPasswordPage"));
 import {
   AUTH_SESSION_EXPIRED_EVENT,
 } from "./api/authSessionUtils";
@@ -44,10 +33,6 @@ import {
   readAllNotifications,
   readNotification,
 } from "./api/notificationApi";
-
-import {
-  subscribeNotificationSocket,
-} from "./api/notificationSocketApi";
 
 import {
   useStompClient,
@@ -65,29 +50,6 @@ import MobileHeaderMenu from "./components/layout/MobileHeaderMenu";
 import { getSupportPermissions } from "./api/supportApi";
 import { supportNotificationPath } from "./features/support/supportView.mjs";
 import { HeaderSupportLink, OPERATOR_INBOX_PATH } from "./features/support/SupportHelpLink";
-const SocialConnectionsPage = lazyPage(() => import("./pages/SocialConnectionsPage"));
-const JarsPage = lazyPage(() => import("./pages/JarsPage"));
-const JarsNewPage = lazyPage(() => import("./pages/JarsNewPage"));
-const JarDesignNewPage = lazyPage(() => import("./pages/JarDesignNewPage"));
-const JarDetailPage = lazyPage(() => import("./pages/JarDetailPage"));
-const SupportInquiriesPage = lazyPage(() => import("./pages/SupportInquiriesPage"));
-const SupportNewPage = lazyPage(() => import("./pages/SupportNewPage"));
-const SupportHelpPage = lazyPage(() => import("./pages/SupportHelpPage"));
-const SupportLoginHelpPage = lazyPage(() => import("./pages/SupportLoginHelpPage"));
-
-
-/*
- * 로그인 사용자 정보에서 userId만 안전하게 꺼내는 함수
- *
- * 현재 /api/v1/me 응답은 userId라는 이름으로 사용자 번호를 내려준다.
- * 혹시 나중에 id로 바뀌어도 깨지지 않도록 같이 대비한다.
- */
-function getCurrentUserId(me) {
-  return me?.userId ?? me?.id ?? null;
-}
-
-
-
 // 로그인 상태에 따라 메뉴, 알림과 화면 이동을 연결한다.
 export default function App() {
 
@@ -449,85 +411,10 @@ useEffect(() => {
   }, [location.pathname]);
 
 
-      /*
-       * 알림 WebSocket topic 구독
-       *
-       * 공용 연결은 그대로 유지하고
-       * 로그인 사용자의 알림 topic만 구독한다.
-       */
-      useEffect(() => {
-        const currentUserId = getCurrentUserId(me);
-
-        if (!currentUserId) {
-          return;
-        }
-
-        const isCurrent = notificationRequests.begin("socket");
-        // 현재 사용자의 알림 정보를 다시 읽는다.
-        const refresh = createCoalescedRefresh(async () => {
-          if (!isCurrent()) return;
-          await Promise.all([loadUnreadCount(), loadNotifications(0, 10, { silent: true })]);
-        });
-        const unsubscribe =
-          subscribeNotificationSocket({
-            subscribe,
-            userId: currentUserId,
-
-            // 수신한 알림을 화면에 반영한다.
-            onNotificationReceived:
-              (newNotification) => {
-                if (!isCurrent()) return;
-                invalidateNotificationReads();
-                refresh.request();
-                if (!newNotification?.notificationId || newNotification.type?.startsWith("SUPPORT_")) {
-                  return;
-                }
-
-                // REST 목록에 이미 포함된 알림도 소켓으로 올 수 있다. 숫자는 서버 재조회로만 맞춘다.
-
-                setNotifications((prev) => {
-                  const alreadyExists = prev.some(
-                    (item) =>
-                      item.notificationId ===
-                      newNotification.notificationId
-                  );
-
-                  if (alreadyExists) {
-                    return prev;
-                  }
-
-                  return [
-                    newNotification,
-                    ...prev,
-                  ].slice(0, 10);
-                });
-              },
-
-            // 알림 연결 오류에 대응한다.
-            onError: () => {
-              if (!isCurrent()) return;
-              /*
-               * WebSocket 오류가 발생해도
-               * REST API로 알림 개수를 다시 맞춘다.
-               */
-              loadUnreadCount();
-            },
-          });
-
-        /*
-         * App 또는 로그인 사용자가 바뀌면
-         * 전체 연결이 아니라 알림 topic만 해제한다.
-         */
-        return () => { refresh.dispose(); unsubscribe(); };
-      }, [
-        me?.userId,
-        me?.id,
-        loadUnreadCount,
-        loadNotifications,
-        invalidateNotificationReads,
-        notificationRequests,
-        subscribe,
-      ]);
+  useNotificationSocket({
+    me, notificationRequests, loadUnreadCount, loadNotifications, subscribe,
+    invalidateNotificationReads, setNotifications,
+  });
 
       // --------------------------------------------------------
       // 창으로 다시 돌아왔을 때 unread count 새로고침
@@ -1277,125 +1164,19 @@ useEffect(() => {
         <main>
         <Suspense fallback={<StatusNotice type="loading" title="화면을 준비하고 있어요." />}>
       <RecoveryBoundary key={location.pathname}>
-      <Routes>
-          {/*
-           * App에서 이미 확인한 로그인 정보를 Home에 전달한다.
-           *
-           * Home이 /api/v1/me를 다시 호출하지 않도록 해서
-           * 첫 화면의 중복 인증 요청을 제거한다.
-           */}
-          <Route
-            path="/"
-            element={
-              <Home
-                me={me}
-                checkingAuth={checkingAuth}
-              />
-            }
-          />
-
-          {/*
-           * Memory Jar 자체 회원가입 페이지
-           *
-           * 로그인하지 않은 사용자도 접근할 수 있는
-           * 공개 페이지다.
-           */}
-          <Route
-            path="/signup"
-            element={<SignupPage />}
-          />
-
-          {/*
-           * =========================================================
-           * Memory Jar 아이디 찾기
-           * =========================================================
-           *
-           * 로그인하지 않은 사용자가
-           * 이메일 본인 인증을 통해
-           * 자신의 LOCAL loginId를 확인하는 공개 페이지다.
-           */}
-          <Route
-            path="/find-id"
-            element={
-              <FindLoginIdPage />
-            }
-          />
-          {/*
-           * =========================================================
-           * 비밀번호 찾기 / 재설정
-           * =========================================================
-           *
-           * LOCAL 계정의:
-           *
-           * 아이디 확인
-           * → 이메일 인증
-           * → 새 비밀번호 변경
-           *
-           * 을 처리하는 공개 페이지다.
-           */}
-          <Route
-            path="/find-password"
-            element={
-              <FindPasswordPage />
-            }
-          />
-          <Route path="/account/connections" element={
-            <Suspense fallback={<StatusNotice type="loading">연결 화면을 준비하고 있어요.</StatusNotice>}>
-              <SocialConnectionsPage key={supportUserId} userId={supportUserId} checkingAuth={checkingAuth} />
-            </Suspense>
-          } />
-          <Route path="/login/success" element={<LoginSuccess />} />
-          <Route path="/login/operator-passkey" element={<OperatorPasskeyPage />} />
-          <Route path="/jars" element={
-            <Suspense fallback={<StatusNotice type="loading" title="내 저금통을 준비하고 있어요." />}>
-              <JarsPage key={supportUserId} me={me} checkingAuth={checkingAuth} onRecentJars={setMyJarsPreview} />
-            </Suspense>
-          } />
-          <Route path="/jars/new" element={
-            <Suspense fallback={<StatusNotice type="loading" title="만들기 화면을 준비하고 있어요." />}>
-              <JarsNewPage key={me?.userId ?? me?.id} userId={me?.userId ?? me?.id} />
-            </Suspense>
-          } />
-          <Route path="/help" element={<Suspense fallback={<p className="p-6">도움말을 준비하고 있어요.</p>}><SupportHelpPage me={me} checkingAuth={checkingAuth}/></Suspense>} />
-          <Route path="/support/new" element={<Suspense fallback={<p className="p-6">문의 화면을 준비하고 있어요.</p>}><SupportNewPage key={supportUserId} me={me} checkingAuth={checkingAuth}/></Suspense>} />
-          <Route path="/support/login-help" element={<Suspense fallback={<p className="p-6">로그인 도움을 준비하고 있어요.</p>}><SupportLoginHelpPage me={me} checkingAuth={checkingAuth}/></Suspense>} />
-          <Route path="/jars/design/new" element={checkingAuth
-            ? <StatusNotice type="loading" title="로그인 상태를 확인하고 있어요." />
-            : <Suspense fallback={<StatusNotice type="loading" title="디자인 공방을 준비하고 있어요." />}>
-                <JarDesignNewPage key={supportUserId} userId={getCurrentUserId(me)} />
-              </Suspense>} />
-          <Route path="/jars/:jarId" element={<JarDetailRoute me={me} checkingAuth={checkingAuth} onSuccess={setLoginToastMessage} onTargetViewed={handleJarTargetViewed} />} />
-          <Route path="/support/inquiries" element={<Suspense fallback={<p className="p-6">문의함을 준비하고 있어요.</p>}><SupportInquiriesPage key={supportUserId} me={me} checkingAuth={checkingAuth} /></Suspense>} />
-          <Route path="/support/inquiries/:inquiryId" element={<Suspense fallback={<p className="p-6">문의함을 준비하고 있어요.</p>}><SupportInquiriesPage key={supportUserId} me={me} checkingAuth={checkingAuth} onInquiryViewed={handleSupportInquiryViewed} /></Suspense>} />
-          <Route path="/admin/support/inquiries" element={<Suspense fallback={<p className="p-6">운영 문의함을 준비하고 있어요.</p>}><SupportInquiriesPage key={supportUserId} me={me} checkingAuth={checkingAuth} operator onInquiryViewed={handleSupportInquiryViewed} /></Suspense>} />
-          <Route path="/admin/support/inquiries/:inquiryId" element={<Suspense fallback={<p className="p-6">운영 문의함을 준비하고 있어요.</p>}><SupportInquiriesPage key={supportUserId} me={me} checkingAuth={checkingAuth} operator onInquiryViewed={handleSupportInquiryViewed} /></Suspense>} />
-          {/*
-           * 초대 페이지에 App이 이미 확인한 로그인 사용자 정보를 전달한다.
-           * InvitePage에서 /api/v1/me를 다시 호출하지 않아 중복 요청을 줄인다.
-           */}
-          <Route path="/invite/:code" element={<InvitePage me={me} checkingAuth={checkingAuth} />} />
-          <Route path="*" element={<section className="mx-auto max-w-lg px-5 py-20 text-center">
-            <h1 className="text-2xl font-black text-slate-900">페이지를 찾을 수 없어요</h1>
-            <p className="mt-3 text-sm leading-6 text-slate-600">주소를 확인하거나 아래에서 다시 시작해 주세요.</p>
-            <Link to={me ? "/jars" : "/"} className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-emerald-800 px-5 font-bold text-white">
-              {me ? "내 저금통으로" : "홈으로"}
-            </Link>
-          </section>} />
-        </Routes>
+        <AppRoutes
+          me={me}
+          checkingAuth={checkingAuth}
+          supportUserId={supportUserId}
+          setMyJarsPreview={setMyJarsPreview}
+          setLoginToastMessage={setLoginToastMessage}
+          handleJarTargetViewed={handleJarTargetViewed}
+          handleSupportInquiryViewed={handleSupportInquiryViewed}
+        />
       </RecoveryBoundary>
       </Suspense>
       </main>
     </div>
     </OnboardingProvider>
   );
-}
-
-/** 저금통이나 계정이 바뀌면 이전 모달·폼·비동기 작업 상태를 새 화면에 넘기지 않는다. */
-function JarDetailRoute({ me, checkingAuth, onSuccess, onTargetViewed }) {
-  const { jarId } = useParams();
-  // 최초 계정 확인 전후로 상세 페이지를 두 번 마운트해 같은 조회를 반복하지 않는다.
-  if (checkingAuth) return <StatusNotice type="loading" title="로그인 상태를 확인하고 있어요." />;
-  return <Suspense fallback={<StatusNotice type="loading" title="저금통을 준비하고 있어요." />}>
-    <JarDetailPage key={`${getCurrentUserId(me)}:${jarId}`} me={me} onSuccess={onSuccess} onTargetViewed={onTargetViewed} />
-  </Suspense>;
 }
