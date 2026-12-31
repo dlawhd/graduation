@@ -65,9 +65,9 @@ DTO 필드는 유지한다. `url`은 보호된 API 경로이며, 고정 썸네�
 
 | 설정 (`app.file.*`) | 기본값 |
 | --- | --- |
-| `max-uploads-per-hour` | 계정당 시간당 60개 발급 |
-| `max-pending-uploads` | 계정당 대기 파일 20개 |
-| `max-account-bytes` | 계정당 1GiB(1,073,741,824바이트) |
+| `max-uploads-per-hour` | 계정당 최근 1시간 동안 300개 발급 |
+| `max-pending-uploads` | 계정당 대기 파일 50개 |
+| `max-account-bytes` | 계정당 5GiB(5,368,709,120바이트) |
 | `ffprobe-executable` | `ffprobe` |
 
 동일 계정의 사용자 행을 잠근 뒤 합계를 확인하고 발급 기록을 저장한다. 실제 읽기도 예약한 크기까지만 허용한다. 사용 중·삭제 재시도 파일도 실제 삭제 전까지 용량에 포함한다. 실패·만료된 발급도 시간당 횟수에는 포함한다.

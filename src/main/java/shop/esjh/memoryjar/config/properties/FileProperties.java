@@ -32,11 +32,11 @@ public class FileProperties {
 
     // 계정 행을 잠근 뒤 검사하므로 여러 서버에서도 한도를 동시에 넘길 수 없다.
     @jakarta.validation.constraints.Min(1)
-    private int maxUploadsPerHour = 60;
+    private int maxUploadsPerHour = 300;
     @jakarta.validation.constraints.Min(1)
-    private int maxPendingUploads = 20;
+    private int maxPendingUploads = 50;
     @jakarta.validation.constraints.Min(1)
-    private long maxAccountBytes = 1073741824L;
+    private long maxAccountBytes = 5L * 1024 * 1024 * 1024;
     @jakarta.validation.constraints.NotBlank
     private String ffprobeExecutable = "ffprobe";
 

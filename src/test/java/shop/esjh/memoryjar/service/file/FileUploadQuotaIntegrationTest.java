@@ -24,6 +24,14 @@ class FileUploadQuotaIntegrationTest extends AbstractMariaDbRepositoryTest {
  @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
  @Autowired FileService files;@Autowired FileProperties properties;@Autowired PlatformTransactionManager manager;
  @MockitoBean S3PresignService presigner;@MockitoBean S3Client s3;@MockitoBean S3Properties storage;@MockitoBean UploadedMediaValidator media;
+ // 작은 한도를 사용하는 동시성 테스트와 별개로 실제 계정 기본값을 확인한다.
+ @Test void defaultAccountUploadLimits() {
+     FileProperties defaults = new FileProperties();
+     assertThat(defaults.getMaxUploadsPerHour()).isEqualTo(300);
+     assertThat(defaults.getMaxPendingUploads()).isEqualTo(50);
+     assertThat(defaults.getMaxAccountBytes()).isEqualTo(5_368_709_120L);
+ }
+
  @BeforeEach void configure(){properties.setMaxUploadsPerHour(3);properties.setMaxPendingUploads(20);properties.setMaxAccountBytes(1073741824L);
   when(presigner.createPresignedUrl(any())).thenAnswer(call->{assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isFalse();return new FilePresignResponse("https://fixture.invalid/put","notes/"+UUID.randomUUID()+".png","/api/v1/files/pending",OffsetDateTime.now().plusMinutes(5));});}
  Long user(){return new TransactionTemplate(manager).execute(tx->{String id=UUID.randomUUID().toString();return saveUser(id,id+"@example.invalid","시험").getId();});}
