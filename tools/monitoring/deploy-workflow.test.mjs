@@ -24,12 +24,16 @@ test('생성 digest artifact와 이미지 revision 라벨을 남긴다', () => {
 const security = fs.readFileSync(new URL('../../.github/workflows/security.yml', import.meta.url), 'utf8');
 const docker = fs.readFileSync(new URL('../../Dockerfile', import.meta.url), 'utf8');
 
-test('main 보안 검사와 백엔드 테스트를 병렬로 수행하고 둘 다 성공해야 게시한다', () => {
+test('main 게시 전에 보안 검사와 백엔드 및 프론트엔드 테스트를 모두 요구한다', () => {
   assert.doesNotMatch(security, /^  push:/m);
   assert.match(security, /^  workflow_call:/m);
   assert.match(publish, /uses: .\/.github\/workflows\/security.yml/);
   assert.match(publish, /needs: changes\s+if: needs.changes.outputs.api == 'true'/);
-  assert.match(publish, /build-and-push:\s+needs: \[security, backend\]/);
+  assert.match(publish, /^  frontend:\s+uses: \.\/\.github\/workflows\/frontend\.yml\s*$/m);
+  // 작업 선언 순서가 바뀌어도 게시 전에 세 검사가 모두 필요한지 확인한다.
+  const dependencies = publish.match(/^  build-and-push:\s+needs: \[([^\]]+)\]/m);
+  assert.ok(dependencies, '게시 작업의 선행 검사 목록이 필요합니다.');
+  assert.deepEqual(dependencies[1].split(',').map(name => name.trim()).sort(), ['backend', 'frontend', 'security']);
   assert.match(deploy, /if: needs.published.outputs.ready == 'true'/);
   assert.match(deploy, /select\(.name == "build-and-push"\)/);
 });
