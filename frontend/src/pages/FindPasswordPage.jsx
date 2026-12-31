@@ -1,4 +1,5 @@
 // 본인 확인 후 비밀번호를 다시 설정하는 절차를 안내한다.
+import { checkPassword } from "../components/auth/passwordRules.mjs";
 import { tabStorage } from "../browserStorage.mjs";
 // src/pages/FindPasswordPage.jsx
 
@@ -182,42 +183,10 @@ export default function FindPasswordPage() {
   /*
    * 회원가입과 동일한 새 비밀번호 정책.
    */
-  const isPasswordLengthValid =
-    newPassword.length >= 8 &&
-    newPassword.length <= 100;
-
-  const passwordHasLetter =
-    /[A-Za-z]/.test(
-      newPassword
-    );
-
-  const passwordHasNumber =
-    /[0-9]/.test(
-      newPassword
-    );
-
-  const passwordHasSpecialCharacter =
-    /[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]/.test(
-      newPassword
-    );
-
-  const isPasswordValid =
-    isPasswordLengthValid &&
-    passwordHasLetter &&
-    passwordHasNumber &&
-    passwordHasSpecialCharacter;
-
-  const isPasswordMatched =
-    Boolean(
-      newPasswordConfirm
-    ) &&
-    newPassword ===
-      newPasswordConfirm;
-
-  const passwordMismatch =
-    Boolean(newPassword) &&
-    Boolean(newPasswordConfirm) &&
-    !isPasswordMatched;
+  const {
+    isPasswordLengthValid, passwordHasLetter, passwordHasNumber,
+    passwordHasSpecialCharacter, isPasswordValid, isPasswordMatched, passwordMismatch,
+  } = checkPassword(newPassword, newPasswordConfirm);
 
   const isLoginIdVerified =
     loginIdStatus === "valid";
