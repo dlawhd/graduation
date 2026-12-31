@@ -16,7 +16,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 /*
  * EmailVerificationService 역할
@@ -98,25 +97,6 @@ public class EmailVerificationService {
      */
     private static final long VERIFICATION_TOKEN_EXPIRE_MINUTES =
             15;
-
-
-    /*
-     * 인증번호 형식
-     */
-    private static final Pattern VERIFICATION_CODE_PATTERN =
-            Pattern.compile(
-                    "^\\d{6}$"
-            );
-
-    /*
-     * 이메일 형식을 너무 복잡하게 제한하지 않으면서
-     * 일반적인 이메일 형태인지 확인한다.
-     */
-    private static final Pattern EMAIL_PATTERN =
-            Pattern.compile(
-                    "^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$",
-                    Pattern.CASE_INSENSITIVE
-            );
 
 
     /*
@@ -346,7 +326,7 @@ public class EmailVerificationService {
          * 형태로 통일한다.
          */
         String normalizedEmail =
-                normalizeEmail(
+                EmailVerificationInput.normalizeEmail(
                         email
                 );
 
@@ -354,7 +334,7 @@ public class EmailVerificationService {
         /*
          * 인증번호가 숫자 6자리인지 확인한다.
          */
-        validateVerificationCode(
+        EmailVerificationInput.validateVerificationCode(
                 rawCode
         );
 
@@ -609,7 +589,7 @@ public class EmailVerificationService {
     ) {
 
         String normalizedEmail =
-                normalizeEmail(
+                EmailVerificationInput.normalizeEmail(
                         email
                 );
 
@@ -759,7 +739,7 @@ public class EmailVerificationService {
          * DB에서 사용할 표준 형태로 정리한다.
          */
         String normalizedEmail =
-                normalizeEmail(
+                EmailVerificationInput.normalizeEmail(
                         email
                 );
 
@@ -936,80 +916,6 @@ public class EmailVerificationService {
                 "%06d",
                 number
         );
-    }
-
-
-    /*
-     * 이메일을 DB에서 사용할 표준 형태로 정리한다.
-     *
-     * 예:
-     *
-     * "  EunSeo@Naver.com  "
-     *
-     *        ↓
-     *
-     * "eunseo@naver.com"
-     */
-    private String normalizeEmail(
-            String email
-    ) {
-
-        if (!StringUtils.hasText(email)) {
-
-            throw new IllegalArgumentException(
-                    "이메일을 입력해 주세요."
-            );
-        }
-
-
-        String normalized =
-                email
-                        .trim()
-                        .toLowerCase(
-                                Locale.ROOT
-                        );
-
-
-        /*
-         * 최소한의 이메일 형식을 확인한다.
-         */
-        if (!EMAIL_PATTERN
-                .matcher(
-                        normalized
-                )
-                .matches()) {
-
-            throw new IllegalArgumentException(
-                    "이메일 형식을 확인해 주세요."
-            );
-        }
-
-
-        return normalized;
-    }
-
-    /*
-     * 인증번호가 정확히 숫자 6자리인지 확인한다.
-     */
-    private void validateVerificationCode(
-            String rawCode
-    ) {
-
-        if (
-                !StringUtils.hasText(
-                        rawCode
-                )
-                        || !VERIFICATION_CODE_PATTERN
-                        .matcher(
-                                rawCode
-                        )
-                        .matches()
-        ) {
-
-            throw new IllegalArgumentException(
-                    "인증번호는 숫자 6자리여야 해요."
-            );
-        }
     }
 
     /*
