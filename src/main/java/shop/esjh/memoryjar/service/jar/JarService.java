@@ -40,10 +40,7 @@ public class JarService {
     private final JarOpenService jarOpenService;
     private final JarShelfQuery shelf;
 
-    // 초대코드 기본 정책
-    // 요청값이 비어 있으면 이 기본값을 사용
-    private static final int DEFAULT_EXPIRES_HOURS = 24;
-    private static final int DEFAULT_MAX_USES = 1;
+    private final JarInviteOperations inviteOperations;
 
     static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
@@ -78,7 +75,8 @@ public class JarService {
         this.jarMemberRealtimeService = jarMemberRealtimeService;
         this.chatSystemMessageService = chatSystemMessageService;
         this.jarDesignViewService = jarDesignViewService;
-        this.userState=userState;
+        this.userState = userState;
+        this.inviteOperations = new JarInviteOperations(jarInviteRepository, userState);
         this.shelf = new JarShelfQuery(jarRepository, jarMemberRepository, jarOpenService, jarDesignViewService);
     }
 
@@ -247,48 +245,7 @@ public class JarService {
         // 3. 현재 사용자 찾기
         User currentUser = getUserOrThrow(currentUserId);
 
-        // 4. 요청값이 비어 있으면 기본값 사용
-        int expiresInHours = request.expiresInHours() != null
-                ? request.expiresInHours()
-                : DEFAULT_EXPIRES_HOURS;
-
-        int maxUses = request.maxUses() != null
-                ? request.maxUses()
-                : DEFAULT_MAX_USES;
-
-        // 5. 중복되지 않는 초대코드 생성
-        String code = generateUniqueInviteCode();
-
-        LocalDateTime now = LocalDateTime.now(KST);
-
-        // 6. 초대장 만들기
-        JarInvite invite = JarInvite.builder()
-                .jar(jar)
-                .createdBy(currentUser)
-                .code(code)
-                .expiresAt(now.plusHours(expiresInHours))
-                .maxUses(maxUses)
-                .build();
-
-        JarInvite savedInvite = jarInviteRepository.save(invite);
-        userState.invitesChanged(jarId);
-
-        // 7. 응답 만들기
-        return new JarInviteCreateResponse(
-                savedInvite.getInviteId(),
-                jar.getJarId(),
-                savedInvite.getCode(),
-
-                // 프론트 라우팅 규칙이 정해지면 여기는 그 주소로 바꾸면 돼.
-                // 지금은 예시 링크 형태만 넣어둘게.
-                "/invite/" + savedInvite.getCode(),
-
-                toKstOffsetDateTime(savedInvite.getExpiresAt()),
-                savedInvite.getMaxUses(),
-                savedInvite.getUsedCount(),
-                savedInvite.isAvailable(now),
-                toKstOffsetDateTime(savedInvite.getCreatedAt())
-        );
+        return inviteOperations.create(jar, currentUser, request);
     }
 
     // 초대코드로 저금통에 참여하는 메서드
@@ -492,27 +449,7 @@ public class JarService {
             );
         }
 
-        // 2. 초대코드 목록 조회
-        List<JarInvite> invites = jarInviteRepository.findAllByJarIdOrderByCreatedAtDesc(jarId);
-
-        LocalDateTime now = LocalDateTime.now(KST);
-
-        // 3. DTO로 변환
-        List<JarInviteItem> items = invites.stream()
-                .map(invite -> new JarInviteItem(
-                        invite.getInviteId(),
-                        invite.getCode(),
-                        toKstOffsetDateTime(invite.getExpiresAt()),
-                        invite.getRevokedAt() == null ? null : toKstOffsetDateTime(invite.getRevokedAt()),
-                        invite.getMaxUses(),
-                        invite.getUsedCount(),
-                        invite.isAvailable(now),
-                        invite.getCreatedBy().getId(),
-                        toKstOffsetDateTime(invite.getCreatedAt())
-                ))
-                .toList();
-
-        return new JarInviteListResponse(items);
+        return inviteOperations.list(jarId);
     }
 
     // 초대코드를 폐기하는 기능
@@ -530,30 +467,7 @@ public class JarService {
             );
         }
 
-        // 2. 초대코드 찾기
-        JarInvite invite = jarInviteRepository.findByIdAndJarIdForUpdate(inviteId, jarId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "초대코드를 찾을 수 없어."
-                ));
-
-        // 3. 이미 폐기된 초대코드면 예외
-        if (invite.isRevoked()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "이미 폐기된 초대코드야."
-            );
-        }
-
-        // 4. 폐기 처리
-        invite.revoke();
-        userState.invitesChanged(jarId);
-
-        // 5. 응답 반환
-        return new JarInviteRevokeResponse(
-                invite.getInviteId(),
-                toKstOffsetDateTime(invite.getRevokedAt())
-        );
+        return inviteOperations.revoke(jarId, inviteId);
     }
 
     /** 사용 횟수를 모두 채운 초대코드만 DB에서 삭제한다. */
@@ -564,13 +478,7 @@ public class JarService {
         if (!member.isAdminOrOwner()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "방장 또는 관리자만 초대코드를 삭제할 수 있어요.");
         }
-        JarInvite invite = jarInviteRepository.findByIdAndJarIdForUpdate(inviteId, jarId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "초대코드를 찾을 수 없어요."));
-        if (!invite.isExhausted()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "사용이 완료된 초대코드만 삭제할 수 있어요.");
-        }
-        jarInviteRepository.delete(invite);
-        userState.invitesChanged(jarId);
+        inviteOperations.deleteUsed(jarId, inviteId);
     }
 
     // 저금통 멤버 역할을 바꾸는 기능
@@ -976,26 +884,6 @@ public class JarService {
         return member;
     }
 
-    // 중복되지 않는 초대코드를 만들기 위한 간단한 메서드
-    // 매우 드물게 중복이 날 수 있으니 몇 번 시도하다가 안 되면 예외를 던짐
-    private String generateUniqueInviteCode() {
-        for (int i = 0; i < 10; i++) {
-            String code = UUID.randomUUID()
-                    .toString()
-                    .replace("-", "")
-                    .substring(0, 12)
-                    .toUpperCase();
-
-            if (jarInviteRepository.findByCode(code).isEmpty()) {
-                return code;
-            }
-        }
-
-        throw new ResponseStatusException(
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                "초대코드 생성에 실패했어. 다시 시도해줘."
-        );
-    }
     /** 생성과 오픈일 변경에서 서버의 한국 시간을 기준으로 미래 시각만 허용한다. */
     private void validateFutureOpenAt(LocalDateTime openAt, LocalDateTime now) {
         if (openAt == null || !openAt.isAfter(now)) {
