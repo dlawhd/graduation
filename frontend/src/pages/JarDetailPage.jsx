@@ -14,15 +14,14 @@ import {
   ONBOARDING_TUTORIAL_KEY,
 } from "../api/onboardingApi";
 import { getChatUnreadCount } from "../api/chatApi";
-import { getCommentPage, getNoteDetail, getNotes } from "../api/noteApi";
+import { getNoteDetail, getNotes } from "../api/noteApi";
 import { getOwnNotes } from "../api/ownNoteApi";
-import { mergeCommentPages } from "../features/jarDetail/utils/commentPaging.mjs";
+import { useJarCommentPages } from "../features/jarDetail/hooks/useJarCommentPages";
 import NoteSection from "./NoteSection";
 import FeedbackToast from "../components/feedback/FeedbackToast";
 import useFeedback from "../components/feedback/useFeedback";
-import InfoItem from "../features/jarDetail/components/InfoItem";
-import JarRoleGuide, { JarRoleCards } from "../features/jarDetail/components/JarRoleGuide";
-import JarMenuModal from "../features/jarDetail/components/JarMenuModal";
+import JarInfoModal from "../features/jarDetail/components/JarInfoModal";
+import JarMemberModal from "../features/jarDetail/components/JarMemberModal";
 import JarChatModal from "../features/jarDetail/components/JarChatModal";
 import JarVisual from "../features/jarDetail/components/JarVisual";
 import JarSceneryStage from "../features/jarDetail/scenery/JarSceneryStage";
@@ -53,7 +52,6 @@ import {
 import { formatJarOpenTime, isFutureJarOpenTime } from "../features/jarDetail/utils/jarOpenTime.mjs";
 import { measureJarDropTarget } from "../features/jarDetail/utils/noteFlightGeometry.mjs";
 import {
-  normalizeCommentItems,
   findCommentPath,
   normalizeJarZoomNotes,
 } from "../features/jarDetail/utils/jarDetailUtils";
@@ -142,16 +140,6 @@ export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
 
   const [noteGuideResult, setNoteGuideResult] = useState(null);
   const [noteComposerOpen, setNoteComposerOpen] = useState(false);
-
-  // 현재 상세 모달에서 보고 있는 댓글 목록
-  const [jarZoomComments, setJarZoomComments] = useState([]);
-  const commentPageRef = useRef({ noteId: null, rows: [], pages: 1, cursor: 0, focusId: null });
-  const commentRequestRef = useRef(0);
-  const [commentPageInfo, setCommentPageInfo] = useState({ hasMore: false, totalCount: 0 });
-
-  // 댓글 로딩 / 에러
-  const [jarZoomCommentsLoading, setJarZoomCommentsLoading] = useState(false);
-  const [jarZoomCommentsError, setJarZoomCommentsError] = useState("");
 
   // 주소에서 jarId 꺼내기
   const { jarId } = useParams();
@@ -299,6 +287,17 @@ const {
     patchZoomReaction,
     patchCommentCountEverywhere,
   } = useJarNoteUpdates({ jar, jarId, notify, setJarZoomNotes, setJarZoomDetailNote });
+
+  const {
+    jarZoomComments,
+    commentPageInfo,
+    jarZoomCommentsLoading,
+    jarZoomCommentsError,
+    setJarZoomCommentsError,
+    resetCommentPage,
+    loadJarZoomComments,
+    setJarZoomCommentsLoading,
+  } = useJarCommentPages(jarId, patchCommentCountEverywhere);
 
   const {
     replyTargetCommentId,
@@ -1288,60 +1287,6 @@ async function loadJarZoomNotes(options = {}) {
   }
 }
 
-// 확대 화면에서 선택한 쪽지의 댓글을 읽는다.
-async function loadJarZoomComments(noteId, options = {}) {
-  if (!noteId) return [];
-  if (commentPageRef.current.noteId !== Number(noteId)) return [];
-  if (options.append && jarZoomCommentsLoading) return jarZoomComments;
-  const revision = ++commentRequestRef.current;
-  const cached = commentPageRef.current.noteId === Number(noteId) ? commentPageRef.current
-    : { noteId: Number(noteId), rows: [], pages: 1, cursor: 0, focusId: null };
-  const focusId = options.focusId ?? cached.focusId;
-  setJarZoomCommentsLoading(true);
-  setJarZoomCommentsError("");
-
-  try {
-    let rows = options.append ? cached.rows : [];
-    let cursor = options.append ? cached.cursor : 0;
-    let response;
-    let pages = options.append ? cached.pages : 0;
-    // 기본은 30개만 읽는다. 실시간 갱신 시에는 사용자가 이미 펼친 페이지 수만 유지한다.
-    const requests = options.append ? 1 : Math.max(1, cached.pages);
-    for (let index = 0; index < requests; index++) {
-      response = await getCommentPage(jarId, noteId, { cursor, size: 30, focusId: !options.append && index === 0 ? focusId : null });
-      if (revision !== commentRequestRef.current) return [];
-      rows = mergeCommentPages(rows, response?.items || []);
-      cursor = response?.nextCursor ?? cursor;
-      pages++;
-      if (!response?.hasMore) break;
-    }
-    commentPageRef.current = { noteId: Number(noteId), rows, pages, cursor, focusId };
-    const items = normalizeCommentItems({ flat: true, items: rows });
-    setJarZoomComments(items);
-    setCommentPageInfo({ hasMore: !!response?.hasMore, totalCount: response?.totalCount ?? rows.length });
-    patchCommentCountEverywhere(noteId, response?.totalCount ?? rows.length);
-
-    // WebSocket 이벤트 처리 쪽에서 댓글 개수 계산할 수 있게 반환
-    return items;
-  } catch (e) {
-    if (revision !== commentRequestRef.current) return [];
-    const serverMessage =
-      e?.response?.data?.error?.message ||
-      e?.response?.data?.message ||
-      e?.message ||
-      "댓글을 불러오지 못했어요.";
-
-    setJarZoomCommentsError(serverMessage);
-    // 더 읽기에 실패해도 이미 읽은 댓글은 보존한다.
-    if (!options.append) setJarZoomComments([]);
-
-    return [];
-  } finally {
-    if (revision === commentRequestRef.current) setJarZoomCommentsLoading(false);
-  }
-}
-
-
 // 쪽지 상세를 열고 선택한 글을 불러온다.
 async function handleOpenJarZoomNoteDetail(noteId, options = {}) {
     if (!noteId) return;
@@ -1362,10 +1307,7 @@ async function handleOpenJarZoomNoteDetail(noteId, options = {}) {
   setJarZoomDetailNote(null);
 
   // 댓글 관련 상태도 초기화
-  commentPageRef.current = { noteId: Number(noteId), rows: [], pages: 1, cursor: 0, focusId: focusCommentId };
-  setCommentPageInfo({ hasMore: false, totalCount: 0 });
-  setJarZoomComments([]);
-  setJarZoomCommentsError("");
+  resetCommentPage(noteId, focusCommentId);
   setCommentDraft("");
   setEditingCommentId(null);
   setEditingContent("");
@@ -1403,8 +1345,7 @@ async function handleOpenJarZoomNoteDetail(noteId, options = {}) {
 // 선택한 쪽지 상세를 닫는다.
 function handleCloseJarZoomNoteDetail() {
   detailRequests.begin("note-detail");
-  commentRequestRef.current++;
-  commentPageRef.current = { noteId: null, rows: [], pages: 1, cursor: 0, focusId: null };
+  resetCommentPage(null);
   setJarZoomDetailOpen(false);
   setJarZoomDetailNoteId(null);
   setJarZoomDetailNote(null);
@@ -2335,72 +2276,15 @@ async function handleViewOpenedJarNotes() {
           onViewNotes={handleViewOpenedJarNotes}
           onReloadDesignImage={reloadJarDesignImage}
         />
-        <JarMenuModal
+        <JarInfoModal
           sceneryStyle={sceneryStyle}
-          open={jarInfoOpen}
-          title="한 눈에 보는 저금통 정보"
-          description="저금통 기본 정보와 시간 정보를 한 번에 확인할 수 있어요."
-          badge={jar?.isOpen ? "OPEN" : "LOCKED"}
-          palette={modalPalette}
-          onClose={() => setJarInfoOpen(false)}
-          maxWidthClass="max-w-3xl"
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            {/* 저금통 ID는 화면에 보여주지 않는다.
-                DB와 API에서는 jarId가 그대로 유지되므로 내부 식별에는 문제가 없다. */}
-            <InfoItem
-              label="내 역할"
-              value={ROLE_LABEL[jar.myRole] || jar.myRole}
-              className={modalPalette.infoBox}
-            />
-
-            <InfoItem
-              label={scenery ? "풍경" : "테마"}
-              value={scenery?.label ?? (THEME_LABEL[jar.theme] || jar.theme)}
-              className={modalPalette.infoBox}
-            />
-
-            <InfoItem
-              label="상태"
-              value={jar.isOpen ? "공개됨" : "잠겨 있음"}
-              className={modalPalette.infoBox}
-            />
-
-            <InfoItem
-              label="참여 인원"
-              value={`${jar.memberCount} / ${jar.maxMembers}명`}
-              className={modalPalette.infoBox}
-            />
-
-            <InfoItem
-              label="생성일"
-              value={formatDate(jar.createdAt)}
-              className={modalPalette.infoBox}
-            />
-
-            <InfoItem
-              label="최근 수정일"
-              value={formatDate(jar.updatedAt)}
-              className={modalPalette.infoBox}
-            />
-
-            <InfoItem
-              label="추억이 열리는 날"
-              value={formatDate(jar.openAt, "Asia/Seoul")}
-              className={modalPalette.infoBox}
-            />
-            <button
-              type="button"
-              className={`min-h-11 self-center justify-self-start rounded-xl border px-4 text-sm font-bold ${modalPalette.outlineButton}`}
-              onClick={() => {
-                setJarInfoOpen(false);
-                setMemberListOpen(true);
-              }}
-            >
-              멤버 목록 보기
-            </button>
-          </div>
-        </JarMenuModal>
+          jarInfoOpen={jarInfoOpen}
+          jar={jar}
+          modalPalette={modalPalette}
+          setJarInfoOpen={setJarInfoOpen}
+          scenery={scenery}
+          setMemberListOpen={setMemberListOpen}
+        />
 
         <JarZoomNoteDetailModal
           open={jarZoomDetailOpen}
@@ -2447,187 +2331,26 @@ async function handleViewOpenedJarNotes() {
         />
 
         {/* 멤버 목록 모달 */}
-        <JarMenuModal
+        <JarMemberModal
           sceneryStyle={sceneryStyle}
-          open={memberListOpen}
-          centered
-          closeLabel={memberRoleGuideOpen ? "멤버 목록으로" : "닫기"}
-          title={memberRoleGuideOpen ? "역할 안내" : "멤버 목록"}
-          description={memberRoleGuideOpen ? "방장, 관리자, 멤버가 할 수 있는 일을 확인해보세요." : "지금 이 저금통에 함께 들어와 있는 사람들을 확인하고 관리할 수 있어요."}
-          badge={memberRoleGuideOpen ? undefined : `${members.length}명`}
-          palette={modalPalette}
-          onClose={() => {
-            if (memberRoleGuideOpen) {
-              setMemberRoleGuideOpen(false);
-              return;
-            }
-            setMemberListOpen(false);
-            setJarInfoOpen(true);
-          }}
-          maxWidthClass="max-w-4xl"
-        >
-        {memberRoleGuideOpen ? (
-          <JarRoleCards currentRole={jar.myRole} />
-        ) : (
-        <>
-        {/*
-         * 멤버 목록에서 OWNER / ADMIN / MEMBER 이름을 봤을 때
-         * 각각 무엇을 의미하는지 바로 확인할 수 있도록 한다.
-         */}
-        <JarRoleGuide
-          onOpen={() => setMemberRoleGuideOpen(true)}
-          className="mb-4"
-          currentRole={jar.myRole}
-          palette={modalPalette}
+          memberListOpen={memberListOpen}
+          memberRoleGuideOpen={memberRoleGuideOpen}
+          members={members}
+          modalPalette={modalPalette}
+          setMemberRoleGuideOpen={setMemberRoleGuideOpen}
+          setMemberListOpen={setMemberListOpen}
+          setJarInfoOpen={setJarInfoOpen}
+          jar={jar}
+          membersLoading={membersLoading}
+          membersError={membersError}
+          sortedMembers={sortedMembers}
+          canChangeMemberRole={canChangeMemberRole}
+          roleUpdateLoadingId={roleUpdateLoadingId}
+          kickLoadingId={kickLoadingId}
+          handleChangeMemberRole={handleChangeMemberRole}
+          canKickMembers={canKickMembers}
+          handleKickMember={handleKickMember}
         />
-        <section className={`rounded-[32px] border p-6 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur-sm ${modalPalette.section}`}>
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-extrabold text-slate-800">
-                멤버 목록
-              </p>
-
-            </div>
-
-            <span className={`rounded-full px-3 py-1 text-xs font-bold ${modalPalette.countChip}`}>
-              {members.length}명
-            </span>
-          </div>
-
-          {membersLoading && (
-            <div className="space-y-3">
-              {[1, 2, 3].map((item) => (
-                <div
-                  key={item}
-                  className={`animate-pulse rounded-2xl border p-4 ${modalPalette.softCard}`}
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className="h-12 w-12 rounded-full bg-slate-200" />
-                      <div className="space-y-2">
-                        <div className="h-4 w-24 rounded-full bg-slate-200" />
-                        <div className="h-3 w-32 rounded-full bg-slate-100" />
-                      </div>
-                    </div>
-                    <div className="h-7 w-16 rounded-full bg-slate-200" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {!membersLoading && membersError && (
-            <div className={`rounded-2xl border border-dashed px-4 py-4 text-sm ${modalPalette.emptyBox}`}>
-              {membersError}
-            </div>
-          )}
-
-          {!membersLoading && !membersError && sortedMembers.length === 0 && (
-            <div className={`rounded-2xl border border-dashed px-4 py-6 text-center text-sm ${modalPalette.emptyBox}`}>
-              아직 멤버 정보가 없어요.
-            </div>
-          )}
-
-          {!membersLoading && !membersError && sortedMembers.length > 0 && (
-            <div className="space-y-3">
-              {sortedMembers.map((member) => {
-                const roleChipClass =
-                  member.role === "OWNER"
-                    ? "bg-amber-100 text-amber-700"
-                    : member.role === "ADMIN"
-                    ? "bg-sky-100 text-sky-700"
-                    : "bg-slate-100 text-slate-600";
-
-                return (
-                  <div
-                    key={member.userId}
-                    className={`flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between ${modalPalette.softCard}`}
-                  >
-                    <div className="flex items-center gap-4">
-                      {member.profileImageUrl ? (
-                        <img
-                          src={member.profileImageUrl}
-                          alt={member.name || "멤버 프로필"}
-                          className="h-12 w-12 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className={`flex h-12 w-12 items-center justify-center rounded-full text-lg font-black ${modalPalette.avatar}`}>
-                          {(member.name || "?").slice(0, 1)}
-                        </div>
-                      )}
-
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-bold text-slate-800">
-                            {member.name || `사용자 ${member.userId}`}
-                          </p>
-
-                          {member.userId === jar.ownerId && (
-                            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-700">
-                              소유자
-                            </span>
-                          )}
-                        </div>
-
-                        <p className="mt-1 text-xs text-slate-500">
-                          참여 시작: {formatDate(member.joinedAt)}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      {canChangeMemberRole && member.role !== "OWNER" ? (
-                        <select
-                          value={member.role}
-                          disabled={roleUpdateLoadingId === member.userId || kickLoadingId === member.userId}
-                          onChange={(e) => {
-                            const nextRole = e.target.value;
-
-                            if (nextRole === member.role) return;
-
-                            handleChangeMemberRole(member.userId, nextRole);
-                          }}
-                          className={`rounded-full border px-3 py-2 text-xs font-bold outline-none transition disabled:cursor-not-allowed disabled:opacity-60 ${modalPalette.input}`}
-                        >
-                          <option value="ADMIN">관리자</option>
-                          <option value="MEMBER">멤버</option>
-                        </select>
-                      ) : (
-                        <span
-                          className={`inline-flex w-fit rounded-full px-3 py-1 text-xs font-bold ${roleChipClass}`}
-                        >
-                          {ROLE_LABEL[member.role] || member.role}
-                        </span>
-                      )}
-
-                      {canKickMembers && member.role !== "OWNER" && (
-                        <button
-                          type="button"
-                          disabled={kickLoadingId === member.userId || roleUpdateLoadingId === member.userId}
-                          onClick={() =>
-                            handleKickMember(member.userId, member.name, member.role)
-                          }
-                          className={`rounded-full px-3 py-2 text-xs font-bold transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 ${modalPalette.dangerBtn}`}
-                        >
-                          {kickLoadingId === member.userId ? "강퇴 중..." : "강퇴"}
-                        </button>
-                      )}
-
-                      {roleUpdateLoadingId === member.userId && (
-                        <span className="text-xs font-semibold text-slate-500">
-                          변경 중...
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-        </>
-        )}
-        </JarMenuModal>
 
         {/* 초대 관리 모달 */}
         <JarInviteModal
