@@ -4,7 +4,7 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, u
 import { useNavigate } from "react-router-dom";
 import { getGenerationFailureGuidance } from "../generationFailure.mjs";
 import { useStompClient } from "../../../realtime/StompClientProvider";
-import { subscribeJarDesignGenerationSocket } from "../../../api/jarDesignGenerationSocketApi";
+import { useGenerationSync } from "../useGenerationSync";
 import { writeEarlyDesignDraft } from "../earlyDesignDraftStore.mjs";
 import { readDesignResume, writeDesignResume } from "../designResume.mjs";
 import SlotEditor from "./SlotEditor";
@@ -30,9 +30,6 @@ import {
   getJarDesignOriginalPreview,
   selectJarDesign,
 } from "../../../api/jarDesignDraftApi";
-
-const CONNECTED_SAFETY_REFRESH_MS = 30_000;
-const DISCONNECTED_FALLBACK_REFRESH_MS = 3_000;
 
 /**
  * 하나의 Draft에 쌓인 AI 그림을 조회·생성·선택하는 보관함이다.
@@ -78,7 +75,6 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
   const [previewRefreshVersion, setPreviewRefreshVersion] = useState(0);
   const previewUrlsRef = useRef({});
   const originalPreviewUrlRef = useRef("");
-  const wasDisconnectedRef = useRef(false);
   const retriedPreviewUrlsRef = useRef(new Set());
   // 슬롯 저장은 이미지 자체를 바꾸지 않으므로 같은 후보들의 URL을 반복 발급하지 않는다.
   const previewCandidateIds = JSON.stringify((draft?.generations || [])
@@ -123,58 +119,11 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
     void loadDraft();
   }, [loadDraft]);
 
-  /** 완료 이벤트는 갱신 신호로만 사용하고 실제 상태는 권한 검사가 적용된 REST 응답으로 다시 맞춘다. */
-  useEffect(() => subscribeJarDesignGenerationSocket({
-    subscribe,
-    draftId,
-    // 후보 생성 알림을 받으면 상태를 갱신한다.
-    onGenerationChanged: (event) => {
-      if (Number(event?.draftId) === Number(draftId)) {
-        void loadDraft({ showLoading: false });
-      }
-    },
-  }), [draftId, loadDraft, subscribe]);
-
-  /** 연결 중 놓친 이벤트가 있을 수 있으므로 재연결 직후 한 번 서버 상태와 동기화한다. */
-  useEffect(() => {
-    if (!connected) {
-      wasDisconnectedRef.current = true;
-      return;
-    }
-    if (wasDisconnectedRef.current) {
-      wasDisconnectedRef.current = false;
-      void loadDraft({ showLoading: false });
-    }
-  }, [connected, loadDraft]);
-
   const processingGeneration = (draft?.generations || [])
     .find((generation) => generation.status === "PROCESSING");
   const hasProcessingGeneration = Boolean(processingGeneration);
 
-  /** WebSocket이 끊기면 짧게, 연결 중이면 이벤트 유실 대비용으로만 낮은 빈도로 REST를 재확인한다. */
-  useEffect(() => {
-    if (!hasProcessingGeneration) return undefined;
-
-    let cancelled = false;
-    let timerId;
-    const delay = connected
-      ? CONNECTED_SAFETY_REFRESH_MS
-      : DISCONNECTED_FALLBACK_REFRESH_MS;
-
-    // 진행 중인 생성이 끝날 때까지 상태를 확인한다.
-    async function refreshUntilFinished() {
-      await loadDraft({ showLoading: false });
-      if (!cancelled) {
-        timerId = window.setTimeout(refreshUntilFinished, delay);
-      }
-    }
-
-    timerId = window.setTimeout(refreshUntilFinished, delay);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timerId);
-    };
-  }, [connected, hasProcessingGeneration, loadDraft]);
+  useGenerationSync({ draftId, connected, subscribe, loadDraft, hasProcessingGeneration });
 
   useEffect(() => {
     let cancelled = false;

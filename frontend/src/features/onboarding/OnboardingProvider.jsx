@@ -1,4 +1,5 @@
 // 처음 방문한 사용자의 안내 진행 상태를 화면 간에 공유한다.
+import { createEmptyProgressMap, createProgressMap, getOnboardingErrorMessage } from "./onboardingProgress";
 // src/features/onboarding/OnboardingProvider.jsx
 
 import {
@@ -34,69 +35,6 @@ import {
  * 를 한곳에서 관리하는 온보딩 중앙 관리소다.
  */
 export const OnboardingContext = createContext(null);
-
-/*
- * 아직 서버 응답을 받기 전 사용할 기본 온보딩 상태를 만든다.
- *
- * 각 Provider가 독립된 객체를 사용하도록
- * 함수가 호출될 때마다 새로운 객체를 반환한다.
- */
-function createEmptyProgressMap() {
-  return Object.values(
-    ONBOARDING_TUTORIAL_KEY
-  ).reduce((progressMap, tutorialKey) => {
-    progressMap[tutorialKey] = {
-      tutorialKey,
-      handled: false,
-      status: null,
-      finishedAt: null,
-    };
-
-    return progressMap;
-  }, {});
-}
-
-/*
- * 백엔드가 반환한 온보딩 배열을
- * tutorialKey로 바로 찾을 수 있는 객체 형태로 바꾼다.
- *
- * 변환 전:
- * [
- *   { tutorialKey: "WELCOME", ... },
- *   { tutorialKey: "JAR_LIST", ... }
- * ]
- *
- * 변환 후:
- * {
- *   WELCOME: { tutorialKey: "WELCOME", ... },
- *   JAR_LIST: { tutorialKey: "JAR_LIST", ... }
- * }
- */
-function createProgressMap(items = []) {
-  const progressMap = createEmptyProgressMap();
-
-  items.forEach((item) => {
-    if (!item?.tutorialKey) {
-      return;
-    }
-
-    progressMap[item.tutorialKey] = item;
-  });
-
-  return progressMap;
-}
-
-/*
- * API 오류에서 사용자에게 보여줄 수 있는 문구를 꺼낸다.
- */
-function getOnboardingErrorMessage(error) {
-  return (
-    error?.response?.data?.error?.message ||
-    error?.response?.data?.message ||
-    error?.message ||
-    "이용 방법 정보를 불러오지 못했어요."
-  );
-}
 
 export function OnboardingProvider({
   userId,

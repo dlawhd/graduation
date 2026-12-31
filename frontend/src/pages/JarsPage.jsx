@@ -1,4 +1,5 @@
 // 내 저금통을 검색하고 즐겨찾기와 개봉 상태에 따라 목록을 보여 준다.
+import { formatDate, parseDate, getDdayText } from "../features/jarDetail/utils/shelfDates.mjs";
 import { useJarOpenCheck, isTemporaryOpenFailure } from "../features/jarDetail/hooks/useJarOpenCheck";
 import { deviceStorage } from "../browserStorage.mjs";
 import { findJarScenery } from "../features/jarDetail/scenery/jarScenery";
@@ -64,51 +65,6 @@ function readShelfPageSize(key) {
   if (!key) return fallback;
   const size = Number(deviceStorage.getItem(key));
   return PAGE_SIZES.includes(size) ? size : fallback;
-}
-
-// 날짜를 보기 좋게 바꿔주는 함수
-function formatDate(dateTime) {
-  if (!dateTime) return "-";
-
-  const date = new Date(dateTime);
-
-  // 날짜가 이상하면 "-" 로 보여주기
-  if (Number.isNaN(date.getTime())) return "-";
-
-  return date.toLocaleString("ko-KR", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-// 날짜 문자열을 안전하게 Date 객체로 바꾸는 함수
-function parseDate(dateTime) {
-  if (!dateTime) return null;
-
-  const date = new Date(dateTime);
-  if (Number.isNaN(date.getTime())) return null;
-
-  return date;
-}
-
-// D-day 텍스트를 만들어주는 함수
-function getDdayText(openAt, isOpen) {
-  if (isOpen) return "열림";
-
-  const openDate = parseDate(openAt);
-  if (!openDate) return "날짜 미정";
-
-  const diff = openDate.getTime() - Date.now();
-  const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
-
-  if (diff <= 0) return "열림 확인 중";
-  if (days === 1) return "D-1";
-
-  return `D-${days}`;
 }
 
 // createdAt이 항상 오지 않아 이전 막대는 실제 비율이 아닌 "진행 느낌"이었다.
