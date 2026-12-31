@@ -1,4 +1,5 @@
 // 회원 가입에 필요한 정보와 이메일 인증 결과를 확인하고 가입을 요청한다.
+import { useRequestGate } from "../api/useRequestGate";
 import { checkPassword } from "../components/auth/passwordRules.mjs";
 import { tabStorage } from "../browserStorage.mjs";
 import PasswordChecklist from "../components/PasswordChecklist";
@@ -62,6 +63,8 @@ import PasswordVisibilityIcon from "../components/auth/PasswordVisibilityIcon";
  * 11. 자동 로그인 상태로 /jars 이동
  */
 export default function SignupPage() {
+  // 입력값이 바뀌면 이전 값으로 요청한 성공과 오류 응답을 모두 무시한다.
+  const checks = useRequestGate("signup");
 
   /*
    * =========================================================
@@ -447,6 +450,7 @@ export default function SignupPage() {
    * 실제 Spring Boot API에 요청한다.
    */
   async function handleCheckLoginId() {
+    const isCurrent = checks.begin("login");
     /*
      * 서버에 보내기 전에
      * 앞뒤 공백을 제거하고 소문자로 맞춘다.
@@ -538,6 +542,7 @@ export default function SignupPage() {
         await checkLoginIdAvailability(
           normalizedLoginId
         );
+      if (!isCurrent()) return;
 
       /*
        * 백엔드 응답 예:
@@ -574,6 +579,7 @@ export default function SignupPage() {
         "이미 사용 중인 아이디예요."
       );
     } catch (error) {
+      if (!isCurrent()) return;
       /*
        * 네트워크 오류나 서버 오류가 발생하면
        * 사용 가능한 것으로 처리하면 안 된다.
@@ -601,6 +607,7 @@ export default function SignupPage() {
    * 5. 서버가 내려준 expiresAt을 이용해 타이머 시작
    */
   async function handleSendVerificationCode() {
+    const isCurrent = checks.begin("send");
     /*
      * Memory Jar에서는 이메일도
      * 앞뒤 공백 제거 + 소문자 형태로 통일해서 사용한다.
@@ -654,6 +661,7 @@ export default function SignupPage() {
      * 새로운 인증번호를 요청하므로
      * 이전 인증번호와 이전 만료시간은 모두 무효화한다.
      */
+    checks.begin("verify");
     setVerificationCode("");
 
     /*
@@ -696,6 +704,7 @@ export default function SignupPage() {
         await sendSignupEmailVerification(
           normalizedEmail
         );
+      if (!isCurrent()) return;
 
       /*
        * 응답 예:
@@ -737,6 +746,7 @@ export default function SignupPage() {
        */
       startVerification(expiresAt);
     } catch (error) {
+      if (!isCurrent()) return;
       setEmailSendStatus("error");
 
       setEmailSendMessage(
@@ -761,6 +771,7 @@ export default function SignupPage() {
    * 3. 기존 계정이면 로그인 방법을 저장한다.
    */
   async function handleConfirmVerificationCode() {
+    const isCurrent = checks.begin("verify");
 
     /*
      * 이메일은 앞뒤 공백 제거 + 소문자로 통일한다.
@@ -880,6 +891,7 @@ export default function SignupPage() {
           code:
             verificationCode,
         });
+      if (!isCurrent()) return;
 
 
       /*
@@ -983,6 +995,7 @@ export default function SignupPage() {
       );
 
     } catch (error) {
+      if (!isCurrent()) return;
 
       /*
        * =======================================================
@@ -1467,6 +1480,7 @@ export default function SignupPage() {
                     const nextLoginId =
                       event.target.value.toLowerCase();
 
+                    checks.begin("login");
                     setLoginId(nextLoginId);
 
                     /*
@@ -1939,6 +1953,8 @@ export default function SignupPage() {
                     const nextEmail =
                       event.target.value;
 
+                    checks.begin("verify");
+                    checks.begin("send");
                     setEmail(nextEmail);
 
                     /*
@@ -2115,6 +2131,7 @@ export default function SignupPage() {
                         .replace(/\D/g, "")
                         .slice(0, 6);
 
+                    checks.begin("verify");
                     setVerificationCode(
                       onlyNumbers
                     );

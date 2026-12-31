@@ -12,6 +12,7 @@ const { base } = require("./test-server.cjs");
     parentCommentId: index === 65 ? 65 : index === 66 ? 66 : null, content: `댓글-${index + 1}`,
     createdAt: '2026-10-04T10:00:00+09:00', updatedAt: '2026-10-04T10:00:00+09:00', replies: [] }));
   let failNext = false;
+  const delayedWrite = Promise.withResolvers();
   await context.routeWebSocket(/.*/, ws => {
     ws.onMessage(frame => { if (frame.startsWith('CONNECT')) ws.send('CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0'); });
   });
@@ -43,6 +44,7 @@ const { base } = require("./test-server.cjs");
       }
       if (path.endsWith('/comments') && request.method() === 'POST') {
         const body = request.postDataJSON(), row = { ...rows[0], commentId: rows.length + 1, parentCommentId: body.parentCommentId || null, content: body.content };
+        if (body.content === '첫 댓글') await delayedWrite.promise;
         rows.push(row); return ok(row);
       }
       unexpected.push(request.method() + ' ' + path);
@@ -91,6 +93,17 @@ const { base } = require("./test-server.cjs");
     await page.locator('#jar-comment-68').waitFor();
     assert.equal(await page.locator('#jar-comment-68').getByText('새 답글', { exact: true }).count(), 1);
     assert.equal(reads.at(-1).cursor, 0); assert.equal(reads.at(-1).focus, 68);
+    // 전송 중 입력한 다음 댓글은 앞선 응답이 도착해도 남아 있어야 한다.
+    const draft = page.getByPlaceholder('이 쪽지에 댓글을 남겨보세요.');
+    await draft.fill('첫 댓글');
+    const posting = page.waitForRequest(request => request.url().endsWith('/comments') && request.method() === 'POST');
+    const submit = page.getByRole('button', { name: '댓글 등록', exact: true });
+    await submit.click();
+    await posting;
+    await draft.fill('두 번째 댓글');
+    delayedWrite.resolve();
+    await submit.waitFor();
+    assert.equal(await draft.inputValue(), '두 번째 댓글');
     await page.goto(`${base}/tests/write-safety.html?view=composer`);
     const body = page.getByPlaceholder('남기고 싶은 추억을 자유롭게 적어 주세요.');
     await body.waitFor(); assert.equal(await body.getAttribute('maxlength'), '300');
