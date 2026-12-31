@@ -24,21 +24,51 @@ export function hasSlotEdits(slot, savedSlot, initialSlot) {
 export const DESIGN_STEPS = ["틀 만들기 또는 선택", "그림이나 이미지 담기", "사진 배치와 AI 꾸미기", "투입구와 배경", "이름 붙이기"];
 export const BODY_ONLY_DESIGN_STEPS = ["틀 만들기 또는 선택", "투입구 설정", "이름 붙이기"];
 
-const imageSteps = DESIGN_STEPS.slice(1);
+const IMAGE_STEPS = DESIGN_STEPS.slice(1);
+const COMPOSITION_STEP = 3;
+const SLOT_STEP = 4;
+const NAME_STEP = 5;
+
+// 모양만 사용하는 경우 저장 단계 1, 4, 5를 화면에서 1, 2, 3으로 보여 준다.
+function getBodyOnlyDisplayStep(step) {
+  if (step === 1) return 1;
+  if (step === NAME_STEP) return 3;
+  return 2;
+}
 
 // 저장과 화면 이동은 기존 1~5번을 유지하고, 안내와 이어하기 카드만 실제 진행 순서로 표시한다.
 export function designProgress(step, bodyOnly, imageOnly) {
-  if (bodyOnly) return { steps: BODY_ONLY_DESIGN_STEPS, displayStep: step === 1 ? 1 : step === 5 ? 3 : 2, targets: [1, 4, 5] };
-  if (imageOnly) return { steps: imageSteps, displayStep: Math.max(1, step - 1), targets: [2, 3, 4, 5] };
-  return { steps: DESIGN_STEPS, displayStep: step, targets: [1, 2, 3, 4, 5] };
+  if (bodyOnly) {
+    return {
+      steps: BODY_ONLY_DESIGN_STEPS,
+      displayStep: getBodyOnlyDisplayStep(step),
+      targets: [1, SLOT_STEP, NAME_STEP],
+    };
+  }
+
+  if (imageOnly) {
+    return {
+      steps: IMAGE_STEPS,
+      displayStep: Math.max(1, step - 1),
+      targets: [2, COMPOSITION_STEP, SLOT_STEP, NAME_STEP],
+    };
+  }
+
+  return { steps: DESIGN_STEPS, displayStep: step, targets: [1, 2, COMPOSITION_STEP, SLOT_STEP, NAME_STEP] };
 }
 
 /** 서버에 저장된 배치와 이 계정이 확정한 선택을 기준으로 실제 복구할 단계를 안내한다. */
 export function resumableDesignStep(draft, confirmedSelection, savedStep) {
-  if (!draft) return 3;
-  if (draft.selectedDesignType === "BODY_ONLY") return savedStep === 5 ? 5 : 4;
+  if (!draft) return COMPOSITION_STEP;
+
+  const detailStep = savedStep === NAME_STEP ? NAME_STEP : SLOT_STEP;
+  if (draft.selectedDesignType === "BODY_ONLY") return detailStep;
+
   const needsComposition = Boolean(draft.bodyStyle && !draft.photoFrame);
-  return canEditDesignDetails(draft, confirmedSelection) && !needsComposition ? savedStep === 5 ? 5 : 4 : 3;
+  if (!canEditDesignDetails(draft, confirmedSelection) || needsComposition) {
+    return COMPOSITION_STEP;
+  }
+  return detailStep;
 }
 
 /** 한 번에 한 화면만 연다. 서버에 투입구가 없으면 오래된 5단계 기록을 무시한다. */

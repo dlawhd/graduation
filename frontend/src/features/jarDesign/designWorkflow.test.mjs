@@ -99,3 +99,15 @@ test("이미지 전용 화면의 1~4단계는 저장된 2~5단계로 돌아간�
   assert.deepEqual(designProgress(1, true, false).targets, [1, 4, 5]);
   assert.deepEqual(designProgress(2, false, false).targets, [1, 2, 3, 4, 5]);
 });
+
+test("제작 방식별 저장 단계와 표시 번호가 일치하고 모양 전용을 우선한다", () => {
+  for (const [bodyOnly, imageOnly, expected] of [
+    [false, false, [1, 2, 3, 4, 5]],
+    [false, true, [1, 1, 2, 3, 4]],
+    [true, false, [1, 2, 2, 2, 3]],
+    [true, true, [1, 2, 2, 2, 3]],
+  ]) {
+    const displayed = expected.map((_, index) => designProgress(index + 1, bodyOnly, imageOnly).displayStep);
+    assert.deepEqual(displayed, expected);
+  }
+});
