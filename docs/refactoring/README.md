@@ -1,5 +1,7 @@
 # Memory Jar 리팩터링 결과
 
+[3차 작업 · 상세 화면과 회원가입](05_DETAIL_SIGNUP.md)
+
 [2차 작업과 면접용 결정 기록 · Phase 6~20](04_SECOND_PASS.md)
 
 ## 1차 작업 기준
