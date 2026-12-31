@@ -1,4 +1,5 @@
 // 디자인 초안의 복원부터 외형 선택과 최종 생성까지 단계를 연결한다.
+import { getDesignStepKey, getDesignIntro, getPageClass, getMainClass } from "../features/jarDesign/designPageView.mjs";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useRequestGate } from "../api/useRequestGate";
@@ -167,7 +168,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
     setSaving(false);
     if (!imageStep) setReadingSource(false);
   }, [requestGate, imageStep]);
-  const stepKey = draftId ? `draft:${draftId}` : reviewing ? "review" : imageStep ? "image" : "body";
+  const stepKey = getDesignStepKey({ draftId, reviewing, imageStep });
   // 같은 경로의 query만 바뀌어도 새 단계의 첫 제목부터 보여준다. 사진 교체·모양 탐색에는 이동하지 않는다.
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -310,18 +311,13 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
   }
   const catalogSelection = !draftId && !imageStep && catalogOpen;
   const choosingMode = catalogSelection && !catalogMode;
-  const stepIntro = draftId
-    ? bodyOnlyDraft
-      ? ["이 모양 그대로 마무리해요", "저금통에 어울리는 투입구를 정하고 이름과 열리는 날짜를 골라요."]
-      : ["우리의 그림에 분위기를 더해요", "원본을 그대로 쓰거나, 마음에 드는 AI 스타일을 골라보세요."]
-    : imageStep
-      ? imageOnly
-        ? ["사진이나 그림을 담아볼까요?", "사진 한 장을 고르거나 직접 그린 그림을 저금통의 모습으로 사용해요."]
-        : ["사진이나 그림을 담아볼까요?", "직접 그리거나 사진을 골라 저금통을 채워요."]
-      : ["우리만의 저금통 틀 만들기", "기본 틀을 고르거나 테두리를 직접 그려보세요."];
+  const stepIntro = getDesignIntro({ draftId, bodyOnlyDraft, imageStep, imageOnly });
+  const pageClass = getPageClass({ reviewing, catalogSelection, aiPage });
+  const mainClass = getMainClass({ studioPage, choosingMode, catalogSelection });
+
   return (
-    <div style={{ overflowAnchor: "none" }} className={reviewing ? "scope-page relative" : catalogSelection ? "relative px-4 pt-2 pb-3 sm:px-6" : aiPage ? "relative px-2 py-2 sm:px-6" : "relative px-4 py-2 sm:px-6 sm:py-7"}>
-      <main className={studioPage ? "mx-auto max-w-[1440px]" : choosingMode ? "mx-auto max-w-5xl pt-2" : catalogSelection ? "mx-auto max-w-[1344px]" : "mx-auto max-w-6xl"}>
+    <div style={{ overflowAnchor: "none" }} className={pageClass}>
+      <main className={mainClass}>
         {reviewing ? <>
           <button type="button" className="scope-back" disabled={saving} onClick={() => showReview(false)}>← 그림 수정하기</button>
           <DesignProgress activeStep={2} onStepSelect={selectEarlierStep} busy={saving}/>
