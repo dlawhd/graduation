@@ -361,11 +361,20 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     for (const width of [768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(base + '/jars'); await shelfCards(page).first().waitFor();
+      // 긴 목록의 마지막 카드와 페이지 버튼까지 배치된 다음 전체 화면을 캡처한다.
+      const nextShelfPage = page.getByRole('button', { name: '다음', exact: true });
+      await nextShelfPage.scrollIntoViewIfNeeded();
+      await nextShelfPage.click({ trial: true });
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await noOverflow(); await capture('shelf-' + width);
       if (width < 560) {
         const positions = await shelfCards(page).evaluateAll(nodes => nodes.slice(0, 2).map(n => n.getBoundingClientRect().top));
         assert.ok(positions[1] > positions[0], '모바일 1열 카드');
       }
+      await nextShelfPage.click();
+      await page.getByText('2 / 2', { exact: true }).waitFor();
+      await shelfCards(page).nth(1).waitFor();
+      assert.equal(await shelfCards(page).count(), 2);
       await page.goto(base + '/jars/new'); await creationCards.first().waitFor();
       await checkCardGrid(width <= 640);
       await noOverflow(); await capture('choices-' + width);
