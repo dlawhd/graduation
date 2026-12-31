@@ -38,6 +38,8 @@ import { useJarOpenCheck } from "../features/jarDetail/hooks/useJarOpenCheck";
 import { useJarDetail } from "../features/jarDetail/hooks/useJarDetail";
 import JarDetailUnavailable from "../features/jarDetail/components/JarDetailUnavailable";
 import { useJarMembers } from "../features/jarDetail/hooks/useJarMembers";
+import { useJarComments } from "../features/jarDetail/hooks/useJarComments";
+import { useJarNoteUpdates } from "../features/jarDetail/hooks/useJarNoteUpdates";
 import { useJarInvites } from "../features/jarDetail/hooks/useJarInvites";
 import { useJarDailyDraw } from "../features/jarDetail/hooks/useJarDailyDraw";
 import { useJarRealtimeEvents } from "../features/jarDetail/hooks/useJarRealtimeEvents";
@@ -53,7 +55,6 @@ import { formatJarOpenTime, isFutureJarOpenTime } from "../features/jarDetail/ut
 import { measureJarDropTarget } from "../features/jarDetail/utils/noteFlightGeometry.mjs";
 import {
   normalizeCommentItems,
-  normalizeCommentContent,
   findCommentPath,
   normalizeJarZoomNotes,
 } from "../features/jarDetail/utils/jarDetailUtils";
@@ -81,7 +82,6 @@ import {
 
 // 오픈 상태를 사람이 읽기 쉽게 정리해주는 함수
 import { getOpenStatus } from "../features/jarDetail/jarStatus.mjs";
-import { updateMatchingNote, mergeReactionSummary } from "../features/note/noteUpdates.mjs";
 
 // 저금통 상태에 맞게 상세 화면과 관리 기능을 연결한다.
 export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
@@ -144,20 +144,6 @@ export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
   const [noteGuideResult, setNoteGuideResult] = useState(null);
   const [noteComposerOpen, setNoteComposerOpen] = useState(false);
 
-  // 지금 어떤 댓글 아래에 답글 입력창을 열었는지 저장
-  const [replyTargetCommentId, setReplyTargetCommentId] = useState(null);
-
-  // 댓글별 답글 입력값 저장
-  // 예:
-  // {
-  //   10: "첫 번째 댓글에 쓰는 답글",
-  //   20: "두 번째 댓글에 쓰는 답글"
-  // }
-  const [replyDraftMap, setReplyDraftMap] = useState({});
-
-  // 어떤 댓글의 답글 목록을 펼쳐서 보고 있는지 저장
-  const [replyExpandedMap, setReplyExpandedMap] = useState({});
-
   // 현재 상세 모달에서 보고 있는 댓글 목록
   const [jarZoomComments, setJarZoomComments] = useState([]);
   const commentPageRef = useRef({ noteId: null, rows: [], pages: 1, cursor: 0, focusId: null });
@@ -167,21 +153,6 @@ export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
   // 댓글 로딩 / 에러
   const [jarZoomCommentsLoading, setJarZoomCommentsLoading] = useState(false);
   const [jarZoomCommentsError, setJarZoomCommentsError] = useState("");
-
-  // 새 댓글 입력창 값
-  const [commentDraft, setCommentDraft] = useState("");
-
-  // 댓글 등록 / 수정 공통 저장 로딩
-  const [commentSubmitting, setCommentSubmitting] = useState(false);
-
-  // 지금 수정 중인 댓글 id
-  const [editingCommentId, setEditingCommentId] = useState(null);
-
-  // 수정 textarea 값
-  const [editingContent, setEditingContent] = useState("");
-
-  // 삭제 중인 댓글 id
-  const [deletingCommentId, setDeletingCommentId] = useState(null);
 
   // 주소에서 jarId 꺼내기
   const { jarId } = useParams();
@@ -297,8 +268,6 @@ export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
   // 채팅방 밖에서 보여줄 안 읽은 채팅 개수
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
 
-  const [jarZoomReactingNoteId, setJarZoomReactingNoteId] = useState(null);
-
   // 설정 수정 모달 상태
   const [editOpen, setEditOpen] = useState(false);
   const [editLoading, setEditLoading] = useState(false);
@@ -324,6 +293,39 @@ const {
   sessionExpired,
   loadJarDetail,
 } = useJarDetail(jarId);
+
+  const {
+    jarZoomReactingNoteId,
+    handleReactInJarZoomDetail,
+    patchZoomReaction,
+    patchCommentCountEverywhere,
+  } = useJarNoteUpdates({ jar, jarId, notify, setJarZoomNotes, setJarZoomDetailNote });
+
+  const {
+    replyTargetCommentId,
+    setReplyTargetCommentId,
+    replyDraftMap,
+    setReplyDraftMap,
+    replyExpandedMap,
+    setReplyExpandedMap,
+    commentDraft,
+    setCommentDraft,
+    commentSubmitting,
+    editingCommentId,
+    setEditingCommentId,
+    editingContent,
+    setEditingContent,
+    deletingCommentId,
+    handleToggleReply,
+    handleToggleReplies,
+    handleReplyDraftChange,
+    handleCreateReply,
+    handleCreateComment,
+    handleUpdateComment,
+    handleDeleteComment,
+    handleStartEditComment,
+    handleCancelEditComment,
+  } = useJarComments({ jarId, jarZoomDetailNoteId, notify, setJarZoomCommentsError, loadJarZoomComments });
 
 /*
  * 현재 로그인한 사용자 ID
@@ -1415,341 +1417,6 @@ function handleCloseJarZoomNoteDetail() {
   setReplyExpandedMap({});
   setPendingFocusCommentId(null);
   setFocusedCommentId(null);
-}
-
-// 상세 화면에서 선택한 이모지 반응을 반영한다.
-async function handleReactInJarZoomDetail(noteId, emoji) {
-  if (!jar?.jarId || !noteId) return;
-
-  if (!jar?.isOpen) {
-    notify("저금통이 열린 뒤에 리액션을 남길 수 있어요.");
-    return;
-  }
-
-  setJarZoomReactingNoteId(noteId);
-
-  try {
-    await fetchCsrf();
-
-    const res = await apiClient.post(
-      `/api/v1/jars/${jarId}/notes/${noteId}/reactions`,
-      { emoji }
-    );
-
-    const summary = res.data?.data;
-
-    patchZoomReaction(noteId, summary);
-  } catch (e) {
-    const serverMessage =
-      e?.response?.data?.error?.message ||
-      e?.response?.data?.message ||
-      e?.message ||
-      "리액션 처리에 실패했어요.";
-
-    notify(serverMessage);
-  } finally {
-    setJarZoomReactingNoteId(null);
-  }
-}
-
-// 쪽지 목록에서 특정 쪽지 한 개의 리액션 정보만 변경한다.
-function patchZoomReaction(noteId, summary) {
-  patchZoomNote(noteId, (note) => mergeReactionSummary(note, summary));
-}
-
-// 같은 쪽지가 표시된 목록과 상세의 댓글 수를 함께 맞춘다.
-function patchCommentCountEverywhere(noteId, count) {
-  patchZoomNote(noteId, (note) => ({ ...note, commentCount: Number(count) }));
-}
-
-// 확대 화면의 쪽지 정보에 변경 사항을 합친다.
-function patchZoomNote(noteId, update) {
-  const patch = (note) => updateMatchingNote(note, noteId, update);
-  setJarZoomNotes((notes) => (notes ?? []).map(patch));
-  setJarZoomDetailNote(patch);
-}
-
-/*
- * 어떤 댓글 아래에 답글 입력창을 열지 정하는 함수야.
- *
- * UX 규칙
- * - 같은 댓글을 다시 누르면 닫기
- * - 다른 댓글로 이동할 때
- *   입력 중인 답글이 비어 있으면 바로 이동
- *   입력 중인 답글이 있으면 한 번 물어보고 이동
- */
-async function handleToggleReply(commentId) {
-  // 지금 열려 있는 답글창이 없으면 그냥 열기
-  if (!replyTargetCommentId) {
-    setReplyTargetCommentId(commentId);
-    return;
-  }
-
-  // 같은 댓글을 다시 누르면 닫기
-  if (replyTargetCommentId === commentId) {
-    const currentDraft = normalizeCommentContent(
-      replyDraftMap[replyTargetCommentId]
-    );
-
-    if (currentDraft) {
-      const ok = await askUser("작성 중인 답글이 있어요. 닫을까요?");
-      if (!ok) return;
-    }
-
-    setReplyTargetCommentId(null);
-    return;
-  }
-
-  // 다른 댓글로 이동하려는 경우
-  const currentDraft = normalizeCommentContent(
-    replyDraftMap[replyTargetCommentId]
-  );
-
-  // 작성 중인 내용이 있으면 확인
-  if (currentDraft) {
-    const ok = await askUser(
-      "작성 중인 답글이 있어요.\n다른 댓글로 이동하면 지금 내용은 그대로 두고 입력창만 바뀌어요. 이동할까요?"
-    );
-
-    if (!ok) return;
-  }
-
-  setReplyTargetCommentId(commentId);
-}
-
-/*
- * 특정 댓글의 답글 목록을 펼치거나 숨기는 함수야.
- *
- * - true면 답글 목록 보여주기
- * - false면 답글 목록 숨기기
- */
-function handleToggleReplies(commentId) {
-  setReplyExpandedMap((prev) => ({
-    ...prev,
-    [commentId]: !prev[commentId],
-  }));
-}
-
-/*
- * 특정 댓글 아래 답글 입력값을 저장하는 함수야.
- */
-function handleReplyDraftChange(commentId, value) {
-  setReplyDraftMap((prev) => ({
-    ...prev,
-    [commentId]: value,
-  }));
-}
-
-/*
- * 이 함수는 특정 댓글 아래에 대댓글을 등록하는 역할을 해.
- */
-async function handleCreateReply(parentCommentId) {
-  const noteId = jarZoomDetailNoteId;
-  const content = normalizeCommentContent(replyDraftMap[parentCommentId]);
-
-  if (!noteId || !parentCommentId) return;
-
-  if (!content) {
-    setJarZoomCommentsError("답글 내용을 입력해 주세요.");
-    return;
-  }
-
-  setCommentSubmitting(true);
-
-  try {
-    await fetchCsrf();
-
-    // 답글을 저장하고, 저장된 답글 id를 받아온다.
-    const createRes = await apiClient.post(
-      `/api/v1/jars/${jarId}/notes/${noteId}/comments`,
-      {
-        content,
-        parentCommentId,
-      }
-    );
-
-    const createdCommentId = createRes.data?.data?.commentId;
-
-    // 새 답글과 조상 경로만 추가로 포함하고 이미 읽은 페이지를 갱신한다.
-    const refreshedComments = await loadJarZoomComments(noteId, { focusId: createdCommentId });
-
-    // 새로 만든 답글이 댓글 트리 어디에 있는지 찾는다.
-    const createdPath = findCommentPath(refreshedComments, createdCommentId);
-
-    // 새 답글을 보려면 펼쳐야 하는 부모 댓글들을 전부 펼친다.
-    if (createdPath && createdPath.length > 1) {
-      const parentIdsToExpand = createdPath.slice(0, -1);
-
-      setReplyExpandedMap((prev) => {
-        const next = { ...prev };
-
-        parentIdsToExpand.forEach((commentId) => {
-          next[commentId] = true;
-        });
-
-        return next;
-      });
-    } else {
-      // 혹시 path를 못 찾으면 최소한 답글 단 대상 댓글은 펼친다.
-      setReplyExpandedMap((prev) => ({
-        ...prev,
-        [parentCommentId]: true,
-      }));
-    }
-
-    // 입력창 값 비우기
-    setReplyDraftMap((prev) => ({
-      ...prev,
-      [parentCommentId]: "",
-    }));
-
-    // 답글 입력창 닫기
-    setReplyTargetCommentId(null);
-
-    // 방금 답글 단 댓글의 답글 목록 펼치기
-    setReplyExpandedMap((prev) => ({
-      ...prev,
-      [parentCommentId]: true,
-    }));
-
-    // 총 댓글 수 다시 계산
-    // 전체 수는 페이지 응답의 totalCount를 사용한다. 읽은 댓글 수와 혼동하지 않는다.
-  } catch (e) {
-    const serverMessage =
-      e?.response?.data?.error?.message ||
-      e?.response?.data?.message ||
-      e?.message ||
-      "답글 등록에 실패했어요.";
-
-    notify(serverMessage);
-  } finally {
-    setCommentSubmitting(false);
-  }
-}
-
-// 새 댓글이나 답글을 등록한다.
-async function handleCreateComment() {
-  const noteId = jarZoomDetailNoteId;
-  const content = normalizeCommentContent(commentDraft);
-
-  if (!noteId) return;
-
-  if (!content) {
-    setJarZoomCommentsError("댓글 내용을 입력해 주세요.");
-    return;
-  }
-
-  setCommentSubmitting(true);
-
-  try {
-    await fetchCsrf();
-
-    const created = await apiClient.post(
-      `/api/v1/jars/${jarId}/notes/${noteId}/comments`,
-      { content }
-    );
-
-    await loadJarZoomComments(noteId, { focusId: created.data?.data?.commentId });
-    setCommentDraft("");
-  } catch (e) {
-    const serverMessage =
-      e?.response?.data?.error?.message ||
-      e?.response?.data?.message ||
-      e?.message ||
-      "댓글 등록에 실패했어요.";
-
-    notify(serverMessage);
-  } finally {
-    setCommentSubmitting(false);
-  }
-}
-
-// 편집한 댓글 내용을 저장한다.
-async function handleUpdateComment(commentId) {
-  const noteId = jarZoomDetailNoteId;
-  const content = normalizeCommentContent(editingContent);
-
-  if (!noteId || !commentId) return;
-
-  if (!content) {
-    setJarZoomCommentsError("댓글 내용을 입력해 주세요.");
-    return;
-  }
-
-  setCommentSubmitting(true);
-
-  try {
-    await fetchCsrf();
-
-    await apiClient.patch(
-      `/api/v1/jars/${jarId}/notes/${noteId}/comments/${commentId}`,
-      { content }
-    );
-
-    await loadJarZoomComments(noteId, { focusId: commentId });
-    setEditingCommentId(null);
-    setEditingContent("");
-  } catch (e) {
-    const serverMessage =
-      e?.response?.data?.error?.message ||
-      e?.response?.data?.message ||
-      e?.message ||
-      "댓글 수정에 실패했어요.";
-
-    notify(serverMessage);
-  } finally {
-    setCommentSubmitting(false);
-  }
-}
-
-// 선택한 댓글의 삭제를 요청한다.
-async function handleDeleteComment(commentId) {
-  const noteId = jarZoomDetailNoteId;
-
-  if (!noteId || !commentId) return;
-
-  const ok = await askUser("이 댓글을 삭제할까요?");
-  if (!ok) return;
-
-  setDeletingCommentId(commentId);
-
-  try {
-    await fetchCsrf();
-
-    await apiClient.delete(
-      `/api/v1/jars/${jarId}/notes/${noteId}/comments/${commentId}`
-    );
-
-    await loadJarZoomComments(noteId);
-
-    if (editingCommentId === commentId) {
-      setEditingCommentId(null);
-      setEditingContent("");
-    }
-  } catch (e) {
-    const serverMessage =
-      e?.response?.data?.error?.message ||
-      e?.response?.data?.message ||
-      e?.message ||
-      "댓글 삭제에 실패했어요.";
-
-    notify(serverMessage);
-  } finally {
-    setDeletingCommentId(null);
-  }
-}
-
-
-// 기존 댓글을 편집 상태로 바꾼다.
-function handleStartEditComment(comment) {
-  setEditingCommentId(comment.commentId);
-  setEditingContent(comment.content || "");
-}
-
-// 댓글 편집을 취소한다.
-function handleCancelEditComment() {
-  setEditingCommentId(null);
-  setEditingContent("");
 }
 
 // 저금통 클릭 시 확대 모달 열기
