@@ -736,50 +736,26 @@ public class AuthController {
      * 자체 회원가입 / 자체 로그인 성공 후
      * Access Token과 Refresh Token 쿠키를 발급한다.
      */
-    private void issueLocalAuthCookies(
-            User user,
-            HttpServletResponse response
-    ) {
-
+    private void issueLocalAuthCookies(User user, HttpServletResponse response) {
         /*
          * DB에 저장되는 Refresh Token을 새로 발급한다.
          */
-        String refreshToken =
-                LoginDiagnostics.measure(LoginDiagnostics.Stage.REFRESH_TRANSACTION, () -> refreshTokenService.issue(
-                        user
-                ));
-
+        String refreshToken = LoginDiagnostics.measure(
+                LoginDiagnostics.Stage.REFRESH_TRANSACTION, () -> refreshTokenService.issue(user));
 
         /*
          * Access Token에 담을 사용자 정보
          */
         Map<String, Object> claims = AccessTokenClaims.forLogin(user, refreshToken);
-
-        String accessToken =
-                LoginDiagnostics.measure(LoginDiagnostics.Stage.JWT_CREATE, () -> jwtTokenProvider
-                        .createAccessToken(
-                                String.valueOf(
-                                        user.getId()
-                                ),
-                                claims
-                        ));
-
+        String accessToken = LoginDiagnostics.measure(LoginDiagnostics.Stage.JWT_CREATE,
+                () -> jwtTokenProvider.createAccessToken(String.valueOf(user.getId()), claims));
 
         /*
          * HttpOnly Cookie 저장
          */
         LoginDiagnostics.measure(LoginDiagnostics.Stage.COOKIE_WRITE, () -> {
-            authCookieService
-                    .setAccessCookie(
-                            response,
-                            accessToken
-                    );
-
-            authCookieService
-                    .setRefreshCookie(
-                            response,
-                            refreshToken
-                    );
+            authCookieService.setAccessCookie(response, accessToken);
+            authCookieService.setRefreshCookie(response, refreshToken);
             return null;
         });
     }
@@ -792,52 +768,29 @@ public class AuthController {
      * 로그아웃과 비밀번호 재설정 성공 후
      * 공통으로 사용한다.
      */
-    private void clearCurrentAuthState(
-            HttpServletRequest request,
-            HttpServletResponse response
-    ) {
-
+    private void clearCurrentAuthState(HttpServletRequest request, HttpServletResponse response) {
         /*
          * Access / Refresh HttpOnly Cookie 삭제
          */
-        authCookieService
-                .clearAccessCookie(
-                        response
-                );
-
-        authCookieService
-                .clearRefreshCookie(
-                        response
-                );
-
+        authCookieService.clearAccessCookie(response);
+        authCookieService.clearRefreshCookie(response);
 
         /*
          * 현재 HTTP Session이 있다면 종료
          */
-        HttpSession session =
-                request.getSession(
-                        false
-                );
-
+        HttpSession session = request.getSession(false);
         if (session != null) {
-
             session.invalidate();
         }
-
 
         /*
          * Spring Security 인증 정보 제거
          */
-        SecurityContextHolder
-                .clearContext();
-
+        SecurityContextHolder.clearContext();
 
         /*
          * JSESSIONID 쿠키 제거
          */
-        authCookieService
-                .clearSessionCookie(
-                        response
-                );
+        authCookieService.clearSessionCookie(response);
     }
 }

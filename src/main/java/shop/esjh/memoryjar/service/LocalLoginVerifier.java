@@ -9,7 +9,6 @@ import shop.esjh.memoryjar.entity.User;
 import shop.esjh.memoryjar.entity.UserLocalCredential;
 import shop.esjh.memoryjar.monitoring.LoginDiagnostics;
 import shop.esjh.memoryjar.repository.UserLocalCredentialRepository;
-import java.util.*;
 
 final class LocalLoginVerifier {
     private LocalLoginVerifier() {}
