@@ -1,6 +1,6 @@
 // 이모지와 댓글 수 변경을 쪽지 목록과 상세에 같은 기준으로 반영한다.
 import { useState } from "react";
-import apiClient, { fetchCsrf } from "../../../api/apiClient";
+import { reactToNote } from "../../../api/noteApi";
 import { updateMatchingNote, mergeReactionSummary } from "../../note/noteUpdates.mjs";
 
 export function useJarNoteUpdates({ jar, jarId, notify, setJarZoomNotes, setJarZoomDetailNote }) {
@@ -18,15 +18,7 @@ export function useJarNoteUpdates({ jar, jarId, notify, setJarZoomNotes, setJarZ
     setJarZoomReactingNoteId(noteId);
 
     try {
-      await fetchCsrf();
-
-      const response = await apiClient.post(
-        `/api/v1/jars/${jarId}/notes/${noteId}/reactions`,
-        { emoji }
-      );
-
-      const summary = response.data?.data;
-
+      const summary = await reactToNote(jarId, noteId, emoji);
       patchZoomReaction(noteId, summary);
     } catch (e) {
       const serverMessage =
