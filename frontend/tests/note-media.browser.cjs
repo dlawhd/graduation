@@ -109,6 +109,41 @@ const { base } = require("./test-server.cjs");
     assert.deepEqual(await page.evaluate(() => window.events), [
       ["presign", photo.after, "image/jpeg"], ["upload", photo.after, "image/jpeg"], ["complete"],
     ]);
+    // 하나는 성공하고 다음 발급이 제한되면 나머지는 재요청 없이 미리보기로 확인한다.
+    await page.evaluate(async () => {
+      const { default: api } = await import("/src/api/fileApi.js");
+      window.ticketCalls = 0;
+      api.presignNoteFile = async () => {
+        if (++window.ticketCalls === 1) return { s3Key: "second", uploadUrl: "local" };
+        throw { response: { status: 429, data: { error: { message: "최근 1시간 업로드 한도" } } } };
+      };
+    });
+    const photoBytes = await page.evaluate(() => document.createElement("canvas").toDataURL().split(",")[1]);
+    const imageFile = name => ({ name, mimeType: "image/png", buffer: Buffer.from(photoBytes, "base64") });
+    const names = ["ok.png", "limit.png", "later.png"];
+    await picker.setInputFiles(names.map(imageFile));
+    for (const name of names) {
+      await page.getByRole("button", { name, exact: true }).click();
+    }
+    await page.getByRole("button", { name: "3개 첨부하기" }).click();
+    await page.getByText("선택한 3개 중 1개를 추가했고 2개는 제외했어요.").waitFor();
+    assert.equal(await page.evaluate(() => window.ticketCalls), 2);
+    assert.equal(await page.getByText("최근 1시간 업로드 한도", { exact: true }).count(), 1);
+    const preview = page.getByRole("button", { name: "limit.png 사진 확대" });
+    const localUrl = await preview.locator("img").getAttribute("src");
+    await preview.click();
+    await page.getByAltText("limit.png", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "later.png 사진 확대" }).waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.evaluate(async () => {
+      const { default: api } = await import("/src/api/fileApi.js");
+      api.presignNoteFile = async () => ({ s3Key: "retry-" + ++window.ticketCalls, uploadUrl: "local" });
+    });
+    await page.getByRole("button", { name: /미완료 첨부 다시 시도/ }).click();
+    await page.getByText("최근 1시간 업로드 한도", { exact: true }).waitFor({ state: "detached" });
+    assert.equal(await page.evaluate(() => window.ticketCalls), 4);
+    assert.ok(localUrl.startsWith("blob:"));
+    assert.equal(await page.evaluate(url => fetch(url).then(() => true, () => false), localUrl), false);
   } finally {
     await browser.close();
   }

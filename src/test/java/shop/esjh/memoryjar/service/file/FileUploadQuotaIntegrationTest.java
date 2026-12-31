@@ -28,6 +28,26 @@ class FileUploadQuotaIntegrationTest extends AbstractMariaDbRepositoryTest {
   when(presigner.createPresignedUrl(any())).thenAnswer(call->{assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isFalse();return new FilePresignResponse("https://fixture.invalid/put","notes/"+UUID.randomUUID()+".png","/api/v1/files/pending",OffsetDateTime.now().plusMinutes(5));});}
  Long user(){return new TransactionTemplate(manager).execute(tx->{String id=UUID.randomUUID().toString();return saveUser(id,id+"@example.invalid","시험").getId();});}
  FilePresignRequest request(){return new FilePresignRequest(FilePurpose.NOTE,"photo.png","image/png",1024L);}
+ // 한도별로 안내가 다르고 한 시간이 지난 발급은 시간당 수량에서 빠지는지 확인한다.
+ @Test void distinguishHourlyAndPendingLimits() {
+     Long owner = user();
+     properties.setMaxUploadsPerHour(1);
+     properties.setMaxPendingUploads(1);
+     var ticket = files.createPresignedUrl(owner, request());
+     assertThatThrownBy(() -> files.createPresignedUrl(owner, request()))
+             .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                 assertThat(error.getStatusCode().value()).isEqualTo(429);
+                 assertThat(error.getReason()).contains("최근 1시간", "한도(1개)");
+             });
+     jdbc.update("UPDATE file_uploads SET created_at=? WHERE s3_key=?",
+             LocalDateTime.now(ZoneId.of("Asia/Seoul")).minusHours(2), ticket.s3Key());
+     assertThatThrownBy(() -> files.createPresignedUrl(owner, request()))
+             .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                 assertThat(error.getStatusCode().value()).isEqualTo(429);
+                 assertThat(error.getReason()).contains("완료 대기", "1개");
+             });
+ }
+
  // PRESIGNED 상태를 다루는 경로를 확인한다.
  @Test void sameAccountConcurrentPresignsHaveThreeSuccessesAndOnly429Rejections()throws Exception{
   Long user=user();var pool=Executors.newFixedThreadPool(8);var start=new CountDownLatch(1);var results=new ArrayList<Future<Boolean>>();

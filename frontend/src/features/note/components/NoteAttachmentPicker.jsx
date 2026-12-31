@@ -1,4 +1,5 @@
 // 쪽지에 넣을 사진과 영상을 선택하고 순서를 조정한다.
+import FailedAttachmentNotice from "./FailedAttachmentNotice";
 import { PrivateImage, PrivateVideo } from "../../../components/PrivateMedia";
 import { useRef, useState } from "react";
 import AttachmentOrderDialog from "../../../components/AttachmentOrderDialog";
@@ -764,11 +765,7 @@ export default function NoteAttachmentPicker({
       )}
 
       {/* 업로드 실패 또는 개수 초과 안내 */}
-      {uploadError && (
-        <p className="whitespace-pre-line rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600">
-          {uploadError}
-        </p>
-      )}
+      {uploadError && <FailedAttachmentNotice error={uploadError} />}
 
       {/* 업로드된 첨부파일 카드 목록 */}
       {attachments.length > 0 && (

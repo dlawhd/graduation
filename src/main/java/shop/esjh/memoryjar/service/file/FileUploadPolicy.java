@@ -16,9 +16,17 @@ public class FileUploadPolicy {
     // 추가 업로드가 허용되는지 한도를 검사한다.
     public void requireAvailable(Long userId,long size) {
         var usage=uploads.usage(userId,LocalDateTime.now(ZoneId.of("Asia/Seoul")).minusHours(1));
-        if (usage.getRecentCount()>=properties.getMaxUploadsPerHour()
-                || usage.getPendingCount()>=properties.getMaxPendingUploads())
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"업로드 요청이 많아. 잠시 후 다시 시도해 줘.");
+        // 두 제한 모두 429이지만 시간 경과와 미완료 업로드 정리는 서로 다른 조건이다.
+        if (usage.getRecentCount() >= properties.getMaxUploadsPerHour()) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "최근 1시간 동안 계정의 업로드 한도(" + properties.getMaxUploadsPerHour()
+                            + "개)에 도달했어요. 이전 요청부터 1시간이 지나면 다시 시도해 주세요.");
+        }
+        if (usage.getPendingCount() >= properties.getMaxPendingUploads()) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "완료 대기 중인 업로드가 " + properties.getMaxPendingUploads()
+                            + "개 이상이에요. 진행 중인 업로드가 끝나거나 임시 파일이 정리된 뒤 다시 시도해 주세요.");
+        }
         if (size<=0 || size>properties.getMaxAccountBytes()-usage.getStoredBytes())
             throw new ResponseStatusException(HttpStatus.CONFLICT,"계정의 파일 보관 한도에 도달했어.");
     }

@@ -5,6 +5,7 @@ import FieldLetter from "../../onboarding/components/FieldLetter";
 import { askUser } from "../../../components/userFeedback";
 import NoteLocationField from "./NoteLocationField";
 import NoteIntoJarIcon from "../../../components/icons/NoteIntoJarIcon";
+import FailedAttachmentNotice from "./FailedAttachmentNotice";
 import NoteAttachmentPicker from "./NoteAttachmentPicker";
 import { NOTE_TAG_LIMIT, toSafeText, normalizeTags, formatDateOnly } from "../notePresentation.mjs";
 /*
@@ -238,6 +239,8 @@ export default function PaperComposeModal({
                     <button type="button" disabled={loading || uploading || draft.status === "loading" || draft.status === "restoring"} onClick={async () => { if (await askUser("이 저금통에서 작성 중인 쪽지와 초안 첨부를 지울까요? 이미 넣은 쪽지는 유지돼요.")) draft.discard({ title:"", content:"", noteDate:"", location:"", tagsText:"", attachments:[] }); }} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 disabled:opacity-50">작성 내용 지우기</button>
                   </div>
                 </section>
+                {/* 초안이 잠겨도 미완료 파일은 재시도 버튼 옆에서 확대할 수 있다. */}
+                {draft.pendingCount > 0 && uploadError && <FailedAttachmentNotice error={uploadError} />}
                 <fieldset disabled={draft.blocked} className="m-0 min-w-0 space-y-4 border-0 p-0">
                 <label className="block">
                   <span className="mb-2 block text-xs font-semibold text-slate-500">
@@ -316,7 +319,7 @@ export default function PaperComposeModal({
                   uploading={uploading}
                   loading={loading}
                   uploadProgress={uploadProgress}
-                  uploadError={uploadError}
+                  uploadError={draft.pendingCount > 0 ? null : uploadError}
                   onSelectFiles={handleAttachFiles}
                   onRemoveAttachment={handleRemoveAttachment}
                   onMoveAttachment={handleMoveAttachment}

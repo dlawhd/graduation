@@ -1,5 +1,5 @@
 // 쪽지 첨부를 순서대로 준비하고 업로드 진행률과 실패를 관리한다.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import fileApi from "../../api/fileApi";
 import { prepareNoteMedia } from "./prepareNoteMedia.mjs";
 import { NOTE_ATTACHMENT_LIMIT } from "./components/NoteAttachmentPicker";
@@ -40,9 +40,17 @@ export function useNoteAttachments({ requests, writeForm, setWriteForm, draft, s
   const [uploadError, setUploadError] =
     useState("");
 
+  // 초안 복구가 끝나면 실제로 복구된 파일만 실패 목록에서 뺀다.
+  useEffect(() => {
+    if (draft.pendingCount || !uploadError?.files?.some(item => item.pending)) return;
+    const files = uploadError.files.filter(item => !item.pending);
+    setUploadError(files.length ? { summary: "추가하지 못한 파일이 있어요.", files } : "");
+  }, [draft.pendingCount, uploadError]);
+
   // 순차 처리 중 화면이 바뀌면 다음 파일부터 처리를 중단한다.
   async function uploadBatch(files, isUploadCurrent, uploadedAttachments, failedFiles) {
     // 고해상도 파일을 동시에 풀면 모바일 메모리가 부족해질 수 있어 순서대로 처리한다.
+    let reservationLimit = "";
     for (const original of files) {
       if (!isUploadCurrent()) break;
       // 첨부 처리 진행 상황을 반영한다.
@@ -52,6 +60,8 @@ export function useNoteAttachments({ requests, writeForm, setWriteForm, draft, s
         }));
       };
       report(null);
+      let pending = false;
+      let requestingTicket = false;
       try {
         const file = await prepareNoteMedia(original, report, isUploadCurrent);
         if (!isUploadCurrent()) break;
@@ -63,6 +73,13 @@ export function useNoteAttachments({ requests, writeForm, setWriteForm, draft, s
           size: file.size, lastModified: file.lastModified, caption: "", pending: true,
         }]);
         if (!isUploadCurrent()) break;
+        pending = true;
+        // 같은 묶음에서 한도에 걸린 뒤에도 초안 복구용 파일은 보존하고 추가 발급 요청은 멈춘다.
+        if (reservationLimit) {
+          failedFiles.push({ file: original, pending, reason: reservationLimit });
+          continue;
+        }
+        requestingTicket = true;
         const presignData =
           await fileApi.presignNoteFile({
             fileName:
@@ -78,6 +95,7 @@ export function useNoteAttachments({ requests, writeForm, setWriteForm, draft, s
          * 브라우저에서 S3로 직접 파일을 올린다.
          */
         if (!isUploadCurrent()) break;
+        requestingTicket = false;
         await fileApi.uploadFileToS3(
           presignData.uploadUrl,
           file,
@@ -161,14 +179,10 @@ export function useNoteAttachments({ requests, writeForm, setWriteForm, draft, s
           error?.message ||
           "파일 업로드에 실패했어요.";
 
-        failedFiles.push({
-          fileName:
-            original.name ||
-            "이름 없는 파일",
-
-          reason:
-            serverMessage,
-        });
+        if (requestingTicket && error?.response?.status === 429) {
+          reservationLimit = serverMessage;
+        }
+        failedFiles.push({ file: original, pending, reason: serverMessage });
       } finally {
         /*
          * 성공하든 실패하든
@@ -306,85 +320,12 @@ export function useNoteAttachments({ requests, writeForm, setWriteForm, draft, s
        * 파일명 + 실패 이유를 보여준다.
        */
       if (failedCount > 0) {
-        /*
-         * 실패한 파일을 한 줄에 하나씩 보여준다.
-         *
-         * 예:
-         * - video1.mp4
-         * - video2.mp4
-         * - video3.mp4
-         */
-        const failedFileNames =
-          failedFiles
-            .map(
-              (failed) =>
-                `- ${failed.fileName}`
-            )
-            .join("\n");
+        // 실패한 파일은 로컬 미리보기용으로만 전달하고 같은 사유는 한 번만 표시한다.
+        setUploadError({
+          summary: `선택한 ${files.length}개 중 ${successCount}개를 추가했고 ${failedCount}개는 제외했어요.`,
+          files: failedFiles,
+        });
 
-        /*
-         * 실패 이유는 중복을 제거한다.
-         *
-         * 예를 들어 영상 4개가 모두 30MB를 넘었다면
-         *
-         * 기존:
-         * 영상은 최대 30MB...
-         * 영상은 최대 30MB...
-         * 영상은 최대 30MB...
-         * 영상은 최대 30MB...
-         *
-         * 변경:
-         * 영상은 최대 30MB...
-         *
-         * 딱 한 번만 표시한다.
-         */
-        const uniqueFailureReasons = [
-          ...new Set(
-            failedFiles
-              .map(
-                (failed) =>
-                  failed.reason
-              )
-              .filter(Boolean)
-          ),
-        ];
-
-        /*
-         * 실패 이유들을 마지막에 붙인다.
-         *
-         * 사진과 영상이 동시에 실패했다면:
-         *
-         * 사진은 1개당 최대 10MB까지 가능해요.
-         * 영상은 1개당 최대 30MB까지 가능해요.
-         *
-         * 처럼 각각 한 번씩만 나온다.
-         */
-        const failureReasonMessage =
-          uniqueFailureReasons.join(" ");
-
-        /*
-         * 최종 안내 문구
-         *
-         * 순서:
-         *
-         * 1. 성공 / 실패 개수
-         * 2. 통과하지 못한 파일 이름들
-         * 3. 실패 이유
-         */
-        const resultMessage =
-          `선택한 ${files.length}개 중 ` +
-          `${successCount}개를 추가했고 ` +
-          `${failedCount}개는 제외했어요.\n\n` +
-          `통과하지 못한 파일:\n` +
-          `${failedFileNames}\n\n` +
-          failureReasonMessage;
-
-        // 첨부 영역 아래에 자세한 결과를 보여준다.
-        setUploadError(
-          resultMessage
-        );
-
-        // 토스트에는 간단하게 개수만 보여준다.
         showToast(
           "error",
           `파일 ${successCount}개 추가, ${failedCount}개 제외했어요.`
