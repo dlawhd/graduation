@@ -89,11 +89,15 @@ const currentCard = {hasTodayDraw: true, dailyDraw: {drawId: 91, drawDate: "2026
       const startCreation = async () => {
         await page.goto(base + "/tests/round4-races.html?catalog=1&catalogMode=photo&body=CAT&step=image");
         await page.getByRole("tab", {name: "이미지 불러오기"}).click();
+        const imageStepUrl = page.url();
         const image = await page.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 64;
           c.getContext("2d").fillRect(0, 0, 64, 64); return c.toDataURL().split(",")[1]; });
         await page.getByLabel("외부 이미지 선택", {exact: true}).setInputFiles({name: "fixture.png", mimeType: "image/png", buffer: Buffer.from(image, "base64")});
         const next = page.getByRole("button", {name: "이 그림으로 다음 단계 →", exact: true});
-        await next.waitFor(); await next.click();
+        await next.waitFor();
+        // 사진만 골랐는데 쿼리 순서가 바뀌면 업로드 도중 화면 이동으로 오인할 수 있다.
+        assert.equal(page.url(), imageStepUrl, "같은 단계의 사진 선택은 작업 주소를 유지한다");
+        await next.click();
         await page.waitForFunction(() => window.fixture.pending().some(r => r.method === "post"));
       };
       for (const staleStatus of [200, 500]) {

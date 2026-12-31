@@ -23,6 +23,15 @@ import {
   selectJarDesign,
 } from "../api/jarDesignDraftApi";
 
+// 라우터의 원본은 그대로 두고 복사본만 정렬해 작업 ID와 제작 단계 등 모든 값을 비교한다.
+function hasSameDesignParams(current, next) {
+  const currentParams = new URLSearchParams(current);
+  const nextParams = new URLSearchParams(next);
+  currentParams.sort();
+  nextParams.sort();
+  return currentParams.toString() === nextParams.toString();
+}
+
 /** Canvas 또는 외부 원본으로 Draft를 만들고 AI 그림 보관함으로 이어지는 별도 사전 디자인 화면이다. */
 export default function JarDesignNewPage({ userId }) {
   const [params, setParams] = useSearchParams();
@@ -133,6 +142,8 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
       if (catalogOpen) next.set("catalog", "1");
       if (catalogMode && !next.has("catalogMode")) next.set("catalogMode", catalogMode);
     }
+    // 같은 작업에서 쿼리 순서만 바뀌면 주소를 교체하지 않는다. 교체하면 진행 중인 업로드가 무효화된다.
+    if (options.replace && hasSameDesignParams(searchParams, next)) return;
     setRawSearchParams(next, { ...options, state: location.state });
   }
 
