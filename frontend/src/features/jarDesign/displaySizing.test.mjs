@@ -1,4 +1,5 @@
 // 미리보기 표시 크기 동작을 확인한다.
+import { getDesignIntro } from './designPageView.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -77,7 +78,11 @@ test('제작 화면은 단계 설명과 저장 오류 복구를 표시한다',()
   const page=readFileSync(new URL('../../pages/JarDesignNewPage.jsx',import.meta.url),'utf8');
   assert.doesNotMatch(page, /만들기 도움말|이 브라우저에 작업을 저장했어요/);
   assert.match(page, /onClick=\{early\.retry\}[^>]*>다시 저장/);
-  assert.ok(page.includes('직접 그리거나 사진을 골라 저금통을 채워요.'));
+  assert.match(page, /const stepIntro = getDesignIntro/);
+  assert.equal(getDesignIntro({ imageStep: true })[1], '직접 그리거나 사진을 골라 저금통을 채워요.');
+  assert.equal(getDesignIntro({ imageStep: true, imageOnly: true })[1],
+    '사진 한 장을 고르거나 직접 그린 그림을 저금통의 모습으로 사용해요.');
+  assert.equal(getDesignIntro({ draftId: 1, bodyOnlyDraft: true })[0], '이 모양 그대로 마무리해요');
 });
 
 test('회전 안내는 작게 줄이되 두 방향 버튼과 설명을 유지한다',()=>{
