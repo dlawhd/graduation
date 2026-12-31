@@ -494,30 +494,7 @@ public class JarService {
         // 1. 요청한 사람이 OWNER인지 확인
         Map<Long, JarMember> lockedMembers = lockActiveMembers(jarId, currentUserId, targetUserId);
         JarMember myMember = requireLockedMember(lockedMembers, currentUserId);
-        if (!myMember.isOwner()) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "멤버 역할 변경은 OWNER만 할 수 있어."
-            );
-        }
-
-        // 2. 대상 멤버 찾기
-        JarMember targetMember = requireLockedMember(lockedMembers, targetUserId);
-
-        // 3. OWNER 관련 역할 변경은 막기
-        if (targetMember.isOwner()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "OWNER의 역할은 변경할 수 없어."
-            );
-        }
-
-        if (request.role() == JarRole.OWNER) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "지금은 OWNER 역할 변경을 지원하지 않아."
-            );
-        }
+        JarMember targetMember = requireRoleChangeTarget(lockedMembers, myMember, targetUserId, request);
 
         // 4. WebSocket 이벤트에 사용할 사람 정보 꺼내기
         User actorUser = myMember.getUser();
@@ -563,31 +540,7 @@ public class JarService {
         // 1. 요청한 사람이 ADMIN 이상인지 확인
         Map<Long, JarMember> lockedMembers = lockActiveMembers(jarId, currentUserId, targetUserId);
         JarMember myMember = requireLockedMember(lockedMembers, currentUserId);
-        if (!myMember.isAdminOrOwner()) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "멤버 강퇴는 ADMIN 이상만 할 수 있어."
-            );
-        }
-
-        // 2. 자기 자신 강퇴 방지
-        if (currentUserId.equals(targetUserId)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "자기 자신은 강퇴할 수 없어."
-            );
-        }
-
-        // 3. 대상 멤버 찾기
-        JarMember targetMember = requireLockedMember(lockedMembers, targetUserId);
-
-        // 4. OWNER는 강퇴 불가
-        if (targetMember.isOwner()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "OWNER는 강퇴할 수 없어."
-            );
-        }
+        JarMember targetMember = requireKickTarget(lockedMembers, myMember, currentUserId, targetUserId);
 
         // 5. WebSocket 이벤트에 사용할 정보 먼저 꺼내기
         User actorUser = myMember.getUser();
@@ -907,5 +860,68 @@ public class JarService {
     // 이제: 기록형 오픈 기준으로 판단
     private boolean isOpen(Jar jar) {
         return jarOpenService.ensureOpenedIfDue(jar.getJarId());
+    }
+
+    // 권한 검사를 통과한 뒤에만 잠근 대상의 상태를 확인한다.
+    private JarMember requireRoleChangeTarget(Map<Long, JarMember> lockedMembers, JarMember myMember,
+                                               Long targetUserId, JarMemberRoleUpdateRequest request) {
+        if (!myMember.isOwner()) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "멤버 역할 변경은 OWNER만 할 수 있어."
+            );
+        }
+
+        // 2. 대상 멤버 찾기
+        JarMember targetMember = requireLockedMember(lockedMembers, targetUserId);
+
+        // 3. OWNER 관련 역할 변경은 막기
+        if (targetMember.isOwner()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "OWNER의 역할은 변경할 수 없어."
+            );
+        }
+
+        if (request.role() == JarRole.OWNER) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "지금은 OWNER 역할 변경을 지원하지 않아."
+            );
+        }
+
+        return targetMember;
+    }
+
+    // 강퇴 요청자는 관리자 이상이어야 하며 자신과 방장은 제외한다.
+    private JarMember requireKickTarget(Map<Long, JarMember> lockedMembers, JarMember myMember,
+                                        Long currentUserId, Long targetUserId) {
+        if (!myMember.isAdminOrOwner()) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "멤버 강퇴는 ADMIN 이상만 할 수 있어."
+            );
+        }
+
+        // 2. 자기 자신 강퇴 방지
+        if (currentUserId.equals(targetUserId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "자기 자신은 강퇴할 수 없어."
+            );
+        }
+
+        // 3. 대상 멤버 찾기
+        JarMember targetMember = requireLockedMember(lockedMembers, targetUserId);
+
+        // 4. OWNER는 강퇴 불가
+        if (targetMember.isOwner()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "OWNER는 강퇴할 수 없어."
+            );
+        }
+
+        return targetMember;
     }
 }
