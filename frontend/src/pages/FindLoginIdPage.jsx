@@ -21,7 +21,7 @@ import {
 
 import AuthHeader from "../components/auth/AuthHeader";
 import { useVerificationTimers } from "../components/auth/useVerificationTimers";
-import { parseKstDateTime, formatRemainingTime, normalizeLoginMethods } from "../components/auth/verification.mjs";
+import { verificationDeadline, formatRemainingTime, normalizeLoginMethods } from "../components/auth/verification.mjs";
 
 /*
  * FindLoginIdPage 역할
@@ -111,7 +111,7 @@ export default function FindLoginIdPage() {
    */
   const {
     verificationRemainingSeconds, resendRemainingSeconds,
-    startVerification, clearVerification, resetTimers,
+    checks, startVerification, clearVerification, resetTimers,
   } = useVerificationTimers();
 
 
@@ -221,6 +221,8 @@ export default function FindLoginIdPage() {
 
     setEmailSendMessage("");
 
+    checks.begin("send");
+    checks.begin("verify");
     resetTimers();
 
     setVerificationCode("");
@@ -247,6 +249,7 @@ export default function FindLoginIdPage() {
    * =========================================================
    */
   async function handleSendVerificationCode() {
+    const isCurrent = checks.begin("send");
 
     /*
      * 이메일은 앞뒤 공백 제거 +
@@ -318,6 +321,7 @@ export default function FindLoginIdPage() {
      * 새로운 인증번호를 요청했으므로
      * 이전 결과를 모두 제거한다.
      */
+    checks.begin("verify");
     setVerificationCode("");
 
     setVerificationStatus(
@@ -354,25 +358,13 @@ export default function FindLoginIdPage() {
         await sendLoginIdRecoveryEmailVerification(
           normalizedEmail
         );
+      if (!isCurrent()) return;
 
 
       /*
        * 백엔드가 내려준 실제 인증 만료 시각.
        */
-      const expiresAt =
-        parseKstDateTime(
-          result?.expiresAt
-        );
-
-
-      if (
-        !expiresAt
-      ) {
-
-        throw new Error(
-          "인증번호 만료 시간을 확인하지 못했어요."
-        );
-      }
+      const expiresAt = verificationDeadline(result);
 
 
       setEmailSendStatus(
@@ -394,6 +386,7 @@ export default function FindLoginIdPage() {
       startVerification(expiresAt);
 
     } catch (error) {
+      if (!isCurrent()) return;
 
       setEmailSendStatus(
         "error"
@@ -416,6 +409,7 @@ export default function FindLoginIdPage() {
    * =========================================================
    */
   async function handleConfirmVerificationCode() {
+    const isCurrent = checks.begin("verify");
 
     const normalizedEmail =
       email
@@ -518,6 +512,7 @@ export default function FindLoginIdPage() {
           code:
             verificationCode,
         });
+      if (!isCurrent()) return;
 
 
       /*
@@ -619,6 +614,7 @@ export default function FindLoginIdPage() {
       clearVerification();
 
     } catch (error) {
+      if (!isCurrent()) return;
 
       setVerificationStatus(
         "error"
@@ -1000,6 +996,7 @@ export default function FindLoginIdPage() {
                         );
 
 
+                    checks.begin("verify");
                     setVerificationCode(
                       nextCode
                     );

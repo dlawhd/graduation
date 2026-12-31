@@ -1,4 +1,5 @@
 // 인증번호 만료와 재발송 대기 시간을 같은 시계로 계산한다.
+import { useRequestGate } from "../../api/useRequestGate";
 import { useEffect, useState } from "react";
 import { remainingSeconds } from "./verification.mjs";
 
@@ -6,6 +7,8 @@ const RESEND_DELAY_MS = 60_000;
 
 // 두 타이머가 하나의 시계를 공유한다. 탭이 숨겨져도 실제 경과 시간 기준으로 복원한다.
 export function useVerificationTimers() {
+  // 발송과 확인은 서로 다른 요청으로 관리해 타이머와 결과를 보호한다.
+  const checks = useRequestGate("verification");
   const [expiresAt, setExpiresAt] = useState(0);
   const [resendAt, setResendAt] = useState(0);
   const [now, setNow] = useState(Date.now);
@@ -38,6 +41,7 @@ export function useVerificationTimers() {
   }
 
   return {
+    checks,
     verificationRemainingSeconds: remainingSeconds(expiresAt, now),
     resendRemainingSeconds: remainingSeconds(resendAt, now),
     startVerification,

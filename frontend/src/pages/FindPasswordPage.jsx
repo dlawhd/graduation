@@ -23,7 +23,7 @@ import {
 
 import AuthHeader from "../components/auth/AuthHeader";
 import { useVerificationTimers } from "../components/auth/useVerificationTimers";
-import { parseKstDateTime, formatRemainingTime } from "../components/auth/verification.mjs";
+import { verificationDeadline, parseKstDateTime, formatRemainingTime } from "../components/auth/verification.mjs";
 import PasswordVisibilityIcon from "../components/auth/PasswordVisibilityIcon";
 import ResetSteps from "../components/auth/ResetSteps";
 
@@ -85,7 +85,7 @@ export default function FindPasswordPage() {
 
   const {
     verificationRemainingSeconds, resendRemainingSeconds,
-    startVerification, clearVerification, resetTimers,
+    checks, startVerification, clearVerification, resetTimers,
   } = useVerificationTimers();
 
   /*
@@ -212,6 +212,9 @@ export default function FindPasswordPage() {
    * 그 아이디에 연결되어 있던 모든 하위 인증 상태를 버린다.
    */
   function resetAfterLoginIdChange() {
+    checks.begin("login");
+    checks.begin("send");
+    checks.begin("verify");
     setLoginIdStatus("idle");
     setLoginIdMessage("");
 
@@ -238,6 +241,8 @@ export default function FindPasswordPage() {
    * 이전 이메일의 인증번호/Token을 사용할 수 없도록 초기화한다.
    */
   function resetAfterEmailChange() {
+    checks.begin("send");
+    checks.begin("verify");
     setEmailSendStatus("idle");
     setEmailSendMessage("");
 
@@ -262,6 +267,7 @@ export default function FindPasswordPage() {
    * =========================================================
    */
   async function handleCheckLoginId() {
+    const isCurrent = checks.begin("login");
     if (!normalizedLoginId) {
       setLoginIdStatus("error");
       setLoginIdMessage(
@@ -288,6 +294,7 @@ export default function FindPasswordPage() {
         await checkPasswordResetLoginId(
           normalizedLoginId
         );
+      if (!isCurrent()) return;
 
       if (result?.valid === true) {
         /*
@@ -311,6 +318,7 @@ export default function FindPasswordPage() {
         "아이디 입력 형식을 다시 확인해 주세요."
       );
     } catch (error) {
+      if (!isCurrent()) return;
       setLoginIdStatus("error");
       setLoginIdMessage(
         getAuthErrorMessage(
@@ -329,6 +337,7 @@ export default function FindPasswordPage() {
    * =========================================================
    */
   async function handleSendVerificationCode() {
+    const isCurrent = checks.begin("send");
     if (!isLoginIdVerified) {
       setEmailSendStatus("error");
       setEmailSendMessage(
@@ -360,6 +369,7 @@ export default function FindPasswordPage() {
     /*
      * 새 번호를 요청하면 이전 인증 결과는 버린다.
      */
+    checks.begin("verify");
     setVerificationCode("");
     setVerificationStatus("idle");
     setVerificationMessage("");
@@ -383,17 +393,9 @@ export default function FindPasswordPage() {
           email:
             normalizedEmail,
         });
+      if (!isCurrent()) return;
 
-      const expiresAt =
-        parseKstDateTime(
-          result?.expiresAt
-        );
-
-      if (!expiresAt) {
-        throw new Error(
-          "인증번호 만료 시간을 확인하지 못했어요."
-        );
-      }
+      const expiresAt = verificationDeadline(result);
 
       setEmailSendStatus("sent");
       setEmailSendMessage(
@@ -402,6 +404,7 @@ export default function FindPasswordPage() {
 
       startVerification(expiresAt);
     } catch (error) {
+      if (!isCurrent()) return;
       setEmailSendStatus("error");
       setEmailSendMessage(
         getAuthErrorMessage(
@@ -419,6 +422,7 @@ export default function FindPasswordPage() {
    * =========================================================
    */
   async function handleConfirmVerificationCode() {
+    const isCurrent = checks.begin("verify");
     if (
       emailSendStatus !== "sent"
     ) {
@@ -466,6 +470,7 @@ export default function FindPasswordPage() {
           code:
             verificationCode,
         });
+      if (!isCurrent()) return;
 
       const resetToken =
         typeof result?.passwordResetToken === "string"
@@ -505,6 +510,7 @@ export default function FindPasswordPage() {
        */
       clearVerification();
     } catch (error) {
+      if (!isCurrent()) return;
       setVerificationStatus("error");
       setPasswordResetToken("");
       setPasswordResetExpiresAt(null);
@@ -841,6 +847,7 @@ export default function FindPasswordPage() {
                                 6
                               );
 
+                          checks.begin("verify");
                           setVerificationCode(
                             nextCode
                           );

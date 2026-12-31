@@ -26,3 +26,21 @@ export function formatRemainingTime(seconds) {
   const safe = Math.max(0, seconds);
   return [Math.floor(safe / 60), safe % 60].map(value => String(value).padStart(2, "0")).join(":");
 }
+
+// 세 인증 화면은 같은 한국 시간 기준으로 발송 결과를 검사한다.
+export function verificationDeadline(result) {
+  const expiresAt = parseKstDateTime(result?.expiresAt);
+  /*
+   * 정상 응답이라면 서버가 expiresAt을
+   * 반드시 보내줘야 한다.
+   *
+   * 혹시 예상치 못한 응답이 왔다면
+   * 인증 UI를 성공 상태로 만들지 않는다.
+   */
+  if (!expiresAt) {
+    throw new Error(
+      "인증번호 만료 시간을 확인하지 못했어요."
+    );
+  }
+  return expiresAt;
+}
