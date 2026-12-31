@@ -97,7 +97,7 @@ public class ChatService {
                 if (!existing.get().getContent().equals(content)) {
                     throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 다른 내용으로 사용한 전송 식별자입니다.");
                 }
-                return toChatMessageResponse(existing.get(), currentUserId);
+                return ChatMessageView.from(existing.get(), currentUserId);
             }
         }
 
@@ -109,7 +109,7 @@ public class ChatService {
         ChatMessage savedMessage = chatMessageRepository.save(message);
 
         // 8. 화면에 내려줄 응답 DTO로 변환
-        return toChatMessageResponse(savedMessage, currentUserId);
+        return ChatMessageView.from(savedMessage, currentUserId);
     }
 
     /*
@@ -228,7 +228,7 @@ public class ChatService {
 
         // 7. Entity를 Response DTO로 변환한다.
         List<ChatMessageResponse> items = limitedMessages.stream()
-                .map(message -> toChatMessageResponse(message, currentUserId))
+                .map(message -> ChatMessageView.from(message, currentUserId))
                 .toList();
 
         // 8. Polling 새 메시지 조회에서는 nextBeforeMessageId를 쓰지 않는다.
@@ -428,39 +428,6 @@ public class ChatService {
     }
 
     /*
-     * ChatMessage 엔티티를 화면용 DTO로 변환
-     *
-     * mine 값:
-     * - 현재 로그인한 사용자가 보낸 메시지면 true
-     * - 다른 사람이 보냈거나 시스템 메시지면 false
-     *
-     * 프론트에서는 mine=true면 오른쪽 말풍선,
-     * mine=false면 왼쪽 또는 시스템 메시지로 보여줄 수 있다.
-     */
-    private ChatMessageResponse toChatMessageResponse(
-            ChatMessage message,
-            Long currentUserId
-    ) {
-        User sender = message.getSender();
-
-        Long senderId = sender == null ? null : sender.getId();
-        String senderName = sender == null ? null : sender.getName();
-
-        boolean mine = senderId != null && senderId.equals(currentUserId);
-
-        return new ChatMessageResponse(
-                message.getMessageId(),
-                message.getJar().getJarId(),
-                senderId,
-                senderName,
-                message.getType(),
-                message.getContent(),
-                mine,
-                message.getCreatedAt()
-        );
-    }
-
-    /*
      * 마지막 읽은 메시지 ID 조회
      *
      * 읽음 상태가 없으면 null을 반환한다.
@@ -519,7 +486,7 @@ public class ChatService {
         );
 
         List<ChatMessageResponse> items = fetchedMessages.stream()
-                .map(message -> toChatMessageResponse(message, currentUserId))
+                .map(message -> ChatMessageView.from(message, currentUserId))
                 .toList();
 
         Long nextBeforeMessageId = fetchedMessages.isEmpty()
@@ -573,7 +540,7 @@ public class ChatService {
                 .toList();
 
         List<ChatMessageResponse> items = orderedMessages.stream()
-                .map(message -> toChatMessageResponse(message, currentUserId))
+                .map(message -> ChatMessageView.from(message, currentUserId))
                 .toList();
 
         Long nextBeforeMessageId = orderedMessages.isEmpty()

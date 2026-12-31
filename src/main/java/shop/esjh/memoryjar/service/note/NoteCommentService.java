@@ -26,13 +26,10 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.time.ZoneId;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -51,9 +48,6 @@ import java.util.stream.Collectors;
 @Service
 @Transactional(readOnly = true)
 public class NoteCommentService {
-
-    // 화면 응답 시간을 한국 시간(+09:00)으로 맞출 때 사용
-    private static final ZoneOffset KST_OFFSET = ZoneOffset.ofHours(9);
 
     private final NoteCommentRepository noteCommentRepository;
     private final NoteRepository noteRepository;
@@ -160,7 +154,7 @@ public class NoteCommentService {
 
         // 9. 응답 DTO 만들기
         NoteCommentItem response =
-                toItem(savedComment, List.of());
+                NoteCommentView.toItem(savedComment, List.of());
 
         /*
          * 10. 저장 내용을 DB에 먼저 반영한 뒤
@@ -234,7 +228,7 @@ public class NoteCommentService {
         List<NoteComment> rows = noteCommentRepository.findPageAfter(noteId, cursor,
                 PageRequest.of(0, size + 1));
         boolean hasMore = rows.size() > size;
-        List<NoteCommentItem> items = new ArrayList<>(rows.stream().limit(size).map(c -> toItem(c, List.of())).toList());
+        List<NoteCommentItem> items = new ArrayList<>(rows.stream().limit(size).map(comment -> NoteCommentView.toItem(comment, List.of())).toList());
         Long next = items.isEmpty() ? cursor : items.get(items.size() - 1).commentId();
         if (focusId != null) {
             // 알림/방금 쓴 답글로 이동할 때만 조상 경로를 덧붙인다. 앞선 모든 본문을 읽지 않는다.
@@ -251,7 +245,7 @@ public class NoteCommentService {
             List<Long> ids = new ArrayList<>(path);
             for (int offset = 0; offset < ids.size(); offset += 100) {
                 noteCommentRepository.findPathItems(noteId, ids.subList(offset, Math.min(offset + 100, ids.size())))
-                        .stream().map(c -> toItem(c, List.of())).forEach(items::add);
+                        .stream().map(comment -> NoteCommentView.toItem(comment, List.of())).forEach(items::add);
             }
             items = items.stream().collect(Collectors.toMap(NoteCommentItem::commentId, c -> c, (a, b) -> a))
                     .values().stream().sorted(Comparator.comparing(NoteCommentItem::commentId)).toList();
@@ -281,9 +275,7 @@ public class NoteCommentService {
         List<NoteComment> comments =
                 noteCommentRepository.findTop1001ByNote_NoteIdOrderByCreatedAtAscCommentIdAsc(noteId);
 
-        if (comments.size() > 1000) throw legacyTreeTooLarge();
-
-        List<NoteCommentItem> items = buildCommentTree(comments);
+        List<NoteCommentItem> items = NoteCommentView.buildCommentTree(comments);
 
         // 5. 응답 반환
         return new NoteCommentListResponse(items);
@@ -330,7 +322,7 @@ public class NoteCommentService {
         comment.updateContent(normalizedContent);
 
         // 9. 응답 DTO 만들기
-        NoteCommentItem response = toItem(comment, List.of());
+        NoteCommentItem response = NoteCommentView.toItem(comment, List.of());
 
         // 10. 부모 댓글 id 꺼내기
         Long parentCommentId = comment.getParentComment() != null
@@ -561,33 +553,6 @@ public class NoteCommentService {
         return content.trim();
     }
 
-    /*
-     * Entity -> 화면용 DTO 변환
-     */
-    private NoteCommentItem toItem(NoteComment comment, List<NoteCommentItem> replies) {
-        return new NoteCommentItem(
-                comment.getCommentId(),
-                comment.getUser().getId(),
-                comment.getUser().getName(),
-                comment.getParentComment() != null ? comment.getParentComment().getCommentId() : null,
-                comment.getContent(),
-                toOffsetDateTime(comment.getCreatedAt()),
-                toOffsetDateTime(comment.getUpdatedAt()),
-                replies
-        );
-    }
-
-    /*
-     * LocalDateTime -> OffsetDateTime(+09:00) 변환
-     *
-     * NoteService와 같은 방식으로 맞춰서
-     * 응답 시간이 화면에서 일관되게 보이게 한다.
-     */
-    private OffsetDateTime toOffsetDateTime(LocalDateTime localDateTime) {
-        return localDateTime == null ? null : localDateTime.atOffset(KST_OFFSET);
-    }
-
-
     // 댓글 개수를 센다.
     @Transactional(readOnly = true)
     public long countComments(Long noteId) {
@@ -627,75 +592,6 @@ public class NoteCommentService {
                         noteId -> countedMap.getOrDefault(noteId, 0L)
                 ));
     }
-
-    /*
-     * 댓글 목록을 트리 형태로 만드는 함수다.
-     *
-     * 예:
-     * 댓글 A
-     * └ 답글 B
-     *   └ 답글 C
-     *
-     * 쉽게 말하면:
-     * DB에는 댓글이 한 줄씩 저장되어 있지만,
-     * 화면에는 댓글 안에 replies가 들어있는 구조로 보내야 한다.
-     */
-    private List<NoteCommentItem> buildCommentTree(List<NoteComment> comments) {
-        // 1. 부모 댓글 id 기준으로 자식 댓글들을 묶는다.
-        Map<Long, List<NoteComment>> childrenMap = comments.stream()
-                .filter(NoteComment::isReply)
-                .collect(Collectors.groupingBy(
-                        comment -> comment.getParentComment().getCommentId()
-                ));
-
-        // 2. 부모가 없는 최상위 댓글부터 시작한다.
-        return comments.stream().filter(NoteComment::isRootComment)
-                .map(root -> toItemWithChildren(root, childrenMap)).toList();
-    }
-
-    /*
-     * 댓글 1개를 DTO로 바꾸면서,
-     * 그 댓글 아래 답글들도 계속 붙여주는 함수다.
-     *
-     * 반복형 트리 조립으로 깊은 답글도 호출 스택 제한 없이 내려갈 수 있다.
-     */
-    private NoteCommentItem toItemWithChildren(
-            NoteComment comment,
-            Map<Long, List<NoteComment>> childrenMap
-    ) {
-        // 자기 자신을 호출하지 않고, 자식 DTO부터 조립해 호출 스택이 답글 깊이에 비례하지 않게 한다.
-        List<NoteComment> subtree = new ArrayList<>();
-        ArrayDeque<NoteComment> queue = new ArrayDeque<>();
-        queue.add(comment);
-        while (!queue.isEmpty()) {
-            NoteComment current = queue.removeFirst();
-            subtree.add(current);
-            queue.addAll(childrenMap.getOrDefault(current.getCommentId(), List.of()));
-        }
-        // JSON은 객체와 replies 배열이 번갈아 중첩된다. 직렬화 실패 전에 안전한 오류로 안내한다.
-        Map<Long, Integer> depths = new HashMap<>();
-        for (NoteComment current : subtree) {
-            int depth = current.isRootComment() ? 1
-                    : depths.getOrDefault(current.getParentComment().getCommentId(), 0) + 1;
-            if (depth > 100) throw legacyTreeTooLarge();
-            depths.put(current.getCommentId(), depth);
-        }
-        Map<Long, NoteCommentItem> converted = new HashMap<>();
-        for (int index = subtree.size() - 1; index >= 0; index--) {
-            NoteComment current = subtree.get(index);
-            converted.put(current.getCommentId(), toItem(current, childrenMap
-                    .getOrDefault(current.getCommentId(), List.of()).stream()
-                    .map(child -> converted.get(child.getCommentId())).toList()));
-        }
-        return converted.get(comment.getCommentId());
-    }
-
-    // 이전 방식으로 반환하기에 댓글 트리가 너무 큰 경우를 알린다.
-    private ResponseStatusException legacyTreeTooLarge() {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "댓글이 많거나 답글이 깊습니다. /comments/page 페이지 조회를 사용해 주세요.");
-    }
-
 
     // 다른 쪽지의 댓글에 답글이 연결되지 않도록 부모 댓글을 확인한다.
     private void validateParentCommentBelongsToNote(NoteComment parentComment, Long noteId) {
