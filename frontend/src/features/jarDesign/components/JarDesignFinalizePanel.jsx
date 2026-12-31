@@ -207,15 +207,15 @@ export default function JarDesignFinalizePanel({
       </CreationExperience>}
       <div>
         <div className="inline-flex rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-700">마지막 단계</div>
-        <h3 className="mt-3 text-2xl font-black text-slate-800">이제, 우리의 추억에 이름을 붙여요</h3>
-        <p className="mt-2 text-sm leading-6 text-slate-500">저금통을 열 날짜와 함께 볼 풍경을 골라주세요. 완성 후에는 디자인과 투입구를 바꿀 수 없어요.</p>
+        <h3 className="mt-3 text-2xl font-black text-slate-800">이제 우리의 추억에 이름을 붙여요</h3>
+        <p className="mt-2 text-sm leading-6 text-slate-500">저금통을 열 날짜와 함께 볼 풍경을 골라주세요. 완성 후에는 투입구를 바꿀 수 없어요.</p>
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
         <div className="self-start xl:sticky xl:top-24">
           <ThemePreviewStage theme={form.theme} name={form.name} sceneryId={form.scenery}>
           <JarSceneryPreview sceneryId={form.scenery}>
-          <div className={`relative aspect-square overflow-hidden rounded-[24px] ${form.scenery ? "" : "bg-white/40"}`}>
+          <div className={`relative aspect-square overflow-hidden rounded-[24px] [&_[data-controls-outside=true]_[data-view-controls]]:[translate:-10px_10px] ${form.scenery ? "" : "bg-white/40"}`}>
             {isCustom && imageUrl && (
               <JarDesignImage key={imageKey} bodyStyle={draft.bodyStyle} customBody={draft.customBody} photoFrame={draft.photoFrame} imageUrl={imageUrl} alt="최종 저금통 디자인 미리보기"
                 imageStyle={cutoutMaskStyle} imageRendering={draftImageRendering(draft)}

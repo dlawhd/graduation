@@ -51,10 +51,11 @@ export default function TutorialSpotlight({
   eyebrow = "Memory Jar 이용 방법", title, description,
   step, totalSteps, previousLabel = "이전", completeLabel = "알겠어요", skipLabel = "건너뛰기",
   showPrevious = false, showComplete = true, isSaving = false, error = "",
-  onPrevious, onComplete, onSkip,
+  onPrevious, onComplete, onSkip, animateTargetChange = false,
 }) {
   const [layout, setLayout] = useState(null);
   const dialogRef = useRef(null);
+  const outlineRef = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
 
@@ -66,6 +67,9 @@ export default function TutorialSpotlight({
     }
     const target = targetRef.current;
     let frame = 0;
+    let moving = false;
+    let motionFrame;
+    let cardAnimation;
     let restoreSpacing;
     let observedCard;
     // 안내 대상과 설명이 함께 보이도록 공간을 확보한다.
@@ -84,7 +88,7 @@ export default function TutorialSpotlight({
       restoreSpacing = () => { scroller.style.paddingBottom = previousPadding; };
     }
     // 대상 위치에 맞춰 강조 영역과 설명 위치를 계산한다.
-    function update(reveal = false) {
+    function update(reveal = false, from, fraction = 1) {
       const card = dialogRef.current;
       if (card && observedCard !== card) {
         observer?.observe(card);
@@ -110,19 +114,51 @@ export default function TutorialSpotlight({
         target.style.scrollMarginBottom = previous;
         next = getLayout(target, card, preferredPlacement);
       }
+      // 배경의 구멍과 강조선을 같은 좌표로 움직여 둘 사이에 틈이 생기지 않게 한다.
+      if (next && from && fraction < 1) {
+        for (const edge of ["left", "right", "top", "bottom"]) {
+          next.hole[edge] = from[edge] + (next.hole[edge] - from[edge]) * fraction;
+        }
+      }
       setLayout(next);
     }
     // 중복 위치 계산을 다음 프레임으로 모은다.
     function schedule(reveal = false) {
+      if (moving) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => update(reveal));
     }
     const onScroll = () => schedule();
     const onResize = () => schedule(true);
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onResize);
+    // 초대 폼에서 복사 버튼으로 넘어갈 때만 모달 안에서 이동한다.
+    // 기존 위치 계산을 먼저 실행해 모바일 하단 안내에 가려지지 않는 최종 스크롤을 구한다.
+    const scroller = animateTargetChange && dialogRef.current &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? target.closest(".jar-menu-modal-scroll") : null;
+    const start = scroller?.scrollTop;
+    const from = scroller && outlineRef.current?.getBoundingClientRect();
     target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
     update(true);
-    // 첫 렌더 다음 프레임에서 카드의 실제 높이를 반영한다.
+    if (scroller) {
+      const end = scroller.scrollTop;
+      const began = performance.now();
+      const duration = 280;
+      cardAnimation = dialogRef.current.animate?.(
+        [{ opacity: .8, transform: "translateY(6px)" }, { opacity: 1, transform: "translateY(0)" }],
+        { duration, easing: "ease-out" }
+      );
+      // 스크롤 중에는 현재 버튼 좌표를 매 프레임 읽고, 마지막에 새 카드 높이로 다시 맞춘다.
+      function move(now) {
+        const progress = clamp((now - began) / duration, 0, 1);
+        moving = progress < 1;
+        const fraction = 1 - (1 - progress) ** 3;
+        scroller.scrollTop = start + (end - start) * fraction;
+        update(!moving, from, fraction);
+        if (moving) motionFrame = requestAnimationFrame(move);
+      }
+      move(began);
+    }
     schedule(true);
     // 초안 목록처럼 대상 앞 콘텐츠만 변해도 강조 영역의 좌표를 다시 읽는다.
     [target, target.parentElement, target.parentElement?.parentElement].forEach((element) => {
@@ -132,14 +168,18 @@ export default function TutorialSpotlight({
     window.addEventListener("scroll", onScroll, true);
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(motionFrame);
+      cardAnimation?.cancel();
       observer?.disconnect();
       restoreSpacing?.();
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll, true);
     };
-  }, [isOpen, targetRef, preferredPlacement]);
+  }, [isOpen, targetRef, preferredPlacement, animateTargetChange]);
 
-  const visible = Boolean(isOpen && layout?.target.isConnected && layout.target === targetRef.current);
+  // 새 대상의 ref는 React가 DOM을 갱신한 뒤 연결된다. 그 사이 기존 배경과 포커스 잠금을 유지한다.
+  const visible = Boolean(isOpen && layout && (animateTargetChange ||
+    (layout.target.isConnected && layout.target === targetRef.current)));
   // 창이 열린 동안 키보드 초점을 관리한다.
   useEffect(() => {
     if (!visible) return;
@@ -196,7 +236,7 @@ export default function TutorialSpotlight({
   return createPortal(
     <div className="guide-spotlight" data-placement={layout.placement} style={{ zIndex: zIndexBase }}>
       <div aria-hidden="true" className="guide-dim" style={{ clipPath }} />
-      <div aria-hidden="true" className="guide-outline"
+      <div ref={outlineRef} aria-hidden="true" className="guide-outline"
         style={{ left, top, width: right - left, height: bottom - top, borderRadius: radius }} />
       <section ref={dialogRef} role="dialog" aria-labelledby={titleId} aria-describedby={descriptionId}
         tabIndex={-1} className="guide-paper guide-spotlight-card"

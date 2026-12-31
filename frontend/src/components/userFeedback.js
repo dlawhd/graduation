@@ -31,7 +31,7 @@ export function askUser(message) {
 
 let timer;
 // 화면에 사용자 안내를 표시한다.
-export function notifyUser(message) {
+export function notifyUser(message, { position = "bottom" } = {}) {
   let toast = document.querySelector(".jar-notice");
   if (!toast) {
     toast = document.createElement("div");
@@ -39,6 +39,7 @@ export function notifyUser(message) {
     toast.setAttribute("role", "status");
     document.body.append(toast);
   }
+  toast.dataset.position = position;
   toast.textContent = message;
   clearTimeout(timer);
   timer = setTimeout(() => toast.remove(), 5000);

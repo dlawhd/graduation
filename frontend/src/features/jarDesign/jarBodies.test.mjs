@@ -64,16 +64,37 @@ test("all objects have distinct complete finishes and valid gallery colors", () 
   }
 });
 
-test("카드는 설명을 읽을 수 있고 선택한 캐릭터 소개는 미리보기에 표시한다",()=>{
+test("모든 카드에 음성 설명을 제공하고 미리보기에는 이름만 표시한다",()=>{
   for(const body of JAR_BODIES)assert.ok(body.description?.trim().length>0,body.id);
   const picker=readFileSync(new URL("./components/JarBodyPicker.jsx",import.meta.url),"utf8");
   assert.ok(picker.includes('aria-labelledby={`${searchId}-${body.id}-name`}'));
   assert.ok(picker.includes('aria-describedby={`${searchId}-${body.id}-description`}'));
   assert.ok(picker.includes('{body.description}</span>'));
-  assert.ok(picker.includes('<p>{selected.description}</p>'));
+  assert.ok(picker.includes('<h2>{selected.name}</h2>'));
+  assert.ok(!picker.includes('selected.description'));
   assert.ok(!picker.includes("body.detail"));
   assert.ok(!picker.includes("FINISH & DETAILS"));
   assert.ok(!picker.includes("selected.material"));
+});
+
+test("변경 전 이름과 새 이름 모두 같은 동물 저금통을 찾는다", () => {
+  const renamed = [
+    ["PIG", "복을 담은 돼지", "왕관을 든 돼지"],
+    ["PLUSH_CAT", "달빛 고양이", "하품하는 고양이"],
+    ["PLUSH_BEAR", "허니 베어", "꿀 곰"],
+    ["PLUSH_DOG", "행복한 골든이", "행복한 골댕이"],
+    ["PLUSH_PANDA", "느긋한 판다", "먹방하는 판다"],
+    ["PLUSH_OTTER", "조약돌 수달", "조약돌 해달"],
+    ["PLUSH_FOX", "가을빛 여우", "쑥스러운 여우"],
+    ["PLUSH_PENGUIN", "눈꽃 펭귄", "스케이트 펭귄"],
+    ["PLUSH_WHALE", "꿈꾸는 고래", "귀여운 고래"],
+  ];
+  for (const [id, former, current] of renamed) {
+    assert.equal(getJarBody(id).name, current);
+    for (const query of [former, current]) {
+      assert.ok(filterJarBodies("전체", query).some(body => body.id === id), query);
+    }
+  }
 });
 
 test("new animal collection and local search combine without changing catalog or selection", () => {

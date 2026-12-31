@@ -20,7 +20,7 @@ const INVITES_PER_PAGE = 2;
  * - 초대코드 페이지 계산하기
  * 를 JarDetailPage 대신 맡아주는 "초대 관리 담당자"다.
  */
-export function useJarInvites({ jarId, jar }) {
+export function useJarInvites({ jarId, jar, inviteManageOpen }) {
   const requests = useRequestGate(`${jarId}:${jar?.myRole || ""}`);
   const mutationPending = useRef(false);
   // 초대코드 목록 상태
@@ -36,6 +36,7 @@ export function useJarInvites({ jarId, jar }) {
 
   // 초대코드 생성/폐기 버튼 로딩 상태
   const [createInviteLoading, setCreateInviteLoading] = useState(false);
+  const [createInviteError, setCreateInviteError] = useState("");
   const [revokeLoadingId, setRevokeLoadingId] = useState(null);
 
   // 화면·권한 변경 뒤 이전 요청의 알림·이동·로딩 종료를 새 화면에 적용하지 않는다.
@@ -97,6 +98,8 @@ export function useJarInvites({ jarId, jar }) {
     setInvitesLoading(false);
   }, [jar, jarId, canManageInvites, loadInvites, requests]);
 
+  useEffect(() => { setCreateInviteError(""); }, [jarId, canManageInvites, inviteManageOpen]);
+
   // 활성 초대코드 개수
   const activeInviteCount = useMemo(() => {
     return invites.filter((invite) => invite.isActive).length;
@@ -145,7 +148,7 @@ export function useJarInvites({ jarId, jar }) {
    * 초대코드를 새로 만드는 함수야.
    */
   const handleCreateInvite = useCallback(
-    async (e) => {
+    async (e, { showGuide = false } = {}) => {
       e.preventDefault();
 
       const expiresInHours = Math.min(
@@ -158,6 +161,7 @@ export function useJarInvites({ jarId, jar }) {
       if (mutationPending.current || !canManageInvites) return null;
       const current = requests.begin("mutation"); if (!current()) return null;
       mutationPending.current = true;
+      setCreateInviteError("");
       setCreateInviteLoading(true);
 
       try {
@@ -178,13 +182,10 @@ export function useJarInvites({ jarId, jar }) {
         // 새 코드를 만들면 첫 페이지로 보내서 바로 보이게 한다.
         setInvitePage(1);
 
-        const createdInviteUrl = created?.code ? getInviteUrl(created.code) : "";
-
-        notifyUser(
-          created?.code
-            ? `초대코드가 만들어졌어요.\n링크: ${createdInviteUrl}`
-            : "초대코드가 만들어졌어요."
-        );
+        // 안내 2단계에서 생성 결과를 보여줄 때는 조작 버튼을 가리는 중복 알림을 띄우지 않는다.
+        if (!showGuide || created?.inviteId == null) {
+          notifyUser("초대코드가 만들어졌어요.", { position: "top" });
+        }
         /*
          * JarDetailPage의 튜토리얼도
          * 방금 만들어진 초대코드 번호를 알아야 하므로
@@ -199,13 +200,14 @@ export function useJarInvites({ jarId, jar }) {
           e?.message ||
           "초대코드 생성에 실패했어요.";
 
-        notifyUser(serverMessage);
+        if (showGuide) setCreateInviteError(serverMessage);
+        else notifyUser(serverMessage);
         return null;
       } finally {
         if (current()) { mutationPending.current = false; setCreateInviteLoading(false); }
       }
     },
-    [getInviteUrl, inviteForm.expiresInHours, inviteForm.maxUses, jarId, loadInvites, requests, canManageInvites]
+    [inviteForm.expiresInHours, inviteForm.maxUses, jarId, loadInvites, requests, canManageInvites]
   );
 
   /*
@@ -217,7 +219,7 @@ export function useJarInvites({ jarId, jar }) {
         const inviteUrl = getInviteUrl(code);
 
         await navigator.clipboard.writeText(inviteUrl);
-        notifyUser("초대 링크를 복사했어요.");
+        notifyUser("초대 링크를 복사했어요.", { position: "top" });
       } catch {
         notifyUser("링크 복사에 실패했어요. 다시 한 번 시도해 주세요.");
       }
@@ -289,6 +291,7 @@ export function useJarInvites({ jarId, jar }) {
     inviteForm,
     setInviteForm,
     createInviteLoading,
+    createInviteError,
     revokeLoadingId,
     invitePage,
     setInvitePage,

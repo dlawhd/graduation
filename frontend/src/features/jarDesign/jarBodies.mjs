@@ -104,8 +104,8 @@ export const JAR_BODIES = Object.freeze([
     "M176 153H295C343 171 359 205 353 276C347 363 309 411 219 411C152 411 110 375 100 327L54 210L101 220L147 260C136 212 148 174 176 153Z", [151, 228, 158, 141, 49], 186, { material: "셀라돈 도자기", slot: { centerX: 0.475, centerY: 0.384, sizeRatio: 0.12, slotStyle: "CAPSULE" } }),
   body("LANTERN", "밤의 등불", "어두운 밤에도 꺼지지 않을 작은 빛", "꿈꾸는 오브제", "amber",
     "M151 151H329L350 362H365V404H115V362H130Z", [160, 204, 160, 141, 13], 166, { material: "호박 유리 · 브론즈" }),
-  body("PIG", "복을 담은 돼지", "통통한 배에 차곡차곡 모으는 행복", "다정한 친구", "blush",
-    "M142 153L130 96Q129 78 150 92L193 117Q240 99 287 117L330 92Q351 78 350 96L338 153C379 181 399 225 399 284C399 354 359 394 333 402L329 432H277L274 415H206L203 432H151L147 402C121 394 81 354 81 284C81 225 101 181 142 153Z", [128, 249, 224, 133, 48], 137, { material: "로즈핑크 도자기" }),
+  body("PIG", "왕관을 든 돼지", "통통한 배에 차곡차곡 모으는 행복", "다정한 친구", "blush",
+    "M142 153L130 96Q129 78 150 92L193 117Q240 99 287 117L330 92Q351 78 350 96L338 153C379 181 399 225 399 284C399 354 359 394 333 402L329 432H277L274 415H206L203 432H151L147 402C121 394 81 354 81 284C81 225 101 181 142 153Z", [128, 249, 224, 133, 48], 137, { material: "로즈핑크 도자기", keywords: "복을 담은 돼지" }),
   body("CAT", "고양이의 오후", "별빛 망토를 두르고 당신의 마음을 지키는 고양이", "다정한 친구", "cream",
     "M133 182L122 71Q121 49 143 65L195 111Q240 98 285 111L337 65Q359 49 358 71L347 182C365 220 377 270 370 330Q360 421 240 425Q120 421 110 330C103 270 115 220 133 182Z", [143, 251, 194, 139, 52], 141, { material: "바닐라 세라믹" }),
   body("BEAR", "허그 베어", "말없이 안아 주는 든든한 곰 친구", "다정한 친구", "peach",
@@ -131,7 +131,7 @@ export const JAR_BODIES = Object.freeze([
     const [x, y, width, height] = friend.frame;
     const fallback = jarBodyWindowPath({ x:x-17, y:y-17, width:width+34, height:height+34, radius:20 });
     return body(friend.id, friend.name, friend.description, "다정한 친구", null, fallback,
-      friend.frame, 0, { friend, finish:friend.finish, slot:friend.slots[0] });
+      friend.frame, 0, { friend, finish:friend.finish, slot:friend.slots[0], keywords: friend.keywords });
   }),
 ]);
 

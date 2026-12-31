@@ -21,6 +21,7 @@
 .jar-confirm button { margin-top: 20px; width: 48%; }
 .jar-confirm button:last-child { margin-left: 4%; background: var(--jar-primary); color: white; }
 .jar-notice { position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); inset-inline: 0; z-index: 100000; pointer-events: none; }
+.jar-notice[data-position="top"] { top: max(16px, env(safe-area-inset-top)); bottom: auto; padding: .8rem 1rem; text-align: center; }
 .brush-options-toggle { display: none; }
 .stage-back { margin-bottom: 12px; }
 /* 사용자가 움직임을 제한하지 않은 경우에만 이 효과를 적용한다. */

@@ -1,10 +1,13 @@
 // 풍경 안에서 저금통을 조작하고 효과를 켜거나 끄는 입력을 처리한다.
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { deviceStorage } from "../../../browserStorage.mjs";
 import kickFootImage from "./kick-foot.webp";
 import { playKickTerrain } from "./jarKickEffects";
 import { createJarKickPath } from "./jarKickMotion.mjs";
 import { KICK_TERRAIN } from "./jarKickTerrain.mjs";
 import { getSceneryProjection } from "./sceneryMotion";
+
+const AURORA_KEY = "memoryJar.auroraJarLight";
 
 /** 풍경 위 저금통의 조작 메뉴와 화면 안에서만 재생되는 발차기 연출을 관리한다. */
 export default function JarSceneryInteraction({ scenery, renderJar, frontViewRequest }) {
@@ -16,6 +19,14 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
   const trigger = useRef(null);
   const pending = useRef(null);
   const panelId = useId();
+  const aurora = scenery.id === "AURORA_SNOWFIELD";
+  const [tint, setTint] = useState(() => deviceStorage.getItem(AURORA_KEY) !== "off");
+  // 저금통에 배경색 효과를 입힐지 전환한다.
+  function toggleTint() {
+    deviceStorage.setItem(AURORA_KEY, tint ? "off" : "on");
+    setTint(!tint);
+  }
+
   const [menuOpen, setMenuOpen] = useState(false);
   const [controlsTarget, setControlsTarget] = useState(null);
   const [uprightRequest, setUprightRequest] = useState(null);
@@ -50,10 +61,12 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
       const body = jar.getBoundingClientRect();
       delete element.dataset.placement;
       const width = element.offsetWidth;
+      const panel = element.querySelector(".jar-scenery-function-panel");
+      const menuHeight = element.offsetHeight + panel.offsetHeight + 6;
       const right = scene.right - body.right;
       const left = body.left - scene.left;
       let x = body.width + gap;
-      let y = Math.max(gap, Math.min(body.top - scene.top + 12, scene.height - 194)) - (body.top - scene.top);
+      let y = Math.max(gap, Math.min(body.top - scene.top + 12, scene.height - menuHeight - gap)) - (body.top - scene.top);
 
       if (right < width + 2*gap && left >= width + 2*gap) {
         x = -width - gap;
@@ -62,7 +75,6 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
         element.dataset.placement = below ? "below" : "above";
         const centered = body.left + (body.width - element.offsetWidth) / 2;
         x = Math.max(scene.left + gap, Math.min(centered, scene.right - element.offsetWidth - gap)) - body.left;
-        const panel = element.querySelector(".jar-scenery-function-panel");
         y = below ? body.height + gap : -element.offsetHeight - panel.offsetHeight - 2*gap;
       }
       element.style.setProperty("--jar-functions-x", x + "px");
@@ -77,6 +89,7 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
     const observer = new ResizeObserver(schedule);
     observer.observe(stage);
     observer.observe(jar);
+    observer.observe(element.querySelector(".jar-scenery-function-panel"));
     image?.addEventListener("load", schedule);
     place();
     return () => {
@@ -201,7 +214,7 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
   return (
     <>
       <div className="jar-scenery-jar" ref={shell} data-kicking={moving}>
-        <div className="jar-scenery-moving-body" ref={body} inert={moving}>
+        <div className="jar-scenery-moving-body" data-aurora-tint={aurora && tint || undefined} ref={body} inert={moving}>
           {renderJar(controlsTarget, uprightRequest)}
           <span className="jar-scenery-walking-feet" aria-hidden="true" />
         </div>
@@ -214,6 +227,12 @@ export default function JarSceneryInteraction({ scenery, renderJar, frontViewReq
           <div className="jar-scenery-function-panel" id={panelId} inert={!menuOpen}>
             <div className="jar-scenery-view-options" ref={setControlsTarget} />
             <button type="button" className="jar-scenery-control" onClick={kick}>발로 차기</button>
+            {aurora && (
+              <button type="button" className="jar-scenery-control jar-aurora-toggle" role="switch"
+                aria-label="저금통 색 변화" aria-checked={tint} onClick={toggleTint}>
+                색 변화 <span>{tint ? "ON" : "OFF"}</span>
+              </button>
+            )}
           </div>
         </div>
         <span className="sr-only" role="status">{status}</span>

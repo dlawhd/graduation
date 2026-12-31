@@ -382,7 +382,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
   const toolHelp = <details className={bodyToolboxHelp ? "text-xs text-slate-600" : "max-w-sm text-sm text-slate-600"}>
     <summary className="min-h-11 cursor-pointer py-3 font-bold">선택한 도구 사용법</summary>
     <p id={helpId} className="leading-6">{help}</p>
-    {!isBody && <p className="mt-1 text-xs text-slate-500">480 × 480px PNG로 저장할 수 있어요. Ctrl+Z로 최대 25단계까지 되돌리고 Ctrl+Shift+Z로 다시 실행할 수 있어요.</p>}
+    {!studioLayout && !isBody && <p className="mt-1 text-xs text-slate-500">480 × 480px PNG로 저장할 수 있어요. Ctrl+Z로 최대 25단계까지 되돌리고 Ctrl+Shift+Z로 다시 실행할 수 있어요.</p>}
   </details>;
   return (
     <section onKeyDown={handleKey} className={studioLayout ? "body-studio-canvas" : "overflow-hidden rounded-[24px] border border-emerald-100 bg-white shadow-sm"} aria-label={isBody ? "저금통 틀 그림판" : "그림판"}>
@@ -431,9 +431,9 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
         {tool === "text" && <div className="mt-3 flex flex-wrap gap-2"><input aria-label="그림에 넣을 글자" placeholder="여기에 글자를 입력하세요" maxLength={60} value={textValue} onChange={(e) => setTextValue(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-emerald-200 px-3 py-2 text-sm" /><select aria-label="글자 크기" value={fontSize} onChange={(e) => setFontSize(Number(e.target.value))} className={controlClass}>{[16, 24, 32, 48, 64, 80].map((s) => <option key={s} value={s}>{s}px</option>)}</select><button type="button" aria-pressed={fontBold} onClick={() => setFontBold(!fontBold)} className={controlClass}>굵게 {fontBold ? "✓" : ""}</button></div>}
         {tool === "select" && <button type="button" disabled={locked || !selection} onClick={deleteSelection} className={controlClass + " mt-3"}>선택 영역 삭제</button>}
         </div>
-        {bodyToolboxHelp && <div className="studio-tool-help mt-4 border-t border-slate-200 pt-4">
-          <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2.5 text-xs font-semibold leading-5 text-emerald-800">{bodyStatus}</p>
-          {errorMessage && <div className="mt-2">{errorMessage}</div>}
+        {studioLayout && <div className="studio-tool-help mt-4 border-t border-slate-200 pt-4">
+          {isBody && <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2.5 text-xs font-semibold leading-5 text-emerald-800">{bodyStatus}</p>}
+          {isBody && errorMessage && <div className="mt-2">{errorMessage}</div>}
           {toolHelp}
         </div>}
       </fieldset>
@@ -454,9 +454,9 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
           {selection && <div aria-hidden="true" className="pointer-events-none absolute border-2 border-dashed border-emerald-600 bg-emerald-200/10" style={{ left: (selection.x / 4.8) + "%", top: (selection.y / 4.8) + "%", width: (selection.w / 4.8) + "%", height: (selection.h / 4.8) + "%" }} />}
         </div>
       </div>
-      {!bodyToolboxHelp && <div className="studio-canvas-footer flex flex-wrap items-center justify-between gap-3 p-4">
+      {!bodyToolboxHelp && <div className="studio-canvas-footer flex flex-wrap items-center justify-between gap-3 p-4 [&>button]:ml-auto">
         {isBody && errorMessage}
-        {toolHelp}
+        {!studioLayout && toolHelp}
         <button type="button" onClick={() => isBody ? onConfirm() : exportDrawing()} disabled={locked || !hasDrawing || (isBody && !customJarBody(bodyValue))} className="rounded-xl bg-emerald-600 px-5 py-3 text-sm font-black text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40">{isBody ? "이 틀 사용하기 →" : exporting ? "그림 변환 중..." : "미리보기 갱신 →"}</button>
       </div>}
       {!isBody && errorMessage}

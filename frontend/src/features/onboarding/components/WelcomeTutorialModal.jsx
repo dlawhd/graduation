@@ -41,7 +41,7 @@ export default function WelcomeTutorialModal({ onStart }) {
       <div className="letter-kicker">MEMORY JAR</div>
       <img src="/images/memory-draw-letter.webp" alt="" />
       <h2 id="welcome-title">우리의 오늘을 담아 볼까요?</h2>
-      <p>함께 열어 볼 날을 정하고 쪽지와 사진을 모아요.<br />약속한 날, 그때의 우리를 다시 만나요.</p>
+      <p>함께 열어 볼 날을 정하고 쪽지와 사진을 모아요.<br />약속한 날에 그때의 우리를 다시 만나요.</p>
       {error && <p role="alert" className="guide-error">{error}</p>}
       <div className="guide-actions">
         <button type="button" className="guide-text-button" disabled={busy} onClick={() => finish(false)}>건너뛰기</button>

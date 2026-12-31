@@ -42,7 +42,8 @@ test('틀 그림판의 보조 안내는 제거하고 도구 설명과 사진 그
   assert.ok(!canvas.includes('닫힌 테두리로 연결된 틀 / 점선 안쪽에 그려주세요'));
   assert.ok(!canvas.includes('그린 테두리의 색과 굵기를 그대로 담아요.'));
   assert.match(canvas, /<details[^>]*>[\s\S]*선택한 도구 사용법[\s\S]*id=\{helpId\}[^>]*>\{help\}<\/p>/);
-  assert.ok(canvas.includes('{!isBody && <p'));
+  assert.ok(canvas.includes('{!studioLayout && !isBody && <p'));
+  assert.match(canvas, /<fieldset[^>]*className="studio-tools[^>]+>[\s\S]*?\{toolHelp\}[\s\S]*?<\/fieldset>/);
   assert.ok(canvas.includes('480 × 480px PNG로 저장할 수 있어요.'));
   assert.ok(canvas.includes('Ctrl+Z로 최대 25단계까지 되돌리고 Ctrl+Shift+Z로 다시 실행할 수 있어요.'));
 });

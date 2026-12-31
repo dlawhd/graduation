@@ -56,7 +56,6 @@
 .jar-body-choice-preview [data-preview-header-controls] { position: absolute; z-index: 2; top: 3%; right: 5%; }
 .jar-body-choice-preview [data-view-controls] button { min-height: 32px; border: 1px solid var(--green); padding-inline: 12px; font-size: 13px; }
 .catalog-caption h2 { font-size: clamp(24px, min(2.5vw, 4vh), 38px); font-weight: 950; letter-spacing: -.05em; }
-.catalog-caption p { color: #55725b; font-size: clamp(14px, 1.2vw, 19px); word-break: keep-all; }
 .catalog-start { margin-top: clamp(10px, 1.8vh, 18px); min-height: clamp(50px, 6.8vh, 70px); border-radius: 99px; font-size: clamp(18px, 1.8vw, 28px); font-weight: 900; }
 .catalog-start:hover { filter: brightness(1.09); }
 @media (max-width: 850px) {
@@ -76,7 +75,6 @@
   .jar-body-choice-stage { width: 100%; }
   .catalog-caption { padding-top: 36px; }
   .catalog-caption h2 { font-size: 21px; }
-  .catalog-caption p { font-size: 13px; }
   .catalog-start, .jar-body-choice-preview [role=alert] { grid-column: 1 / -1; }
   .jar-body-choice-preview [data-view-controls] button { padding-inline: 9px; font-size: 12px; min-height: 32px; }
 }
@@ -125,7 +123,6 @@
   .catalog-pages button { height: 34px; }
   .catalog-caption { padding-top: 30px; }
   .catalog-caption h2 { font-size: 18px; }
-  .catalog-caption p { font-size: 12px; }
   .catalog-start { min-height: 44px; }
 }
 

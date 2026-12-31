@@ -574,6 +574,7 @@ useEffect(() => {
     inviteForm,
     setInviteForm,
     createInviteLoading,
+    createInviteError,
     revokeLoadingId,
     invitePage,
     setInvitePage,
@@ -586,7 +587,7 @@ useEffect(() => {
     handleCopyInviteUrl,
     handleCopyInviteCode,
     handleRevokeInvite,
-  } = useJarInvites({ jarId, jar });
+  } = useJarInvites({ jarId, jar, inviteManageOpen });
 
   /*
    * 현재 JAR_INVITE 안내가 열려 있는지 확인한다.
@@ -637,7 +638,7 @@ useEffect(() => {
 
   // 초대 생성은 기존 제출 경로에서 한 번만 실행한다. 실패하면 폼 안내를 유지한다.
   async function handleInviteTutorialCreateSubmit(event) {
-    const created = await handleCreateInvite(event);
+    const created = await handleCreateInvite(event, { showGuide: isJarInviteTutorialOpen });
     if (isJarInviteTutorialOpen && created?.inviteId != null) {
       setInviteTutorialCreatedInviteId(created.inviteId);
     }
@@ -2257,7 +2258,8 @@ async function handleViewOpenedJarNotes() {
        * 안내가 모달보다 앞에 보이게 한다.
        */}
       <TutorialSpotlight
-        isOpen={inviteManageOpen && canManageInvites && isJarInviteTutorialOpen && !invitesLoading && !invitesError}
+        isOpen={inviteManageOpen && canManageInvites && isJarInviteTutorialOpen && !invitesError}
+        animateTargetChange={isInviteResultStep && !inviteTargetRemoved}
         targetRef={
           jarInviteTutorialTargetRef
         }
@@ -2280,7 +2282,7 @@ async function handleViewOpenedJarNotes() {
         }
         error={
           isJarInviteTutorialOpen
-            ? onboardingError
+            ? onboardingError || createInviteError
             : ""
         }
       />
@@ -3064,7 +3066,7 @@ async function handleViewOpenedJarNotes() {
                 </button>
               </form>
 
-              {invitesLoading && invites.length === 0 && (
+              {invitesLoading && !createInviteLoading && invites.length === 0 && (
                 <div className="space-y-3">
                   {[1, 2].map((item) => (
                     <div
@@ -3093,7 +3095,7 @@ async function handleViewOpenedJarNotes() {
                 </div>
               )}
 
-              {!invitesLoading &&
+              {(!invitesLoading || createInviteLoading) &&
                 !invitesError &&
                 invites.length === 0 && (
                   <div

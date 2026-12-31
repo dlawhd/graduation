@@ -124,9 +124,9 @@ export default function JarBodyPicker({ classicTheme, value, onChange, onContinu
         <JarBodyStage body={selected} imageUrl={imageUrl} bodyOnly={bodyOnly} allow3D disabled={disabled}
           viewControlsTarget={viewControlsTarget} className="jar-body-choice-stage"/>
         </>}
+        {/* 미리보기에는 이름만 표시하고 설명은 검색과 카드의 음성 안내에 사용한다. */}
         <div className="catalog-caption" aria-live="polite">
           <h2>{selected.name}</h2>
-          <p>{selected.description}</p>
         </div>
         <button type="button" className="catalog-start" onClick={start} disabled={disabled}>{saving ? "저장 중…" : "이 모양으로 시작하기"}</button>
         {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}

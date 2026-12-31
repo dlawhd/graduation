@@ -24,6 +24,7 @@ async function openApp(browser, viewport) {
   const errors = [];
   let noteAttempts = 0;
   let drawn = null;
+  const inviteRequests = {};
   const invites = [{
     inviteId: 2, code: "REVOKED2", expiresAt: "2099-12-24T12:00:00+09:00",
     maxUses: 2, usedCount: 0, revokedAt: "2099-01-01T09:00:00+09:00", isActive: false,
@@ -83,6 +84,7 @@ async function openApp(browser, viewport) {
         invites.push(invite);
         return json(invite, 201);
       }
+      if (inviteRequests.pending) await inviteRequests.pending;
       return json({ ...emptyPage, items: invites });
     }
     if (pathname === "/api/v1/jars/7/invites/1/revoke" && method === "POST") {
@@ -100,7 +102,7 @@ async function openApp(browser, viewport) {
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("dialog", (dialog) => dialog.accept());
-  return { context, page, progress, errors, noteAttempts: () => noteAttempts };
+  return { context, page, progress, errors, inviteRequests, noteAttempts: () => noteAttempts };
 }
 
 // 자동 스크롤로 가림 문제가 숨겨지지 않도록 터치 전 중앙 좌표를 검사한다.
@@ -233,7 +235,7 @@ async function exerciseHelp(browser) {
 (async () => {
   const browser = await chromium.launch({ headless: true, channel: "chrome", args: ["--enable-unsafe-swiftshader"] });
   try {
-    const { page, progress, errors, noteAttempts } = await openApp(browser, { width: 1440, height: 1000 });
+    const { page, progress, errors, noteAttempts, inviteRequests } = await openApp(browser, { width: 1440, height: 1000 });
     const choices = page.getByRole("heading", { name: "만들기 방식을 골라보세요" });
     await page.goto(base + "/jars");
     const welcome = page.getByRole("dialog", { name: "우리의 오늘을 담아 볼까요?" });
@@ -316,9 +318,36 @@ async function exerciseHelp(browser) {
     await page.getByLabel("유효 시간(시간)").fill("48");
     await page.getByLabel("최대 사용 횟수").fill("3");
     assert.equal(progress.has("JAR_INVITE"), false);
-    await page.getByRole("button", { name: "초대코드 만들기", exact: true }).click();
+    // 실패 후 재시도와 목록 재조회 사이에도 같은 안내 배경이 계속 연결되어야 한다.
+    const dim = await page.locator(".guide-dim").elementHandle();
+    const create = page.getByRole("button", { name: "초대코드 만들기", exact: true });
+    const endpoint = "**/api/v1/jars/7/invites";
+    await page.route(endpoint, route => route.fulfill({
+      status: 503, json: { error: { message: "생성 재시도 테스트" } },
+    }), { times: 1 });
+    await create.click();
+    await page.getByText("생성 재시도 테스트", { exact: true }).waitFor();
+    assert.equal(await page.getByLabel("유효 시간(시간)").inputValue(), "48");
+    assert.equal(await page.getByLabel("최대 사용 횟수").inputValue(), "3");
+    assert.ok(await dim.evaluate(node => node.isConnected));
+
+    const pending = Promise.withResolvers();
+    inviteRequests.pending = pending.promise;
+    try {
+      const reload = page.waitForRequest(req => req.url().endsWith("/jars/7/invites") && req.method() === "GET");
+      await create.click();
+      await reload;
+      await page.getByRole("button", { name: "초대코드 만드는 중..." }).waitFor();
+      assert.ok(await dim.evaluate(node => node.isConnected));
+      assert.ok(await inviteGuide.getByText("함께할 사람을 초대해요").isVisible());
+    } finally {
+      pending.resolve();
+      inviteRequests.pending = null;
+    }
     await inviteGuide.getByRole("heading", { name: "초대코드가 만들어졌어요" }).waitFor();
 
+    assert.ok(await dim.evaluate(node => node.isConnected));
+    assert.equal(await page.locator(".jar-notice").filter({ hasText: "초대코드가 만들어졌어요" }).count(), 0);
     async function expectInviteLinkHighlighted() {
       await page.waitForFunction(() => {
         const link = [...document.querySelectorAll(".jar-menu-modal-scroll button")]

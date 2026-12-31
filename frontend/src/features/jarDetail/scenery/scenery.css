@@ -359,7 +359,16 @@ html:has(.jar-scenery-layout) { scrollbar-width: none; }
   50%, 100% { transform: none; }
 }
 
-.jar-scenery-stage[data-scenery="AURORA_SNOWFIELD"] .jar-scenery-moving-body {
+.jar-scenery-function-panel .jar-aurora-toggle { display: flex; justify-content: center; align-items: center; gap: 5px; }
+.jar-aurora-toggle span { font-weight: 900; }
+.jar-aurora-toggle[aria-checked="true"] span { color: #bdead9; }
+.jar-scenery-functions:is([data-placement="above"], [data-placement="below"]) .jar-scenery-function-panel:has(.jar-aurora-toggle) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.jar-scenery-functions[data-placement] .jar-scenery-function-panel:has(.jar-aurora-toggle) .jar-scenery-view-options:empty + button { grid-column: auto; }
+
+/* 배경 오로라는 유지하고 저금통에 비치는 빛만 제어한다. */
+.jar-scenery-moving-body[data-aurora-tint] {
   filter: drop-shadow(0 0 5px rgb(123 254 214 / var(--jar-aurora-light, 0)))
           sepia(var(--jar-aurora-light, 0)) hue-rotate(calc(103deg * var(--jar-aurora-light, 0)))
           brightness(calc(1 + var(--jar-aurora-light, 0) * .28));
