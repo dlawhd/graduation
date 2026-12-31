@@ -2,7 +2,6 @@
 import JarSettingsModal from "../features/jarDetail/components/JarSettingsModal";
 import JarInviteModal from "../features/jarDetail/components/JarInviteModal";
 import { tabStorage } from "../browserStorage.mjs";
-import { askUser } from "../components/userFeedback";
 // src/pages/JarDetailPage.jsx
 
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";

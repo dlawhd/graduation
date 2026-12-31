@@ -2,7 +2,6 @@
 import PaperComposeModal from "../features/note/components/PaperComposeModal";
 import NoteDetailModal from "../features/note/components/NoteDetailModal";
 import { NOTE_TAG_LIMIT, toSafeText, normalizeTags } from "../features/note/notePresentation.mjs";
-import { askUser } from "../components/userFeedback";
 import { playBadge } from "../features/jarDesign/memoryBadgeMotion.mjs";
 import "../features/jarDetail/components/noteScrapbook.css";
 // src/pages/NoteSection.jsx
@@ -14,7 +13,6 @@ import noteApi from "../api/noteApi";
 import FeedbackToast from "../components/feedback/FeedbackToast";
 import "../features/note/noteComposer.css";
 import fileApi from "../api/fileApi";
-import MemoryDrawNoteIcon from "../components/icons/MemoryDrawNoteIcon";
 import FlyingNote from "../features/note/components/FlyingNote";
 import { createNoteFlight, NOTE_FLIGHT_DURATION } from "../features/jarDetail/utils/noteFlightGeometry.mjs";
 import { prepareNoteMedia } from "../features/note/prepareNoteMedia.mjs";
