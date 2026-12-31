@@ -2,7 +2,6 @@
 package shop.esjh.memoryjar.controller;
 
 import jakarta.validation.Valid;
-import org.springframework.util.StringUtils;
 import shop.esjh.memoryjar.dto.auth.request.*;
 import shop.esjh.memoryjar.dto.auth.response.*;
 import shop.esjh.memoryjar.dto.response.ApiResponse;
@@ -17,7 +16,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.HashMap;
 import java.util.Map;
 
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
@@ -686,21 +684,7 @@ public class AuthController {
         String subject = String.valueOf(rotation.userId());
 
         // ✅ accessToken 안에 넣을 사용자 정보(claims)
-        Map<String, Object> claims = new HashMap<>();
-        // email은 사용자 정보로 넣는다.
-        claims.put("email", rotation.email());
-
-        // name은 사용자 정보로 넣는다.
-        claims.put("name", rotation.name());
-        claims.put("sessionVersion", rotation.sessionVersion());
-        claims.put("loginSessionId", rotation.sessionId());
-        if (rotation.operatorPasskeyVerified()) claims.put("operatorPasskeyVerified", true);
-
-        // birthyear는 선택값이므로 값이 있을 때만 JWT claims에 넣는다.
-        // String.valueOf(null)을 쓰면 "null" 문자열이 들어갈 수 있어서 사용하지 않는다.
-        if (StringUtils.hasText(rotation.birthyear())) {
-            claims.put("birthyear", rotation.birthyear());
-        }
+        Map<String, Object> claims = AccessTokenClaims.forRefresh(rotation);
 
         // ✅ 새 accessToken 발급
         String newAccess = jwtTokenProvider.createAccessToken(subject, claims);
@@ -769,35 +753,7 @@ public class AuthController {
         /*
          * Access Token에 담을 사용자 정보
          */
-        Map<String, Object> claims =
-                new HashMap<>();
-
-        claims.put(
-                "email",
-                user.getEmail()
-        );
-
-        claims.put(
-                "name",
-                user.getName()
-        );
-
-
-        if (
-                StringUtils.hasText(
-                        user.getBirthyear()
-                )
-        ) {
-
-            claims.put(
-                    "birthyear",
-                    user.getBirthyear()
-            );
-        }
-
-
-        claims.put("sessionVersion", user.getSessionVersion());
-        claims.put("loginSessionId", shop.esjh.memoryjar.auth.TokenCrypto.sha256Hex(refreshToken));
+        Map<String, Object> claims = AccessTokenClaims.forLogin(user, refreshToken);
 
         String accessToken =
                 LoginDiagnostics.measure(LoginDiagnostics.Stage.JWT_CREATE, () -> jwtTokenProvider
