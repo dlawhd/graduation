@@ -306,13 +306,7 @@ class NoteAttachmentServiceTest {
     void updateSortOrders_fail_sizeMismatch() {
         // given
         Long noteId = 1L;
-        when(noteRepository.findByNoteId(noteId)).thenReturn(Optional.of(note));
-
-        NoteAttachment attachment1 = createAttachmentEntity(100L, 0, "notes/1/file1.png");
-        NoteAttachment attachment2 = createAttachmentEntity(101L, 1, "notes/1/file2.png");
-
-        when(noteAttachmentRepository.findAllByNote_NoteIdOrderBySortOrderAsc(noteId))
-                .thenReturn(List.of(attachment1, attachment2));
+        givenTwoAttachments(noteId);
 
         List<NoteAttachmentSortUpdateRequest> requests = List.of(
                 new NoteAttachmentSortUpdateRequest(100L, 0)
@@ -333,13 +327,7 @@ class NoteAttachmentServiceTest {
     void updateSortOrders_fail_attachmentNotBelongToNote() {
         // given
         Long noteId = 1L;
-        when(noteRepository.findByNoteId(noteId)).thenReturn(Optional.of(note));
-
-        NoteAttachment attachment1 = createAttachmentEntity(100L, 0, "notes/1/file1.png");
-        NoteAttachment attachment2 = createAttachmentEntity(101L, 1, "notes/1/file2.png");
-
-        when(noteAttachmentRepository.findAllByNote_NoteIdOrderBySortOrderAsc(noteId))
-                .thenReturn(List.of(attachment1, attachment2));
+        givenTwoAttachments(noteId);
 
         List<NoteAttachmentSortUpdateRequest> requests = List.of(
                 new NoteAttachmentSortUpdateRequest(100L, 0),
@@ -683,5 +671,33 @@ class NoteAttachmentServiceTest {
         when(upload.getSize()).thenReturn(size);
 
         return upload;
+    }
+
+    @Test
+    @DisplayName("첨부 ID가 모두 맞아도 순서에 빈 번호가 있으면 거부한다")
+    void updateSortOrders_rejectsGap() {
+        Long noteId = 1L;
+        givenTwoAttachments(noteId);
+        var requests = List.of(
+                new NoteAttachmentSortUpdateRequest(100L, 0),
+                new NoteAttachmentSortUpdateRequest(101L, 2)
+        );
+
+        assertThatThrownBy(() -> noteAttachmentService.updateSortOrders(noteId, requests))
+                .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                    assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(error.getReason()).isEqualTo("sortOrder는 0부터 첨부파일 개수만큼 빠짐없이 입력해야 해.");
+                });
+    }
+
+    // 재정렬 실패 조건만 바꿔 볼 수 있도록 같은 쪽지와 두 첨부파일을 준비한다.
+    private void givenTwoAttachments(Long noteId) {
+        when(noteRepository.findByNoteId(noteId)).thenReturn(Optional.of(note));
+
+        NoteAttachment attachment1 = createAttachmentEntity(100L, 0, "notes/1/file1.png");
+        NoteAttachment attachment2 = createAttachmentEntity(101L, 1, "notes/1/file2.png");
+
+        when(noteAttachmentRepository.findAllByNote_NoteIdOrderBySortOrderAsc(noteId))
+                .thenReturn(List.of(attachment1, attachment2));
     }
 }
