@@ -1,4 +1,5 @@
 // 상세 화면의 저금통 정보를 불러오고 변경 사항을 반영한다.
+import { jarRequestMessage } from "../utils/jarRequestMessage.mjs";
 import { isTemporaryOpenFailure } from "./useJarOpenCheck";
 import { useRequestGate } from "../../../api/useRequestGate";
 import { useCallback, useEffect, useState } from "react";
@@ -85,11 +86,7 @@ export function useJarDetail(jarId) {
         // 일시적인 오픈 확인 실패로 jar를 지우면 다음 타이머도 해제된다. 권한 오류는 기존대로 처리한다.
         if (openingCheck && isTemporaryOpenFailure(e)) return false;
 
-        const serverMessage =
-          e?.response?.data?.error?.message ||
-          e?.response?.data?.message ||
-          e?.message ||
-          "저금통 정보를 불러오지 못했어요.";
+        const serverMessage = jarRequestMessage(e, "저금통 정보를 불러오지 못했어요.");
 
         /*
          * Presigned URL을 다시 받는 요청은 기존 상세 화면을 유지해야 한다.

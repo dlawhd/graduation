@@ -1,4 +1,5 @@
 // 댓글 작성과 답글, 편집 상태를 관리하고 변경 후 기존 페이지 조회로 목록을 동기화한다.
+import { jarRequestMessage } from "../utils/jarRequestMessage.mjs";
 import { useLayoutEffect, useState } from "react";
 import { useRequestGate } from "../../../api/useRequestGate";
 import apiClient, { fetchCsrf } from "../../../api/apiClient";
@@ -192,11 +193,7 @@ export function useJarComments({ jarId, jarZoomDetailNoteId, notify, setJarZoomC
       // 전체 수는 페이지 응답의 totalCount를 사용한다. 읽은 댓글 수와 혼동하지 않는다.
     } catch (e) {
       if (!isCurrent()) return;
-      const serverMessage =
-        e?.response?.data?.error?.message ||
-        e?.response?.data?.message ||
-        e?.message ||
-        "답글 등록에 실패했어요.";
+      const serverMessage = jarRequestMessage(e, "답글 등록에 실패했어요.");
 
       notify(serverMessage);
     } finally {
@@ -234,11 +231,7 @@ export function useJarComments({ jarId, jarZoomDetailNoteId, notify, setJarZoomC
       setCommentDraft(current => current === commentDraft ? "" : current);
     } catch (e) {
       if (!isCurrent()) return;
-      const serverMessage =
-        e?.response?.data?.error?.message ||
-        e?.response?.data?.message ||
-        e?.message ||
-        "댓글 등록에 실패했어요.";
+      const serverMessage = jarRequestMessage(e, "댓글 등록에 실패했어요.");
 
       notify(serverMessage);
     } finally {
@@ -276,11 +269,7 @@ export function useJarComments({ jarId, jarZoomDetailNoteId, notify, setJarZoomC
       setEditingContent("");
     } catch (e) {
       if (!isCurrent()) return;
-      const serverMessage =
-        e?.response?.data?.error?.message ||
-        e?.response?.data?.message ||
-        e?.message ||
-        "댓글 수정에 실패했어요.";
+      const serverMessage = jarRequestMessage(e, "댓글 수정에 실패했어요.");
 
       notify(serverMessage);
     } finally {
@@ -318,11 +307,7 @@ export function useJarComments({ jarId, jarZoomDetailNoteId, notify, setJarZoomC
       }
     } catch (e) {
       if (!isCurrent()) return;
-      const serverMessage =
-        e?.response?.data?.error?.message ||
-        e?.response?.data?.message ||
-        e?.message ||
-        "댓글 삭제에 실패했어요.";
+      const serverMessage = jarRequestMessage(e, "댓글 삭제에 실패했어요.");
 
       notify(serverMessage);
     } finally {

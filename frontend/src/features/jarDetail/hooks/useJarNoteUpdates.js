@@ -1,4 +1,5 @@
 // 이모지와 댓글 수 변경을 쪽지 목록과 상세에 같은 기준으로 반영한다.
+import { jarRequestMessage } from "../utils/jarRequestMessage.mjs";
 import { useState } from "react";
 import { reactToNote } from "../../../api/noteApi";
 import { updateMatchingNote, mergeReactionSummary } from "../../note/noteUpdates.mjs";
@@ -21,11 +22,7 @@ export function useJarNoteUpdates({ jar, jarId, notify, setJarZoomNotes, setJarZ
       const summary = await reactToNote(jarId, noteId, emoji);
       patchZoomReaction(noteId, summary);
     } catch (e) {
-      const serverMessage =
-        e?.response?.data?.error?.message ||
-        e?.response?.data?.message ||
-        e?.message ||
-        "리액션 처리에 실패했어요.";
+      const serverMessage = jarRequestMessage(e, "리액션 처리에 실패했어요.");
 
       notify(serverMessage);
     } finally {

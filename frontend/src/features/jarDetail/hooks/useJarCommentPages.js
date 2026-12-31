@@ -1,4 +1,5 @@
 // 쪽지별 댓글 페이지와 알림에서 선택한 답글 경로를 관리한다.
+import { jarRequestMessage } from "../utils/jarRequestMessage.mjs";
 import { useRef, useState } from "react";
 import { getCommentPage } from "../../../api/noteApi";
 import { mergeCommentPages } from "../utils/commentPaging.mjs";
@@ -64,11 +65,7 @@ export function useJarCommentPages(jarId, patchCommentCountEverywhere) {
       return items;
     } catch (e) {
       if (revision !== commentRequestRef.current) return [];
-      const serverMessage =
-        e?.response?.data?.error?.message ||
-        e?.response?.data?.message ||
-        e?.message ||
-        "댓글을 불러오지 못했어요.";
+      const serverMessage = jarRequestMessage(e, "댓글을 불러오지 못했어요.");
 
       setJarZoomCommentsError(serverMessage);
       // 더 읽기에 실패해도 이미 읽은 댓글은 보존한다.

@@ -1,4 +1,5 @@
 // 저금통 초대코드의 발급, 목록 조회, 링크 복사와 폐기를 관리한다.
+import { jarRequestMessage } from "../utils/jarRequestMessage.mjs";
 import { askUser, notifyUser } from "../../../components/userFeedback";
 import { useRequestGate } from "../../../api/useRequestGate";
 import { useCallback, useEffect, useMemo, useState, useRef, useLayoutEffect } from "react";
@@ -67,11 +68,7 @@ export function useJarInvites({ jarId, jar, inviteManageOpen }) {
       setInvites(items.filter((invite) => !invite.revokedAt));
     } catch (e) {
       if (!isCurrent()) return false;
-      const serverMessage =
-        e?.response?.data?.error?.message ||
-        e?.response?.data?.message ||
-        e?.message ||
-        "초대 목록을 불러오지 못했어요.";
+      const serverMessage = jarRequestMessage(e, "초대 목록을 불러오지 못했어요.");
 
       setInvitesError(serverMessage);
       setInvites([]);
@@ -194,11 +191,7 @@ export function useJarInvites({ jarId, jar, inviteManageOpen }) {
         return created;
       } catch (e) {
         if (!current()) return;
-        const serverMessage =
-          e?.response?.data?.error?.message ||
-          e?.response?.data?.message ||
-          e?.message ||
-          "초대코드 생성에 실패했어요.";
+        const serverMessage = jarRequestMessage(e, "초대코드 생성에 실패했어요.");
 
         if (showGuide) setCreateInviteError(serverMessage);
         else notifyUser(serverMessage);

@@ -1,4 +1,6 @@
 // 저금통 목록의 날짜와 남은 일수를 표시한다.
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+
 // 날짜를 보기 좋게 바꿔주는 함수
 export function formatDate(dateTime) {
   if (!dateTime) return "-";
@@ -36,7 +38,7 @@ export function getDdayText(openAt, isOpen) {
   if (!openDate) return "날짜 미정";
 
   const diff = openDate.getTime() - Date.now();
-  const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+  const days = Math.ceil(diff / MILLISECONDS_PER_DAY);
 
   if (diff <= 0) return "열림 확인 중";
   if (days === 1) return "D-1";

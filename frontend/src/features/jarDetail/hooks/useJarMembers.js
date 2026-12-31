@@ -1,4 +1,5 @@
 // 저금통 참여자 목록과 역할 변경을 관리한다.
+import { jarRequestMessage } from "../utils/jarRequestMessage.mjs";
 import { askUser, notifyUser } from "../../../components/userFeedback";
 import { useRequestGate } from "../../../api/useRequestGate";
 import { useCallback, useEffect, useMemo, useState, useRef, useLayoutEffect } from "react";
@@ -62,11 +63,7 @@ export function useJarMembers({ jarId, jar, navigate, loadJarDetail }) {
       setMembers(items);
     } catch (e) {
       if (!isCurrent()) return false;
-      const serverMessage =
-        e?.response?.data?.error?.message ||
-        e?.response?.data?.message ||
-        e?.message ||
-        "멤버 목록을 불러오지 못했어요.";
+      const serverMessage = jarRequestMessage(e, "멤버 목록을 불러오지 못했어요.");
 
       setMembersError(serverMessage);
       setMembers([]);
@@ -139,11 +136,7 @@ export function useJarMembers({ jarId, jar, navigate, loadJarDetail }) {
       navigate("/jars", { replace: true });
     } catch (e) {
       if (!current()) return;
-      const serverMessage =
-        e?.response?.data?.error?.message ||
-        e?.response?.data?.message ||
-        e?.message ||
-        "저금통 나가기에 실패했어요.";
+      const serverMessage = jarRequestMessage(e, "저금통 나가기에 실패했어요.");
 
       notifyUser(serverMessage);
     } finally {
@@ -191,11 +184,7 @@ export function useJarMembers({ jarId, jar, navigate, loadJarDetail }) {
         notifyUser("멤버 역할을 변경했어요.");
       } catch (e) {
         if (!current()) return;
-        const serverMessage =
-          e?.response?.data?.error?.message ||
-          e?.response?.data?.message ||
-          e?.message ||
-          "멤버 역할 변경에 실패했어요.";
+        const serverMessage = jarRequestMessage(e, "멤버 역할 변경에 실패했어요.");
 
         notifyUser(serverMessage);
       } finally {
@@ -246,11 +235,7 @@ export function useJarMembers({ jarId, jar, navigate, loadJarDetail }) {
         notifyUser("멤버를 강퇴했어요.");
       } catch (e) {
         if (!current()) return;
-        const serverMessage =
-          e?.response?.data?.error?.message ||
-          e?.response?.data?.message ||
-          e?.message ||
-          "멤버 강퇴에 실패했어요.";
+        const serverMessage = jarRequestMessage(e, "멤버 강퇴에 실패했어요.");
 
         notifyUser(serverMessage);
       } finally {

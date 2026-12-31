@@ -1,4 +1,5 @@
 // 오늘의 추억 뽑기 결과와 이전 기록을 관리한다.
+import { jarRequestMessage } from "../utils/jarRequestMessage.mjs";
 import { deviceStorage } from "../../../browserStorage.mjs";
 import { notifyUser } from "../../../components/userFeedback";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -111,11 +112,7 @@ export function useJarDailyDraw({ jarId, jar, memoryDrawOpen, loadJarZoomNotes }
         setDailyDrawToday(data || null);
       } catch (e) {
         if (!isCurrent()) return;
-        const serverMessage =
-          e?.response?.data?.error?.message ||
-          e?.response?.data?.message ||
-          e?.message ||
-          "오늘의 추억 한 장을 불러오지 못했어요.";
+        const serverMessage = jarRequestMessage(e, "오늘의 추억 한 장을 불러오지 못했어요.");
 
         setDailyDrawError(serverMessage);
         setDailyDrawToday(null);
@@ -151,11 +148,7 @@ export function useJarDailyDraw({ jarId, jar, memoryDrawOpen, loadJarZoomNotes }
         setDailyDrawHistoryPagination(data || { page: 0, totalPages: 0, totalElements: 0 });
       } catch (e) {
         if (!isCurrent() || requestId !== historyRequestRef.current) return;
-        const serverMessage =
-          e?.response?.data?.error?.message ||
-          e?.response?.data?.message ||
-          e?.message ||
-          "Daily Draw 기록을 불러오지 못했어요.";
+        const serverMessage = jarRequestMessage(e, "Daily Draw 기록을 불러오지 못했어요.");
 
         setDailyDrawError(serverMessage);
         setDailyDrawHistory([]);
@@ -278,11 +271,7 @@ export function useJarDailyDraw({ jarId, jar, memoryDrawOpen, loadJarZoomNotes }
       return isCurrent() && Boolean(data);
     } catch (e) {
       if (!isCurrent()) return;
-      const serverMessage =
-        e?.response?.data?.error?.message ||
-        e?.response?.data?.message ||
-        e?.message ||
-        "오늘의 추억 한 장 뽑기에 실패했어요.";
+      const serverMessage = jarRequestMessage(e, "오늘의 추억 한 장 뽑기에 실패했어요.");
 
       setDailyDrawError(serverMessage);
     } finally {
