@@ -140,9 +140,14 @@ export function getJarBody(id, customBody) { return id === "CUSTOM" ? customJarB
 
 // 삭제 요청은 새 선택 목록에만 적용한다. 저장된 저금통의 ID/도면은 호환용으로 보존한다.
 const galleryOrder = body => body.friend || body.id === "PIG" ? 0 : 1;
-export const SELECTABLE_JAR_BODIES = Object.freeze(JAR_BODIES
+export const PREPARED_JAR_BODIES = Object.freeze(JAR_BODIES
   .filter(b => JAR_BODY_COLLECTIONS.includes(b.collection) && !["MUSHROOM","FLOWER"].includes(b.id))
   .sort((a,b) => galleryOrder(a) - galleryOrder(b)));
+
+// 새 제작 화면에는 두 페이지의 동물만 표시한다. 기존 저금통의 3D 도면 목록은 그대로 둔다.
+export const SELECTABLE_JAR_BODIES = Object.freeze([
+  getJarBody("PIG"), ...PLUSH_FRIENDS.map(friend => getJarBody(friend.id)),
+]);
 
 /** 검색은 로컬 도면만 필터링한다. 선택한 본체는 검색 결과에서 숨겨져도 그대로 유지한다. */
 export function filterJarBodies(collection = "전체", query = "") {

@@ -6,14 +6,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {BufferGeometry,Float32BufferAttribute} from "three";
-import {getJarBody,SELECTABLE_JAR_BODIES} from "./jarBodies.mjs";
+import {getJarBody,PREPARED_JAR_BODIES} from "./jarBodies.mjs";
 import {PREPARED_3D_IDS,preparedPhotoContour,supportsPrepared3D,preparedBodyOutline,preparedPhotoLayout,preparedBodyProfile} from "./preparedBody3D.mjs";
 import {coverPhotoFrame,containPhotoFrame,photoFrameStyle} from "./photoFraming.mjs";
 import {preparedMaterialGroups,addPreparedBodyRelief} from "./preparedBodyRelief.mjs";
 import {Group,Mesh,MeshStandardMaterial,BoxGeometry} from "three";
 
-test("선택 가능한 39종 모두 활성화하고 기존 사진 창 좌표를 보존한다",()=>{
-  assert.deepEqual(PREPARED_3D_IDS,SELECTABLE_JAR_BODIES.map(body=>body.id));
+test("기존 저금통을 포함한 39종 모두 활성화하고 기존 사진 창 좌표를 보존한다",()=>{
+  assert.deepEqual(PREPARED_3D_IDS,PREPARED_JAR_BODIES.map(body=>body.id));
   assert.equal(PREPARED_3D_IDS.length,39);
   assert.equal(supportsPrepared3D("UNKNOWN"),false);
   for(const id of PREPARED_3D_IDS){

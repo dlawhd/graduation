@@ -97,24 +97,23 @@ test("변경 전 이름과 새 이름 모두 같은 동물 저금통을 찾는�
   }
 });
 
-test("new animal collection and local search combine without changing catalog or selection", () => {
-  assert.equal(filterJarBodies("새 동물 친구").length,20);
-  assert.equal(filterJarBodies("다정한 친구").length,38);
-  assert.deepEqual(filterJarBodies("새 동물 친구","아 홀 로 틀").map(b=>b.id),["AXOLOTL"]);
-  assert.deepEqual(filterJarBodies("전체","  shiba  ").map(b=>b.id),["SHIBA"]);
-  assert.deepEqual(filterJarBodies("전체","강아지").map(b=>b.id),["PLUSH_DOG","SHIBA","CORGI"]);
-  assert.deepEqual(filterJarBodies("전체","너구리").map(b=>b.id),["RACCOON"]);
-  assert.deepEqual(filterJarBodies("전체","우파루파").map(b=>b.id),["AXOLOTL"]);
-  assert.ok(filterJarBodies("전체","도자기").length > 20);
-  assert.deepEqual(filterJarBodies("작은 보석","코기"),[]);
-  assert.deepEqual(filterJarBodies("전체","없는모양"),[]);
-  assert.equal(getJarBody("CORGI").id,"CORGI");
-  assert.equal(filterJarBodies("전체","  ").length,39);
+test("준비된 모양은 두 페이지의 동물 12종만 표시하고 검색한다", () => {
+  const ids = ["PIG", "PLUSH_CAT", "PLUSH_BEAR", "PLUSH_RABBIT", "PLUSH_DOG", "PLUSH_PANDA",
+    "PLUSH_OTTER", "PLUSH_FOX", "PLUSH_PENGUIN", "PLUSH_WHALE", "PLUSH_SQUIRREL", "PLUSH_UNICORN"];
+  assert.deepEqual(filterJarBodies("전체", "  ").map(body => body.id), ids);
+  assert.deepEqual(filterJarBodies("다정한 친구").map(body => body.id), ids);
+  assert.deepEqual(filterJarBodies("전체", "강아지").map(body => body.id), ["PLUSH_DOG"]);
+  assert.deepEqual(filterJarBodies("전체", "별 빛 유 니 콘").map(body => body.id), ["PLUSH_UNICORN"]);
+  for (const query of ["  shiba  ", "너구리", "우파루파", "코기", "없는모양"]) {
+    assert.deepEqual(filterJarBodies("전체", query), []);
+  }
+  assert.deepEqual(filterJarBodies("새 동물 친구"), []);
+  assert.equal(getJarBody("CORGI").id, "CORGI");
 });
 
 test("removed collections and two objects cannot be selected, but saved geometry remains readable", () => {
   assert.deepEqual(JAR_BODY_COLLECTIONS,["다정한 친구","숲속의 선물"]);
-  assert.equal(SELECTABLE_JAR_BODIES.length,39);
+  assert.equal(SELECTABLE_JAR_BODIES.length,12);
   for (const id of ["CLASSIC","STAR","PLANET","MUSHROOM","FLOWER"]) {
     assert.ok(getJarBody(id));
     assert.ok(!SELECTABLE_JAR_BODIES.some(body=>body.id===id));

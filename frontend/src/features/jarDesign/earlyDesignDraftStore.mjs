@@ -139,7 +139,7 @@ export async function writeEarlyDesignDraft(userId, id, value, revision, { remov
       const cleared = remove;
       rows.put({ scope, id, owner: String(userId), revision: nextRevision, cleared, serverDraftId,
         createdAt: old?.createdAt || now, updatedAt: now, expiresAt: now + EARLY_DESIGN_TTL,
-        hasContent: hasEarlyDesign(state), bodyStyle: state.bodyStyle || (state.customBody ? "CUSTOM" : null), step: state.step });
+        hasContent: hasEarlyDesign(state), imageOnly: state.imageOnly, bodyStyle: state.bodyStyle || (state.customBody ? "CUSTOM" : null), step: state.step });
       if (cleared) tx.objectStore("payloads").delete(scope);
       else tx.objectStore("payloads").put(state, scope);
     };

@@ -92,7 +92,8 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
   const [galleryStep, setGalleryStep] = useState(3);
   const galleryNavigation = useRef(null);
   const [returningToStep, setReturningToStep] = useState(false);
-  const [bodyOnlyDraft, setBodyOnlyDraft] = useState(false);
+  const [draftMode, setDraftMode] = useState(null);
+  const bodyOnlyDraft = draftMode === "body";
   const [previewControlsTarget, setPreviewControlsTarget] = useState(null);
   const [initialBodyCanvas, setInitialBodyCanvas] = useState(null);
   const [initialImageCanvas, setInitialImageCanvas] = useState(null);
@@ -300,7 +301,8 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
 
   const aiPage = Boolean(draftId && !bodyOnlyDraft);
   const studioPage = !draftId && !catalogOpen;
-  const catalogBody = body || SELECTABLE_JAR_BODIES[0];
+  // 이전 목록 주소로 들어와도 미리보기와 다음 단계는 같은 선택 가능 모양을 사용한다.
+  const catalogBody = SELECTABLE_JAR_BODIES.find(item => item.id === body?.id) || SELECTABLE_JAR_BODIES[0];
   // 제공된 모양을 저금통 외형으로 선택한다.
   function selectCatalogBody(id) {
     setError("");
@@ -339,7 +341,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
           {aiPage ? <h1 className="sr-only">저금통 디자인 편집</h1> : <><span className="inline-flex rounded-full bg-white/80 px-4 py-2 text-xs font-black tracking-wide text-emerald-800">Memory Jar의 작은 저금통 공방</span>
           <h1 className="mt-4 text-3xl font-black tracking-tight text-slate-800 sm:text-4xl">{stepIntro[0]}</h1>
           <p className="mt-3 text-sm leading-6 text-slate-600">{stepIntro[1]}</p></>}
-          <DesignProgress activeStep={draftId ? galleryStep : imageStep ? 2 : 1} bodyOnly={bodyOnlyDraft && !originalOnly} onStepSelect={selectEarlierStep} busy={saving || returningToStep} />
+          <DesignProgress activeStep={draftId ? galleryStep : imageStep ? 2 : 1} bodyOnly={bodyOnlyDraft && !originalOnly} imageOnly={draftId ? draftMode === "image" : imageOnly} onStepSelect={selectEarlierStep} busy={saving || returningToStep} />
         </section>}
         </>}
 
@@ -452,7 +454,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
 
         {error && !reviewing && !(imageStep && inputMode === "UPLOAD") && !(catalogOpen && !imageStep && catalogMode) && <p role="alert" className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600">{error}</p>}
         {draftId && <AiCandidateGallery key={`${userId}:${draftId}`} userId={userId} draftId={draftId}
-          originalOnly={originalOnly} onStepChange={setGalleryStep} onBodyOnlyChange={setBodyOnlyDraft}
+          originalOnly={originalOnly} onStepChange={setGalleryStep} onDraftModeChange={setDraftMode}
           navigationRef={galleryNavigation} onReturningChange={setReturningToStep} />}
       </main>
     </div>

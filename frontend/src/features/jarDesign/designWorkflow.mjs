@@ -24,6 +24,15 @@ export function hasSlotEdits(slot, savedSlot, initialSlot) {
 export const DESIGN_STEPS = ["틀 만들기 또는 선택", "그림이나 이미지 담기", "사진 배치와 AI 꾸미기", "투입구와 배경", "이름 붙이기"];
 export const BODY_ONLY_DESIGN_STEPS = ["틀 만들기 또는 선택", "투입구 설정", "이름 붙이기"];
 
+const imageSteps = DESIGN_STEPS.slice(1);
+
+// 저장과 화면 이동은 기존 1~5번을 유지하고, 안내와 이어하기 카드만 실제 진행 순서로 표시한다.
+export function designProgress(step, bodyOnly, imageOnly) {
+  if (bodyOnly) return { steps: BODY_ONLY_DESIGN_STEPS, displayStep: step === 1 ? 1 : step === 5 ? 3 : 2, targets: [1, 4, 5] };
+  if (imageOnly) return { steps: imageSteps, displayStep: Math.max(1, step - 1), targets: [2, 3, 4, 5] };
+  return { steps: DESIGN_STEPS, displayStep: step, targets: [1, 2, 3, 4, 5] };
+}
+
 /** 서버에 저장된 배치와 이 계정이 확정한 선택을 기준으로 실제 복구할 단계를 안내한다. */
 export function resumableDesignStep(draft, confirmedSelection, savedStep) {
   if (!draft) return 3;

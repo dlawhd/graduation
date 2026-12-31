@@ -2,15 +2,14 @@
 import { useId, useState } from "react";
 import "../jarCreation.css";
 
-import { BODY_ONLY_DESIGN_STEPS, DESIGN_STEPS } from "../designWorkflow.mjs";
+import { designProgress } from "../designWorkflow.mjs";
 
 /** 색뿐 아니라 체크·현재 표시·테두리로 완료/현재/예정 단계를 구분하는 제작 안내다. */
-export default function DesignProgress({ activeStep = 1, bodyOnly = false, onStepSelect, busy = false }) {
+export default function DesignProgress({ activeStep = 1, bodyOnly = false, imageOnly = false, onStepSelect, busy = false }) {
   const [expanded, setExpanded] = useState(false);
   const stepsId = useId();
-  const steps = bodyOnly ? BODY_ONLY_DESIGN_STEPS : DESIGN_STEPS;
-  const currentStep = bodyOnly && activeStep !== 1 ? (activeStep === 5 ? 3 : 2) : activeStep;
-  return <nav className="design-progress" data-body-only={bodyOnly || undefined} aria-label="디자인 제작 순서">
+  const { steps, displayStep: currentStep, targets } = designProgress(activeStep, bodyOnly, imageOnly);
+  return <nav className="design-progress" data-step-count={steps.length} aria-label="디자인 제작 순서">
     <div className="design-progress-heading">
       <span>저금통 완성까지</span>
       <span className="design-progress-current">
@@ -21,7 +20,7 @@ export default function DesignProgress({ activeStep = 1, bodyOnly = false, onSte
     <ol id={stepsId} className={expanded ? "is-expanded" : ""}>{steps.map((label, index) => {
       const step = index + 1;
       const status = step < currentStep ? "complete" : step === currentStep ? "current" : "upcoming";
-      const targetStep = bodyOnly && step === 2 ? 4 : step;
+      const targetStep = targets[index];
       const content = <>
         <span className="design-progress-number" aria-hidden="true">{status === "complete" ? "✓" : step}</span>
         <span className="design-progress-label">{label}<span className="design-progress-state">{status === "complete" ? "완료" : status === "current" ? "현재 단계" : "예정"}</span></span>

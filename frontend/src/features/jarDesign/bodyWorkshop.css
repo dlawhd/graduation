@@ -8,6 +8,15 @@
 .studio-intro > p { margin-top: 10px; }
 .body-studio-canvas { display: grid; min-width: 0; gap: 0; }
 .body-studio-canvas > * { min-width: 0; }
+/* 상태 안내와 간격을 두고 마우스에서만 강조 영역을 줄여 터치 높이는 유지한다. */
+.studio-tool-help > [role="status"] ~ details { margin-top: 8px; }
+@media (hover: hover) and (pointer: fine) {
+  .studio-tool-help > details > summary {
+    width: fit-content;
+    min-height: 36px;
+    padding: 8px;
+  }
+}
 .body-studio-canvas .studio-tools,
 .body-studio-canvas .studio-canvas-heading,
 .body-studio-canvas .studio-canvas-footer { background: white; }

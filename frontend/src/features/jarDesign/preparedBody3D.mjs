@@ -1,10 +1,10 @@
 // 미리 준비된 저금통 도면을 입체 모형으로 변환한다.
 import {photoFrameStyle} from "./photoFraming.mjs";
-import {SELECTABLE_JAR_BODIES} from "./jarBodies.mjs";
+import {PREPARED_JAR_BODIES} from "./jarBodies.mjs";
 import {canExtrudeHollowBody} from "./body3DGeometry.mjs";
 
 /** 현재 선택 가능한 모든 본체를 지원한다. 저장된 본체 ID/사진 좌표는 변경하지 않는다. */
-export const PREPARED_3D_IDS = Object.freeze(SELECTABLE_JAR_BODIES.map(body=>body.id));
+export const PREPARED_3D_IDS = Object.freeze(PREPARED_JAR_BODIES.map(body=>body.id));
 export const supportsPrepared3D = id => PREPARED_3D_IDS.includes(id);
 
 /** 기존 사진 창의 둥근 사각형을 3D에서도 같은 경계로 사용한다. */

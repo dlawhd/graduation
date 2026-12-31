@@ -174,7 +174,10 @@
 .design-progress-current { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; color:var(--jar-primary); }
 .design-progress-total { font-size:11px; font-weight:600; opacity:.86; white-space:nowrap; }
 .design-progress ol { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
-@media(min-width:701px) { .design-progress[data-body-only] ol { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(min-width:701px) {
+  .design-progress[data-step-count="3"] ol { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .design-progress[data-step-count="4"] ol { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
 .design-progress li { display:flex; align-items:center; gap:9px; min-width:0; border:1px solid #e1e7e3; border-radius:11px; padding:10px 9px; background:#f7f9f7; color:#64736b; }
 .design-progress-number { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:27px; height:27px; border:1px solid #dce3dd; border-radius:9px; background:white; font-size:11px; font-weight:900; }
 .design-progress-label { min-width:0; font-size:12px; line-height:1.5; font-weight:800; }

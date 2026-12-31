@@ -1,7 +1,7 @@
 // 완성할 저금통의 모양을 검색하고 외형별 제작 단계로 연결한다.
 import { useId, useState } from "react";
 import { SELECTABLE_JAR_BODIES, getJarBody, filterJarBodies } from "../jarBodies.mjs";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { JAR_TEMPLATES, getVisualPreset } from "../classicJarThemes";
 import { getJarSnowballTheme } from "../../jarDetail/theme/jarDetailTheme";
 import DefaultJarArtwork from "./DefaultJarArtwork";
@@ -49,6 +49,7 @@ function pageFor(bodies, id) {
 export default function JarBodyPicker({ classicTheme, value, onChange, onContinue, disabled = false, previewUrl = "", bodyOnly = false, saving = false, error = "" }) {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [params, setParams] = useSearchParams();
   const all = classicTheme ? classicBodies : SELECTABLE_JAR_BODIES;
   const selected = classicTheme ? all.find(item => item.id === classicTheme) || all[0] : getJarBody(value) || all[0];
@@ -68,7 +69,8 @@ export default function JarBodyPicker({ classicTheme, value, onChange, onContinu
     if (!classicTheme) return onChange(id);
     const next = new URLSearchParams(params);
     next.set("classic", id);
-    setParams(next, { replace: true });
+    // 테마만 바꿀 때도 새 작업 표시를 유지해 뒤로 가면 저장 전인 목록을 다시 열 수 있게 한다.
+    setParams(next, { replace: true, state });
   }
 
   // 클래식 테마는 정보 입력으로, 나머지 모양은 해당 디자인의 다음 단계로 이동한다.

@@ -1,7 +1,7 @@
 // 디자인 작업 단계 이동 동작을 확인한다.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { designPanel, designSelectionKey, canEditDesignDetails, hasSlotEdits, resumableDesignStep } from "./designWorkflow.mjs";
+import { designProgress, designPanel, designSelectionKey, canEditDesignDetails, hasSlotEdits, resumableDesignStep } from "./designWorkflow.mjs";
 import { normalizeSlot, sameSlot } from "./slotGeometry.mjs";
 
 const original = { status: "ACTIVE", selectedDesignType: "ORIGINAL", selectedGenerationId: null };
@@ -87,4 +87,15 @@ test("저장된 투입구가 있으면 5단계를 복원하고 명시적으로 �
     assert.equal(designPanel({ ...state, panel }), panel);
   }
   assert.equal(designPanel({ draft: { status: "FINALIZED" } }), "name");
+});
+
+test("이미지 전용 화면의 1~4단계는 저장된 2~5단계로 돌아간다", () => {
+  for (const step of [2, 3, 4, 5]) {
+    const { displayStep, steps, targets } = designProgress(step, false, true);
+    assert.equal(displayStep, step - 1);
+    assert.equal(steps.length, 4);
+    assert.equal(targets[displayStep - 1], step);
+  }
+  assert.deepEqual(designProgress(1, true, false).targets, [1, 4, 5]);
+  assert.deepEqual(designProgress(2, false, false).targets, [1, 2, 3, 4, 5]);
 });

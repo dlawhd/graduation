@@ -38,7 +38,7 @@ const DISCONNECTED_FALLBACK_REFRESH_MS = 3_000;
  * 하나의 Draft에 쌓인 AI 그림을 조회·생성·선택하는 보관함이다.
  * 이미지 URL은 DB 응답에 저장하지 않고, 성공 후보를 렌더링할 때만 별도 Presigned URL을 요청한다.
  */
-export default function AiCandidateGallery({ draftId, userId, originalOnly = false, onStepChange, onBodyOnlyChange, navigationRef, onReturningChange }) {
+export default function AiCandidateGallery({ draftId, userId, originalOnly = false, onStepChange, onDraftModeChange, navigationRef, onReturningChange }) {
   const navigate = useNavigate();
   const { connected, subscribe } = useStompClient();
   const [draft, setDraft] = useState(null);
@@ -329,8 +329,8 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
   const selectedPreview = draft?.selectedDesignType === "ORIGINAL" ? originalPreviewUrl : previewUrls[draft?.selectedGenerationId];
   const needsComposition = Boolean(draft?.status === "ACTIVE" && customSelected && (editingComposition || (body && !draft.photoFrame)));
   useEffect(() => {
-    onBodyOnlyChange?.(bodyOnly);
-  }, [bodyOnly, onBodyOnlyChange]);
+    if (draft) onDraftModeChange?.(bodyOnly ? "body" : draft.bodyStyle ? "combined" : "image");
+  }, [bodyOnly, draft, onDraftModeChange]);
   // 서버에 저장된 투입구가 없으면 이름 단계로 건너뛸 수 없다.
   const [resumeName] = useState(() => readDesignResume(userId, draftId, "step") === 5);
   const active = designPanel({
