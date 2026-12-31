@@ -12,6 +12,10 @@ const { base } = require("./test-server.cjs");
       page.setDefaultTimeout(10000);
       const errors = [];
       let sends = 0;
+      const delayedEmail = Promise.withResolvers();
+      let signupSends = 0;
+      let existingAccount = true;
+      const submissions = [];
       const delayedCheck = Promise.withResolvers();
       page.on("pageerror", error => errors.push(error.message));
       await page.route("**/*", route => {
@@ -24,6 +28,22 @@ const { base } = require("./test-server.cjs");
           return respond();
         }
         if (url.pathname.endsWith("/csrf")) return route.fulfill({ json: { data: { token: "local" } } });
+        if (url.pathname.endsWith("/auth/signup")) {
+          submissions.push(route.request().postDataJSON());
+          return route.fulfill({ status: 409, json: { message: "테스트 가입 충돌" } });
+        }
+        if (url.pathname.endsWith("/auth/email-verifications")) {
+          const respond = () => route.fulfill({
+            json: { data: { expiresAt: new Date(Date.now() + 300000).toISOString() } },
+          });
+          if (++signupSends === 1) return delayedEmail.promise.then(respond);
+          return respond();
+        }
+        if (url.pathname.endsWith("/auth/email-verifications/confirm")) {
+          return route.fulfill({ json: { data: {
+            verificationToken: "fixture", existingAccount, loginMethods: ["LOCAL", "GOOGLE"],
+          } } });
+        }
         if (url.pathname.endsWith("/login-id-recovery/email-verifications")) {
           sends++;
           return route.fulfill({ json: { data: { expiresAt: new Date(Date.now() + 300000).toISOString() } } });
@@ -52,6 +72,51 @@ const { base } = require("./test-server.cjs");
       await (await finished).finished();
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.ok(await duplicate.isVisible(), "이전 중복 확인 응답이 덮어씀");
+
+      // 이전 이메일의 발송 응답이 새 주소의 인증 입력을 활성화하면 안 된다.
+      const email = page.locator("#signup-email");
+      const code = page.locator("#signup-verification-code");
+      const send = page.getByRole("button", { name: "인증번호 받기", exact: true });
+      await email.fill("before@example.com");
+      const sent = page.waitForRequest("**/auth/email-verifications");
+      await send.click();
+      await sent;
+      await email.fill("after@example.com");
+      const stale = page.waitForResponse("**/auth/email-verifications");
+      delayedEmail.resolve();
+      await (await stale).finished();
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.ok(await code.isDisabled());
+      await send.click();
+      await code.fill("123456");
+      await page.getByRole("button", { name: "확인", exact: true }).click();
+      await page.getByText("이미 가입된 이메일이에요.", { exact: true }).waitFor();
+      await page.getByRole("link", { name: "아이디로 로그인" }).waitFor();
+      await page.getByRole("button", { name: /Google로 로그인/ }).waitFor();
+      assert.equal(await page.getByRole("button", { name: /네이버로 로그인|카카오로 로그인/ }).count(), 0);
+      assert.equal(signupSends, 2);
+
+      // 새 계정은 인증 토큰을 포함해 한 번만 제출한다. 실제 계정 생성은 하지 않는다.
+      existingAccount = false;
+      await page.goto(base + "/signup");
+      await login.fill("first_user");
+      await check.click();
+      await page.getByText("사용할 수 있는 아이디예요.", { exact: true }).waitFor();
+      const password = "Test!" + Date.now();
+      await page.locator("#signup-password").fill(password);
+      await page.locator("#signup-password-confirm").fill(password);
+      await page.locator("#signup-nickname").fill("기억저금통");
+      await email.fill("new@example.com");
+      await send.click();
+      await code.fill("123456");
+      await page.getByRole("button", { name: "확인", exact: true }).click();
+      await page.getByRole("button", { name: "Memory Jar 시작하기", exact: true }).click();
+      await page.getByText("테스트 가입 충돌", { exact: true }).waitFor();
+      assert.deepEqual(submissions, [{
+        loginId: "first_user", password, nickname: "기억저금통",
+        email: "new@example.com", verificationToken: "fixture",
+      }]);
+
       await page.goto(base + "/find-id");
       await page.clock.install();
       await page.locator("#find-login-id-email").fill("test@example.com");
