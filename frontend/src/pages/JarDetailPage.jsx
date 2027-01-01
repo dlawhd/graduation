@@ -162,6 +162,7 @@ export default function JarDetailPage({ me, onSuccess, onTargetViewed }) {
   // 다음 단계에서 쪽지가 저금통으로 들어가는 좌표 잡을 때 쓸 준비물
   const jarVisualRef = useRef(null);
 
+  const [readingList, setReadingList] = useState(null);
   const [jarZoomDetailOpen, setJarZoomDetailOpen] = useState(false);
   const [jarZoomDetailNoteId, setJarZoomDetailNoteId] = useState(null);
   const [jarZoomDetailNote, setJarZoomDetailNote] = useState(null);
@@ -204,7 +205,7 @@ const {
   const {
     jarZoomOpen, setJarZoomOpen, jarZoomNotes, setJarZoomNotes, jarZoomScope,
     jarZoomPagination, jarZoomLoading, jarZoomError, loadJarZoomNotes,
-    handleOpenJarZoom, handleCloseJarZoom,
+    handleOpenJarZoom, handleCloseJarZoom, startReading,
   } = useJarZoomList({ jarId, jar, me });
 
   const {
@@ -939,6 +940,7 @@ async function handleOpenJarZoomNoteDetail(noteId, options = {}) {
 function handleCloseJarZoomNoteDetail() {
   detailRequests.begin("note-detail");
   resetCommentPage(null);
+  setReadingList(null);
   setJarZoomDetailOpen(false);
   setJarZoomDetailNoteId(null);
   setJarZoomDetailNote(null);
@@ -1774,7 +1776,10 @@ async function handleViewOpenedJarNotes() {
           error={jarZoomError}
           onClose={handleCloseJarZoom}
           onRetry={() => loadJarZoomNotes()}
-          onOpenNoteDetail={handleOpenJarZoomNoteDetail}
+          onOpenNoteDetail={noteId => {
+            setReadingList(startReading());
+            handleOpenJarZoomNoteDetail(noteId);
+          }}
           onReactNote={handleReactInJarZoomDetail}
           reactingNoteId={jarZoomReactingNoteId}
           onReloadDesignImage={reloadJarDesignImage}
@@ -1832,10 +1837,12 @@ async function handleViewOpenedJarNotes() {
           loading={jarZoomDetailLoading}
           error={jarZoomDetailError}
           jar={jar}
-          onBackToList={jarZoomOpen ? handleCloseJarZoomNoteDetail : undefined}
+          readingList={readingList}
+          activeNoteId={jarZoomDetailNoteId}
+          onNavigate={handleOpenJarZoomNoteDetail}
           onClose={() => {
             handleCloseJarZoomNoteDetail();
-            if (jarZoomOpen) handleCloseJarZoom();
+            if (!readingList && jarZoomOpen) handleCloseJarZoom();
           }}
           onRetry={() => handleOpenJarZoomNoteDetail(jarZoomDetailNoteId)}
           reacting={jarZoomReactingNoteId === jarZoomDetailNoteId}

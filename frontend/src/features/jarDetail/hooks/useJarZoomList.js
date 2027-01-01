@@ -29,6 +29,26 @@ export function useJarZoomList({ jarId, jar, me }) {
     return () => { ++jarZoomRequestRef.current; };
   }, [jarId, me?.userId, me?.id]);
 
+  // 상세에서 페이지 경계를 넘을 때도 목록과 같은 검색 조건과 공개 범위를 적용한다.
+  function fetchPage({ scope, page, q, tag }) {
+    const read = scope === "MINE" ? getOwnNotes : getNotes;
+    return read(jarId, { page, size: jar?.isOpen ? 4 : 3, q, tag });
+  }
+
+  // 목록은 그대로 두고 상세에서 읽는 페이지의 쪽지 순서만 별도로 기억한다.
+  function startReading() {
+    const query = { ...jarZoomQueryRef.current };
+    return {
+      page: query.page,
+      totalPages: jarZoomPagination.totalPages,
+      notes: jarZoomNotes,
+      async readPage(page) {
+        const data = await fetchPage({ ...query, page });
+        return { page, totalPages: data.totalPages, notes: normalizeJarZoomNotes(data) };
+      },
+    };
+  }
+
   // 확대 모달에서 보여줄 쪽지 목록 불러오기
   async function loadJarZoomNotes(options = {}) {
     const query = { ...jarZoomQueryRef.current, ...options };
@@ -45,14 +65,7 @@ export function useJarZoomList({ jarId, jar, me }) {
     setJarZoomError("");
 
     try {
-      const params = {
-        page: query.page,
-        size: jar?.isOpen ? 4 : 3,
-        q: query.q,
-        tag: query.tag,
-      };
-      const data = await (query.scope === "MINE" ? getOwnNotes : getNotes)(jarId, params);
-
+      const data = await fetchPage(query);
       const items = normalizeJarZoomNotes(data);
       if (requestId !== jarZoomRequestRef.current) return;
       const totalPages = data?.totalPages || 0;
@@ -94,6 +107,6 @@ export function useJarZoomList({ jarId, jar, me }) {
   return {
     jarZoomOpen, setJarZoomOpen, jarZoomNotes, setJarZoomNotes, jarZoomScope,
     jarZoomPagination, jarZoomLoading, jarZoomError, loadJarZoomNotes,
-    handleOpenJarZoom, handleCloseJarZoom,
+    handleOpenJarZoom, handleCloseJarZoom, startReading,
   };
 }

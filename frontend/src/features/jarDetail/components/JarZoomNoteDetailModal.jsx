@@ -1,7 +1,7 @@
 // 선택한 쪽지의 내용과 첨부를 보여 주고 확대와 이동을 처리한다.
 import { useModalFocus } from "../hooks/useModalFocus";
 import { PrivateImage } from "../../../components/PrivateMedia";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import ReactionBar from "./ReactionBar";
 import CommentSection from "./CommentSection";
@@ -79,7 +79,9 @@ export default function JarZoomNoteDetailModal({
   error,
   jar,
   onClose,
-  onBackToList,
+  readingList,
+  activeNoteId,
+  onNavigate,
   onRetry,
   onReact,
   reacting,
@@ -118,7 +120,7 @@ export default function JarZoomNoteDetailModal({
   // 첨부 이미지 확대 보기 상태
   const [gallery, setGallery] = useState(null);
   const noteDialogRef = useRef(null);
-  useModalFocus(open, Boolean(gallery), noteDialogRef, onBackToList || onClose);
+  useModalFocus(open, Boolean(gallery), noteDialogRef, onClose);
   const selectedIndex = gallery?.index ?? null;
   const imageStatus = gallery?.status || "loading";
   const [zoom, setZoom] = useState(1);
@@ -482,21 +484,25 @@ export default function JarZoomNoteDetailModal({
 
       <div ref={noteDialogRef} tabIndex={-1} role="dialog" aria-label="쪽지 상세 보기" aria-modal="true" inert={currentImage ? true : undefined} aria-hidden={currentImage ? true : undefined} className="note-scrapbook relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-[32px] border border-white/70 bg-white shadow-[0_30px_90px_rgba(15,23,42,0.28)] sm:max-h-[calc(100dvh-3rem)]">
         <div className="scrapbook-header flex shrink-0 items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          {onBackToList ? (
-            <button type="button" onClick={onBackToList}
-              className="scrapbook-outline min-h-11 rounded-xl px-3 text-sm font-bold">
-              ← 목록으로
-            </button>
+          {readingList ? (
+            <NoteNavigation
+              initialList={readingList}
+              activeId={activeNoteId}
+              busy={loading || commentSubmitting || reacting || Boolean(deletingCommentId)}
+              onNavigate={onNavigate}
+            />
           ) : (
             <h2 className="scrapbook-title text-lg">쪽지 상세 보기</h2>
           )}
-          <button type="button" onClick={onClose}
-            className="scrapbook-outline min-h-11 shrink-0 rounded-xl px-3 text-sm font-bold">
-            닫기
+          <button type="button" onClick={onClose} aria-label="닫기" title={readingList ? "쪽지 닫고 목록 보기" : "닫기"}
+            className="scrapbook-outline grid size-11 shrink-0 place-items-center rounded-full">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M5 5l14 14M19 5 5 19" />
+            </svg>
           </button>
         </div>
 
-        <div className="jar-note-detail-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-5 sm:px-6">
+        <div key={activeNoteId} className="jar-note-detail-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-5 sm:px-6">
           {loading && (
             <div className="space-y-3">
               <div className="h-6 w-48 animate-pulse rounded-full bg-slate-200" />
@@ -730,5 +736,67 @@ export default function JarZoomNoteDetailModal({
       )}
     </div>,
     document.body
+  );
+}
+
+
+// 같은 페이지는 메모리에서 이동하고, 경계를 넘을 때만 옆 페이지를 조회한다.
+function NoteNavigation({ initialList, activeId, busy, onNavigate }) {
+  const [current, setCurrent] = useState(initialList);
+  const [pending, setPending] = useState(false);
+  const [failure, setFailure] = useState("");
+  const request = useRef(null);
+  const ids = current.notes.map(note => note.noteId ?? note.id);
+  const index = ids.indexOf(activeId);
+
+  // 상세를 닫은 뒤 도착한 응답이 쪽지를 다시 열지 않게 한다.
+  useLayoutEffect(() => () => { request.current = null; }, []);
+
+  async function move(direction) {
+    if (busy || request.current || index < 0) return;
+    const token = {};
+    request.current = token;
+    setFailure("");
+    setPending(true);
+    try {
+      let target = ids[index + direction];
+      if (target == null) {
+        const adjacent = await initialList.readPage(current.page + direction);
+        if (request.current !== token) return;
+        const note = adjacent.notes.at(direction > 0 ? 0 : -1);
+        target = note?.noteId ?? note?.id;
+        if (target == null || target === activeId) {
+          setFailure("쪽지 목록이 바뀌었어요. 목록에서 다시 선택해 주세요.");
+          return;
+        }
+        setCurrent(adjacent);
+      }
+      await onNavigate(target);
+    } catch {
+      if (request.current === token) setFailure("쪽지를 불러오지 못했어요. 다시 눌러 주세요.");
+    } finally {
+      if (request.current === token) {
+        request.current = null;
+        setPending(false);
+      }
+    }
+  }
+
+  const buttonClass = "scrapbook-outline min-h-11 rounded-xl px-2 text-sm font-bold disabled:opacity-40 sm:px-4";
+  const disabled = busy || pending || index < 0;
+  return (
+    <nav aria-label="쪽지 이동" className="min-w-0">
+      <div className="flex gap-2 whitespace-nowrap">
+        <button type="button" className={buttonClass} onClick={() => move(-1)}
+          disabled={disabled || (index === 0 && current.page === 0)}>
+          <span aria-hidden="true">‹ </span>이전 쪽지
+        </button>
+        <button type="button" className={buttonClass} onClick={() => move(1)}
+          disabled={disabled || (index === ids.length - 1 && !(current.page + 1 < current.totalPages))}>
+          다음 쪽지<span aria-hidden="true"> ›</span>
+        </button>
+      </div>
+      {failure && <p role="alert" className="mt-1 text-sm text-rose-700">{failure}</p>}
+    </nav>
   );
 }
