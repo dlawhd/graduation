@@ -607,7 +607,7 @@ export default function InvitePage({ me, checkingAuth }) {
                 type="button"
                 onClick={handleJoin}
                 disabled={checkingAuth || joining || !inviteCode}
-                className="mt-7 w-full rounded-2xl bg-gradient-to-r from-emerald-500 via-cyan-500 to-violet-500 px-5 py-4 text-sm font-black text-white shadow-lg shadow-cyan-200/70 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200 disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:translate-y-0"
+                className="mt-7 w-full rounded-2xl bg-gradient-to-r from-emerald-500 via-cyan-500 to-violet-500 px-5 py-4 text-sm font-black text-white shadow-lg shadow-cyan-200/70 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200 disabled:cursor-default disabled:opacity-55 disabled:hover:translate-y-0"
               >
                 {checkingAuth
                   ? "로그인 상태 확인 중..."
@@ -656,7 +656,7 @@ export default function InvitePage({ me, checkingAuth }) {
                     }
                     aria-label="네이버 로그인"
                     title="네이버 로그인"
-                    className="flex h-14 w-14 items-center justify-center rounded-full bg-[#03C75A] text-white shadow-md shadow-emerald-200/70 transition hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 disabled:cursor-not-allowed disabled:translate-y-0 disabled:opacity-60"
+                    className="flex h-14 w-14 items-center justify-center rounded-full bg-[#03C75A] text-white shadow-md shadow-emerald-200/70 transition hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 disabled:cursor-default disabled:translate-y-0 disabled:opacity-60"
                   >
                     {redirectingProvider === "naver" ? (
                       /*
@@ -686,7 +686,7 @@ export default function InvitePage({ me, checkingAuth }) {
                     }
                     aria-label="Google 로그인"
                     title="Google 로그인"
-                    className="flex h-14 w-14 items-center justify-center rounded-full border border-slate-200 bg-white shadow-md shadow-slate-200/70 transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200 disabled:cursor-not-allowed disabled:translate-y-0 disabled:opacity-60"
+                    className="flex h-14 w-14 items-center justify-center rounded-full border border-slate-200 bg-white shadow-md shadow-slate-200/70 transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200 disabled:cursor-default disabled:translate-y-0 disabled:opacity-60"
                   >
                     {redirectingProvider === "google" ? (
                       <span className="h-6 w-6 animate-spin rounded-full border-[3px] border-slate-200 border-t-blue-500" />
@@ -710,7 +710,7 @@ export default function InvitePage({ me, checkingAuth }) {
                     }
                     aria-label="카카오 로그인"
                     title="카카오 로그인"
-                    className="flex h-14 w-14 items-center justify-center rounded-full bg-[#FEE500] text-[#191919] shadow-md shadow-yellow-200/70 transition hover:-translate-y-1 hover:bg-[#f5dc00] hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-200 disabled:cursor-not-allowed disabled:translate-y-0 disabled:opacity-60"
+                    className="flex h-14 w-14 items-center justify-center rounded-full bg-[#FEE500] text-[#191919] shadow-md shadow-yellow-200/70 transition hover:-translate-y-1 hover:bg-[#f5dc00] hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-200 disabled:cursor-default disabled:translate-y-0 disabled:opacity-60"
                   >
                     {redirectingProvider === "kakao" ? (
                       <span className="h-6 w-6 animate-spin rounded-full border-[3px] border-black/15 border-t-black/70" />

@@ -1686,7 +1686,7 @@ async function handleViewOpenedJarNotes() {
                       type="button"
                       onClick={handleLeaveJar}
                       disabled={leaveLoading}
-                      className={`rounded-2xl border px-4 py-3 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${palette.outlineBtn}`}
+                      className={`rounded-2xl border px-4 py-3 text-sm font-bold transition disabled:cursor-default disabled:opacity-60 ${palette.outlineBtn}`}
                     >
                       {leaveLoading ? "나가는 중..." : "저금통 나가기"}
                     </button>
@@ -1696,7 +1696,7 @@ async function handleViewOpenedJarNotes() {
                     <button
                       onClick={handleDelete}
                       disabled={deleteLoading}
-                      className={`rounded-2xl px-4 py-3 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 ${palette.dangerBtn}`}
+                      className={`rounded-2xl px-4 py-3 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-default disabled:opacity-60 ${palette.dangerBtn}`}
                     >
                       {deleteLoading ? "삭제하는 중..." : "저금통 삭제하기"}
                     </button>

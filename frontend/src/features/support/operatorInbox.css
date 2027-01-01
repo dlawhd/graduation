@@ -11,7 +11,7 @@
 .operator-inbox-filters button { min-height:44px; padding:9px 17px; border:1px solid #dde2d6; border-radius:12px; background:#fffefd; color:#55644e; font-size:13px; font-weight:650; }
 .operator-inbox-filters button[aria-pressed=true] { background:#075943; border-color:#075943; color:white; }
 .operator-inbox-filters button:hover:not(:disabled):not([aria-pressed=true]) { background:#edf2e5; }
-.operator-inbox button:disabled { cursor:not-allowed; }
+.operator-inbox button:disabled { cursor:default; }
 .operator-inbox-filters button:disabled { opacity:.5; }
 .operator-inbox-caption { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 12px; margin:4px 2px -3px; color:#67735f; font-size:12px; }
 .operator-inbox-caption strong { color:#355840; font-weight:750; }

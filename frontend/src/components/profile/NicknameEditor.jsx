@@ -221,7 +221,7 @@ export default function NicknameEditor({
             saving ||
             !validation.valid
           }
-          className="flex-1 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-black text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex-1 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-black text-white transition hover:bg-emerald-600 disabled:cursor-default disabled:opacity-50"
         >
           {saving
             ? "저장 중..."

@@ -510,7 +510,7 @@ export default function LoginJarCard({
                         disabled={isBusy}
                         autoComplete="username"
                         placeholder="아이디를 입력해 주세요"
-                        className="h-10 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 outline-none transition placeholder:text-slate-300 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50"
+                        className="h-10 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 outline-none transition placeholder:text-slate-300 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100 disabled:cursor-default disabled:bg-slate-50"
                       />
                     </div>
 
@@ -535,7 +535,7 @@ export default function LoginJarCard({
                         disabled={isBusy}
                         autoComplete="current-password"
                         placeholder="비밀번호를 입력해 주세요"
-                        className="h-10 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 outline-none transition placeholder:text-slate-300 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50"
+                        className="h-10 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 outline-none transition placeholder:text-slate-300 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100 disabled:cursor-default disabled:bg-slate-50"
                       />
                     </div>
                   </div>
@@ -548,7 +548,7 @@ export default function LoginJarCard({
                   <button
                     type="submit"
                     disabled={isBusy}
-                    className="mt-3 h-10 w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-sm font-black text-white shadow-md shadow-emerald-200/70 transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 disabled:cursor-not-allowed disabled:translate-y-0 disabled:opacity-70"
+                    className="mt-3 h-10 w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-sm font-black text-white shadow-md shadow-emerald-200/70 transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 disabled:cursor-default disabled:translate-y-0 disabled:opacity-70"
                   >
                     {localLoginStatus === "submitting"
                       ? "로그인 중..."
@@ -655,7 +655,7 @@ export default function LoginJarCard({
                   disabled={isBusy}
                   aria-label="네이버 로그인"
                   title="네이버 로그인"
-                  className="flex h-12 w-12 items-center justify-center rounded-full bg-[#03C75A] text-white shadow-md shadow-emerald-200/70 transition hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 disabled:cursor-not-allowed disabled:translate-y-0 disabled:opacity-60"
+                  className="flex h-12 w-12 items-center justify-center rounded-full bg-[#03C75A] text-white shadow-md shadow-emerald-200/70 transition hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 disabled:cursor-default disabled:translate-y-0 disabled:opacity-60"
                 >
                   {checkingSession ||
                   isNaverRedirecting ? (
@@ -674,7 +674,7 @@ export default function LoginJarCard({
                   disabled={isBusy}
                   aria-label="Google 로그인"
                   title="Google 로그인"
-                  className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white shadow-md shadow-slate-200/65 transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200 disabled:cursor-not-allowed disabled:translate-y-0 disabled:opacity-60"
+                  className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white shadow-md shadow-slate-200/65 transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200 disabled:cursor-default disabled:translate-y-0 disabled:opacity-60"
                 >
                   {checkingSession ||
                   isGoogleRedirecting ? (
@@ -691,7 +691,7 @@ export default function LoginJarCard({
                   disabled={isBusy}
                   aria-label="카카오 로그인"
                   title="카카오 로그인"
-                  className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FEE500] text-[#191919] shadow-md shadow-yellow-200/70 transition hover:-translate-y-1 hover:bg-[#f5dc00] hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-200 disabled:cursor-not-allowed disabled:translate-y-0 disabled:opacity-60"
+                  className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FEE500] text-[#191919] shadow-md shadow-yellow-200/70 transition hover:-translate-y-1 hover:bg-[#f5dc00] hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-200 disabled:cursor-default disabled:translate-y-0 disabled:opacity-60"
                 >
                   {checkingSession ||
                   isKakaoRedirecting ? (

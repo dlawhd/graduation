@@ -359,7 +359,7 @@ export default function MobileHeaderMenu({
                 type="button"
                 onClick={onLogout}
                 disabled={loggingOut}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-3.5 text-sm font-black text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-3.5 text-sm font-black text-white transition hover:bg-slate-700 disabled:cursor-default disabled:opacity-60"
               >
                 {/* 로그아웃 아이콘 */}
                 <svg

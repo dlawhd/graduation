@@ -105,7 +105,7 @@ export default function JarInviteModal({
             <button
               type="submit"
               disabled={createInviteLoading}
-              className={`mt-4 w-full rounded-2xl px-4 py-3 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 ${modalPalette.primaryButton}`}
+              className={`mt-4 w-full rounded-2xl px-4 py-3 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-default disabled:opacity-60 ${modalPalette.primaryButton}`}
             >
               {createInviteLoading
                 ? "초대코드 만드는 중..."
@@ -267,7 +267,7 @@ export default function JarInviteModal({
                               handleRevokeInvite(invite.inviteId)
                             }
                             disabled={!invite.isActive || revokeLoadingId === invite.inviteId}
-                            className={`rounded-2xl px-4 py-2 text-sm font-bold transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-50 ${
+                            className={`rounded-2xl px-4 py-2 text-sm font-bold transition hover:scale-[1.01] disabled:cursor-default disabled:opacity-50 ${
                               invite.isActive
                                 ? modalPalette.dangerBtn
                                 : "bg-slate-200 text-slate-500"
@@ -299,7 +299,7 @@ export default function JarInviteModal({
                         )
                       }
                       disabled={invitePage === 1}
-                      className={`rounded-2xl border px-4 py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${modalPalette.outlineButton}`}
+                      className={`rounded-2xl border px-4 py-2 text-sm font-bold transition disabled:cursor-default disabled:opacity-50 ${modalPalette.outlineButton}`}
                     >
                       이전
                     </button>
@@ -337,7 +337,7 @@ export default function JarInviteModal({
                       disabled={
                         invitePage === invitePageCount
                       }
-                      className={`rounded-2xl border px-4 py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${modalPalette.outlineButton}`}
+                      className={`rounded-2xl border px-4 py-2 text-sm font-bold transition disabled:cursor-default disabled:opacity-50 ${modalPalette.outlineButton}`}
                     >
                       다음
                     </button>

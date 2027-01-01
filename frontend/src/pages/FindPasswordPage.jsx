@@ -686,7 +686,7 @@ export default function FindPasswordPage() {
                   }}
                   autoComplete="username"
                   placeholder="Memory Jar 아이디"
-                  className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-semibold text-slate-800 outline-none transition placeholder:text-slate-300 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100/70 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500"
+                  className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-semibold text-slate-800 outline-none transition placeholder:text-slate-300 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100/70 disabled:cursor-default disabled:bg-slate-50 disabled:text-slate-500"
                 />
 
                 <button
@@ -700,7 +700,7 @@ export default function FindPasswordPage() {
                     "shrink-0 rounded-2xl border px-4 py-3 text-sm font-black transition",
                     loginIdStatus === "checking" ||
                     isLoginIdVerified
-                      ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
+                      ? "cursor-default border-slate-200 bg-slate-100 text-slate-400"
                       : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
                   ].join(" ")}
                 >
@@ -761,7 +761,7 @@ export default function FindPasswordPage() {
                       }}
                       autoComplete="email"
                       placeholder="example@email.com"
-                      className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-semibold text-slate-800 outline-none transition placeholder:text-slate-300 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100/70 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500"
+                      className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-semibold text-slate-800 outline-none transition placeholder:text-slate-300 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100/70 disabled:cursor-default disabled:bg-slate-50 disabled:text-slate-500"
                     />
 
                     <button
@@ -777,7 +777,7 @@ export default function FindPasswordPage() {
                         isEmailVerified ||
                         emailSendStatus === "sending" ||
                         resendRemainingSeconds > 0
-                          ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
+                          ? "cursor-default border-slate-200 bg-slate-100 text-slate-400"
                           : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
                       ].join(" ")}
                     >
@@ -861,7 +861,7 @@ export default function FindPasswordPage() {
                         }}
                         autoComplete="one-time-code"
                         placeholder="6자리 인증번호"
-                        className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-semibold tracking-[0.12em] text-slate-800 outline-none transition placeholder:tracking-normal placeholder:text-slate-300 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100/70 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+                        className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-semibold tracking-[0.12em] text-slate-800 outline-none transition placeholder:tracking-normal placeholder:text-slate-300 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100/70 disabled:cursor-default disabled:bg-slate-50 disabled:text-slate-400"
                       />
 
                       <button
@@ -877,7 +877,7 @@ export default function FindPasswordPage() {
                           verificationRemainingSeconds <= 0 ||
                           verificationStatus === "verifying" ||
                           isEmailVerified
-                            ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
+                            ? "cursor-default border-slate-200 bg-slate-100 text-slate-400"
                             : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
                         ].join(" ")}
                       >
@@ -1168,7 +1168,7 @@ export default function FindPasswordPage() {
                     !isPasswordValid ||
                     !isPasswordMatched
                   }
-                  className="min-h-[50px] w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 px-4 py-3 text-sm font-black text-white shadow-md shadow-emerald-200/70 transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 disabled:cursor-not-allowed disabled:translate-y-0 disabled:opacity-50"
+                  className="min-h-[50px] w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 px-4 py-3 text-sm font-black text-white shadow-md shadow-emerald-200/70 transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 disabled:cursor-default disabled:translate-y-0 disabled:opacity-50"
                 >
                   {resetStatus === "submitting"
                     ? "비밀번호 변경 중..."

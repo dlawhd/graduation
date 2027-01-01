@@ -165,7 +165,7 @@ export default function JarMemberModal({
 
                         handleChangeMemberRole(member.userId, nextRole);
                       }}
-                      className={`rounded-full border px-3 py-2 text-xs font-bold outline-none transition disabled:cursor-not-allowed disabled:opacity-60 ${modalPalette.input}`}
+                      className={`rounded-full border px-3 py-2 text-xs font-bold outline-none transition disabled:cursor-default disabled:opacity-60 ${modalPalette.input}`}
                     >
                       <option value="ADMIN">관리자</option>
                       <option value="MEMBER">멤버</option>
@@ -185,7 +185,7 @@ export default function JarMemberModal({
                       onClick={() =>
                         handleKickMember(member.userId, member.name, member.role)
                       }
-                      className={`rounded-full px-3 py-2 text-xs font-bold transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 ${modalPalette.dangerBtn}`}
+                      className={`rounded-full px-3 py-2 text-xs font-bold transition hover:scale-[1.01] disabled:cursor-default disabled:opacity-60 ${modalPalette.dangerBtn}`}
                     >
                       {kickLoadingId === member.userId ? "강퇴 중..." : "강퇴"}
                     </button>

@@ -332,7 +332,7 @@ function SortableAttachmentCard({
               )
             }
             placeholder="예: 이때 바람이 엄청 불어서 다 같이 웃었어."
-            className={`w-full resize-none rounded-2xl border px-3 py-2.5 text-sm font-medium leading-6 outline-none transition disabled:cursor-not-allowed disabled:opacity-60 ${palette.input}`}
+            className={`w-full resize-none rounded-2xl border px-3 py-2.5 text-sm font-medium leading-6 outline-none transition disabled:cursor-default disabled:opacity-60 ${palette.input}`}
           />
 
           <p className="text-[11px] leading-5 text-slate-400">
@@ -356,7 +356,7 @@ function SortableAttachmentCard({
               isDisabled ||
               index === 0
             }
-            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-default disabled:opacity-40"
             aria-label={`${displayName}을 앞으로 이동`}
           >
             ← 앞으로
@@ -376,7 +376,7 @@ function SortableAttachmentCard({
               index ===
                 attachmentCount - 1
             }
-            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-default disabled:opacity-40"
             aria-label={`${displayName}을 뒤로 이동`}
           >
             뒤로 →
@@ -389,7 +389,7 @@ function SortableAttachmentCard({
               onRemoveAttachment(index)
             }
             disabled={isDisabled}
-            className="ml-auto rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-500 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="ml-auto rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-500 transition hover:bg-rose-50 disabled:cursor-default disabled:opacity-40"
           >
             삭제
           </button>
@@ -633,7 +633,7 @@ export default function NoteAttachmentPicker({
                 text-left outline-none transition
                 hover:-translate-y-0.5 hover:shadow-sm
                 focus-visible:ring-2 focus-visible:ring-emerald-200
-                disabled:cursor-not-allowed
+                disabled:cursor-default
                 disabled:opacity-60
                 disabled:hover:translate-y-0
                 disabled:hover:shadow-none

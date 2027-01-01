@@ -14,7 +14,7 @@
   }
 
   :where(button, input[type="button"], input[type="submit"], input[type="reset"]):disabled,
-  :where([aria-disabled="true"]) { cursor: not-allowed; }
+  :where([aria-disabled="true"]) { cursor: default; }
 }
 
 /* 터치 후 hover가 붙어 남는 현상을 피한다. 테두리 두께나 위치를 바꾸지 않아 레이아웃과 드래그 좌표도 유지된다. */

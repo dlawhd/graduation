@@ -96,7 +96,7 @@ export default function ReactionBar({
                 isActive ? palette.primaryButton : palette.outlineButton
               } ${
                 disabled || loading
-                  ? "cursor-not-allowed opacity-60"
+                  ? "cursor-default opacity-60"
                   : "hover:scale-[1.02]"
               }`}
             >

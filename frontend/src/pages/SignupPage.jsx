@@ -677,7 +677,7 @@ export default function SignupPage() {
                   signupStatus !==
                     "submitting"
                     ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-200/60 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-200/70 active:translate-y-0"
-                    : "cursor-not-allowed bg-slate-200 text-slate-600 shadow-none",
+                    : "cursor-default bg-slate-200 text-slate-600 shadow-none",
                 ].join(" ")}
               >
                 {signupStatus ===

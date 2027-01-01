@@ -133,7 +133,7 @@ export default function JarSettingsModal({
             <button
               type="submit"
               disabled={editLoading}
-              className={`rounded-2xl px-4 py-3 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 ${modalPalette.primaryButton}`}
+              className={`rounded-2xl px-4 py-3 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-default disabled:opacity-60 ${modalPalette.primaryButton}`}
             >
               {editLoading ? "수정하는 중..." : "설정 저장하기"}
             </button>

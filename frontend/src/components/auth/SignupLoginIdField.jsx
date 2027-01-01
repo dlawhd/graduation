@@ -46,7 +46,7 @@ export default function SignupLoginIdField({
 
               loginIdCheckStatus ===
               "checking"
-                ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-600"
+                ? "cursor-default border-slate-200 bg-slate-100 text-slate-600"
 
                 : loginIdCheckStatus ===
                     "available"

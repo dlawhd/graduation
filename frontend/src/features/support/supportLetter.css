@@ -17,7 +17,7 @@
 .support-letter-action.is-soft { background:#edf2e5; }
 .support-letter-action:hover:not(:disabled) { border-color:#66865b; background:#edf2e5; }
 .support-letter-action.is-primary:hover:not(:disabled) { background:#064534; border-color:#064534; }
-.support-letter-action:disabled { opacity:.4; cursor:not-allowed; }
+.support-letter-action:disabled { opacity:.4; cursor:default; }
 .support-letter-action:focus-visible, .support-letter-ticket:focus-visible, .support-letter-faq > summary:focus-visible { outline:3px solid #69855c; outline-offset:4px; }
 .support-letter-faq { padding:18px 24px; }
 .support-letter-faq > summary { min-height:44px; padding:10px 0; font-size:16px; font-weight:700; line-height:1.6; cursor:pointer; }
@@ -36,12 +36,12 @@
 .support-letter-select { padding:10px 12px; border:1px solid #c9cec1; border-radius:8px; background:#fffefd; }
 .support-letter-title::placeholder, .support-letter-description::placeholder { color:#7b8279; }
 .support-letter-title:focus-visible, .support-letter-description:focus-visible, .support-letter-select:focus-visible { outline:2px solid #53794f; outline-offset:3px; }
-.support-letter-form input:disabled, .support-letter-form textarea:disabled, .support-letter-form select:disabled { opacity:.65; cursor:not-allowed; }
+.support-letter-form input:disabled, .support-letter-form textarea:disabled, .support-letter-form select:disabled { opacity:.65; cursor:default; }
 .support-letter-count { margin-top:8px; text-align:right; color:#6e756c; font-size:13px; }
 .support-letter-attachments { padding-top:20px; border-top:1px solid #e0e3d9; }
 .support-letter-file-label { display:flex; align-items:center; flex-wrap:wrap; gap:12px 20px; width:fit-content; max-width:100%; color:#283b30; font-size:15px; font-weight:750; cursor:pointer; }
 .support-letter-file-label:focus-within { outline:2px solid #53794f; outline-offset:5px; border-radius:6px; }
-.support-letter-file-label.is-disabled { cursor:not-allowed; opacity:.55; }
+.support-letter-file-label.is-disabled { cursor:default; opacity:.55; }
 .support-letter-file-optional { margin-left:8px; font-size:13px; font-weight:400; color:#6c7569; }
 .support-letter-file-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:8px 16px; border:1px solid #849873; border-radius:8px; color:#315b38; background:#f8faf4; font-size:14px; font-weight:650; }
 .support-letter-file-label:not(.is-disabled):hover .support-letter-file-button { background:#edf2e4; }
@@ -52,7 +52,7 @@
 .support-letter-retention { font-size:12px; line-height:1.8; color:#6a7567; }
 .support-letter-submit { display:block; width:100%; min-height:52px; padding:12px 20px; border-radius:9px; border:1px solid #073f31; color:white; background:linear-gradient(110deg,#073f33,#075943); font-size:16px; font-weight:750; transition:background .15s; }
 .support-letter-submit:hover:not(:disabled) { background:#064534; }
-.support-letter-submit:disabled { opacity:.45; cursor:not-allowed; }
+.support-letter-submit:disabled { opacity:.45; cursor:default; }
 .support-letter-submit:focus-visible, .support-letter-back:focus-visible { outline:3px solid #69855c; outline-offset:4px; }
 .support-letter-notice strong { display:block; font-weight:650; }
 .support-letter-notice p { margin-top:4px; font-size:12px; color:#64725b; line-height:1.8; }

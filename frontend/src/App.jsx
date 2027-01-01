@@ -794,7 +794,7 @@ useEffect(() => {
                                       type="button"
                                       onClick={handleReadAllNotifications}
                                       disabled={unreadCount <= 0 || notificationSaving}
-                                      className="min-h-11 rounded-xl px-3 text-sm font-bold text-emerald-800 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                      className="min-h-11 rounded-xl px-3 text-sm font-bold text-emerald-800 transition hover:bg-emerald-50 disabled:cursor-default disabled:opacity-50"
                                     >
                                       모두 읽음
                                     </button>

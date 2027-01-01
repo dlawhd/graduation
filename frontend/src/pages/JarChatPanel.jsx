@@ -849,7 +849,7 @@ export default function JarChatPanel({ jarId, currentUserId, embedded = false })
             type="button"
             onClick={loadInitialMessages}
             disabled={loading}
-            className="min-h-11 rounded-xl px-3 text-sm font-bold text-emerald-800 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-11 rounded-xl px-3 text-sm font-bold text-emerald-800 transition hover:bg-emerald-50 disabled:cursor-default disabled:opacity-60"
           >
             새로고침
           </button>
@@ -877,7 +877,7 @@ export default function JarChatPanel({ jarId, currentUserId, embedded = false })
               type="button"
               onClick={handleLoadMore}
               disabled={loadingMore}
-              className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-black text-slate-500 shadow-sm transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-black text-slate-500 shadow-sm transition hover:bg-slate-100 disabled:cursor-default disabled:opacity-60"
             >
               {loadingMore ? "불러오는 중..." : "이전 채팅 더 보기"}
             </button>
@@ -1006,7 +1006,7 @@ export default function JarChatPanel({ jarId, currentUserId, embedded = false })
                   type="button"
                   onClick={handleLoadNewer}
                   disabled={loadingNewer}
-                  className="rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-black text-emerald-600 shadow-sm transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-black text-emerald-600 shadow-sm transition hover:bg-emerald-50 disabled:cursor-default disabled:opacity-60"
                 >
                   {loadingNewer ? "불러오는 중..." : "이후 채팅 더 보기"}
                 </button>
@@ -1046,13 +1046,13 @@ export default function JarChatPanel({ jarId, currentUserId, embedded = false })
 
           // 기존 채팅 입력창 디자인을 유지하면서
           // textarea 크기를 사용자가 임의로 잡아당기지 못하게 한다.
-          className="min-w-0 flex-1 resize-none rounded-2xl border border-slate-200 bg-white px-3 py-3 text-base text-slate-700 outline-none transition placeholder:text-slate-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-w-0 flex-1 resize-none rounded-2xl border border-slate-200 bg-white px-3 py-3 text-base text-slate-700 outline-none transition placeholder:text-slate-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:cursor-default disabled:opacity-60"
         />
 
         <button
           type="submit"
           disabled={!canSend}
-          className="min-h-11 shrink-0 rounded-2xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-900 disabled:cursor-not-allowed disabled:bg-slate-300"
+          className="min-h-11 shrink-0 rounded-2xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-900 disabled:cursor-default disabled:bg-slate-300"
         >
           {sending ? "전송 중" : "전송"}
         </button>

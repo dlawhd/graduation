@@ -545,7 +545,7 @@ function DefaultJarCreatePage({ initialTemplate }) {
                   whileTap={{
                     scale: loading ? 1 : 0.97,
                   }}
-                  className="rounded-2xl bg-gradient-to-r from-pink-500 to-orange-400 px-7 py-3.5 text-sm font-black text-white shadow-[0_10px_22px_rgba(244,114,89,0.30)] transition disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-2xl bg-gradient-to-r from-pink-500 to-orange-400 px-7 py-3.5 text-sm font-black text-white shadow-[0_10px_22px_rgba(244,114,89,0.30)] transition disabled:cursor-default disabled:opacity-50"
                 >
                   {loading
                     ? "만드는 중..."

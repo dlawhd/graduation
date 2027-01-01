@@ -114,7 +114,7 @@ function CommentItem({
                 type="button"
                 onClick={() => onDelete(comment.commentId)}
                 disabled={deletingCommentId === comment.commentId}
-                className={`rounded-full px-3 py-1 text-[11px] font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${palette.dangerBtn}`}
+                className={`rounded-full px-3 py-1 text-[11px] font-bold transition disabled:cursor-default disabled:opacity-60 ${palette.dangerBtn}`}
               >
                 {deletingCommentId === comment.commentId
                   ? "삭제 중..."
@@ -154,7 +154,7 @@ function CommentItem({
                 type="button"
                 onClick={() => onUpdate(comment.commentId)}
                 disabled={submitting}
-                className={`rounded-2xl px-4 py-2 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 ${palette.primaryButton}`}
+                className={`rounded-2xl px-4 py-2 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-default disabled:opacity-60 ${palette.primaryButton}`}
               >
                 {submitting ? "저장 중..." : "수정 저장"}
               </button>
@@ -211,7 +211,7 @@ function CommentItem({
                 type="button"
                 onClick={() => onCreateReply(comment.commentId)}
                 disabled={submitting}
-                className={`rounded-2xl px-4 py-2 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 ${palette.primaryButton}`}
+                className={`rounded-2xl px-4 py-2 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-default disabled:opacity-60 ${palette.primaryButton}`}
               >
                 {submitting ? "등록 중..." : "답글 등록"}
               </button>
@@ -328,7 +328,7 @@ export default function CommentSection({
             type="button"
             onClick={onCreate}
             disabled={submitting}
-            className={`rounded-2xl px-4 py-2 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 ${palette.primaryButton}`}
+            className={`rounded-2xl px-4 py-2 text-sm font-bold shadow-md transition hover:scale-[1.01] disabled:cursor-default disabled:opacity-60 ${palette.primaryButton}`}
           >
             {submitting ? "등록 중..." : "댓글 등록"}
           </button>

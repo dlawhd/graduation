@@ -20,7 +20,7 @@ const BODY_TEMPLATES = [["ROUND", "둥근 틀"], ["JAR", "병 모양 틀"], ["SQ
 const ALL_SHAPES = [...SHAPES, ...CHARACTER_SHAPES];
 const TOOLS = [["pen", "펜"], ["eraser", "지우개"], ["shapes", "도형"], ["fill", "채우기"], ["eyedropper", "스포이드"], ["text", "텍스트"], ["select", "선택"]];
 const COLORS = ["#1e293b", "#64748b", "#ffffff", "#ef4444", "#fb7185", "#f97316", "#fbbf24", "#a3e635", "#22c55e", "#14b8a6", "#38bdf8", "#3b82f6", "#8b5cf6", "#d946ef", "#f9a8d4", "#92400e"];
-const controlClass = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-emerald-50 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40";
+const controlClass = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-emerald-50 focus-visible:outline-emerald-600 disabled:cursor-default disabled:opacity-40";
 
 /**
  * 사용자가 Jar 원본을 직접 그리는 480×480 Canvas다.
@@ -449,7 +449,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
       <div className="studio-canvas-paper max-h-[650px] overflow-auto bg-[#edeaf3] p-3 sm:p-5">
         <div className="relative mx-auto shadow-md" style={{ width: (zoom * 100) + "%", maxWidth: zoom === 1 ? 560 : undefined, aspectRatio: "1" }}>
           <canvas ref={canvasRef} width={480} height={480} tabIndex={0} onPointerDown={startDrawing} onPointerMove={draw} onPointerUp={(event) => stopDrawing(event)} onPointerCancel={(event) => stopDrawing(event, true)} onLostPointerCapture={(event) => stopDrawing(event, true)}
-            className="block h-full w-full touch-none bg-white focus-visible:outline-2 focus-visible:outline-emerald-400" style={{ cursor: disabled ? "not-allowed" : tool === "select" ? "move" : "crosshair" }} aria-label={isBody ? "저금통 틀 캔버스" : "저금통 디자인 캔버스"} aria-describedby={helpId} />
+            className="block h-full w-full touch-none bg-white focus-visible:outline-2 focus-visible:outline-emerald-400" style={{ cursor: disabled ? "default" : tool === "select" ? "move" : "crosshair" }} aria-label={isBody ? "저금통 틀 캔버스" : "저금통 디자인 캔버스"} aria-describedby={helpId} />
           {grid && <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: "linear-gradient(#7c3aed18 1px,transparent 1px),linear-gradient(90deg,#7c3aed18 1px,transparent 1px)", backgroundSize: "5% 5%" }} />}
           {selection && <div aria-hidden="true" className="pointer-events-none absolute border-2 border-dashed border-emerald-600 bg-emerald-200/10" style={{ left: (selection.x / 4.8) + "%", top: (selection.y / 4.8) + "%", width: (selection.w / 4.8) + "%", height: (selection.h / 4.8) + "%" }} />}
         </div>
@@ -457,7 +457,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
       {!bodyToolboxHelp && <div className="studio-canvas-footer flex flex-wrap items-center justify-between gap-3 p-4 [&>button]:ml-auto">
         {isBody && errorMessage}
         {!studioLayout && toolHelp}
-        <button type="button" onClick={() => isBody ? onConfirm() : exportDrawing()} disabled={locked || !hasDrawing || (isBody && !customJarBody(bodyValue))} className="rounded-xl bg-emerald-600 px-5 py-3 text-sm font-black text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40">{isBody ? "이 틀 사용하기 →" : exporting ? "그림 변환 중..." : "미리보기 갱신 →"}</button>
+        <button type="button" onClick={() => isBody ? onConfirm() : exportDrawing()} disabled={locked || !hasDrawing || (isBody && !customJarBody(bodyValue))} className="rounded-xl bg-emerald-600 px-5 py-3 text-sm font-black text-white transition hover:bg-emerald-700 disabled:cursor-default disabled:opacity-40">{isBody ? "이 틀 사용하기 →" : exporting ? "그림 변환 중..." : "미리보기 갱신 →"}</button>
       </div>}
       {!isBody && errorMessage}
     </section>

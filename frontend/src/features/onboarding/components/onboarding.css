@@ -39,7 +39,7 @@
 .guide-secondary:hover, .guide-text-button:hover { background: #efe6ce; }
 .guide-text-button { color: #4b6256; text-decoration: underline; text-underline-offset: 3px; }
 .guide-actions .guide-text-button { margin-right: auto; padding-inline: 2px; }
-.guide-paper button:disabled { opacity: .55; cursor: not-allowed; }
+.guide-paper button:disabled { opacity: .55; cursor: default; }
 .guide-paper button:focus-visible { outline: 2px solid #246650; outline-offset: 3px; }
 @media (max-width: 699px) {
   .guide-spotlight-card { border-radius: 22px 22px 0 0; }

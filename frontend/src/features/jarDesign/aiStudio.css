@@ -13,7 +13,7 @@
 }
 .ai-workbench > * { min-width:0; }
 .ai-workbench button, .ai-heading button { cursor:pointer; }
-.ai-workbench button:disabled, .ai-heading button:disabled { opacity:.55; cursor:not-allowed; }
+.ai-workbench button:disabled, .ai-heading button:disabled { opacity:.55; cursor:default; }
 .ai-workbench button:focus-visible { outline:3px solid #d79154; outline-offset:-3px; }
 .ai-picker { grid-area:picker; min-width:0; padding:12px; background:#fbf7ef; border:1px solid #e8ddca; border-radius:20px; }
 .ai-picker h3 { padding-left:4px; }

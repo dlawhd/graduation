@@ -286,7 +286,7 @@ export default function JarDesignFinalizePanel({
           {blockedReason && <p role="status" className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">{blockedReason}</p>}
           {error && <p role="alert" className="mt-5 rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{error}</p>}
           <button type="submit" disabled={submitLocked}
-            className="mt-6 min-h-12 w-full rounded-xl bg-emerald-800 px-4 py-3 text-sm font-black text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50">
+            className="mt-6 min-h-12 w-full rounded-xl bg-emerald-800 px-4 py-3 text-sm font-black text-white shadow-sm disabled:cursor-default disabled:opacity-50">
             {finalizing ? "저금통을 확정하는 중..." : "이 디자인으로 저금통 만들기"}
           </button>
         </form>

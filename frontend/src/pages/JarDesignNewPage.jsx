@@ -452,7 +452,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
                   {sourceMode === "UPLOAD" && sourceImage?.name && <span className="block break-all">{sourceImage.name}</span>}
                 </p>}
                 <button type="button" disabled={!canContinue || readingSource || saving} onClick={() => directDrawing ? showReview(true) : void handleCreateDraft()}
-                  className="mt-4 min-h-12 w-full rounded-xl bg-emerald-800 px-4 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50">{saving ? "그림을 준비하고 있어요…" : directDrawing ? "그림 완성하기" : "이 그림으로 다음 단계 →"}</button>
+                  className="mt-4 min-h-12 w-full rounded-xl bg-emerald-800 px-4 py-3 text-sm font-black text-white disabled:cursor-default disabled:opacity-50">{saving ? "그림을 준비하고 있어요…" : directDrawing ? "그림 완성하기" : "이 그림으로 다음 단계 →"}</button>
                 <p className="mt-3 text-xs leading-5 text-slate-500">{directDrawing ? "다음 화면에서 AI로 꾸밀 부분을 고르거나 지금 모습 그대로 사용할 수 있어요." : body ? "다음 화면에서 사진이 빈틈없이 들어가도록 위치와 확대 비율을 조절할 수 있어요. 모양을 바꾸거나 이미지만 사용하는 방식으로 돌아갈 수도 있어요." : "다음 화면에서 원본이나 AI 그림을 고른 뒤 이미지를 자르거나 배경을 지울 수 있어요."}</p>
               </aside>
             </div>

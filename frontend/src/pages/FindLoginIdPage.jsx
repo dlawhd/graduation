@@ -848,7 +848,7 @@ export default function FindLoginIdPage() {
 
                   placeholder="example@email.com"
 
-                  className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-semibold text-slate-800 outline-none transition placeholder:text-slate-300 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100/70 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500"
+                  className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-semibold text-slate-800 outline-none transition placeholder:text-slate-300 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100/70 disabled:cursor-default disabled:bg-slate-50 disabled:text-slate-500"
                 />
 
 
@@ -876,7 +876,7 @@ export default function FindLoginIdPage() {
                     resendRemainingSeconds >
                       0
 
-                      ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
+                      ? "cursor-default border-slate-200 bg-slate-100 text-slate-400"
 
                       : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
 
@@ -1025,7 +1025,7 @@ export default function FindLoginIdPage() {
 
                   placeholder="6자리 인증번호"
 
-                  className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-semibold tracking-[0.12em] text-slate-800 outline-none transition placeholder:tracking-normal placeholder:text-slate-300 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100/70 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+                  className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-semibold tracking-[0.12em] text-slate-800 outline-none transition placeholder:tracking-normal placeholder:text-slate-300 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100/70 disabled:cursor-default disabled:bg-slate-50 disabled:text-slate-400"
                 />
 
 
@@ -1057,7 +1057,7 @@ export default function FindLoginIdPage() {
                       "verifying" ||
                     isEmailVerified
 
-                      ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
+                      ? "cursor-default border-slate-200 bg-slate-100 text-slate-400"
 
                       : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
 
@@ -1264,7 +1264,7 @@ export default function FindLoginIdPage() {
                             )
                           }
 
-                          className="flex min-h-[48px] w-full items-center justify-center gap-3 rounded-2xl bg-[#03C75A] px-4 py-3 text-sm font-black text-white shadow-sm transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:translate-y-0 disabled:opacity-60"
+                          className="flex min-h-[48px] w-full items-center justify-center gap-3 rounded-2xl bg-[#03C75A] px-4 py-3 text-sm font-black text-white shadow-sm transition hover:-translate-y-0.5 disabled:cursor-default disabled:translate-y-0 disabled:opacity-60"
                         >
 
                           <span className="text-base font-black">
@@ -1302,7 +1302,7 @@ export default function FindLoginIdPage() {
                             )
                           }
 
-                          className="flex min-h-[48px] w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-50 disabled:cursor-not-allowed disabled:translate-y-0 disabled:opacity-60"
+                          className="flex min-h-[48px] w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-50 disabled:cursor-default disabled:translate-y-0 disabled:opacity-60"
                         >
 
                           <span className="text-base font-black text-blue-500">
@@ -1340,7 +1340,7 @@ export default function FindLoginIdPage() {
                             )
                           }
 
-                          className="flex min-h-[48px] w-full items-center justify-center gap-3 rounded-2xl bg-[#FEE500] px-4 py-3 text-sm font-black text-[#191919] shadow-sm transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:translate-y-0 disabled:opacity-60"
+                          className="flex min-h-[48px] w-full items-center justify-center gap-3 rounded-2xl bg-[#FEE500] px-4 py-3 text-sm font-black text-[#191919] shadow-sm transition hover:-translate-y-0.5 disabled:cursor-default disabled:translate-y-0 disabled:opacity-60"
                         >
 
                           <span aria-hidden="true">
