@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="654" viewBox="0 0 840 654" role="img" aria-labelledby="title desc" font-family="Pretendard, Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif">
+<title id="title">저금통과 쪽지의 핵심 관계</title><desc id="desc">사용자와 저금통은 참여 이력으로 연결됩니다. 쪽지는 저금통과 작성자를 참조하고 첨부, 댓글, 리액션은 쪽지를 참조합니다.</desc>
+<defs><marker id="arr" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#347363"/></marker></defs>
+<rect x="1" y="1" width="838" height="652" rx="20" fill="#F8FBFA" stroke="#CCDCD9"/>
+<rect x="25" y="23" width="54" height="40" rx="10" fill="#00664E" stroke="#00664E"/>
+<text x="52" y="51" font-size="21" font-weight="700" text-anchor="middle" fill="white">04</text>
+<text x="95" y="52" font-size="28" font-weight="750" text-anchor="start" fill="#102F36">저금통과 쪽지의 핵심 관계</text>
+<rect x="24" y="92" width="196" height="98" rx="14" fill="white" stroke="#CCDCD9"/>
+<rect x="25" y="93" width="194" height="46" rx="12" fill="#E8F1FB" stroke="#E8F1FB"/>
+<text x="122.0" y="124" font-size="22" font-weight="700" text-anchor="middle" fill="#214F84">users</text>
+<text x="40" y="168" font-size="19" font-weight="500" text-anchor="start" fill="#102F36">PK   id</text>
+<rect x="296" y="92" width="248" height="132" rx="14" fill="white" stroke="#CCDCD9"/>
+<rect x="297" y="93" width="246" height="46" rx="12" fill="#DFF5EC" stroke="#DFF5EC"/>
+<text x="420.0" y="124" font-size="22" font-weight="700" text-anchor="middle" fill="#00664E">jar_members</text>
+<text x="312" y="168" font-size="19" font-weight="500" text-anchor="start" fill="#102F36">FK   user_id</text>
+<text x="312" y="202" font-size="19" font-weight="500" text-anchor="start" fill="#102F36">FK   jar_id</text>
+<rect x="620" y="92" width="196" height="132" rx="14" fill="white" stroke="#CCDCD9"/>
+<rect x="621" y="93" width="194" height="46" rx="12" fill="#E8F1FB" stroke="#E8F1FB"/>
+<text x="718.0" y="124" font-size="22" font-weight="700" text-anchor="middle" fill="#214F84">jars</text>
+<text x="636" y="168" font-size="19" font-weight="500" text-anchor="start" fill="#102F36">PK   jar_id</text>
+<text x="636" y="202" font-size="19" font-weight="500" text-anchor="start" fill="#102F36">FK   owner_id</text>
+<path d="M220 148 H294" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M620 148 H546" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="258" y="134" font-size="18" font-weight="600" text-anchor="middle" fill="#102F36">참여</text>
+<text x="582" y="134" font-size="18" font-weight="600" text-anchor="middle" fill="#102F36">소속</text>
+<rect x="279" y="248" width="282" height="166" rx="14" fill="white" stroke="#CCDCD9"/>
+<rect x="280" y="249" width="280" height="46" rx="12" fill="#DFF5EC" stroke="#DFF5EC"/>
+<text x="420.0" y="280" font-size="22" font-weight="700" text-anchor="middle" fill="#00664E">notes</text>
+<text x="295" y="324" font-size="19" font-weight="500" text-anchor="start" fill="#102F36">PK   note_id</text>
+<text x="295" y="358" font-size="19" font-weight="500" text-anchor="start" fill="#102F36">FK   author_id</text>
+<text x="295" y="392" font-size="19" font-weight="500" text-anchor="start" fill="#102F36">FK   jar_id</text>
+<path d="M122 190 V317 H277" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M718 224 V317 H563" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="196" y="303" font-size="19" font-weight="600" text-anchor="middle" fill="#102F36">작성</text>
+<text x="642" y="303" font-size="19" font-weight="600" text-anchor="middle" fill="#102F36">보관</text>
+<path d="M420 414 V466" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M420 441 H150 V466" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M420 441 H690 V466" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="24" y="468" width="252" height="132" rx="14" fill="white" stroke="#CCDCD9"/>
+<rect x="25" y="469" width="250" height="46" rx="12" fill="#FFF1D8" stroke="#FFF1D8"/>
+<text x="150.0" y="500" font-size="22" font-weight="700" text-anchor="middle" fill="#83500F">note_attachments</text>
+<text x="40" y="544" font-size="19" font-weight="500" text-anchor="start" fill="#102F36">FK   note_id</text>
+<text x="40" y="578" font-size="19" font-weight="500" text-anchor="start" fill="#102F36">파일 키   s3_key</text>
+<rect x="294" y="468" width="252" height="132" rx="14" fill="white" stroke="#CCDCD9"/>
+<rect x="295" y="469" width="250" height="46" rx="12" fill="#FFF1D8" stroke="#FFF1D8"/>
+<text x="420.0" y="500" font-size="22" font-weight="700" text-anchor="middle" fill="#83500F">note_comments</text>
+<text x="310" y="544" font-size="19" font-weight="500" text-anchor="start" fill="#102F36">FK   note_id</text>
+<text x="310" y="578" font-size="19" font-weight="500" text-anchor="start" fill="#102F36">FK   user_id</text>
+<rect x="564" y="468" width="252" height="132" rx="14" fill="white" stroke="#CCDCD9"/>
+<rect x="565" y="469" width="250" height="46" rx="12" fill="#FFF1D8" stroke="#FFF1D8"/>
+<text x="690.0" y="500" font-size="22" font-weight="700" text-anchor="middle" fill="#83500F">note_reactions</text>
+<text x="580" y="544" font-size="19" font-weight="500" text-anchor="start" fill="#102F36">FK   note_id</text>
+<text x="580" y="578" font-size="19" font-weight="500" text-anchor="start" fill="#102F36">FK   user_id</text>
+<text x="420" y="633" font-size="19" font-weight="500" text-anchor="middle" fill="#35545A">화살표는 1:N 관계를 나타냅니다. PK는 기본 키, FK는 외래 키입니다.</text>
+</svg>

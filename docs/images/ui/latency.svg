@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="142" viewBox="0 0 390 142" role="img" font-family="Pretendard, -apple-system, BlinkMacSystemFont, Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif">
+<title>읽기 API 응답 시간 p95</title>
+<rect x="2" y="4" width="386" height="134" rx="16" fill="#103D38"/>
+<text x="195" y="36" text-anchor="middle" font-size="19" fill="#CBF7E4" font-weight="600">읽기 API 응답 시간 p95</text>
+<text x="195" y="86" text-anchor="middle" font-size="38" fill="#FFFFFF" font-weight="750">85.01 ms</text>
+<text x="195" y="120" text-anchor="middle" font-size="17" fill="#C4E4DB" font-weight="500">운영 GET 시험  /  최대 300 VU</text>
+</svg>

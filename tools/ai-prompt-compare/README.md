@@ -1,5 +1,7 @@
 # Draft #44 — 귀여운 2D / 손그림 비교 도구
 
+[![프로젝트 홈](../../docs/images/ui/home.svg)](../../README.md) [![기술 문서](../../docs/images/ui/docs.svg)](../../docs/README.md)
+
 이 폴더에는 인증정보나 사용자 사진이 없습니다. 기괴/픽셀/3D/수채화는 호출하지 않습니다.
 DB는 읽기 전용 트랜잭션의 SELECT만, S3는 원본 GET만 수행합니다.
 API 컨테이너를 재시작하거나 Spring, Flyway, 스케줄러를 추가 실행하지 않습니다.

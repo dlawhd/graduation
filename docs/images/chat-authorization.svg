@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="568" viewBox="0 0 840 568" role="img" aria-labelledby="title desc" font-family="Pretendard, Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif">
+<title id="title">채팅을 구독한 뒤 권한이 바뀐다면</title><desc id="desc">저금통 채팅 메시지를 전달할 때마다 로그인과 해당 저금통 참여 상태를 확인합니다.</desc>
+<defs><marker id="arr" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#347363"/></marker></defs>
+<rect x="1" y="1" width="838" height="566" rx="20" fill="#F8FBFA" stroke="#CCDCD9"/>
+<rect x="25" y="23" width="54" height="40" rx="10" fill="#00664E" stroke="#00664E"/>
+<text x="52" y="51" font-size="21" font-weight="700" text-anchor="middle" fill="white">03</text>
+<text x="95" y="52" font-size="28" font-weight="750" text-anchor="start" fill="#102F36">채팅을 구독한 뒤 권한이 바뀐다면</text>
+<rect x="24" y="91" width="212" height="91" rx="14" fill="#DFF5EC" stroke="#CCDCD9"/>
+<text x="130.0" y="127" font-size="24" font-weight="700" text-anchor="middle" fill="#00664E">구독 요청</text>
+<text x="130.0" y="159" font-size="19" font-weight="500" text-anchor="middle" fill="#35545A">STOMP 구독</text>
+<rect x="302" y="91" width="236" height="91" rx="14" fill="white" stroke="#CCDCD9"/>
+<text x="420.0" y="127" font-size="24" font-weight="700" text-anchor="middle" fill="#102F36">구독 권한 확인</text>
+<text x="420.0" y="159" font-size="19" font-weight="500" text-anchor="middle" fill="#35545A">인증과 참여 여부</text>
+<rect x="604" y="91" width="212" height="91" rx="14" fill="#E8F1FB" stroke="#CCDCD9"/>
+<text x="710.0" y="127" font-size="24" font-weight="700" text-anchor="middle" fill="#214F84">Simple Broker</text>
+<text x="710.0" y="159" font-size="19" font-weight="500" text-anchor="middle" fill="#35545A">구독자별 메시지</text>
+<path d="M236 136 H300" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M538 136 H602" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M710 182 V207 H420 V226" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="125" y="228" width="590" height="59" rx="14" fill="#102F36" stroke="#102F36"/>
+<text x="420" y="266" font-size="24" font-weight="700" text-anchor="middle" fill="white">메시지 전달 직전 세션과 멤버십 재검사</text>
+<path d="M420 287 V342" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M420 314 H150 V342" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M420 314 H690 V342" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="24" y="344" width="252" height="143" rx="14" fill="#DFF5EC" stroke="#CCDCD9"/>
+<text x="150" y="380" font-size="20" font-weight="700" text-anchor="middle" fill="#00664E">로그인과 권한 유효</text>
+<text x="150" y="423" font-size="23" font-weight="700" text-anchor="middle" fill="#102F36">메시지 전달</text>
+<text x="150" y="458" font-size="20" font-weight="500" text-anchor="middle" fill="#35545A">다른 구독도 유지</text>
+<rect x="294" y="344" width="252" height="143" rx="14" fill="#FFF1D8" stroke="#CCDCD9"/>
+<text x="420" y="380" font-size="20" font-weight="700" text-anchor="middle" fill="#83500F">해당 방 탈퇴</text>
+<text x="420" y="423" font-size="23" font-weight="700" text-anchor="middle" fill="#102F36">그 방의 전달 차단</text>
+<text x="420" y="458" font-size="20" font-weight="500" text-anchor="middle" fill="#35545A">개인 알림은 유지</text>
+<rect x="564" y="344" width="252" height="143" rx="14" fill="#FCEBE8" stroke="#CCDCD9"/>
+<text x="690" y="380" font-size="20" font-weight="700" text-anchor="middle" fill="#8C3228">로그인 무효</text>
+<text x="690" y="423" font-size="23" font-weight="700" text-anchor="middle" fill="#102F36">메시지 전달 차단</text>
+<text x="690" y="458" font-size="20" font-weight="500" text-anchor="middle" fill="#35545A">연결 종료 시도</text>
+<text x="420" y="536" font-size="20" font-weight="600" text-anchor="middle" fill="#102F36">한 연결로 여러 저금통의 채팅과 개인 알림을 함께 받을 수 있습니다.</text>
+</svg>

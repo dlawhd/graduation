@@ -1,5 +1,7 @@
 # Memory Jar 저장소 이전 기록
 
+[![프로젝트 홈](../images/ui/home.svg)](../../README.md) [![기술 문서](../images/ui/docs.svg)](../README.md)
+
 2027-01-01에 GitHub 저장소 이름을 `dlawhd/graduation`에서 [dlawhd/memory_jar](https://github.com/dlawhd/memory_jar)로 변경했다.
 저장소 ID는 1147801728이다. 로컬 디렉터리, Vercel 프로젝트명, 카페24 DNS, 인증 콜백, DB 구조는 유지했다.
 

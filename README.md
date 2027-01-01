@@ -1,104 +1,191 @@
 <div align="center">
 
-<img src="frontend/public/memory-jar-favicon.svg" width="64" height="64" alt="Memory Jar 로고" />
-
 # Memory Jar
 
-**소중한 사람들과 추억을 모으고 약속한 날 함께 열어보는 비공개 추억 공유 서비스**
+[![Memory Jar 실제 첫 화면. 추억 저금통 소개와 로그인](docs/images/login.png)](https://esjh.shop)
 
-**개인 프로젝트 | 2026년 2월 ~ 개발 중**
-
-<a href="https://www.esjh.shop">
-  <img src="docs/images/memory-jar-service-link.svg" width="220" height="48" alt="Memory Jar 서비스 이용하기" />
-</a>
+[![서비스 열기](docs/images/ui/open.svg)](https://esjh.shop) [![서비스 시연](docs/images/ui/demo.svg)](#서비스-미리보기) [![시스템 설계](docs/images/ui/system.svg)](#시스템-구성) [![성능 검증](docs/images/ui/perf.svg)](#성능-검증) [![기술 문서](docs/images/ui/docs.svg)](docs/README.md) [![로컬 실행](docs/images/ui/run.svg)](#로컬-실행)
 
 </div>
 
-## 프로젝트 탄생 배경
+**약속한 날, 서로의 쪽지를 열어 보는 비공개 추억 저금통**입니다. 친구나 가족을 초대해 사진과 영상, 글을 남기고 저금통이 열리면 댓글과 리액션으로 그날의 기억을 나눕니다.
 
-소중한 사람과 함께 1년 동안 기억하고 싶은 순간들을 종이에 적어 하나의 저금통에 모으는 활동에서 시작한 프로젝트입니다. 서로 떨어져 지내게 되면서 이전처럼 같은 저금통에 추억을 모으기 어려워졌고
-
-> **“멀리 떨어져 있어도 함께 추억을 모을 수 있다면 어떨까?”**
-
-라는 생각에서 Memory Jar를 만들게 되었습니다.
-
-실제 저금통을 온라인으로 옮겨 **장소에 관계없이 함께 추억을 기록하고 정해진 날에 모아둔 기억을 함께 열어볼 수 있는 서비스**를 목표로 하며 가족, 친구, 동아리 등 소중한 관계를 맺고 있는 사람들도 함께 사용할 수 있도록 확장했습니다.
-
-## 프로젝트 시나리오(사용 순서)
-
-**우리만의 저금통을 만들고 → 함께 추억을 채우고 → 약속한 날 다시 열어봅니다.**
-
-| 순서 | 사용자 경험 |
-| --- | --- |
-| **01 로그인** | 회원가입 또는 소셜 로그인으로 시작합니다. |
-| **02 만들기** | 기본 테마를 고르거나 직접 꾸민 뒤 이름과 함께 열어볼 날짜를 정합니다. |
-| **03 초대하기** | 링크를 공유합니다. 초대받은 사람은 로그인 후 같은 저금통에 참여합니다. |
-| **04 추억 모으기** | 기억하고 싶은 순간을 쪽지와 사진, 영상으로 남기고 채팅으로 이야기를 나눕니다. |
-| **05 함께 열기** | 오픈 시간이 되면 저금통이 열리고 차곡차곡 모아둔 추억을 꺼내 읽습니다. |
-| **06 다시 보기** | 댓글과 리액션으로 마음을 나누고 ‘오늘의 추억 한 장’으로 지난 순간을 다시 만납니다. |
-
-## 주요 설계와 문제 해결
-
-여러 사람이 동시에 사용하거나 권한과 데이터가 바뀌는 상황에서도 기존 규칙을 지키도록 개선했습니다.
-각 항목은 핵심 결과를 먼저 보여주고, **문제 → 설계 → 검증** 과정은 펼쳐서 확인할 수 있습니다.
-
-### 1. 동시 요청 충돌을 막는 공통 행 잠금
-
-첫 리액션의 중복 저장 충돌과 정원 변경 중 초대 참여로 발생할 수 있는 인원 초과를 방지했습니다.
+> **개인 프로젝트**　2026년 2월 시작 / 운영 중<br>
+> Java 17 / Spring Boot 3.5 / React 19
 
 <details>
-<summary>문제 상황과 해결 과정 보기</summary>
+<summary>담당한 일과 AI 활용 범위</summary>
 
-**문제 — 서로 다른 요청이 같은 상태를 보고 판단**
+기획부터 데이터 모델과 API 설계, 화면 구현, 배포와 운영까지 혼자 맡았습니다. 개발 전 과정에서 AI 코딩 도구를 활용했습니다. 쪽지 공개 범위와 저금통 개봉 규칙을 정하고, 실제 화면과 테스트 결과를 확인하며 개선했습니다.
 
-- 첫 리액션은 아직 행이 없어 리액션 자체를 잠글 수 없습니다.
-- 정원 변경과 초대 참여가 따로 검사하면 허용 인원을 넘길 수 있습니다.
+</details>
 
-**설계 — 함께 변경하는 데이터의 잠금 기준 통일**
+## 주요 기술 성과
 
-리액션은 해당 쪽지인 `Note`, 정원 변경과 참여는 같은 저금통인 `Jar`를 먼저 잠급니다. 같은 대상의 변경을 한 요청씩 처리하고 `READ_COMMITTED`로 잠금 대기 후 최신 상태를 읽습니다.
+<div align="center">
 
-같은 이모지를 다시 누르면 취소되는 기존 동작은 유지했습니다.
+[![로컬 500 VU 혼합 조회에서 엔티티 로딩 84.5% 감소](docs/images/ui/results.svg)](docs/LOCAL_READ_FIXES_2026-10-31.md) [![운영 읽기 API 최대 300 VU 시험에서 p95 85.01ms](docs/images/ui/latency.svg)](#성능-검증)
 
-**검증 — 실제 MariaDB에서 동시 요청 확인**
+[조회 실험](docs/LOCAL_READ_FIXES_2026-10-31.md)　[부하 조건](#성능-검증)　[설계와 대안](docs/portfolio/decisions.md)
 
-처음 같은 리액션을 동시에 누르는 상황과 정원을 줄이는 요청이 초대 참여와 동시에 실행되는 상황을 검증했습니다. 정원 변경과 참여 테스트는 **6회 반복**했습니다.
+</div>
+
+| 해결한 문제 | 결과와 근거 |
+| --- | --- |
+| 정원 축소와 초대 참여의 동시 처리 | [같은 저금통 행을 잠근 뒤 최신 인원 확인](src/test/java/shop/esjh/memoryjar/service/WriteSafetyIntegrationTest.java) |
+| 탈퇴 후에도 남는 채팅 구독 | [발송 직전 수신 권한 재검사와 개인 알림 유지](src/test/java/shop/esjh/memoryjar/config/WebSocketDeliveryAuthorizationInterceptorTest.java) |
+| AI 변환 실패 후 남은 S3 파일 | [파일 키를 먼저 기록하고 삭제 실패 시 재시도](docs/WRITE_SAFETY_V48.md) |
+
+### 종이 쪽지에서 시작한 저금통
+
+소중한 사람과 1년 동안 기억하고 싶은 순간을 종이에 적어 같은 저금통에 넣었습니다. 멀리 떨어져 지내게 되면서 쪽지를 함께 모으기가 어려워졌습니다.
+
+> **멀리 떨어져 있어도 함께 추억을 모을 수 있다면 어떨까?**
+
+상대가 어떤 순간을 적었을지 기다리는 즐거움을 지키고 싶었습니다. 그래서 개봉 전에는 자신이 쓴 쪽지만 읽을 수 있도록 했습니다. 개봉 시각을 기준으로 누가 어떤 기록을 볼 수 있는지가 달라지는 점이 서비스 설계의 출발점이었습니다.
+
+## 서비스 미리보기
+
+| ① 저금통 고르기 | ② 함께 열어 보기 |
+| :--- | :--- |
+| [![동물 저금통을 고르면 선택한 캐릭터의 미리보기가 바뀝니다](docs/images/catalog.webp)](docs/images/catalog.webp) | [![저금통과 함께 계절을 지나 추억의 역에 도착하는 기차](docs/images/journey.webp)](docs/images/journey.webp) |
+| 동물이나 클래식 모양을 고르거나 그림과 사진으로 직접 만듭니다. 개봉 시각을 정하고 초대 링크를 공유합니다. | 직접 만든 저금통이 기차 창가에 놓입니다. 창밖 풍경은 생성일부터 개봉일까지의 계절을 따라 변합니다. |
+
+### ③ 휴대폰에서 쪽지 읽기
+
+개봉 전에는 내가 넣은 쪽지만 검색할 수 있습니다. 쪽지를 열고 이전이나 다음 쪽지로 이동한 뒤, 상세 화면을 닫으면 검색어와 목록 위치가 그대로 유지됩니다.
+
+<p align="center">
+<img src="docs/images/mobile.png" width="29%" alt="개봉 전 본인 쪽지만 보이는 저금통" />
+<img src="docs/images/cards.png" width="29%" alt="사진, 날짜, 태그를 담은 검색 결과" />
+<img src="docs/images/reading.webp" width="29%" alt="목록을 벗어나지 않고 이전 쪽지와 다음 쪽지 읽기" />
+</p>
+
+실제 React 화면에 시연용 데이터를 넣어 촬영했습니다. 기차의 기간과 인원, 쪽지 수는 예시입니다. [기능과 공개 범위 보기](docs/PROJECT_OVERVIEW.md)
+
+---
+
+## 시스템 구성
+
+Vercel에서 내려받은 React 앱은 브라우저에서 실행됩니다. 쪽지를 읽거나 채팅을 할 때는 EC2의 Nginx를 거쳐 Spring Boot에 연결합니다. 사진을 올릴 때는 파일 본문과 업로드 요청이 서로 다른 경로로 이동합니다.
+
+[![브라우저와 서버의 통신 경로 및 S3 직접 업로드](docs/images/system-architecture.svg)](docs/images/system-architecture.svg)
+
+EC2에서는 Docker Compose로 Spring Boot와 MariaDB를 실행합니다. 인증 메일은 AWS SES, 이미지 심사는 Rekognition, 이미지 변환은 Cloudflare Workers AI가 담당합니다.
+
+### 사진 한 장이 쪽지에 담기기까지
+
+서버가 업로드를 예약한 뒤 브라우저에 임시 업로드 주소(Presigned URL)를 발급합니다. 브라우저가 사진을 S3에 전송하면 서버는 임시 파일의 정보와 내용을 검사하고, 검증한 버전만 최종 경로에 복사합니다.
+
+[![업로드 예약부터 S3 전송과 검증을 거쳐 쪽지에 첨부하는 네 단계](docs/images/note-upload.svg)](docs/images/note-upload.svg)
+
+**파일 전송과 쪽지 등록은 별개의 작업입니다.** S3 검사와 복사는 DB 트랜잭션 밖에서 처리합니다. 검증이 끝나면 짧은 트랜잭션으로 업로드 행을 잠그고 완료 상태를 기록합니다. 사용자가 쪽지를 등록할 때 서버가 작성자와 파일 용도, 완료 상태를 다시 확인합니다.
+
+[브라우저 업로드](frontend/src/features/note/useNoteAttachments.js)　[예약과 한도](src/main/java/shop/esjh/memoryjar/service/file/FileUploadReservationService.java)　[검증과 복사](src/main/java/shop/esjh/memoryjar/service/file/FileService.java)　[쪽지 첨부](src/main/java/shop/esjh/memoryjar/service/note/NoteAttachmentService.java)
+
+### 채팅을 구독한 뒤 방을 나가면
+
+브라우저는 `/ws`에 연결한 뒤 STOMP로 저금통별 채널을 구독합니다. 현재는 Spring Boot 한 대의 Simple Broker가 메시지를 전달합니다. 구독 이후에도 사용자가 나가거나 로그인 상태가 바뀔 수 있어 서버는 전달 직전에 권한을 다시 검사합니다.
+
+[![참여 중이면 전달하고 탈퇴한 방은 차단하며 로그인 무효 시 연결 종료를 시도하는 흐름](docs/images/chat-authorization.svg)](docs/images/chat-authorization.svg)
+
+[WebSocket 설정](src/main/java/shop/esjh/memoryjar/config/WebSocketConfig.java)　[메시지 전달 검사](src/main/java/shop/esjh/memoryjar/config/WebSocketDeliveryAuthorizationInterceptor.java)
+
+## 기술 스택
+
+| 분&#8288;야 | 사용 기술 |
+| --- | --- |
+| **Backend** | ![Java 17](https://img.shields.io/badge/Java_17-27866D?style=flat&logo=openjdk&logoColor=white) ![Spring Boot 3.5](https://img.shields.io/badge/Spring_Boot_3.5-27866D?style=flat&logo=springboot&logoColor=white) ![Spring Security](https://img.shields.io/badge/Spring_Security-27866D?style=flat&logo=springsecurity&logoColor=white) ![Spring Data JPA](https://img.shields.io/badge/Spring_Data_JPA-27866D?style=flat&logo=spring&logoColor=white) |
+| **인증과 실시간 통신** | ![OAuth2](https://img.shields.io/badge/OAuth2-27866D?style=flat&logoColor=white) ![JWT](https://img.shields.io/badge/JWT-27866D?style=flat&logoColor=white) ![WebSocket](https://img.shields.io/badge/WebSocket-27866D?style=flat&logoColor=white) ![STOMP](https://img.shields.io/badge/STOMP-27866D?style=flat&logoColor=white) |
+| **Database** | ![MariaDB 10.11](https://img.shields.io/badge/MariaDB_10.11-327F84?style=flat&logo=mariadb&logoColor=white) ![Hibernate](https://img.shields.io/badge/Hibernate-27866D?style=flat&logo=hibernate&logoColor=white) ![Flyway](https://img.shields.io/badge/Flyway-327F84?style=flat&logo=flyway&logoColor=white) |
+| **Test** | ![JUnit 5](https://img.shields.io/badge/JUnit_5-476A5A?style=flat&logo=junit5&logoColor=white) ![Mockito](https://img.shields.io/badge/Mockito-476A5A?style=flat&logoColor=white) ![Testcontainers](https://img.shields.io/badge/Testcontainers-476A5A?style=flat&logo=testcontainers&logoColor=white) ![H2](https://img.shields.io/badge/H2-476A5A?style=flat&logoColor=white) ![Playwright](https://img.shields.io/badge/Playwright-476A5A?style=flat&logoColor=white) ![k6](https://img.shields.io/badge/k6-476A5A?style=flat&logo=k6&logoColor=white) |
+| **Infra** | ![AWS EC2](https://img.shields.io/badge/AWS_EC2-14594C?style=flat&logoColor=white) ![AWS S3](https://img.shields.io/badge/AWS_S3-14594C?style=flat&logoColor=white) ![AWS SES](https://img.shields.io/badge/AWS_SES-14594C?style=flat&logoColor=white) ![Nginx](https://img.shields.io/badge/Nginx-14594C?style=flat&logo=nginx&logoColor=white) ![Docker Compose](https://img.shields.io/badge/Docker_Compose-14594C?style=flat&logo=docker&logoColor=white) |
+| **CI/CD** | ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-14594C?style=flat&logo=githubactions&logoColor=white) ![GHCR](https://img.shields.io/badge/GHCR-14594C?style=flat&logo=github&logoColor=white) ![Vercel](https://img.shields.io/badge/Vercel-14594C?style=flat&logo=vercel&logoColor=white) |
+| **이미지 처리** | ![AWS Rekognition](https://img.shields.io/badge/AWS_Rekognition-14594C?style=flat&logoColor=white) ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare_Workers_AI-14594C?style=flat&logo=cloudflare&logoColor=white) |
+| **Frontend** | ![React 19](https://img.shields.io/badge/React_19-327F84?style=flat&logo=react&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-327F84?style=flat&logo=javascript&logoColor=white) ![Vite 8](https://img.shields.io/badge/Vite_8-327F84?style=flat&logo=vite&logoColor=white) ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS_4-327F84?style=flat&logo=tailwindcss&logoColor=white) |
+| **그래픽** | ![Canvas](https://img.shields.io/badge/Canvas-327F84?style=flat&logoColor=white) ![Three.js](https://img.shields.io/badge/Three.js-2F8086?style=flat&logo=threedotjs&logoColor=white) ![Framer Motion](https://img.shields.io/badge/Framer_Motion-327F84?style=flat&logo=framer&logoColor=white) |
+
+<details>
+<summary>기술 선택의 이유와 제약</summary>
+
+| 선&#8288;택 | 이유와 운영상 고려할 점 |
+| --- | --- |
+| JPA와 목록 전용 조회 | 변경은 엔티티로 처리하고, 조회 빈도가 높은 목록은 필요한 값만 읽습니다. 카드 항목이 바뀌면 조회 정의도 함께 관리합니다. |
+| MariaDB와 Flyway | 한 DB에서 참여 관계와 유일 제약을 관리합니다. 테이블 변경은 순서가 있는 마이그레이션으로 남기고 기존 데이터가 보존되는지 검사합니다. |
+| WebSocket과 STOMP | 하나의 연결에서 저금통별 메시지와 개인 알림을 구독합니다. 연결이 살아 있는 도중에도 참여 권한은 변할 수 있습니다. |
+| S3 Presigned URL | 파일 본문을 브라우저에서 S3로 직접 보냅니다. 서버에는 발급과 완료 사이에 중단된 요청을 추적하고 정리할 책임이 남습니다. |
+| Testcontainers | 잠금과 마이그레이션을 MariaDB에서 재현합니다. Docker가 필요하므로 빠른 단위 테스트와 구분합니다. |
+
+</details>
+
+## 데이터 모델과 API
+
+누가 저금통에 참여하는지는 `jar_members`에, 누가 어떤 쪽지를 남겼는지는 `notes`에 기록합니다. 이 두 관계를 구분하면 같은 저금통에서도 개봉 전에는 본인 기록을, 개봉 후에는 참여자들이 함께 모은 기록을 보여줄 수 있습니다.
+
+[![사용자와 저금통의 참여 관계, 쪽지와 첨부 파일, 댓글, 리액션을 연결하는 핵심 테이블](docs/images/core-erd.svg)](docs/images/core-erd.svg)
+
+그림은 참여와 작성 흐름을 따라 주요 열만 보여줍니다. 저금통 소유자와 댓글 작성자는 `users`를 참조하고, 답글은 `parent_comment_id`로 상위 댓글과 연결됩니다. [전체 테이블과 관계 보기](docs/ERD.md)
+
+- [참여 관계](src/main/resources/db/migration/V6__create_jar_members.sql)는 `(jar_id, user_id)`를 유일하게 유지합니다. 서로 다른 사용자의 참여로 정원을 초과하는 경우는 서비스에서 별도로 검사합니다.
+- [리액션](src/main/resources/db/migration/V15__create_note_reactions.sql)은 `(note_id, user_id)`당 한 건입니다. 첫 리액션을 동시에 누르면 아직 잠글 리액션이 없으므로 해당 쪽지 행을 먼저 잠급니다.
+
+| 쪽지 API | 용도 |
+| --- | --- |
+| `POST /api/v1/jars/{jarId}/notes` | 새 쪽지 등록 |
+| `GET /api/v1/jars/{jarId}/notes/mine` | 내가 넣은 쪽지 조회 |
+| `GET /api/v1/jars/{jarId}/notes` | 개봉한 저금통의 전체 쪽지 조회 |
+| `GET /api/v1/jars/{jarId}/notes/{noteId}` | 접근 권한이 있는 쪽지 상세 조회 |
+
+[컨트롤러](src/main/java/shop/esjh/memoryjar/controller/note/NoteController.java)　[API 명세](docs/API.md)　[요청과 응답 DTO](docs/DTO.md)　[AI 디자인](docs/ai/AI_DESIGN_PLAN.md)
+
+## 백엔드 설계
+
+같은 데이터에 여러 요청이 겹치거나 권한이 바뀌면, **어떤 시점의 상태로 판단하는지**가 결과를 바꿉니다. 아래 두 사례는 각각 DB 변경 직전과 메시지 전달 직전에 상태를 확인한 이유를 보여줍니다. [설계 대안과 검증 기록](docs/portfolio/decisions.md)
+
+### 정원을 줄이는 순간 다른 사람이 참여하면 어떻게 될까?
+
+정원이 4명인 저금통에 3명이 참여하고 있습니다. 관리자가 정원을 3명으로 줄이는 순간 한 명이 더 들어오면 어떻게 될까요? 두 요청이 모두 기존 인원을 기준으로 승인되면 정원은 3명인데 참여자는 4명이 됩니다.
+
+<details>
+<summary>잠금 순서와 동시 요청 테스트</summary>
+
+**정원 변경과 참여 신청이 같은 행을 잠그도록 했습니다.**
+
+두 요청 모두 저금통 행에 쓰기 잠금을 얻은 뒤 현재 인원과 정원을 확인합니다. 먼저 정원이 줄어들면 신규 참여를 거절하고, 참여가 먼저 끝나면 현재 인원보다 작은 정원으로 변경할 수 없습니다. 같은 저금통에 요청이 몰리면 잠금 대기가 생길 수 있습니다.
+
+첫 리액션도 같은 원리를 적용합니다. 아직 리액션 행이 없으므로 상위 쪽지 행을 잠그고 기존 반응을 조회합니다. 같은 이모지를 다시 누르면 취소되는 동작은 유지했습니다.
+
+MariaDB에서 첫 리액션의 동시 요청을 검증하고, 정원 축소와 초대 참여가 겹치는 테스트를 6회 반복했습니다.
 
 [리액션 구현](src/main/java/shop/esjh/memoryjar/service/note/NoteReactionService.java) | [정원 처리](src/main/java/shop/esjh/memoryjar/service/jar/JarService.java) | [동시성 테스트](src/test/java/shop/esjh/memoryjar/service/WriteSafetyIntegrationTest.java)
 
 </details>
 
-### 2. 권한이 사라지면 실시간 메시지 전달도 차단
+### 탈퇴한 방의 채팅만 차단하고 개인 알림은 어떻게 유지할까?
 
-메시지 전달 직전에 현재 참여 권한과 로그인 상태를 다시 확인해, 강퇴나 탈퇴 후에도 메시지를 계속 받는 문제를 막았습니다.
+한 연결에 여러 방의 구독과 개인 알림이 함께 있습니다. 특정 방을 나갔다는 이유로 연결 전체를 닫으면 다른 저금통의 소식까지 끊깁니다.
 
 <details>
-<summary>문제 상황과 해결 과정 보기</summary>
+<summary>개인 알림을 유지하는 권한 검사</summary>
 
-**문제 — 연결이 유지돼도 접근 권한은 달라질 수 있음**
+**참여 권한과 로그인 유효성을 구분했습니다.**
 
-채팅에 연결할 때는 멤버였더라도 이후 강퇴되거나 탈퇴할 수 있습니다. 비밀번호를 재설정해도 이전 로그인 정보가 남아 있으면 계속 접근할 수 있습니다.
+저금통 채널로 메시지를 보내기 전에 수신자의 세션과 멤버십을 함께 조회합니다. 방에서 나간 사용자에게는 해당 메시지를 보내지 않습니다. 로그인 자체가 무효라면 다른 구독도 보호해야 하므로 연결 종료를 시도합니다.
 
-**설계 — 메시지를 전달할 때 현재 상태를 다시 확인**
-
-메시지 전달 직전에 저금통 참여 권한, 로그인 정보의 만료 여부와 세션 버전을 검사합니다. 세션 버전은 현재 유효한 로그인 정보인지 구분하는 기준입니다.
-
-비밀번호 재설정 시 로그인 연장에 쓰는 `Refresh Token`을 폐기하고 세션 버전도 바꿉니다. 검사에서 접근이 거부되면 메시지 전달을 막고 연결 종료를 시도합니다.
-
-**검증 — 권한 검사와 이전 로그인 정보 차단 확인**
-
-메시지 전달 권한과 로그인 상태 검사는 단위 테스트로 확인했습니다. 로그인 정보 폐기와 갱신이 동시에 실행되는 상황은 통합 테스트로 검증했습니다.
+비밀번호를 재설정하면 기존 `Refresh Token`을 폐기하고 세션 버전을 바꿉니다. [전달 권한 테스트](src/test/java/shop/esjh/memoryjar/config/WebSocketDeliveryAuthorizationInterceptorTest.java)에서는 개인 채널이 유지되는 경우와 기존 구독 전체가 차단되는 경우를 나눠 확인했습니다.
 
 [전달 권한 검사](src/main/java/shop/esjh/memoryjar/config/WebSocketDeliveryAuthorizationInterceptor.java) | [세션 검사](src/main/java/shop/esjh/memoryjar/jwt/SessionValidityService.java) | [통합 테스트](src/test/java/shop/esjh/memoryjar/service/SessionAndChatConcurrencyIntegrationTest.java)
 
 </details>
 
-### 3. AI 생성 실패 뒤 남은 파일을 다시 정리
+## 파일 복구와 댓글 처리
 
-AI 이미지 생성 과정에서 파일 삭제까지 실패하더라도, 정리할 파일의 기록을 남겨 다음 작업에서 다시 삭제하도록 만들었습니다.
+### AI 변환 실패 후 S3 파일 삭제까지 실패하면 어떻게 할까?
+
+AI 이미지 생성 중에 오류가 발생하면 S3에 파일만 남을 수 있습니다. DB 트랜잭션을 롤백해도 S3에 전송된 파일은 사라지지 않으므로, 삭제에 실패한 파일을 다시 찾을 수 있도록 키를 기록합니다.
 
 <details>
-<summary>문제 상황과 해결 과정 보기</summary>
+<summary>파일 정리와 재시도 절차</summary>
 
 **문제 — 이미지 파일과 DB 기록이 따로 저장됨**
 
@@ -120,12 +207,12 @@ DB 작업을 오래 붙잡지 않도록 외부 파일 요청은 DB 트랜잭션 
 
 </details>
 
-### 4. 많은 댓글과 깊은 답글을 나눠서 조회
+### 답글이 1,100단계까지 이어지면 어떻게 조회하고 삭제할까?
 
-댓글은 필요한 만큼씩 이어서 읽고, 깊게 연결된 답글도 반복 처리하도록 바꿨습니다. 답글 깊이에 새 제한을 두지는 않았습니다.
+오래된 답글을 알림으로 열면 화면에는 상위 댓글도 함께 보여야 합니다. 화면에 추가한 상위 댓글은 페이지 기준에서 제외하고, 일반 조회의 마지막 ID로 다음 페이지를 이어 갑니다.
 
 <details>
-<summary>문제 상황과 해결 과정 보기</summary>
+<summary>댓글 커서와 일괄 삭제 방식</summary>
 
 **문제 — 댓글이 늘수록 한 번에 처리할 일이 많아짐**
 
@@ -147,95 +234,60 @@ MariaDB에서 **1,100단계 답글**의 페이지 조회와 삭제를 확인했�
 
 </details>
 
-## 핵심 기능
+---
 
-- **함께 쓰는 저금통:** 소중한 사람을 초대해 같은 저금통을 채웁니다. 참여 인원과 역할, 함께 열어볼 날짜를 정할 수 있습니다. 오픈 전에는 각자 자신이 넣은 쪽지만 볼 수 있고, 다른 멤버의 쪽지와 작성 여부는 열린 뒤에 확인할 수 있습니다.
-- **추억 남기고 다시 찾기:** 300자 이내의 쪽지에 사진과 영상을 함께 남깁니다. 모아둔 기록을 조회하고 검색하거나 ‘오늘의 추억 한 장’으로 다시 만나볼 수 있습니다.
-- **함께 이야기하기:** 실시간 채팅과 읽음 표시, 알림을 제공하고 쪽지에 리액션, 댓글과 답글을 남길 수 있습니다.
-- **우리만의 저금통 꾸미기:** 직접 그린 그림이나 사진을 넣고 위치와 크기, 입구를 조절합니다. 6가지 AI 스타일로 변환한 결과를 비교해 선택할 수도 있습니다.
-- **가입과 계정 관리:** 이메일 인증과 자체 로그인을 지원합니다. 네이버, Google, 카카오로 로그인하거나 아이디 찾기와 비밀번호 재설정을 이용할 수 있습니다.
+## 성능 검증
 
-[서비스 기능과 정책 자세히 보기](docs/PROJECT_OVERVIEW.md)
+쪽지 목록은 서버가 얼마나 많은 데이터를 읽는지, 3D 보기는 사용자가 전환을 얼마나 기다리는지 측정했습니다. 아래 두 결과는 서로 다른 로컬 실험에서 얻었습니다.
 
-## 기술 스택
+![서로 다른 로컬 실험 두 건. 조회당 엔티티 로딩 14.20개에서 2.20개, 3D 반복 전환 중앙값 3243ms에서 1002ms](docs/images/measurements.svg)
 
-### Backend
+**목록을 그리는 데 쪽지와 작성자 엔티티가 모두 필요할까?**<br>
+목록 카드에 필요한 필드를 [전용 조회 결과](src/main/java/shop/esjh/memoryjar/repository/note/NoteListRow.java)로 읽고, 요청 안에서 중복되던 JWT 검증을 한 번으로 줄였습니다. 로컬에서 가상 사용자 500명이 저금통 목록과 상세 화면, 쪽지를 조회하도록 했습니다. 조회 한 건당 평균 엔티티 로딩 수는 **14.20개에서 2.20개로 84.5% 감소**했습니다. 이 비율은 응답 시간이나 메모리 절감률을 뜻하지 않습니다.
 
-![Java 17](https://img.shields.io/badge/Java_17-27866D?style=flat-square&logo=openjdk&logoColor=white)
-![Spring Boot 3.5](https://img.shields.io/badge/Spring_Boot_3.5-27866D?style=flat-square&logo=springboot&logoColor=white)
-![Spring Security](https://img.shields.io/badge/Spring_Security-27866D?style=flat-square&logo=springsecurity&logoColor=white)
-![Spring Data JPA](https://img.shields.io/badge/Spring_Data_JPA-27866D?style=flat-square&logo=spring&logoColor=white)
-![Hibernate](https://img.shields.io/badge/Hibernate-27866D?style=flat-square&logo=hibernate&logoColor=white)
-![WebSocket / STOMP](https://img.shields.io/badge/WebSocket_%2F_STOMP-27866D?style=flat-square&logoColor=white)
-![OAuth2](https://img.shields.io/badge/OAuth2-27866D?style=flat-square&logoColor=white)
-![JWT](https://img.shields.io/badge/JWT-27866D?style=flat-square&logoColor=white)
+[원인 분석](docs/LOCAL_READ_DIAGNOSIS_2026-10-30.md)　[측정 조건과 회귀 검사](docs/LOCAL_READ_FIXES_2026-10-31.md)　[조회 코드](src/main/java/shop/esjh/memoryjar/repository/note/NoteRepository.java)
 
-### Database
+**같은 사진으로 3D 보기를 반복하면 얼마나 기다릴까?**<br>
+동일한 사진과 윤곽, 배치 조건으로 과거 버전과 수정본을 로컬에서 비교했습니다. 버전별 반복 전환 10회의 중앙값은 **3.243초에서 1.002초로 69.1% 감소**했습니다. 첫 전환은 측정에서 제외했습니다.
 
-![MariaDB 10.11](https://img.shields.io/badge/MariaDB_10.11-327F84?style=flat-square&logo=mariadb&logoColor=white)
-![Flyway](https://img.shields.io/badge/Flyway-327F84?style=flat-square&logo=flyway&logoColor=white)
-
-### Frontend
-
-![React 19](https://img.shields.io/badge/React_19-327F84?style=flat-square&logo=react&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-327F84?style=flat-square&logo=javascript&logoColor=white)
-![Vite 8](https://img.shields.io/badge/Vite_8-327F84?style=flat-square&logo=vite&logoColor=white)
-![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS_4-327F84?style=flat-square&logo=tailwindcss&logoColor=white)
-![Canvas](https://img.shields.io/badge/Canvas-327F84?style=flat-square&logoColor=white)
-![Framer Motion](https://img.shields.io/badge/Framer_Motion-327F84?style=flat-square&logo=framer&logoColor=white)
-
-### Infrastructure & Cloud
-
-![AWS EC2](https://img.shields.io/badge/AWS_EC2-14594C?style=flat-square&logoColor=white)
-![AWS S3](https://img.shields.io/badge/AWS_S3-14594C?style=flat-square&logoColor=white)
-![AWS SES](https://img.shields.io/badge/AWS_SES-14594C?style=flat-square&logoColor=white)
-![AWS Rekognition](https://img.shields.io/badge/AWS_Rekognition-14594C?style=flat-square&logoColor=white)
-![Nginx](https://img.shields.io/badge/Nginx-14594C?style=flat-square&logo=nginx&logoColor=white)
-![Docker Compose](https://img.shields.io/badge/Docker_Compose-14594C?style=flat-square&logo=docker&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-14594C?style=flat-square&logo=githubactions&logoColor=white)
-![GHCR](https://img.shields.io/badge/GHCR-14594C?style=flat-square&logo=github&logoColor=white)
-![Vercel](https://img.shields.io/badge/Vercel-14594C?style=flat-square&logo=vercel&logoColor=white)
-![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare_Workers_AI-14594C?style=flat-square&logo=cloudflare&logoColor=white)
-
-### Test & Performance
-
-![JUnit 5](https://img.shields.io/badge/JUnit_5-476A5A?style=flat-square&logo=junit5&logoColor=white)
-![Mockito](https://img.shields.io/badge/Mockito-476A5A?style=flat-square&logoColor=white)
-![Testcontainers](https://img.shields.io/badge/Testcontainers-476A5A?style=flat-square&logo=testcontainers&logoColor=white)
-![H2](https://img.shields.io/badge/H2-476A5A?style=flat-square&logoColor=white)
-![Node.js Test Runner](https://img.shields.io/badge/Node.js_Test_Runner-476A5A?style=flat-square&logo=nodedotjs&logoColor=white)
-![Playwright](https://img.shields.io/badge/Playwright-476A5A?style=flat-square&logoColor=white)
-![k6](https://img.shields.io/badge/k6-476A5A?style=flat-square&logo=k6&logoColor=white)
-
-## 시스템 구성
-
-사용자 요청은 Nginx를 거쳐 Spring Boot로 전달됩니다.
-파일 업로드는 Presigned URL로 S3에 직접 연결하고 인증메일과 이미지 심사, AI 변환은 백엔드가 외부 서비스와 연동합니다.
-
-![Memory Jar 시스템 구성: 브라우저, Vercel, EC2, DB와 외부 서비스](docs/images/system-architecture.svg)
-
-[🔎 시스템 구성도 크게 보기](docs/images/system-architecture.svg)
-
-| 구분 | 역할과 연결 방식 |
-| --- | --- |
-| **화면** | Vercel의 React 화면에서 HTTPS API와 WSS/STOMP로 백엔드에 연결 |
-| **요청 처리** | EC2의 Nginx가 Spring Boot로 요청 전달. Spring Boot와 MariaDB는 Docker Compose로 실행 |
-| **파일 저장** | 백엔드가 발급한 Presigned URL로 브라우저에서 S3에 직접 업로드. 백엔드도 디자인 파일을 저장하고 조회 |
-| **외부 기능** | SES로 인증메일 발송, Rekognition으로 이미지 심사, Cloudflare Workers AI로 스타일 변환 |
-
-실시간 메시지는 현재 **단일 Spring Boot 인스턴스의 Simple Broker**를 사용합니다.
-구성도에서 실선은 요청/서비스 연동, 점선은 브라우저의 직접 파일 업로드 경로입니다.
-원형 번호 **1→2→3→4는 요청 전달 순서**입니다. **5~7은 기능별 연동 대상**이며, 모든 요청이 세 대상을 순서대로 호출하는 것은 아닙니다.
+[3D 전환 실험과 원시 기록](docs/performance/3d/FINAL_DIRECT_3D_COMPARISON_2026-10-29.md)
 
 <details>
-<summary>🚢 테스트부터 배포까지의 흐름 보기</summary>
+<summary><b>운영 읽기 API 부하 시험</b>　최대 300 VU / 12,813건 / 실패율 0% / p95 85.01ms</summary>
 
-**백엔드는 검증과 이미지 게시를 마친 뒤에만 운영 컨테이너를 갱신합니다.**
-하나의 흐름을 검증, 이미지 패키징, 운영 반영의 세 단계로 나누었습니다.
+2026년 9월 30일 k6 콘솔에 기록된 결과입니다. 전체 요청의 95%가 85.01ms 안에 응답했습니다. 300 VU는 부하 도구의 최대 가상 사용자 수입니다.
 
-![백엔드 배포 흐름: 테스트, 이미지 게시, 운영 컨테이너 갱신](docs/images/deployment-pipeline.svg)
+- **부하 패턴:** 30초 상승 → 2분 유지 → 30초 하강. 요청 사이에는 2~5초의 생각 시간을 두었습니다.
+- **추가 지표:** 전체 평균 69.92 req/s, 평균 응답 43.03ms, p99 275.10ms입니다. 요청 속도는 상승/하강 구간을 포함한 전체 평균입니다.
+- **검증 범위:** 인증 쿠키를 공유하는 GET 시나리오입니다. 쓰기 요청, AI 생성, WebSocket 전체 처리량이나 장시간 혼합 부하로 일반화하지 않습니다.
+- **기록 범위:** 공유된 k6 콘솔 결과를 요약했으며 원시 결과 파일은 저장소에 포함되어 있지 않습니다.
 
-[🔎 배포 흐름도 크게 보기](docs/images/deployment-pipeline.svg)
+[📈 k6 읽기 시나리오](k6/user-journey-read.js)
+
+</details>
+
+## 테스트 전략
+
+쓰기 정합성, 조회, 세션, 메시지 전달을 다룬 백엔드 테스트 40건과 프론트엔드 단위 테스트 396건이 통과했습니다. 프론트엔드 프로덕션 빌드도 성공했습니다. 브라우저에서는 시연용 데이터로 저금통 제작부터 개봉과 쪽지 탐색까지 확인했습니다.
+
+| 검증 대상 | 테스트 코드 |
+| --- | --- |
+| 정원 변경, 동시 참여, 리액션 | [쓰기 정합성 25건](src/test/java/shop/esjh/memoryjar/service/WriteSafetyIntegrationTest.java) |
+| 조회 결과와 페이지 처리 | [조회 검증 3건](src/test/java/shop/esjh/memoryjar/service/WriteSafetyQuerySmokeTest.java) |
+| 로그인 갱신과 폐기, 채팅 동시 처리 | [세션 통합 검증 7건](src/test/java/shop/esjh/memoryjar/service/SessionAndChatConcurrencyIntegrationTest.java) |
+| 탈퇴, 로그인 만료, 개인 알림 유지 | [전달 권한 5건](src/test/java/shop/esjh/memoryjar/config/WebSocketDeliveryAuthorizationInterceptorTest.java) |
+| PC와 모바일 사용자 흐름 | [제작](frontend/tests/creation-shelf.browser.cjs)　[개봉](frontend/tests/jar-opening.browser.cjs)　[쪽지 탐색](frontend/tests/user-state.browser.cjs) |
+
+[검증 절차와 준비 사항](docs/LOCAL_DEVELOPMENT.md)　[기존 MariaDB 및 마이그레이션 검증 기록](docs/WRITE_SAFETY_V48.md)
+
+## 배포와 복구
+
+[![검증한 JAR로 이미지를 만들고 EC2에서 배포 결과를 확인하는 흐름](docs/images/deployment-pipeline.svg)](docs/images/deployment-pipeline.svg)
+
+서버 변경이 있으면 테스트를 통과한 JAR로 이미지를 만들고 GHCR에 게시합니다. EC2에서는 배포 명세에 기록한 이미지 digest를 확인해 API 컨테이너를 교체합니다. 프론트엔드는 Vercel에서 별도로 배포합니다.
+
+<details>
+<summary>변경 범위 판단과 배포 실패 시 복구 절차</summary>
 
 ### 1. 변경 범위별 검증
 
@@ -262,81 +314,45 @@ API만 교체합니다. 교체 후 내부 상태, DB 유지 여부, CSRF 응답 
 
 </details>
 
-## 테스트와 검증
-
-테스트 수뿐 아니라 **어떤 문제를 어떤 환경에서 확인했는지**를 함께 기록했습니다.
-아래 결과는 기존 검증 기록이며 로컬 자동 테스트와 운영 읽기 부하 시험을 구분합니다.
-
-### 🧪 기능과 데이터 안전성
-
-**2026-10-05 로컬 검증 기록**
-
-| 검증 영역 | 확인한 내용 | 결과 |
-| --- | --- | --- |
-| **백엔드 자동 테스트** | 비즈니스 규칙, 권한, 예외 처리와 기존 기능 회귀 | **1,683개 통과**. `test bootJar` 성공 |
-| **MariaDB 통합 테스트** | 동시 요청 정합성, 깊은 답글, 페이지 커서, V47→V48 업그레이드 | 쓰기 안전성 **4개** + 마이그레이션 **1개** 통과 |
-| **프론트 로직 테스트** | 유틸리티의 정상 동작과 예외 상황 | **82개 통과** |
-| **브라우저 회귀 테스트** | 댓글 이어보기, 실패 후 재시도, 답글 경로, 300자 제한, 타이머 전환 | **PC 1440px / 모바일 390px** 통과 |
-
-<details>
-<summary>검증 환경, 실행 근거, 확인하지 않은 범위</summary>
-
-- **DB 환경:** MariaDB 10.11 Testcontainers로 독립된 시험용 DB를 실행했습니다. 운영과 같은 DB 엔진/주 버전이지만 운영 데이터와 설정을 그대로 복제한 검증은 아닙니다.
-- **통합 테스트의 의미:** 단위 테스트의 모의 객체만으로는 확인하기 어려운 실제 DB 잠금과 Flyway 업그레이드를 별도로 검증했습니다. 위 5개 DB 테스트는 백엔드 전체 1,683개에 포함됩니다.
-- **백엔드 결과:** JUnit XML 기준 실패, 오류, 건너뜀은 모두 0개입니다.
-- **브라우저 환경:** 실제 React 화면에 시험용 REST와 WebSocket 응답을 연결했습니다. 운영 DB, 실제 S3, SES, 유료 AI는 호출하지 않았습니다.
-- **빌드 결과:** 프론트 Vite 빌드도 성공했습니다. 기존 대형 JavaScript 청크 경고는 남아 있으며 페이지 단위 지연 로딩은 개선 과제입니다.
-
-[📋 상세 검증 기록](docs/WRITE_SAFETY_V48.md) | [🖥️ 브라우저 테스트](frontend/tests/write-safety.browser.cjs) | [🧪 로컬 검증 방법](docs/LOCAL_DEVELOPMENT.md#먼저-코드-검증하기)
-
-</details>
-
-### 📈 운영 API 읽기 부하
-
-**2026-09-30 k6 콘솔 기록** 기준으로 최대 300명의 가상 사용자가 읽기 요청을 반복하는 시나리오를 실행했습니다.
-
-| 최대 가상 사용자 | 전체 요청 | 요청 실패율 | 응답 시간 p95 |
-| --- | --- | --- | --- |
-| **300 VU** | **12,813건** | **0%** | **85.01ms** |
-
-**p95는 전체 요청의 95%가 해당 시간 이내에 응답했다는 뜻입니다.**
-300 VU는 테스트 안의 가상 사용자 수이며 초당 300건의 요청이나 서로 다른 계정 300명을 의미하지 않습니다.
-
-<details>
-<summary>부하 조건, 추가 지표, 결과 해석</summary>
-
-- **부하 패턴:** 30초 상승 → 2분 유지 → 30초 하강. 요청 사이에는 2~5초의 생각 시간을 두었습니다.
-- **추가 지표:** 전체 평균 69.92 req/s, 평균 응답 43.03ms, p99 275.10ms입니다. 요청 속도는 상승/하강 구간을 포함한 전체 평균입니다.
-- **검증 범위:** 인증 쿠키를 공유하는 GET 시나리오입니다. 쓰기 요청, AI 생성, WebSocket 전체 처리량이나 장시간 혼합 부하로 일반화하지 않습니다.
-- **기록 범위:** 공유된 k6 콘솔 결과를 요약했으며 원시 결과 파일은 저장소에 포함되어 있지 않습니다.
-
-[📈 k6 읽기 시나리오](k6/user-journey-read.js)
-
-</details>
-
-> **테스트 통과와 운영 환경의 무결함은 구분합니다.** 운영 배포 후에는 API 응답, 컨테이너 상태, 기동 로그와 DB 마이그레이션 결과를 별도로 확인합니다.
-
 ## 로컬 실행
 
-**처음 확인할 때는 외부 서비스 설정 없이 백엔드 테스트부터 실행할 수 있습니다.**
-JDK 17, Node.js 22.12 이상, DB 통합 테스트용 Docker가 필요합니다.
-
-[설치와 테스트, 전체 서비스 실행 안내](docs/LOCAL_DEVELOPMENT.md) | [프론트 개발 안내](frontend/README.md)
-
-전체 서비스 구동에는 개발 DB와 외부 서비스 자격증명이 별도로 필요합니다. 운영 인증정보는 저장소에 포함하지 않습니다.
-
-## 더 살펴보기
-
-[API](docs/API.md) | [DTO](docs/DTO.md) | [ERD](docs/ERD.md) | [AI 설계](docs/ai/AI_DESIGN_PLAN.md) | [사진 배치](docs/ai/AI_PHOTO_FRAMING.md) | [쓰기 안전성과 V48](docs/WRITE_SAFETY_V48.md)
-
 <details>
-<summary>현재 한계와 다음 개선 방향</summary>
+<summary>개발 환경 준비와 테스트 명령 보기</summary>
 
-- 프론트 대형 청크를 줄이기 위한 페이지와 기능 단위 지연 로딩.
-- 단일 인스턴스 Simple Broker의 다중 서버 확장. Redis와 Kubernetes는 현재 운영 스택이 아닙니다.
-- 구 댓글 전체 조회, 깊은 답글 렌더링, 높은 쓰기 부하의 잠금 대기 관찰.
-- V48 이전 고아 파일의 S3와 DB 대조. 여러 계정, 대량 데이터, 장시간 혼합 부하 검증.
+JDK 17, Node.js 22.12 이상, npm과 Docker를 준비합니다. 아래 명령은 저장소 루트에서 시작하며, 운영 인증정보 없이 빌드와 테스트를 실행합니다.
 
-문서에는 설계 당시의 계획과 이후 증분이 함께 있습니다. 현재 구현은 실제 코드를 기준으로 확인합니다.
+```bash
+./gradlew test bootJar
+cd frontend
+npm ci
+npm run test:unit
+npm run build
+```
+
+Windows PowerShell에서는 첫 명령을 `.\gradlew.bat test bootJar`로 실행합니다. Google Chrome이 설치되어 있으면 `frontend`에서 `npm run test:browser`로 브라우저 동작을 확인할 수 있습니다.
+
+전체 서비스를 구동하려면 개발용 MariaDB와 외부 서비스 설정이 필요합니다. [백엔드와 DB 설정](docs/LOCAL_DEVELOPMENT.md)　[프론트엔드 실행](frontend/README.md)
 
 </details>
+
+### 코드를 읽는 순서
+
+| 관심 영역 | 시작 위치 |
+| --- | --- |
+| API 처리와 저장 | [Controller](src/main/java/shop/esjh/memoryjar/controller) → [Service](src/main/java/shop/esjh/memoryjar/service) → [Repository](src/main/java/shop/esjh/memoryjar/repository) |
+| 저금통 만들기와 열어 보기 | [디자인](frontend/src/features/jarDesign) → [상세와 개봉](frontend/src/features/jarDetail) |
+| 변경 이력과 설계 이유 | [DB 마이그레이션](src/main/resources/db/migration)　[리팩터링 기록](docs/refactoring/README.md)　[배포 안전장치](docs/DEPLOYMENT_SAFETY.md) |
+
+## 운영하면서 배운 점
+
+조회가 느려졌을 때 처음에는 DB 연결 대기에 주목했습니다. 하지만 연결 풀을 늘려도 기대한 만큼 나아지지 않았고, 부하를 만드는 도구의 CPU 제한도 결과에 영향을 주고 있었습니다. 그래서 부하 도구의 자원 조건을 고정하고, 요청 하나를 처리하는 동안 실제로 몇 개의 엔티티를 읽는지 비교했습니다.
+
+다음 검증 과제는 읽기와 쓰기가 장시간 섞일 때의 잠금 대기와 지연입니다. 현재 API를 한 대씩 교체하는 동안에는 요청이 잠시 실패할 수 있고, 서버를 여러 대로 늘리려면 인스턴스 사이에서 채팅 구독과 메시지를 공유할 방법도 필요합니다.
+
+---
+
+<div align="center">
+
+[![서비스 열기](docs/images/ui/open.svg)](https://esjh.shop) [![기술 문서](docs/images/ui/docs.svg)](docs/README.md) [![맨 위로](docs/images/ui/top.svg)](#memory-jar)
+
+</div>

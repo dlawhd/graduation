@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="126" height="44" viewBox="0 0 126 44" role="img" font-family="Pretendard, -apple-system, BlinkMacSystemFont, Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif">
+<title>기술 문서</title>
+<rect x=".5" y=".5" width="125" height="43" rx="12" fill="#ECF8F2" stroke="#B3DCCC"/>
+<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14" transform="translate(17 12) scale(.82)" stroke="#105340" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="43" y="27" fill="#105340" font-size="15" font-weight="700">기술 문서</text>
+</svg>

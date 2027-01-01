@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 288" font-family="Arial, Malgun Gothic, sans-serif"><title>Memory Jar 로컬 실험별 개선 전후 비교</title><rect width="920" height="288" rx="24" fill="#f2f7f3"/>
+<g transform="translate(32 36)" fill="#173f36" font-weight="700" font-size="24"><text>조회당 평균 엔티티 로딩</text><text x="854" text-anchor="end" fill="#006b53">84.5% 감소</text>
+<g transform="translate(0 40)" font-size="21"><text>이전</text><rect x="75" y="-17" height="18" width="650.0" fill="#9aaba6" rx="9"/><text x="854" text-anchor="end">14.20개</text></g>
+<g transform="translate(0 76)" font-size="21"><text>개선</text><rect x="75" y="-17" height="18" width="100.7" fill="#128064" rx="9"/><text x="854" text-anchor="end">2.20개</text></g>
+</g>
+<g transform="translate(32 178)" fill="#173f36" font-weight="700" font-size="24"><text>3D 반복 전환 시간 중앙값</text><text x="854" text-anchor="end" fill="#006b53">69.1% 감소</text>
+<g transform="translate(0 40)" font-size="21"><text>이전</text><rect x="75" y="-17" height="18" width="650.0" fill="#9aaba6" rx="9"/><text x="854" text-anchor="end">3,243 ms</text></g>
+<g transform="translate(0 76)" font-size="21"><text>개선</text><rect x="75" y="-17" height="18" width="200.8" fill="#128064" rx="9"/><text x="854" text-anchor="end">1,002 ms</text></g>
+</g>
+<path d="M32 142H886" stroke="#cdded7"/></svg>

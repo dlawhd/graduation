@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="730" viewBox="0 0 840 730" role="img" aria-labelledby="title desc" font-family="Pretendard, Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif">
+<title id="title">사진 업로드부터 쪽지 저장까지</title><desc id="desc">브라우저가 S3 임시 경로로 직접 업로드합니다. 서버가 파일을 검사하고 완료 상태를 저장한 다음에야 쪽지에 첨부할 수 있습니다.</desc>
+<defs><marker id="arr" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#347363"/></marker></defs>
+<rect x="1" y="1" width="838" height="728" rx="20" fill="#F8FBFA" stroke="#CCDCD9"/>
+<rect x="25" y="23" width="54" height="40" rx="10" fill="#00664E" stroke="#00664E"/>
+<text x="52" y="51" font-size="21" font-weight="700" text-anchor="middle" fill="white">02</text>
+<text x="95" y="52" font-size="28" font-weight="750" text-anchor="start" fill="#102F36">사진 업로드부터 쪽지 저장까지</text>
+<rect x="24" y="88" width="200" height="54" rx="14" fill="#DFF5EC" stroke="#CCDCD9"/>
+<text x="124" y="123" font-size="22" font-weight="700" text-anchor="middle" fill="#00664E">브라우저</text>
+<path d="M124 142 V661" stroke="#99B5B0" stroke-width="2" stroke-dasharray="5 6"/>
+<rect x="320" y="88" width="200" height="54" rx="14" fill="#E8F1FB" stroke="#CCDCD9"/>
+<text x="420" y="123" font-size="22" font-weight="700" text-anchor="middle" fill="#214F84">Spring Boot</text>
+<path d="M420 142 V661" stroke="#99B5B0" stroke-width="2" stroke-dasharray="5 6"/>
+<rect x="616" y="88" width="200" height="54" rx="14" fill="#FFF1D8" stroke="#CCDCD9"/>
+<text x="716" y="123" font-size="22" font-weight="700" text-anchor="middle" fill="#83500F">Amazon S3</text>
+<path d="M716 142 V661" stroke="#99B5B0" stroke-width="2" stroke-dasharray="5 6"/>
+<path d="M124 192 H420" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="272.0" y="181" font-size="20" font-weight="600" text-anchor="middle" fill="#102F36">1   업로드 URL 요청</text>
+<rect x="248.0" y="207" width="344" height="42" rx="9" fill="#E1F3EB" stroke="#CCDCD9"/>
+<text x="420" y="235" font-size="20" font-weight="600" text-anchor="middle" fill="#00664E">사용자별 한도 확인 후 업로드 예약</text>
+<path d="M420 293 H124" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="272.0" y="282" font-size="20" font-weight="600" text-anchor="middle" fill="#102F36">서명된 URL과 파일 키</text>
+<rect x="245" y="311" width="350" height="32" rx="0" fill="#F8FBFA" stroke="none"/>
+<path d="M124 348 H716" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="420.0" y="337" font-size="20" font-weight="600" text-anchor="middle" fill="#102F36">2   임시 경로에 사진 전송 (PUT)</text>
+<path d="M124 402 H420" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="272.0" y="391" font-size="20" font-weight="600" text-anchor="middle" fill="#102F36">3   업로드 완료 요청</text>
+<path d="M420 440 H716" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="568.0" y="429" font-size="20" font-weight="600" text-anchor="middle" fill="#102F36">파일 정보와 내용 검사</text>
+<path d="M420 491 H716" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="568.0" y="480" font-size="20" font-weight="600" text-anchor="middle" fill="#102F36">검증한 원본을 복사</text>
+<rect x="230.0" y="507" width="380" height="42" rx="9" fill="#E1F3EB" stroke="#CCDCD9"/>
+<text x="420" y="535" font-size="20" font-weight="600" text-anchor="middle" fill="#00664E">DB 상태를 COMPLETED로 변경</text>
+<path d="M420 594 H124" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="272.0" y="583" font-size="20" font-weight="600" text-anchor="middle" fill="#102F36">완료 응답</text>
+<path d="M124 649 H420" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="272.0" y="638" font-size="20" font-weight="600" text-anchor="middle" fill="#102F36">4   파일 키로 쪽지 등록</text>
+<text x="420" y="699" font-size="21" font-weight="600" text-anchor="middle" fill="#102F36">서버는 작성자 본인이 업로드를 완료한 쪽지용 파일만 연결합니다.</text>
+</svg>

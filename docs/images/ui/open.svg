@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="126" height="44" viewBox="0 0 126 44" role="img" font-family="Pretendard, -apple-system, BlinkMacSystemFont, Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif">
+<title>서비스 열기</title>
+<rect x=".5" y=".5" width="125" height="43" rx="12" fill="#00674F" stroke="#00674F"/>
+<path d="M7 17 18 6M8 6h10v10M16 14v5H4V7h5" transform="translate(11 12) scale(.82)" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="37" y="27" fill="white" font-size="15" font-weight="700">서비스 열기</text>
+</svg>

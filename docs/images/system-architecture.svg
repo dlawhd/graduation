@@ -1,98 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="650" viewBox="0 0 1040 650" role="img" aria-labelledby="title desc">
-  <title id="title">Memory Jar 서비스 구성</title>
-  <desc id="desc">1 사용자, 2 React 화면, 3 Nginx, 4 Spring Boot 순서로 요청을 전달합니다. 5 MariaDB, 6 S3, 7 외부 서비스는 필요한 기능에 따라 연동하는 분기이며 모두 순서대로 호출하지 않습니다. 브라우저는 발급받은 Presigned URL로 S3에 직접 업로드합니다.</desc>
-  <!-- 실제 요청 경로와 실행 경계를 구분한 README 전용 구성도다. -->
-  <defs>
-    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#637a73"/></marker>
-    <marker id="uploadArrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#27866d"/></marker>
-    <style>
-      text{font-family:Arial,'Noto Sans KR','Malgun Gothic',sans-serif}
-      .eyebrow{font-size:14px;font-weight:700;letter-spacing:2px;fill:#27866d}
-      .heading{font-size:28px;font-weight:700;fill:#243b35}
-      .name{font-size:23px;font-weight:700;fill:#243b35}
-      .body{font-size:18px;fill:#52665f}
-      .small{font-size:16px;fill:#52665f}
-      .label{font-size:15px;font-weight:700;fill:#52665f}
-      .step{font-size:12px;font-weight:700;fill:#fff;text-anchor:middle;dominant-baseline:central}
-      .link{fill:none;stroke:#637a73;stroke-width:2;marker-end:url(#arrow)}
-      .upload{fill:none;stroke:#27866d;stroke-width:2;stroke-dasharray:6 5;marker-end:url(#uploadArrow)}
-    </style>
-  </defs>
-  <rect x="1" y="1" width="1038" height="648" rx="22" fill="#fff" stroke="#dce6e1"/>
-  <text x="32" y="43" class="eyebrow">MEMORY JAR / ARCHITECTURE</text>
-  <text x="32" y="83" class="heading">화면, 요청 처리, 저장소의 역할을 분리했습니다.</text>
-
-  <rect x="642" y="108" width="366" height="478" rx="18" fill="#f3f8fa" stroke="#c7dce0"/>
-  <text x="664" y="136" class="label">AWS EC2</text>
-  <rect x="654" y="261" width="342" height="313" rx="12" fill="#fff" stroke="#d5e2e5"/>
-  <text x="670" y="284" class="small">Docker Compose</text>
-
-  <rect x="32" y="148" width="210" height="120" rx="14" fill="#faf9f6" stroke="#d9d6ce"/>
-  <text x="54" y="187" class="name">사용자</text>
-  <text x="54" y="218" class="body">PC / 모바일</text>
-  <text x="54" y="244" class="small">웹 브라우저</text>
-  <circle cx="218" cy="172" r="12" fill="#6d7f76"/>
-  <text x="218" y="172" class="step">1</text>
-
-  <rect x="282" y="148" width="268" height="120" rx="14" fill="#edf7f2" stroke="#a7d1bf"/>
-  <text x="304" y="176" class="label">FRONTEND / Vercel</text>
-  <text x="304" y="208" class="name">React 19</text>
-  <text x="304" y="244" class="small">화면 / 그림판 / 이미지 배치</text>
-  <circle cx="526" cy="172" r="12" fill="#27866d"/>
-  <text x="526" y="172" class="step">2</text>
-
-  <rect x="664" y="150" width="322" height="92" rx="12" fill="#e9f3f4" stroke="#9fc8cd"/>
-  <text x="686" y="185" class="name">Nginx</text>
-  <text x="686" y="217" class="body">HTTPS / WebSocket 프록시</text>
-  <circle cx="962" cy="174" r="12" fill="#327f84"/>
-  <text x="962" y="174" class="step">3</text>
-
-  <rect x="670" y="299" width="310" height="101" rx="12" fill="#e9f3f4" stroke="#9fc8cd"/>
-  <text x="692" y="335" class="name">Spring Boot</text>
-  <text x="692" y="367" class="small">REST API / 인증 / 실시간 메시지</text>
-  <text x="692" y="389" class="small">파일 처리 / AI 생성 조율</text>
-  <circle cx="956" cy="323" r="12" fill="#327f84"/>
-  <text x="956" y="323" class="step">4</text>
-
-  <rect x="670" y="462" width="310" height="100" rx="12" fill="#f0f3fa" stroke="#bcc6db"/>
-  <text x="692" y="501" class="name">MariaDB 10.11</text>
-  <text x="692" y="535" class="body">추억 / 멤버 / 디자인 상태</text>
-  <circle cx="956" cy="486" r="12" fill="#7585a5"/>
-  <text x="956" y="486" class="step">5</text>
-
-  <rect x="32" y="431" width="245" height="155" rx="14" fill="#faf5eb" stroke="#ddcba8"/>
-  <text x="54" y="462" class="label">FILE STORAGE</text>
-  <text x="54" y="497" class="name">AWS S3</text>
-  <text x="54" y="530" class="body">사진 / 영상 / 디자인 파일</text>
-  <text x="54" y="561" class="small">직접 업로드 + 백엔드 연동</text>
-  <circle cx="253" cy="455" r="12" fill="#9e8051"/>
-  <text x="253" y="455" class="step">6</text>
-
-  <rect x="320" y="431" width="280" height="155" rx="14" fill="#faf5eb" stroke="#ddcba8"/>
-  <text x="342" y="462" class="label">EXTERNAL SERVICES</text>
-  <text x="342" y="497" class="small">SES — 인증메일 발송</text>
-  <text x="342" y="529" class="small">Rekognition — 이미지 심사</text>
-  <text x="342" y="561" class="small">Cloudflare Workers AI — 변환</text>
-  <circle cx="576" cy="455" r="12" fill="#9e8051"/>
-  <text x="576" y="455" class="step">7</text>
-
-  <path d="M242 201H282" class="link"/>
-  <path d="M550 201H664" class="link"/>
-  <text x="596" y="180" text-anchor="middle" class="label">API / WSS</text>
-  <path d="M825 242V299" class="link"/>
-  <path d="M825 400V462" class="link"/>
-  <text x="840" y="440" class="label">JPA / JDBC</text>
-
-  <path d="M670 349H624V383H155V431" class="link"/>
-  <path d="M460 383V431" class="link"/>
-  <text x="176" y="409" class="label">파일 저장 / 조회</text>
-  <text x="477" y="409" class="label">서비스 연동</text>
-  <path d="M416 268V316H115V431" class="upload"/>
-  <text x="154" y="300" class="label">Presigned URL로 직접 업로드</text>
-
-  <path d="M32 617H67" stroke="#637a73" stroke-width="2"/>
-  <text x="78" y="623" class="small">요청 / 서비스 연동</text>
-  <path d="M294 617H329" stroke="#27866d" stroke-width="2" stroke-dasharray="6 5"/>
-  <text x="340" y="623" class="small">브라우저 직접 업로드</text>
-  <text x="670" y="623" class="small">실시간 전달: 단일 인스턴스 Simple Broker</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="626" viewBox="0 0 840 626" role="img" aria-labelledby="title desc" font-family="Pretendard, Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif">
+<title id="title">화면에서 서버와 저장소까지</title><desc id="desc">Vercel에서 받은 React 앱이 Nginx를 통해 Spring Boot와 통신합니다. 파일 본문은 브라우저에서 직접 S3로 전송합니다.</desc>
+<defs><marker id="arr" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#347363"/></marker></defs>
+<rect x="1" y="1" width="838" height="624" rx="20" fill="#F8FBFA" stroke="#CCDCD9"/>
+<rect x="25" y="23" width="54" height="40" rx="10" fill="#00664E" stroke="#00664E"/>
+<text x="52" y="51" font-size="21" font-weight="700" text-anchor="middle" fill="white">01</text>
+<text x="95" y="52" font-size="28" font-weight="750" text-anchor="start" fill="#102F36">화면에서 서버와 저장소까지</text>
+<rect x="24" y="94" width="192" height="90" rx="14" fill="white" stroke="#CCDCD9"/>
+<text x="120.0" y="130" font-size="24" font-weight="700" text-anchor="middle" fill="#102F36">Vercel</text>
+<text x="120.0" y="162" font-size="19" font-weight="500" text-anchor="middle" fill="#35545A">웹 앱 배포</text>
+<rect x="302" y="94" width="236" height="90" rx="14" fill="#DFF5EC" stroke="#CCDCD9"/>
+<text x="420.0" y="130" font-size="24" font-weight="700" text-anchor="middle" fill="#00664E">브라우저</text>
+<text x="420.0" y="162" font-size="19" font-weight="500" text-anchor="middle" fill="#35545A">React 19 실행</text>
+<rect x="624" y="94" width="192" height="90" rx="14" fill="#FFF1D8" stroke="#CCDCD9"/>
+<text x="720.0" y="130" font-size="24" font-weight="700" text-anchor="middle" fill="#83500F">Amazon S3</text>
+<text x="720.0" y="162" font-size="19" font-weight="500" text-anchor="middle" fill="#35545A">사진과 영상 저장</text>
+<path d="M216 139 H300" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="259" y="125" font-size="18" font-weight="600" text-anchor="middle" fill="#102F36">화면</text>
+<path d="M538 139 H622" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)" stroke-dasharray="7 6"/>
+<text x="581" y="125" font-size="18" font-weight="600" text-anchor="middle" fill="#00664E">PUT</text>
+<rect x="24" y="235" width="538" height="365" rx="18" fill="#ECF4F2" stroke="#CCDCD9"/>
+<text x="45" y="269" font-size="21" font-weight="700" text-anchor="start" fill="#00664E">AWS EC2</text>
+<path d="M420 184 V283" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="431" y="216" font-size="18" font-weight="600" text-anchor="start" fill="#102F36">HTTPS / WSS</text>
+<rect x="48" y="285" width="490" height="56" rx="14" fill="white" stroke="#CCDCD9"/>
+<text x="293" y="321" font-size="22" font-weight="600" text-anchor="middle" fill="#102F36">Nginx    요청 전달</text>
+<path d="M294 341 V384" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="48" y="373" font-size="18" font-weight="600" text-anchor="start" fill="#35545A">Docker Compose</text>
+<rect x="48" y="386" width="490" height="94" rx="14" fill="#DFF5EC" stroke="#CCDCD9"/>
+<text x="293" y="422" font-size="25" font-weight="750" text-anchor="middle" fill="#00664E">Spring Boot 3.5</text>
+<text x="293" y="456" font-size="20" font-weight="600" text-anchor="middle" fill="#102F36">REST API / 인증 / STOMP Simple Broker</text>
+<path d="M294 480 V519" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="309" y="507" font-size="18" font-weight="600" text-anchor="start" fill="#102F36">JPA / JDBC</text>
+<rect x="48" y="521" width="490" height="57" rx="14" fill="white" stroke="#CCDCD9"/>
+<text x="293" y="558" font-size="22" font-weight="600" text-anchor="middle" fill="#102F36">MariaDB 10.11    서비스 데이터</text>
+<path d="M538 411 H584 V252 H720 V185" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="707" y="283" font-size="19" font-weight="600" text-anchor="middle" fill="#83500F">파일 검증과 복사</text>
+<path d="M538 456 H608" fill="none" stroke="#347363" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="610" y="324" width="206" height="276" rx="14" fill="#E8F1FB" stroke="#CCDCD9"/>
+<text x="713" y="363" font-size="22" font-weight="700" text-anchor="middle" fill="#214F84">AWS SES</text>
+<text x="713" y="391" font-size="19" font-weight="500" text-anchor="middle" fill="#35545A">인증 메일</text>
+<text x="713" y="446" font-size="22" font-weight="700" text-anchor="middle" fill="#214F84">Rekognition</text>
+<text x="713" y="474" font-size="19" font-weight="500" text-anchor="middle" fill="#35545A">이미지 심사</text>
+<text x="713" y="529" font-size="22" font-weight="700" text-anchor="middle" fill="#214F84">Workers AI</text>
+<text x="713" y="557" font-size="19" font-weight="500" text-anchor="middle" fill="#35545A">이미지 변환</text>
 </svg>
