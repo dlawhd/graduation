@@ -169,7 +169,6 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository }}:latest
             ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
-            ghcr.io/dlawhd/memory_jar:migration-${{ github.sha }}
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}
 

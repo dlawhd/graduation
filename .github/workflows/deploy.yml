@@ -73,7 +73,5 @@ jobs:
           export DOCKER_CONFIG
           trap 'rm -f "$DOCKER_CONFIG/config.json"; rmdir "$DOCKER_CONFIG" || true' EXIT
           printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          # 전환 전에 동일한 이미지가 새 패키지에서도 조회되는지 확인한다.
-          digest=$(python3 -c 'import json; print(json.load(open("deployment-manifest/deployment-manifest.json"))["digest"])')
-          docker manifest inspect "ghcr.io/dlawhd/memory_jar@$digest" >/dev/null
+          # 배포 스크립트가 현재 저장소와 커밋을 대조한 뒤 digest로 이미지를 받는다.
           python3 tools/deploy/deploy-api.py --manifest deployment-manifest/deployment-manifest.json
