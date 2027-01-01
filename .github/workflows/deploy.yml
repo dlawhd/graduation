@@ -43,6 +43,10 @@ jobs:
     concurrency:
       group: deploy
       cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+      packages: read
     runs-on: self-hosted
     steps:
       # 검증된 실행의 코드와 같은 실행의 artifact만 사용한다.
@@ -60,4 +64,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: python3 tools/deploy/deploy-api.py --manifest deployment-manifest/deployment-manifest.json
+        # 비공개 패키지도 받을 수 있게 이번 실행에만 유효한 Docker 인증을 사용한다.
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          DOCKER_CONFIG=$(mktemp -d)
+          export DOCKER_CONFIG
+          trap 'rm -f "$DOCKER_CONFIG/config.json"; rmdir "$DOCKER_CONFIG" || true' EXIT
+          printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # 전환 전에 동일한 이미지가 새 패키지에서도 조회되는지 확인한다.
+          digest=$(python3 -c 'import json; print(json.load(open("deployment-manifest/deployment-manifest.json"))["digest"])')
+          docker manifest inspect "ghcr.io/dlawhd/memory_jar@$digest" >/dev/null
+          python3 tools/deploy/deploy-api.py --manifest deployment-manifest/deployment-manifest.json

@@ -27,7 +27,7 @@ def env_hash(value):
 class TextureCacheTrial(deploy.Deployer):
     """기존 API 준비 상태·DB 보호 검사를 재사용하고 원본 Compose를 고치지 않는 비교 실행기다."""
     def __init__(self, root, expected_sha, run=deploy.command, pause=None):
-        super().__init__(root, {}, expected_sha, 'dlawhd/graduation', run=run,
+        super().__init__(root, {}, expected_sha, os.environ.get('GITHUB_REPOSITORY', 'dlawhd/memory_jar'), run=run,
                          **({} if pause is None else {'pause': pause}))
         self.active = self.root / 'texture-comparison.active.json'
 

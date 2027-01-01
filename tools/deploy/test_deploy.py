@@ -112,7 +112,8 @@ class FakeDocker:
 
 
 class DeploymentTest(unittest.TestCase):
-    def run_case(self, fail=None, diagnostics=True, heads=None, change_manifest=None, read_diagnostics=False):
+    def run_case(self, fail=None, diagnostics=True, heads=None, change_manifest=None, read_diagnostics=False,
+                 repository='dlawhd/graduation'):
         with tempfile.TemporaryDirectory(prefix='memoryjar-deployment-test-') as directory:
             root = pathlib.Path(directory).resolve()
             (root/'docker-compose.prod.yml').write_text('services: {}')
@@ -120,16 +121,26 @@ class DeploymentTest(unittest.TestCase):
                 (root/'docker-compose.diagnostics.yml').write_text('services: {}')
                 os.chmod(root/'docker-compose.diagnostics.yml', 0o600)
             fake = FakeDocker(root, fail, diagnostics, read_diagnostics)
-            value = manifest.manifest('dlawhd/graduation', SHA, DIGEST)
+            value = manifest.manifest(repository, SHA, DIGEST)
             if change_manifest: change_manifest(value)
             iterator = iter(heads or [SHA, SHA])
-            obj = deploy.Deployer(root, value, SHA, 'dlawhd/graduation', fake, lambda _: next(iterator), lambda _: None)
+            obj = deploy.Deployer(root, value, SHA, repository, fake, lambda _: next(iterator), lambda _: None)
             result = obj.execute()
             self.assertNotIn('must-not-appear', json.dumps(result))
             self.assertNotIn('private-csrf', json.dumps(result))
             for path in root.glob('api-deploy-*/*.json'):
                 self.assertNotIn('must-not-appear', path.read_text())
             return result, fake.calls
+
+    def test_renamed_repository_preserves_legacy_images_and_rollback(self):
+        # 이전 이름의 이미지 기록은 정리 대상에서 제외하고 교체 실패 시 이전 ID로 돌아간다.
+        repository = 'dlawhd/memory_jar'
+        result, calls = self.run_case(repository=repository)
+        self.assertEqual(result['status'], 'DEPLOYED')
+        self.assertIn(['docker', 'image', 'inspect', 'ghcr.io/' + repository + '@' + DIGEST], calls)
+        self.assertFalse(any('rm' in call for call in calls))
+        failed, _ = self.run_case(repository=repository, fail='apply')
+        self.assertTrue(failed['rollbackHealthy'])
 
     def test_success_only_updates_api_and_keeps_diagnostics(self):
         result, calls = self.run_case()

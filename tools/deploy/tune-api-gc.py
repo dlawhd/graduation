@@ -34,7 +34,7 @@ def amend(text):
 class GcTuner(deploy.Deployer):
     """기존 배포의 DB 보호·상태 검사 기능을 재사용하고 이미지 pull 없이 API만 재시작한다."""
     def __init__(self, root, expected_sha, run=deploy.command, pause=None):
-        super().__init__(root, {}, expected_sha, 'dlawhd/graduation', run=run,
+        super().__init__(root, {}, expected_sha, os.environ.get('GITHUB_REPOSITORY', 'dlawhd/memory_jar'), run=run,
                          **({} if pause is None else {'pause': pause}))
 
     def replace_base(self, value):
