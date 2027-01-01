@@ -237,51 +237,26 @@ MariaDB에서 **1,100단계 답글**의 페이지 조회와 삭제를 확인했�
 
 [🔎 배포 흐름도 크게 보기](docs/images/deployment-pipeline.svg)
 
-### 1. 테스트를 통과한 변경만 이미지로 게시
+### 1. 변경 범위별 검증
 
-`main`에 push하면 GitHub-hosted Ubuntu runner가 소스를 가져오고 Java 17과 Gradle 캐시를 준비합니다.
-`./gradlew test`는 `test` 프로필로 실행하며 단위 테스트뿐 아니라 MariaDB Testcontainers 기반 Repository, 동시성, 마이그레이션 테스트도 포함합니다.
+`main`에 푸시하면 프론트엔드 빌드와 브라우저 테스트, 보안 검사를 실행합니다.
+마지막 게시 워크플로 성공 시점부터 서버 코드나 배포 경로에 변경이 있으면 Java 17에서
+`./gradlew test bootJar`와 배포 안전 검사를 실행합니다. 비교 기준이 없을 때도 서버를 검사합니다.
 
-테스트가 실패하면 이후 이미지 빌드와 게시를 진행하지 않습니다.
-이 단계는 운영 DB가 아닌 시험용 DB와 설정을 사용하며 프론트 테스트나 브라우저 회귀 테스트는 이 워크플로에 포함되지 않습니다.
+### 2. 검증한 JAR로 이미지 게시
 
-### 2. 빌드 환경과 실행 환경을 분리한 Docker 이미지 생성
+CI에서는 검사한 JAR를 Dockerfile의 prebuilt 단계에 전달합니다. 빌드한 이미지를
+`ghcr.io/dlawhd/memory_jar`에 `latest`와 `sha-<커밋>` 태그로 게시하고 저장소, 커밋, 이미지 digest를 배포 명세에 기록합니다.
 
-Buildx를 설정하고 `GITHUB_TOKEN`으로 GHCR에 로그인합니다. Dockerfile은 다음 두 단계로 애플리케이션을 패키징합니다.
+### 3. 운영 반영과 복구
 
-| 단계 | 처리 |
-| --- | --- |
-| Build — JDK 17 | Gradle Wrapper와 소스를 복사한 뒤 `./gradlew --no-daemon clean bootJar`로 실행 가능한 JAR 생성 |
-| Runtime — JRE 17 | 빌드 결과 JAR만 복사하고 `java -jar`로 실행. 빌드용 JDK와 소스는 최종 이미지에 포함하지 않음 |
+실제로 이미지 게시가 성공한 경우에만 EC2 실행기가 배포 명세와 현재 저장소 및 커밋을 대조합니다.
+실행 중인 배포는 취소하지 않습니다. 실행기에서 임시 Docker 인증으로 명세에 기록한 digest의 이미지를 받고
+API만 교체합니다. 교체 후 내부 상태, DB 유지 여부, CSRF 응답 등을 확인합니다.
+검증에 실패하면 안전 조건을 확인하고 이전 로컬 이미지로 복구를 시도합니다. 단일 API 교체 중에는 잠시 요청이 실패할 수 있습니다.
 
-**테스트는 이미지 빌드 이전의 별도 CI 단계에서 실행합니다.** Dockerfile의 `bootJar` 단계가 테스트를 다시 실행하는 것은 아닙니다.
-완성한 이미지는 `ghcr.io/dlawhd/graduation:latest`로 게시합니다. 현재 태그는 `latest`이며 배포 워크플로가 특정 커밋 SHA나 이미지 digest를 고정하지는 않습니다.
-
-### 3. 성공한 Publish 작업만 운영 Compose에 반영
-
-`deploy` 워크플로는 이미지 게시 워크플로의 `workflow_run: completed` 이벤트를 받고,
-`conclusion == 'success'`인 경우에만 self-hosted runner에서 실행합니다. 빌드나 게시가 실패하거나 취소되면 운영 갱신 작업은 실행하지 않습니다.
-
-운영 배포 디렉터리에서 다음 순서로 처리합니다.
-
-| 명령 | 역할 |
-| --- | --- |
-| `docker compose -f docker-compose.prod.yml pull` | Compose에 선언된 서비스의 이미지를 가져옴 |
-| `docker compose -f docker-compose.prod.yml up -d` | 변경된 이미지를 사용하는 컨테이너를 갱신하고 백그라운드로 실행 |
-| `docker image prune -f` | 컨테이너가 사용하지 않는 dangling 이미지를 정리 |
-
-새 API가 기동하면 현재 애플리케이션 설정에 따라 Flyway 마이그레이션과 Hibernate 스키마 검증을 수행합니다.
-다만 `up -d` 이후 워크플로가 API 준비 완료까지 기다리거나 HTTP 응답을 확인하는 단계는 없습니다.
-
-같은 `deploy` concurrency 그룹에는 `cancel-in-progress: true`를 적용합니다.
-새 배포 작업이 시작되면 이전 실행을 취소하도록 설정하지만 이미 실행된 명령을 되돌리거나 부분 반영을 복구하는 기능은 아닙니다.
-
-### 자동화 범위와 운영 확인
-
-- **프론트:** Vercel에 별도로 배포합니다. 위 GitHub Actions는 백엔드 테스트와 컨테이너 배포만 담당합니다.
-- **운영 확인:** API 응답, 컨테이너 상태, 기동 로그와 Flyway 적용 결과는 별도로 확인해야 합니다. 이 확인은 현재 배포 워크플로의 자동 단계가 아닙니다.
-- **현재 한계:** 무중단 전환, 실패 시 자동 롤백, 이미지 digest 고정은 이 워크플로에 구현되어 있지 않습니다. 작업 성공과 서비스 정상 기동은 구분합니다.
-- **설정 보호:** 운영 Compose 파일과 인증정보는 저장소에 포함하지 않습니다. 운영 Compose의 상세 건강 검사나 리소스 제한은 이 저장소만으로 확인할 수 없습니다.
+프론트엔드는 Vercel에서 별도로 배포합니다. 문서만 바꿔 이미지 게시가 생략되면 현재 API 커밋은 최신 문서 커밋과 다를 수 있습니다.
+[저장소 이전 기록과 복구 절차](docs/repository-migration/README.md)
 
 [📦 검증과 이미지 게시 워크플로](.github/workflows/publish-ghcr.yml) | [🚢 운영 배포 워크플로](.github/workflows/deploy.yml) | [🐳 다단계 Dockerfile](Dockerfile) | [🧪 로컬 검증 방법](docs/LOCAL_DEVELOPMENT.md#먼저-코드-검증하기)
 

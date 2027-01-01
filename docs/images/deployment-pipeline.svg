@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1040" height="580" viewBox="0 0 1040 580" role="img" aria-labelledby="title desc">
   <title id="title">백엔드 테스트부터 운영 배포까지</title>
-  <desc id="desc">main push 후 GitHub Actions에서 백엔드를 테스트하고, 통과하면 Docker 다단계 이미지 빌드와 GHCR 게시를 수행합니다. Publish 워크플로 성공 시 EC2의 self-hosted runner가 Compose 이미지를 가져와 컨테이너를 갱신합니다. 테스트나 게시 실패 시 후속 배포는 실행하지 않습니다. 운영 기동 확인은 별도입니다.</desc>
+  <desc id="desc">main push 후 GitHub Actions에서 백엔드를 테스트하고, 통과하면 Docker 다단계 이미지 빌드와 GHCR 게시를 수행합니다. Publish 워크플로 성공 시 EC2의 self-hosted runner가 Compose 이미지를 가져와 컨테이너를 갱신합니다. 테스트나 게시 실패 시 후속 배포는 실행하지 않습니다. API 교체 후 상태를 검사합니다.</desc>
   <!-- 자동화된 세 단계와 아직 별도로 확인하는 운영 점검을 구분한다. -->
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#637a73"/></marker>
@@ -37,10 +37,10 @@
   <text x="433" y="167" class="name">이미지 게시</text>
   <text x="397" y="202" class="label">Docker Buildx / GHCR</text>
   <path d="M397 221H643" stroke="#c8dfe3"/>
-  <text x="397" y="251" class="body">JDK 17에서 bootJar 빌드</text>
+  <text x="397" y="251" class="body">검증한 JAR 전달</text>
   <text x="397" y="283" class="body">JRE 17에 JAR만 복사</text>
   <rect x="395" y="305" width="250" height="42" rx="8" fill="#fff"/>
-  <text x="409" y="332" class="code">GHCR → :latest</text>
+  <text x="409" y="332" class="code">GHCR → digest</text>
   <text x="397" y="379" class="small">빌드 환경과 실행 환경 분리</text>
 
   <rect x="718" y="126" width="290" height="282" rx="16" fill="#faf5eb" stroke="#ddcba8"/>
@@ -53,7 +53,7 @@
   <text x="740" y="285" class="code">docker compose pull</text>
   <rect x="738" y="305" width="250" height="42" rx="8" fill="#fff"/>
   <text x="752" y="332" class="code">docker compose up -d</text>
-  <text x="740" y="379" class="small">미사용 dangling 이미지 정리</text>
+  <text x="740" y="379" class="small">검증된 이전 이미지 선별 정리</text>
 
   <path d="M322 267H375" fill="none" stroke="#637a73" stroke-width="2" marker-end="url(#arrow)"/>
   <text x="349" y="249" text-anchor="middle" class="label">통과</text>
@@ -63,7 +63,7 @@
   <rect x="32" y="440" width="976" height="52" rx="10" fill="#fcf3f1" stroke="#ebd1cc"/>
   <text x="54" y="473" font-size="18" font-weight="700" fill="#875348">실패 시 중단</text>
   <text x="215" y="473" class="body">테스트 또는 이미지 게시 실패 시, 후속 게시/운영 갱신을 실행하지 않습니다.</text>
-  <text x="32" y="528" class="label">운영 확인은 별도</text>
-  <text x="195" y="528" class="body">API 응답 / 컨테이너 상태 / 기동 로그 / Flyway 적용 결과</text>
-  <text x="32" y="558" class="small">프론트는 Vercel에 별도 배포합니다. 자동 건강 검사, 무중단 전환, 자동 롤백은 현재 구현 범위가 아닙니다.</text>
+  <text x="32" y="528" class="label">배포 후 확인</text>
+  <text x="195" y="528" class="body">API 응답 / 컨테이너 상태 / DB 유지 / CSRF 확인</text>
+  <text x="32" y="558" class="small">프론트는 Vercel에 별도 배포합니다. API 교체 후 검증 실패 시 안전 조건을 확인하고 이전 이미지로 복구를 시도합니다.</text>
 </svg>

@@ -10,8 +10,8 @@
 - 전체 서비스 구동에는 별도의 MariaDB 10.11 개발 DB와 외부 서비스 설정이 필요합니다. **백엔드 테스트는 운영 인증정보 없이 실행할 수 있습니다.**
 
 ```bash
-git clone https://github.com/dlawhd/graduation.git
-cd graduation
+git clone https://github.com/dlawhd/memory_jar.git
+cd memory_jar
 ```
 
 ## 먼저 코드 검증하기
