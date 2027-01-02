@@ -46,22 +46,80 @@
 
 ## 서비스 미리보기
 
-| ① 저금통 고르기 | ② 함께 열어 보기 |
-| :--- | :--- |
-| [![동물 저금통을 고르면 선택한 캐릭터의 미리보기가 바뀝니다](docs/images/catalog.webp)](docs/images/catalog.webp) | [![저금통과 함께 계절을 지나 추억의 역에 도착하는 기차](docs/images/journey.webp)](docs/images/journey.webp) |
-| 동물이나 클래식 모양을 고르거나 그림과 사진으로 직접 만듭니다. 개봉 시각을 정하고 초대 링크를 공유합니다. | 직접 만든 저금통이 기차 창가에 놓입니다. 창밖 풍경은 생성일부터 개봉일까지의 계절을 따라 변합니다. |
+저금통을 만들고 친구를 초대해 추억을 모은 뒤, 약속한 날 함께 열어 보세요. 각 장면을 누르면 크게 볼 수 있습니다.
 
-### ③ 휴대폰에서 쪽지 읽기
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>① 나만의 저금통 만들기</strong>
+      <p><a href="docs/images/demos/design.webp"><img src="docs/images/demos/design.webp" width="100%" alt="돼지에서 토끼로 바꾼 뒤 3D로 회전하는 모습"></a></p>
+      마음에 드는 동물을 고르고 드래그해 옆모습까지 확인합니다.
+      <p><a href="docs/performance/3d/FINAL_DIRECT_3D_COMPARISON_2026-10-29.md">3D 전환 성능 비교 →</a></p>
+    </td>
+    <td width="50%" valign="top">
+      <strong>② AI로 저금통 꾸미기</strong>
+      <p><a href="docs/images/demos/ai.webp"><img src="docs/images/demos/ai.webp" width="100%" alt="꽃 그림의 손그림 원본과 3D 스타일 예시 비교"></a></p>
+      그림이나 사진에 스타일을 입히고 원본과 번갈아 보며 고릅니다.
+      <p><a href="docs/ai/AI_DESIGN_PLAN.md">AI 변환과 결과 저장 →</a></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>③ 소중한 사람 초대하기</strong>
+      <p><a href="docs/images/demos/invite.webp"><img src="docs/images/demos/invite.webp" width="100%" alt="초대 링크 발급부터 초대장 수락까지"></a></p>
+      링크를 받은 친구가 초대장을 열고 같은 저금통에 참여합니다.
+      <p><a href="docs/portfolio/decisions.md#1-남은-한-자리를-누가-가져갈까">참여와 정원 변경의 동시 처리 →</a></p>
+    </td>
+    <td width="50%" valign="top">
+      <strong>④ 함께 추억 쌓기</strong>
+      <p><a href="docs/images/demos/note.webp"><img src="docs/images/demos/note.webp" width="100%" alt="노을 사진을 첨부한 쪽지가 저금통에 들어가는 모습"></a></p>
+      사진과 함께 그날의 이야기를 적고 미리 본 뒤 저금통에 넣습니다.
+      <p><a href="#사진-한-장이-쪽지에-담기기까지">사진 업로드와 검증 →</a></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>⑤ 실시간으로 이야기하기</strong>
+      <p><a href="docs/images/demos/chat.webp"><img src="docs/images/demos/chat.webp" width="100%" alt="채팅으로 노을 사진 이야기를 주고받는 모습"></a></p>
+      개봉을 기다리는 동안에도 저금통에 참여한 사람끼리 대화를 나눕니다.
+      <p><a href="#채팅을-구독한-뒤-방을-나가면">메시지 전달 전 권한 검사 →</a></p>
+    </td>
+    <td width="50%" valign="top">
+      <strong>⑥ 약속한 날 함께 열기</strong>
+      <p><a href="docs/images/demos/journey.webp"><img src="docs/images/demos/journey.webp" width="100%" alt="봄부터 겨울까지 기차로 여행한 뒤 전체 쪽지 열람"></a></p>
+      기차 창밖으로 함께한 계절이 흐릅니다. 역에 도착하면 서로의 쪽지를 열어 봅니다.
+      <p><a href="docs/PROJECT_OVERVIEW.md#자동-오픈-처리">개봉 시각과 자동 처리 →</a></p>
+    </td>
+  </tr>
+</table>
 
-개봉 전에는 내가 넣은 쪽지만 검색할 수 있습니다. 쪽지를 열고 이전이나 다음 쪽지로 이동한 뒤, 상세 화면을 닫으면 검색어와 목록 위치가 그대로 유지됩니다.
+실제 React 화면에 시연용 데이터를 넣어 촬영했습니다. AI 변환은 미리 준비한 스타일 예시를 사용했고, 초대와 파일 저장, 채팅은 로컬에서 서버 응답을 재현했습니다.
 
-<p align="center">
-<img src="docs/images/mobile.png" width="29%" alt="개봉 전 본인 쪽지만 보이는 저금통" />
-<img src="docs/images/cards.png" width="29%" alt="사진, 날짜, 태그를 담은 검색 결과" />
-<img src="docs/images/reading.webp" width="29%" alt="목록을 벗어나지 않고 이전 쪽지와 다음 쪽지 읽기" />
-</p>
+<details>
+<summary>🎨 저금통 디자인 기능</summary>
 
-실제 React 화면에 시연용 데이터를 넣어 촬영했습니다. 기차의 기간과 인원, 쪽지 수는 예시입니다. [기능과 공개 범위 보기](docs/PROJECT_OVERVIEW.md)
+- 그림판에서 직접 그리거나 사진을 불러와 AI 스타일을 적용합니다.
+- 3D로 모양을 살펴보고 배경과 쪽지를 넣을 투입구를 정합니다.
+
+</details>
+
+<details>
+<summary>💌 개봉 이후의 기능</summary>
+
+- 전체 쪽지와 내가 넣은 쪽지를 나눠 보고 제목, 내용, 태그로 검색합니다.
+- 이모지와 댓글로 마음을 전하고 ‘오늘의 추억’에서 지난 쪽지를 다시 만납니다.
+
+</details>
+
+<details>
+<summary>🔐 계정과 저금통 관리</summary>
+
+- 소셜 계정으로 로그인하고 초대코드의 유효 시간과 사용 횟수를 정합니다.
+- 사용하지 않는 코드를 폐기하고 참여자와 권한을 관리합니다. 새 소식은 알림에서 확인합니다.
+
+</details>
+
+[전체 기능과 공개 범위 보기](docs/PROJECT_OVERVIEW.md)
 
 ---
 
