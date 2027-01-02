@@ -3,8 +3,8 @@
 [![프로젝트 홈](images/ui/home.svg)](../README.md) [![기술 문서](images/ui/docs.svg)](README.md)
 
 - 분석 대상과 수정일은 2026년 12월 19일이다. 시각은 한국 시간 기준이다.
-- 기준 커밋은 [9e4753b](https://github.com/dlawhd/graduation/commit/9e4753b)이다.
-- [보안 검사 #69](https://github.com/dlawhd/graduation/actions/runs/50461517405), [이미지 게시 #307](https://github.com/dlawhd/graduation/actions/runs/50461517351), [배포 #308](https://github.com/dlawhd/graduation/actions/runs/50462343855)의 로그를 대조했다.
+- 기준 커밋은 [9e4753b](https://github.com/dlawhd/memory_jar/commit/9e4753b)이다.
+- [보안 검사 #69](https://github.com/dlawhd/memory_jar/actions/runs/50461517405), [이미지 게시 #307](https://github.com/dlawhd/memory_jar/actions/runs/50461517351), [배포 #308](https://github.com/dlawhd/memory_jar/actions/runs/50462343855)의 로그를 대조했다.
 
 ## 1. 변경 전 실제 측정값
 

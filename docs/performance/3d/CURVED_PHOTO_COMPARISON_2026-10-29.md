@@ -2,6 +2,8 @@
 
 [![프로젝트 홈](../../images/ui/home.svg)](../../../README.md) [![기술 문서](../../images/ui/docs.svg)](../../README.md)
 
+> **측정 시점**　아래 버전과 배포 상태는 해당 실험 당시의 기록입니다. [최종 비교와 측정 범위](3D_OPTIMIZATION_FINAL_2026-10-30.md)를 먼저 읽으면 각 수치의 기준을 구분할 수 있습니다.
+
 <details>
 <summary><strong>목차 보기</strong></summary>
 

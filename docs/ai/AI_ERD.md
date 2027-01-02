@@ -2,6 +2,8 @@
 
 [![프로젝트 홈](../images/ui/home.svg)](../../README.md) [![기술 문서](../images/ui/docs.svg)](../README.md)
 
+> **설계 기록**　아래 내용은 기능을 도입할 당시의 선택과 변경 과정입니다. 현재 요청 형식은 [디자인 API](../API.md#디자인과-ai)에서 확인하고 저장 구조는 [디자인 테이블](../ERD.md#저금통-디자인)에서 확인하세요.
+
 <details>
 <summary><strong>목차 보기</strong></summary>
 

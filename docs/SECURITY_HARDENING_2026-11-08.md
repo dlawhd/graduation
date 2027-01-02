@@ -155,7 +155,7 @@ Docker 런타임은 이미지 생성 시 패키지 관리자로 ffmpeg를 설치
 
 Chrome 검사는 운영 계정이 없는 별도 프로필과 로컬 API/S3 대역을 사용한다. 실제 React 코드와 쿠키, 302, Range 동작을 시험했지만 운영 로그인, IAM 설정의 검증은 아니다. Docker 검사는 동일 런타임 구성과 검사기 실행에 대한 시험이며 운영 애플리케이션 전체 기동을 뜻하지 않는다.
 
-제외된 8건은 별도 Docker 환경을 요구하는 실제 HTTP/STOMP 6건, 읽기 시나리오 1건, 300명 문의 시나리오 1건이다. **이번 작업에서 300명 부하 시험을 다시 통과했다고 주장하지 않는다.** 실제 메일, 유료 AI, 운영 DB, 운영 S3, 운영 배포는 실행하지 않았다. 위 결과는 커밋, 푸시 전 로컬 검증 기록이다.
+제외된 8건은 별도 Docker 환경을 요구하는 실제 HTTP/STOMP 6건, 읽기 시나리오 1건, 300명 문의 시나리오 1건이다. **이번 작업에서 300명 부하 시험을 다시 통과했다고 주장하지 않는다.** 실제 메일, 유료 AI, 운영 DB, 운영 S3, 운영 배포는 실행하지 않았다. 위 결과는 로컬 검증 기록이다.
 
 공식 근거: [Tomcat 보안 공지](https://tomcat.apache.org/security-10), [Spring Boot 3.5 안내](https://docs.spring.io/spring-boot/3.5/gradle-plugin/getting-started.html), [ffprobe 문서](https://ffmpeg.org/ffprobe.html).
 

@@ -60,7 +60,7 @@
 - 삭제된 초안은 `ABANDONED`로 종료한다. 파일은 기존 종료 초안 정리 작업이 처리하며 완성된 저금통, 쪽지 데이터는 직접 삭제하지 않는다.
 - 보완 커밋 `421f714`에는 새 DB 마이그레이션이나 의존성이 없다. 최초 기능 구현의 V62는 그대로 유지한다.
 
-### 검증, 커밋, 푸시, 배포 상태
+### 검증 결과와 배포 상태
 
 | 구분 | 확인한 결과 |
 | --- | --- |
@@ -68,10 +68,10 @@
 | 빌드 | 백엔드 `bootJar`, 프론트 Vite 빌드 성공. 56px 미리보기와 32px 페이지 버튼 조정 후에도 프론트 빌드와 Git 공백 검사를 통과했다. 기존 큰 번들 경고는 남아 있다. |
 | 브라우저 확인 | 시험 API와 실제 React 빌드로 2개씩 조회, 삭제 후 페이지 보정, 새 제작 초기화, 초안 복구, 전체/내 쪽지 전환, 키보드 복귀를 확인했다. 56px 실제 표시 크기도 확인했다. |
 | 모바일 범위 | 390px 프레임에서 카드, 쪽지 창의 가로 넘침이 없음을 확인했다. 마지막으로 축소한 페이지 버튼의 실제 모바일 기기 터치감은 아직 확인하지 않았다. |
-| 커밋, 푸시 | [421f714 — 제작 초안 보관함과 쪽지 확인 화면 개선](https://github.com/dlawhd/graduation/commit/421f714180c83856e32739d710df4eaa650c602e). 28개 소스, 테스트, 문서 파일을 `origin/main`에 푸시하고 원격 일치를 확인했다. 빌드 산출물, 설치 폴더는 제외했다. |
-| GitHub 보안 검사 | [Security analysis](https://github.com/dlawhd/graduation/actions/runs/44526446394): 같은 커밋에서 완료, 성공. 2026-11-20 다시 조회해 확인했다. |
-| 이미지 게시 | [Publish Docker image to GHCR](https://github.com/dlawhd/graduation/actions/runs/44526446558): 같은 커밋에서 완료, 성공. |
-| 백엔드 배포 작업 | [deploy](https://github.com/dlawhd/graduation/actions/runs/44527865020): 같은 커밋에서 완료, 성공. 실제 운영 프론트 화면의 수동 확인과는 별개다. |
+| 기준 버전 | [421f714 — 제작 초안 보관함과 쪽지 확인 화면 개선](https://github.com/dlawhd/memory_jar/commit/421f714180c83856e32739d710df4eaa650c602e) |
+| GitHub 보안 검사 | [Security analysis](https://github.com/dlawhd/memory_jar/actions/runs/44526446394): 같은 커밋에서 완료, 성공. 2026-11-20 다시 조회해 확인했다. |
+| 이미지 게시 | [Publish Docker image to GHCR](https://github.com/dlawhd/memory_jar/actions/runs/44526446558): 같은 커밋에서 완료, 성공. |
+| 백엔드 배포 작업 | [deploy](https://github.com/dlawhd/memory_jar/actions/runs/44527865020): 같은 커밋에서 완료, 성공. 실제 운영 프론트 화면의 수동 확인과는 별개다. |
 
 자동 검사 수치는 기능 보완 당시 실행 로그를 다시 확인한 결과다. 2026-11-20의 문서 정리에서는 코드를 수정하거나 테스트, 배포를 새로 실행하지 않았다. 캘린더 앱의 실제 가져오기, 운영 두 계정 간 비공개 동작, 페이지 버튼의 휴대폰 조작은 아래 체크리스트로 추가 확인한다.
 

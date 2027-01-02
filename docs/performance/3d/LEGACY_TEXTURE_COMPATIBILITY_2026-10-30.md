@@ -2,6 +2,8 @@
 
 [![프로젝트 홈](../../images/ui/home.svg)](../../../README.md) [![기술 문서](../../images/ui/docs.svg)](../../README.md)
 
+> **측정 시점**　아래 버전과 배포 상태는 해당 실험 당시의 기록입니다. [최종 비교와 측정 범위](3D_OPTIMIZATION_FINAL_2026-10-30.md)를 먼저 읽으면 각 수치의 기준을 구분할 수 있습니다.
+
 <details>
 <summary><strong>목차 보기</strong></summary>
 
@@ -104,7 +106,7 @@ node --test @legacyTests
 ## 별도 브랜치 배포 준비 결과
 
 - 브랜치: `codex/legacy-texture-compat-20261030`.
-- 커밋: [`a3fff9951c0e22e7dc11d2abbea6b71b3d836c98`](https://github.com/dlawhd/graduation/commit/a3fff9951c0e22e7dc11d2abbea6b71b3d836c98), `fix: 과거 3D 비교 버전에 현재 인증 이미지 읽기 호환 적용`.
+- 커밋: [`a3fff9951c0e22e7dc11d2abbea6b71b3d836c98`](https://github.com/dlawhd/memory_jar/commit/a3fff9951c0e22e7dc11d2abbea6b71b3d836c98), `fix: 과거 3D 비교 버전에 현재 인증 이미지 읽기 호환 적용`.
 - Vercel Preview: [`BVhiFeRhZcBt6zAZq49ryUcUua4V`](https://vercel.com/limjonghyeons-projects/graduation/BVhiFeRhZcBt6zAZq49ryUcUua4V), Ready, 소스 `a3fff99`, 위 브랜치와 일치. 생성 시각 2026-10-30 14:29:41 KST, 빌드 8초.
 - 운영 전환 전 `/jars/112` 로그인, 2D 접근과 실제 진입 파일 `/assets/index-DQf0JCme.js`를 확인했다. 최종 버전이 실행 중인 상태다.
 - Promote to Production 창에서 소스 `a3fff99`와 대상 `www.esjh.shop`을 확인하고 진행했다. Vercel이 이메일 재인증을 요구해 코드 전송까지만 요청했다. 인증 코드는 사용자가 Vercel 화면에서 직접 입력한다. 채팅으로 요청하거나 기록하지 않는다.

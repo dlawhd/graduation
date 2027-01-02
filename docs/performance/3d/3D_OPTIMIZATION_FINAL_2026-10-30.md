@@ -23,7 +23,7 @@
 
 ## 1. 전환 시간 비교
 
-Memory Jar는 사용자가 사진과 직접 만든 외곽선으로 저금통을 꾸미고 추억을 공유하는 개인 프로젝트다. 이번 작업에서는 사진이 입혀진 저금통을 2D에서 3D로 전환할 때 발생하는 지연을 분석하고 개선했다.
+Memory Jar는 사용자가 사진과 직접 만든 외곽선으로 저금통을 꾸미고 추억을 공유하는 개인 프로젝트다. 사진이 입혀진 저금통을 2D에서 3D로 전환할 때 발생하는 지연을 분석하고 개선했다.
 
 - **관련 기술:** React, Three.js, Java, Spring Boot, MariaDB, AWS S3, Chrome DevTools Performance.
 - **핵심 접근:** 사진 읽기, 모양 계산, 화면 그리기 준비를 나누어 측정하고 확인한 반복 계산과 외부 이미지 읽기를 줄였다.
@@ -98,7 +98,7 @@ Memory Jar는 사용자가 사진과 직접 만든 외곽선으로 저금통을 
 - [body3DBase.mjs](../../../frontend/src/features/jarDesign/body3DBase.mjs): 바닥 정점 처리 재사용과 필요한 면의 절단.
 - [body-3d-benchmark.mjs](../../../frontend/tests/body-3d-benchmark.mjs): 과거, 현재 계산 구현을 같은 입력으로 비교하는 시험.
 
-최종 운영 프론트 소스는 [`491ffa4`](https://github.com/dlawhd/graduation/commit/491ffa41b1f68266fcc26fce8f8bc180f7ff1628)다. 이 커밋은 앞선 개선이 포함된 `8a5f7cc` 위에 계산 파일 두 개의 추가 최적화를 적용한 버전이다. 전체 개선을 이 마지막 커밋 하나에서 모두 구현했다고 설명하지 않는다.
+최종 운영 프론트 소스는 [`491ffa4`](https://github.com/dlawhd/memory_jar/commit/491ffa41b1f68266fcc26fce8f8bc180f7ff1628)다. 이 커밋은 앞선 개선이 포함된 `8a5f7cc` 위에 계산 파일 두 개의 추가 최적화를 적용한 버전이다. 전체 개선을 이 마지막 커밋 하나에서 모두 구현했다고 설명하지 않는다.
 
 ## 6. 서버 이미지 캐시는 어떻게 구현했나?
 
@@ -205,7 +205,7 @@ Chrome 성능 기록 `qqq`와 `www`에서 같은 저금통 112와 그림을 대�
 | 운영 개선 전, 후 원시 숫자 | [qqq 요약](production-legacy-compatible-trace-summary-2026-10-30.json), [www 요약](production-final-matched-trace-summary-2026-10-30.json) |
 | 운영 감소율 계산과 조건 대조 | [비교 JSON](production-frontend-comparison-2026-10-30.json) |
 | 과거 이미지 읽기 호환, 권한, 취소 검증 | [호환 수정 기록](LEGACY_TEXTURE_COMPATIBILITY_2026-10-30.md) |
-| 최종 프론트 소스 | [GitHub 커밋 491ffa4](https://github.com/dlawhd/graduation/commit/491ffa41b1f68266fcc26fce8f8bc180f7ff1628) |
+| 최종 프론트 소스 | [GitHub 커밋 491ffa4](https://github.com/dlawhd/memory_jar/commit/491ffa41b1f68266fcc26fce8f8bc180f7ff1628) |
 
 공개 문서에는 숫자, 코드, 식별용 해시를 남겼다. 개인 사진, 원본 성능 trace, 쿠키, 토큰, S3 객체 키는 포함하지 않았다. 각 기록에는 실험 당시의 실행 환경과 버전을 남겼다.
 
