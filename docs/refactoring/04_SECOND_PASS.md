@@ -1,5 +1,7 @@
 # Memory Jar 2차 리팩터링 기록
 
+[![프로젝트 홈](../images/ui/home.svg)](../../README.md) [![기술 문서](../images/ui/docs.svg)](../README.md)
+
 기준 커밋은 `966ddd1`, 마지막 검사 변경은 `24a989f`다. 작업 브랜치는 `refactor/code-readability`다. 1차 기록의 수치와 구분했다. 경로는 프론트엔드의 경우 `frontend/src`, 백엔드는 `src/main/java/shop/esjh/memoryjar` 기준이다.
 
 ## 문제를 발견하고 확인한 순서
@@ -7,16 +9,16 @@
 | 단계 | 결정과 확인한 동작 | 커밋 |
 | --- | --- | --- |
 | 6 | 아이디 A의 늦은 응답이 B의 중복 표시를 덮고, 댓글 전송 중 입력한 다음 글이 지워지는 현상을 검사로 재현했다. 둘 다 수정 전 실패와 수정 후 통과를 확인했다. | 1e751cc |
-| 7 | 가입 비밀번호 입력을 SignupPasswordFields로 옮겼다. 가입·아이디 찾기·비밀번호 찾기가 인증 시계와 요청 유효성 관리 방식을 공유한다. 인증·계정 브라우저 검사 통과. | 3153b4d |
-| 8 | JarInfoModal과 JarMemberModal로 화면을 분리했다. 댓글 조회 순서와 커서는 useJarCommentPages에 모았다. 작성·사용자 상태 검사 통과. | 0b79c10 |
-| 9 | useNoteAttachments가 첨부 처리 순서를 유지한다. 이모지는 기존 noteApi를 재사용한다. 미디어·작성 검사 통과. | d53bfa5 |
+| 7 | 가입 비밀번호 입력을 SignupPasswordFields로 옮겼다. 가입, 아이디 찾기, 비밀번호 찾기가 인증 시계와 요청 유효성 관리 방식을 공유한다. 인증, 계정 브라우저 검사 통과. | 3153b4d |
+| 8 | JarInfoModal과 JarMemberModal로 화면을 분리했다. 댓글 조회 순서와 커서는 useJarCommentPages에 모았다. 작성, 사용자 상태 검사 통과. | 0b79c10 |
+| 9 | useNoteAttachments가 첨부 처리 순서를 유지한다. 이모지는 기존 noteApi를 재사용한다. 미디어, 작성 검사 통과. | d53bfa5 |
 | 10 | AppRoutes에 경로를, useNotificationSocket에 알림 구독을 모았다. 계정 전환과 중복 알림을 검사했다. | 74c4bf0 |
 | 11 | chatMessages.mjs에서 메시지 병합을 단위 검사한다. 오늘의 추억 이벤트는 useDailyDrawSocket에서 구독한다. 기존 연결을 공유한다. | 0bc9844 |
-| 12 | ClassicJarPreview, useGenerationSync, shelfDates, onboardingProgress로 각각 미리보기·생성 상태·날짜·안내 진행을 분리했다. 제작 목록·편집기·온보딩 통과. | f5bc63c |
+| 12 | ClassicJarPreview, useGenerationSync, shelfDates, onboardingProgress로 각각 미리보기, 생성 상태, 날짜, 안내 진행을 분리했다. 제작 목록, 편집기, 온보딩 통과. | f5bc63c |
 | 13 | LocalLoginVerifier는 세션 버전을 먼저 읽고 비밀번호를 확인한다. EmailVerificationInput은 인증용 주소와 번호 형식만 검사한다. 관련 검사 42개 통과. | 5c49676 |
-| 14 | OAuthProfileExtractor가 네이버·구글·카카오 응답을 변환한다. 로그인·계정 연결과 쿠키 발급 및 정리 절차는 기존 호출부에 유지했다. 관련 검사 61개 통과. | b78bf81 |
-| 15 | JarService에서 역할 변경·강퇴 대상 확인을 메서드로 나눴다. AttachmentOrderValidator와 ChatHistoryQuery를 분리했다. 멤버·첨부·채팅·댓글 검사 75개 통과. | f1b2e84 |
-| 16 | 저금통 훅 7곳의 오류 처리 16개를 jarRequestMessage에 모았다. 서버 상세 안내 → 일반 안내 → 요청 오류 → 기능별 문구 순이다. 메모리 뽑기·작성·사용자 상태 검사 통과. | 81eb730 |
+| 14 | OAuthProfileExtractor가 네이버, 구글, 카카오 응답을 변환한다. 로그인, 계정 연결과 쿠키 발급 및 정리 절차는 기존 호출부에 유지했다. 관련 검사 61개 통과. | b78bf81 |
+| 15 | JarService에서 역할 변경, 강퇴 대상 확인을 메서드로 나눴다. AttachmentOrderValidator와 ChatHistoryQuery를 분리했다. 멤버, 첨부, 채팅, 댓글 검사 75개 통과. | f1b2e84 |
+| 16 | 저금통 훅 7곳의 오류 처리 16개를 jarRequestMessage에 모았다. 서버 상세 안내 → 일반 안내 → 요청 오류 → 기능별 문구 순이다. 메모리 뽑기, 작성, 사용자 상태 검사 통과. | 81eb730 |
 | 17 | 첨부 재정렬 실패 사례의 준비 코드를 공유하고 순서 누락 검사 추가. 오류 안내와 날짜 표시 검사 3개 추가. | 16bd265 |
 | 18 | 잠금 파일과 의존성 일치 확인. 기존 배포 검사에서 프론트엔드 선행 작업을 누락한 기대값을 수정했다. 실제 배포 설정은 유지했다. 검사 4개 통과. | 394cab4 |
 | 19 | 전체 실행 중 사진 선택 후 원본 선택 요청 대기가 한 차례 실패했다. 같은 작업의 주소 교체를 방지하고 좁은 화면에서 목록 다음 페이지까지 검사했다. | 5533d40, 24a989f |
@@ -50,7 +52,7 @@
 
 - 백엔드 `gradlew.bat --offline test bootJar --rerun-tasks` 성공. 200개 테스트 클래스에서 총 2,567개 중 2,559개 통과, 실패와 오류 0개. 별도 환경을 요구하는 IsolatedHttpWebSocketTest 6개, IsolatedReadScenarioTest 1개, IsolatedSupport300Test 1개는 건너뛰었다.
 - 프론트엔드 폴더에서 `node --test tests/api-contract.test.mjs` 3개, `npm run test:unit` 396개, `npm run build`, `npm run test:browser -- --built`, `npm run test:browser` 29개 묶음이 최종 재실행에서 모두 통과했다. 단계별 테스트는 서로 중복되므로 합산하지 않았다.
-- 이후 테스트만 보강해 `npm run test:browser -- creation-shelf.browser.cjs`를 재실행했다. 320·390·768px에서 하단 다음 버튼으로 두 번째 페이지의 카드 2개를 확인했다. 처음에는 일부 긴 캡처가 126px 짧았다. 하단 버튼까지 스크롤하고 돌아와 촬영한 결과 1차 기준 화면 50장과 크기가 모두 같았고 28장은 픽셀까지 일치했다. 22장의 차이 모두가 무해한지는 확정하지 않았다.
+- 이후 테스트만 보강해 `npm run test:browser -- creation-shelf.browser.cjs`를 재실행했다. 320, 390, 768px에서 하단 다음 버튼으로 두 번째 페이지의 카드 2개를 확인했다. 처음에는 일부 긴 캡처가 126px 짧았다. 하단 버튼까지 스크롤하고 돌아와 촬영한 결과 1차 기준 화면 50장과 크기가 모두 같았고 28장은 픽셀까지 일치했다. 22장의 차이 모두가 무해한지는 확정하지 않았다.
 - 메인 JS 번들은 483.96 → 484.54 kB, gzip 154.55 → 154.76 kB였다. 전체 검사에서 제작 목록 요청은 46회, 편집기 요청은 67회였다. 이후 페이지 이동을 추가한 목록 검사는 51회였다. 실서비스 지연이나 DB 쿼리 개선률은 측정하지 않았다.
 - 변경한 기존 Java 파일의 트랜잭션 선언 31개는 적용 대상과 옵션이 같았다. DB 마이그레이션, 설정, 의존성, 배포 워크플로 파일은 변경하지 않았다. 기존 주석은 줄 단위 대조에서 누락이 없었다. 운영 배포나 외부 제공자 실연동은 검증하지 않았다.
 

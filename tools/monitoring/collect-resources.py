@@ -233,7 +233,7 @@ def main():
     except BrokenPipeError:
         return 0
     except Exception as error:
-        # SSH 끊김·sudo 거절·Docker/API 장애를 정상값으로 바꾸지 않는다.
+        # SSH 끊김, sudo 거절, Docker/API 장애를 정상값으로 바꾸지 않는다.
         try:
             emit({"error": "RESOURCE_COLLECTION_FAILED", 'failure': failure_details(stage, error, sequence),
                   'observedAt': datetime.datetime.now(datetime.timezone.utc).isoformat()})

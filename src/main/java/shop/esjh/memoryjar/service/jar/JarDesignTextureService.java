@@ -36,7 +36,7 @@ public class JarDesignTextureService {
     public byte[] read(Long userId,Long jarId,Part part) {
         var transactions=new TransactionTemplate(transactionManager);
         transactions.setReadOnly(true);
-        // 계측이 꺼져 있으면 원래 작업만 실행한다. 연결 획득·커밋을 포함한 DB 구간과 각 조회를 구분한다.
+        // 계측이 꺼져 있으면 원래 작업만 실행한다. 연결 획득, 커밋을 포함한 DB 구간과 각 조회를 구분한다.
         String key=LoginDiagnostics.measure(TEXTURE_DB,()->transactions.execute(status->{
             if(!LoginDiagnostics.measure(TEXTURE_MEMBER_LOOKUP,()->members.existsByJar_JarIdAndUser_IdAndDeletedAtIsNull(jarId,userId)))
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN,"활성 멤버만 디자인을 볼 수 있습니다.");
@@ -46,14 +46,14 @@ public class JarDesignTextureService {
             if(value==null||value.isBlank())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"이미지가 없습니다.");
             return value;
         }));
-        // 캐시 적중이어도 위의 권한·현재 디자인 조회는 생략하지 않는다. 새 디자인은 새 UUID 키로 구분된다.
+        // 캐시 적중이어도 위의 권한, 현재 디자인 조회는 생략하지 않는다. 새 디자인은 새 UUID 키로 구분된다.
         String bucket=properties.getBucket();
         return cache.read(bucket,key,()->readValidatedPng(bucket,key));
     }
 
     /** S3 스트림을 닫고 PNG/크기 검증까지 통과한 바이트만 캐시에 넘긴다. */
     private byte[] readValidatedPng(String bucket,String key) {
-        // OPEN은 인증정보 준비·연결·재시도·응답 헤더 수신을 포함하며 순수 S3 서버 처리 시간은 아니다.
+        // OPEN은 인증정보 준비, 연결, 재시도, 응답 헤더 수신을 포함하며 순수 S3 서버 처리 시간은 아니다.
         try(var stream=LoginDiagnostics.measure(TEXTURE_S3_OPEN,()->{
             var request=LoginDiagnostics.measure(TEXTURE_S3_REQUEST_BUILD,
                     ()->TextureS3Diagnostics.instrument(GetObjectRequest.builder().bucket(bucket).key(key)));

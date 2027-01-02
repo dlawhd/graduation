@@ -37,7 +37,7 @@ function get(path, params) {
 
 // 부하 준비 단계에서 요청할 값을 구성한다.
 function preparationParams(params, step, accountIndex) {
-  // 실제 사용자 ID·URL·쿠키 대신 고정 단계명과 순번만 기록한다. 준비 요청 제한은 그대로다.
+  // 실제 사용자 ID, URL, 쿠키 대신 고정 단계명과 순번만 기록한다. 준비 요청 제한은 그대로다.
   return Object.assign({}, params, { tags: { phase: 'prepare', name: 'prepare',
     step, account_index: String(accountIndex) } });
 }

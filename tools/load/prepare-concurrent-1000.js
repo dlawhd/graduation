@@ -19,7 +19,7 @@ export const options = {vus: 1, iterations: 1, setupTimeout: '8m', maxRedirects:
   systemTags: ['status','method','name','expected_response'],
   thresholds: {login_requests: ['count==1000'], prepared_accounts: ['count==1000'], authorization_checks: ['count==1']}};
 
-/** 비밀번호 해시 검증·CSRF·쿠키 인증을 실제 API로 확인한다. 준비 시간은 조회 시간과 분리한다. */
+/** 비밀번호 해시 검증, CSRF, 쿠키 인증을 실제 API로 확인한다. 준비 시간은 조회 시간과 분리한다. */
 export function setup() {
   const sessions = [];
   groups.forEach((group, groupIndex) => group.accounts.forEach(account => {

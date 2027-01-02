@@ -106,7 +106,7 @@ class JarRepositoryTest extends AbstractMariaDbRepositoryTest {
         assertThat(jarRepository.searchMyJars(owner.getId(),"","LOCKED",false,now,PageRequest.of(0,9))).isEmpty();
     }
 
-    // ABANDONED·ACTIVE 상태를 다루는 경로를 확인한다.
+    // ABANDONED, ACTIVE 상태를 다루는 경로를 확인한다.
     @Test
     void resumeListOnlyContainsOwnersActiveUnexpiredDraftsAndPaginates() {
         var now = LocalDateTime.now();

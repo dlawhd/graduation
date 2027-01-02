@@ -161,7 +161,7 @@ export default function DesignDraftShelf({ userId }) {
     finally { if (current()) { deletingRef.current = false; setDeleting(null); } }
   }
   if (!userId || (!loading && !error && !rows.length && page === 0)) return null;
-  // 모바일에서도 한 줄에 담기도록, 페이지가 많을 때는 처음·끝과 현재 페이지 주변만 표시한다.
+  // 모바일에서도 한 줄에 담기도록 페이지가 많을 때는 처음, 끝과 현재 페이지 주변만 표시한다.
   const firstNearby = Math.max(0, Math.min(page - 1, totalPages - 3));
   const pageNumbers = totalPages <= 5
     ? Array.from({ length: totalPages }, (_, index) => index)

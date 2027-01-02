@@ -180,7 +180,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
     if (!imageStep) setReadingSource(false);
   }, [requestGate, imageStep]);
   const stepKey = getDesignStepKey({ draftId, reviewing, imageStep });
-  // 같은 경로의 query만 바뀌어도 새 단계의 첫 제목부터 보여준다. 사진 교체·모양 탐색에는 이동하지 않는다.
+  // 같은 경로의 query만 바뀌어도 새 단계의 첫 제목부터 보여준다. 사진 교체, 모양 탐색에는 이동하지 않는다.
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     const frame = requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: "instant" }));
@@ -219,7 +219,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
     setSourceDirty(false);
   }
 
-  /** 파일 선택은 사용성을 위한 사전 안내이며, 실제 PNG/JPEG/WebP·단일 프레임 검증은 서버가 책임진다. */
+  /** 파일 선택은 사용성을 위한 사전 안내이며 실제 PNG/JPEG/WebP, 단일 프레임 검증은 서버가 책임진다. */
   async function handleExternalImageChange(event) {
     const imageFile = event.target.files?.[0];
     event.target.value = "";
@@ -230,7 +230,7 @@ function JarDesignEditor({ userId, workId, allowMissing }) {
     setError("");
     try {
       const prepared = await prepareSourceImage(imageFile);
-      // 연속 선택·입력 방식 전환 뒤 늦게 끝난 이전 파일이 최신 그림을 덮어쓰지 않는다.
+      // 연속 선택, 입력 방식 전환 뒤 늦게 끝난 이전 파일이 최신 그림을 덮어쓰지 않는다.
       if (isCurrent() && selection === sourceSelection.current) setDesignSource(prepared, "UPLOAD");
     } catch (readError) {
       if (isCurrent() && selection === sourceSelection.current) setError(readError.message || "사진을 읽지 못했어요. 다시 선택해 주세요.");

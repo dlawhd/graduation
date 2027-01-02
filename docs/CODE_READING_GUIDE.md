@@ -1,5 +1,7 @@
 # Memory Jar 코드 읽기
 
+[![프로젝트 홈](images/ui/home.svg)](../README.md) [![기술 문서](images/ui/docs.svg)](README.md)
+
 ## 화면에서 데이터까지
 
 - **쪽지 목록**은 `frontend/src/pages/NoteSection.jsx`에서 시작한다. `frontend/src/api/noteApi.js`의 요청을 따라 서버의 `NoteController`, `NoteService`, `NoteRepository`를 읽으면 화면에 표시할 쪽지의 범위가 어디서 결정되는지 확인할 수 있다.
@@ -33,7 +35,7 @@ JSON에 주석을 넣으면 표준 파서가 읽지 못한다. 생성된 잠금 
 | --- | --- | --- |
 | [V1](../src/main/resources/db/migration/V1__init.sql) | 초기 회원 테이블 | `members` |
 | [V2](../src/main/resources/db/migration/V2__create_refresh_tokens.sql) | 로그인 갱신 토큰 | `refresh_tokens` |
-| [V3](../src/main/resources/db/migration/V3__add_base_entity_columns.sql) | 공통 생성·수정·삭제 시각 | `members`, `refresh_tokens` |
+| [V3](../src/main/resources/db/migration/V3__add_base_entity_columns.sql) | 공통 생성, 수정, 삭제 시각 | `members`, `refresh_tokens` |
 | [V4](../src/main/resources/db/migration/V4__rename_members_to_users.sql) | 회원 테이블 이름 변경 | `refresh_tokens`, `members`, `users` |
 | [V5](../src/main/resources/db/migration/V5__create_jars.sql) | 저금통 기본 정보 | `jars` |
 | [V6](../src/main/resources/db/migration/V6__create_jar_members.sql) | 저금통별 참여자와 역할 | `jar_members` |

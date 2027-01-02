@@ -207,7 +207,7 @@ export default function JarChatPanel({ jarId, currentUserId, embedded = false })
 
     /*
      * 이후 채팅 더 보기로 새 메시지를 붙인 직후에는
-     * 맨 아래로 보내지 않고, 새로 붙은 첫 메시지 위치로 이동한다.
+     * 맨 아래로 보내지 않고 새로 붙은 첫 메시지 위치로 이동한다.
      *
      * 예:
      * 현재 화면에 1~30번이 있음
@@ -508,7 +508,7 @@ export default function JarChatPanel({ jarId, currentUserId, embedded = false })
 
           /*
            * live 메시지의 최고 ID로 커서를 올리면 중간 이력을 건너뛴다.
-           * 소켓은 화면 반영만 하고, REST 보충 조회가 읽음 위치를 결정한다.
+           * 소켓은 화면 반영만 하고 REST 보충 조회가 읽음 위치를 결정한다.
            */
           /*
            * 읽음 처리 실패해도
@@ -618,7 +618,7 @@ export default function JarChatPanel({ jarId, currentUserId, embedded = false })
       /*
        * 이후 메시지를 붙인 뒤에는 맨 아래로 보내면 안 된다.
        *
-       * 예: 현재 1~30번을 보고 있고, 이후 메시지 31~60번을 가져왔다면
+       * 예: 현재 1~30번을 보고 있고 이후 메시지 31~60번을 가져왔다면
        * 사용자가 이어서 읽을 수 있게 31번 위치로 이동해야 한다.
        */
       const firstNewerMessageId = newerItems[0]?.messageId ?? null;

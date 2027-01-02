@@ -82,7 +82,7 @@ try {
   }
   console.log('ALL TABLES READABLE: PASS; combined row count:', rows);
   if (fixtureFolder) {
-    // 복원한 폐기용 DB에서만 실제 운영 예정 SQL의 롤백·중복 거절·기존 행 보존을 확인한다.
+    // 복원한 폐기용 DB에서만 실제 운영 예정 SQL의 롤백, 중복 거절, 기존 행 보존을 확인한다.
     const output = execFileSync('python', ['-B', join(dirname(fileURLToPath(import.meta.url)), '../load/ec2-read-prep.py'),
       'local-check', '--folder', fixtureFolder, '--container', container, '--restored-backup-sha256', expected.slice(0, 64)],
       { encoding: 'utf8', timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] });

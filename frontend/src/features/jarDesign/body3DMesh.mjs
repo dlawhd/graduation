@@ -5,7 +5,7 @@ import { bodyWorldPoint, body3DProfile, bodyDomeDepth, canExtrudeHollowBody, BOD
 
 /** 저장 외곽선 안에서 앞뒤 몸통과 사진 면을 함께 부풀린다. 외곽과 사진 경계는 그대로 연결한다. */
 export function roundedBodyGeometry(value, hollow = false, profile = body3DProfile(value), timing = null) {
-  // 진단 화면만 선택적으로 같은 계산을 계측한다. 저장 좌표·분할 횟수·표면 품질은 바꾸지 않는다.
+  // 진단 화면만 선택적으로 같은 계산을 계측한다. 저장 좌표, 분할 횟수, 표면 품질은 바꾸지 않는다.
   const measure=(name,task)=>timing?timing.measure(name,task):task();
   const body = profile;
   if (!body || !body.photoSafe) throw new Error("Unsupported outline");
@@ -66,7 +66,7 @@ export function roundedBodyGeometry(value, hollow = false, profile = body3DProfi
       const cap=measure("photoTessellation",()=>tessellateSurface(polygon,ShapeUtils.triangulateShape(polygon,[])));
       // 같은 정점을 여러 삼각형과 앞/뒷면이 공유한다. 비싼 경계 거리/높이와 정점 키 계산은 한 번만 한다.
       // 좌표를 반올림해 묶지 않고 분할기의 정점 번호를 쓰므로 가까운 서로 다른 점은 합쳐지지 않는다.
-      // 캐시는 이 사진 면 생성 중에만 쓰고 버려서 사진 교체·다른 틀·회전 이후에 오래된 값이 남지 않는다.
+      // 캐시는 이 사진 면 생성 중에만 쓰고 버려서 사진 교체, 다른 틀, 회전 이후에 오래된 값이 남지 않는다.
       const heights=new Float64Array(cap.points.length),ready=new Uint8Array(cap.points.length);
       const frontVertices=new Uint32Array(cap.points.length),backVertices=new Uint32Array(cap.points.length);
       measure("photoSurfaceVertices",()=>{for(const triangle of cap.triangles) {

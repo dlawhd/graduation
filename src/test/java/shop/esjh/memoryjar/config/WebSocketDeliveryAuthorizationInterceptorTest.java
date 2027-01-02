@@ -20,7 +20,7 @@ import shop.esjh.memoryjar.repository.jar.JarMemberRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-/** 연결할 때 허용됐어도 탈퇴·강퇴·비밀번호 재설정 뒤에는 기존 구독으로 배달하지 않는지 확인한다. */
+/** 구독을 허용한 뒤에도 탈퇴, 강퇴, 비밀번호 재설정이 발생하면 해당 메시지를 차단하는지 확인한다. */
 class WebSocketDeliveryAuthorizationInterceptorTest {
     private final JarMemberRepository members = mock(JarMemberRepository.class);
     private final SessionValidityService sessions = mock(SessionValidityService.class);

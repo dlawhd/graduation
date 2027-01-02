@@ -40,7 +40,7 @@ export function SlotAppearance({ value }) {
   </span>;
 }
 
-/** 구멍과 실제 쪽지 목표는 고정이다. 애니메이션은 테두리의 반사광·세공에만 적용한다. */
+/** 구멍과 실제 쪽지 목표는 고정이다. 애니메이션은 테두리의 반사광, 세공에만 적용한다. */
 function StaticSlotAppearance({ kind }) {
   if (getSlotAppearance(kind).freeform) return <FreeformSlotArtwork value={kind}/>;
   if (!APPEARANCE[kind]) return <DecorativeSlotArtwork value={kind}/>;
@@ -57,7 +57,7 @@ export function SlotSwatch({ value, size = 64 }) {
   </span>;
 }
 
-/** 편집 화면과 향후 Jar 화면이 같은 크기·위치 공식을 재사용하는 장식용 투입구다. */
+/** 편집 화면과 향후 Jar 화면이 같은 크기, 위치 공식을 재사용하는 장식용 투입구다. */
 export default function JarSlotOverlay({ slot }) {
   const entry = getSlotAppearance(slot.slotStyle);
   const { width, height } = slotDimensions(slot.sizeRatio, entry.id);

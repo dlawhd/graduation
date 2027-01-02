@@ -1,4 +1,4 @@
-// 격리 시험 JVM에서만 단계별 DB 풀·GC·SQL 수·CPU 제한·실행 스택을 관찰한다.
+// 격리 시험 JVM에서만 단계별 DB 풀, GC, SQL 수, CPU 제한, 실행 스택을 관찰한다.
 package shop.esjh.memoryjar.isolated;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,7 +25,7 @@ import org.springframework.boot.web.embedded.tomcat.TomcatWebServer;
 import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext;
 import shop.esjh.memoryjar.monitoring.ResourceUsageEndpoint;
 
-/** 격리 시험 JVM에서만 단계별 DB 풀·GC·SQL 수·CPU 제한·실행 스택을 관찰한다. 요청 본문·토큰은 읽지 않는다. */
+/** 격리 시험 JVM에서만 단계별 DB 풀, GC, SQL 수, CPU 제한, 실행 스택을 관찰한다. 요청 본문, 토큰은 읽지 않는다. */
 final class IsolatedReadProbe implements AutoCloseable {
     private final ObjectMapper json;
     private final ResourceUsageEndpoint resources;
@@ -108,7 +108,7 @@ final class IsolatedReadProbe implements AutoCloseable {
         }
     }
 
-    /** 기본 JFR 설정을 비우고 메서드 실행·대기·GC 지표만 켠다. 시스템 속성·환경변수·본문은 수집하지 않는다. */
+    /** 기본 JFR 설정을 비우고 메서드 실행, 대기, GC 지표만 켠다. 시스템 속성, 환경변수, 본문은 수집하지 않는다. */
     private void startPhase(String name) throws Exception {
         phase = name;
         writer = Files.newBufferedWriter(Path.of("/results/probe-" + phase + ".jsonl"));
@@ -118,7 +118,7 @@ final class IsolatedReadProbe implements AutoCloseable {
         recording.enable("jdk.NativeMethodSample").withPeriod(Duration.ofMillis(20));
         recording.enable("jdk.GarbageCollection"); recording.enable("jdk.GCPhasePause");
         recording.enable("jdk.CPULoad").withPeriod(Duration.ofSeconds(1));
-        // 객체 값은 수집하지 않는다. 할당 표본의 클래스·가중 바이트·호출 경로로 메모리 사용 후보를 찾는다.
+        // 객체 값은 수집하지 않는다. 할당 표본의 클래스, 가중 바이트, 호출 경로로 메모리 사용 후보를 찾는다.
         recording.enable("jdk.ObjectAllocationSample").with("throttle", "150/s").withStackTrace();
         for (String event : List.of("jdk.ThreadPark", "jdk.JavaMonitorEnter", "jdk.SocketRead"))
             recording.enable(event).withThreshold(Duration.ofMillis(20)).withStackTrace();
@@ -135,7 +135,7 @@ final class IsolatedReadProbe implements AutoCloseable {
         Files.move(Path.of(target + ".partial"), target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     }
 
-    /** 이미 존재하는 관리 빈과 메모리 카운터만 읽는다. DB 쿼리·강제 GC·인증 정책 변경을 하지 않는다. */
+    /** 이미 존재하는 관리 빈과 메모리 카운터만 읽는다. DB 쿼리, 강제 GC, 인증 정책 변경을 하지 않는다. */
     private void snapshot() throws Exception {
         if (writer == null) return;
         var values = new LinkedHashMap<String, Object>();
@@ -195,7 +195,7 @@ final class IsolatedReadProbe implements AutoCloseable {
         return name != null && name.matches("http-nio-(?:0\\.0\\.0\\.0-)?8080-exec-[0-9]+");
     }
 
-    /** JFR 원본에서 메서드명·집계 시간만 추린다. 원본 이벤트의 임의 필드나 문자열을 보고서에 복사하지 않는다. */
+    /** JFR 원본에서 메서드명, 집계 시간만 추린다. 원본 이벤트의 임의 필드나 문자열을 보고서에 복사하지 않는다. */
     static void summarizeRecording(ObjectMapper json, Path file, Path output) throws Exception {
         var counts = new HashMap<String, Long>();
         var leaves = new HashMap<String, Long>();

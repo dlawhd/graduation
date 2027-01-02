@@ -1,4 +1,4 @@
-// 준비·조회·정리의 원본 표본을 분리한다. 준비 실패는 조회 실패/성공으로 바꾸지 않는다.
+// 준비, 조회, 정리의 원본 표본을 분리한다. 준비 실패는 조회 실패/성공으로 바꾸지 않는다.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -14,7 +14,7 @@ export function summarizePhases(points, vus, incompleteLines = 0) {
     if (point.metric !== 'http_req_duration') continue;
     const data = point.data, phase = data.tags?.phase;
     if (!Object.hasOwn(requests, phase)) continue;
-    // 허용한 상태·시간·단계만 복사해 쿠키·주소 등 불필요한 정보가 요약에 섞이지 않게 한다.
+    // 허용한 상태, 시간, 단계만 복사해 쿠키, 주소 등 불필요한 정보가 요약에 섞이지 않게 한다.
     requests[phase].push({ at: data.time, elapsedMs: data.value,
       status: data.tags.status, step: phase === 'prepare' ? data.tags.step : undefined });
   }

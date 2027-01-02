@@ -1,14 +1,37 @@
-# 각 API의 Request/Response DTO
+# API 요청과 응답 형식
 
-> 2026-11-21: 도움말·사용자 문의 화면의 요청/응답 필드는 유지한다. 첨부의 FAILED 재요청은 422, 진행 중은 409, READY 재요청은 기존 성공 결과를 반환한다. [화면·재시도 검증](SUPPORT_CENTER_2026-11-21.md)을 확인한다.
+[![프로젝트 홈](images/ui/home.svg)](../README.md) [![기술 문서](images/ui/docs.svg)](README.md)
 
-> 2026-11-20: 운영자 추가 인증 기능을 제거했으므로 이전 MFA 상태·등록·인증 응답은 더 이상 제공하지 않는다. 기존 문의 목록·대화·첨부 DTO는 유지한다. [변경 범위와 검증](OPERATOR_INBOX_2026-11-20.md)을 확인한다.
+<details>
+<summary><strong>목차 보기</strong></summary>
 
-> 2026-11-08: V59 요청 제한, V60 업로드 한도·미사용 정리, 비공개 댓글·첨부 읽기 경로를 추가했다. 기존 DTO 필드는 유지하며 첨부 url은 권한 확인 API 경로다. [구현·설정·검증과 운영 미적용 사항](SECURITY_HARDENING_2026-11-08.md)을 확인한다.
+- [0. 공통 규칙](#0-공통-규칙)
+- [1. Jars API DTO](#1-jars-api-dto)
+- [2. Notes API DTO](#2-notes-api-dto)
+- [3. Files API DTO](#3-files-api-dto)
+- [4. Auth / Account DTO](#4-auth--account-dto)
+- [5. Chat DTO](#5-chat-dto)
+- [6. Daily Draw DTO](#6-daily-draw-dto)
+- [7. Notifications DTO](#7-notifications-dto)
+- [8. Onboarding DTO](#8-onboarding-dto)
+- [9. 기타 WebSocket 이벤트 DTO](#9-기타-websocket-이벤트-dto)
+- [10. 공통 DTO와 내부 Enum 보충](#10-공통-dto와-내부-enum-보충)
+- [11. AI 디자인 Draft DTO](#11-ai-디자인-draft-dto)
+- [12. 최종 DTO 전수 대조 결과](#12-최종-dto-전수-대조-결과)
 
-> 2026-11-05 네이버 장소 검색: `PlaceSearchRequest(q)`는 공백이 아닌 최대 100자의 검색어를 받는다. `PlaceSearchItem(name, address, latitude, longitude)` 목록을 기존 `ApiResponse.data`로 반환한다. 좌표는 지도 선택용이며 쪽지 생성·조회 DTO의 `location` 문자열은 변경하지 않았다. [상세 계약·설정](NAVER_LOCATION_SETUP.md)
+</details>
 
-> 2026-11-01: `NoteCreateRequest.attachments`는 선택 목록이지만 내부 null 항목은 허용하지 않는다. 공개 DTO 필드는 유지하며 JWT 내부에 `loginSessionId`를 추가한다. 기존 전체 댓글 DTO는 안전한 크기 범위에서 유지한다. [V54·V55 계약](SAFETY_FIXES_2026-11-01.md)을 확인한다.
+화면에서 서버로 보내는 값과 서버에서 돌려주는 값을 비교합니다. 주소와 접근 권한은 [API 문서](API.md)를 참고하세요.
+
+> 2026-11-21: 도움말, 사용자 문의 화면의 요청/응답 필드는 유지한다. 첨부의 FAILED 재요청은 422, 진행 중은 409, READY 재요청은 기존 성공 결과를 반환한다. [화면, 재시도 검증](SUPPORT_CENTER_2026-11-21.md)을 확인한다.
+
+> 2026-11-20: 운영자 추가 인증 기능을 제거했으므로 이전 MFA 상태, 등록, 인증 응답은 더 이상 제공하지 않는다. 기존 문의 목록, 대화, 첨부 DTO는 유지한다. [변경 범위와 검증](OPERATOR_INBOX_2026-11-20.md)을 확인한다.
+
+> 2026-11-08: V59 요청 제한, V60 업로드 한도, 미사용 정리, 비공개 댓글, 첨부 읽기 경로를 추가했다. 기존 DTO 필드는 유지하며 첨부 url은 권한 확인 API 경로다. [구현, 설정, 검증과 운영 미적용 사항](SECURITY_HARDENING_2026-11-08.md)을 확인한다.
+
+> 2026-11-05 네이버 장소 검색: `PlaceSearchRequest(q)`는 공백이 아닌 최대 100자의 검색어를 받는다. `PlaceSearchItem(name, address, latitude, longitude)` 목록을 기존 `ApiResponse.data`로 반환한다. 좌표는 지도 선택용이며 쪽지 생성, 조회 DTO의 `location` 문자열은 변경하지 않았다. [상세 계약, 설정](NAVER_LOCATION_SETUP.md)
+
+> 2026-11-01: `NoteCreateRequest.attachments`는 선택 목록이지만 내부 null 항목은 허용하지 않는다. 공개 DTO 필드는 유지하며 JWT 내부에 `loginSessionId`를 추가한다. 기존 전체 댓글 DTO는 안전한 크기 범위에서 유지한다. [V54, V55 계약](SAFETY_FIXES_2026-11-01.md)을 확인한다.
 
 > 3D 이미지 읽기 증분: JarDesignResponse에 선택 필드 `imageTextureUrl`, `bodyArtworkTextureUrl`을 추가했다. 기존 필드/생성자를 유지한다. [3D 텍스처 읽기 계약](ai/AI_3D_TEXTURE_ACCESS.md)을 참고한다.
 
@@ -16,19 +39,19 @@
 
 > 2026-10-05 V48 증분: `NoteCreateRequest.content`는 최대 300자로 검증한다. 새 `NoteCommentPageResponse`는 `items/hasMore/nextCursor/totalCount/flat`이며 items의 replies는 빈 목록이다. 기존 댓글 DTO/API는 유지한다. [현재 계약](WRITE_SAFETY_V48.md)을 확인한다.
 
-> 2026-10-05 V46·V47 증분: 쪽지 목록 응답의 `items/page/size/totalElements/totalPages`, `previewContent`는 유지하고 요청에 선택 `q`·`tag`를 추가한다. 채팅 전송은 `content`에 선택 `requestId`(영숫자·`_`·`-`, 1~64자)를 추가한다. JWT 내부 `sessionVersion`은 `/me` 응답을 변경하지 않는다. 아래 초기 DTO 예시는 이전 시점 기록이다.
+> 2026-10-05 V46, V47 증분: 쪽지 목록 응답의 `items/page/size/totalElements/totalPages`, `previewContent`는 유지하고 요청에 선택 `q`, `tag`를 추가한다. 채팅 전송은 `content`에 선택 `requestId`(영숫자, `_`, `-`, 1~64자)를 추가한다. JWT 내부 `sessionVersion`은 `/me` 응답을 변경하지 않는다. 아래 초기 DTO 예시는 이전 시점 기록이다.
 
-> 2026-10-04 V45 증분: 기하와 보석은 새 선택 화면에서만 제외하고, 귀여운 컬렉션 3개×12종을 추가한다. 화면 11개×12종=132종, 기존 저장 호환 포함 서버 156종이다. V45는 두 slot_style CHECK만 확장하며 기존 좌표·사진·AI 입력·API 필드는 보존한다. [색상·반짝임·크기 변경 및 검증](ai/AI_SLOT_FINISHES_V45.md)을 확인한다. 아래 V44 이전 설명은 당시 기록이다.
+> 2026-10-04 V45 증분: 기하와 보석은 새 선택 화면에서만 제외하고 귀여운 컬렉션 3개×12종을 추가한다. 화면 11개×12종=132종, 기존 저장 호환 포함 서버 156종이다. V45는 두 slot_style CHECK만 확장하며 기존 좌표, 사진, AI 입력, API 필드는 보존한다. [색상, 반짝임, 크기 변경 및 검증](ai/AI_SLOT_FINISHES_V45.md)을 확인한다. 아래 V44 이전 설명은 당시 기록이다.
 
-> 2026-10-04 V44 증분: 화면 입구 9개 컬렉션×12개(108종), 호환 ID 포함 서버 120종. sizeRatio는 -0.5~1로 확장하되 이전 0~1 기하는 유지한다. Draft에 nullable aiInputPhotoFrame을 추가하여 저장한 원본 장면으로 AI 입력을 만들며 원본/S3는 보존한다. V44 백엔드·DB를 먼저 배포한다. [모바일·사진 배치·입구 변경 계약](ai/AI_MOBILE_COMPOSITION_V44.md)이 이번 증분 기준이며 아래 V43 이전 설명은 당시 기록이다.
+> 2026-10-04 V44 증분: 화면 입구 9개 컬렉션×12개(108종), 호환 ID 포함 서버 120종. sizeRatio는 -0.5~1로 확장하되 이전 0~1 기하는 유지한다. Draft에 nullable aiInputPhotoFrame을 추가하여 저장한 원본 장면으로 AI 입력을 만들며 원본/S3는 보존한다. V44 백엔드, DB를 먼저 배포한다. [모바일, 사진 배치, 입구 변경 계약](ai/AI_MOBILE_COMPOSITION_V44.md)이 이번 증분 기준이며 아래 V43 이전 설명은 당시 기록이다.
 
-> 2026-10-04 V43 증분: 필드는 그대로이며 JarSlotStyle은 호환용 24종 + 자유형 16종(총 40종)이다. 새 UI에는 클래식 8종/자유형 16종만 표시한다. [도면·기하·생략 입력 계약](ai/AI_SLOT_STYLES.md)을 확인한다.
+> 2026-10-04 V43 증분: 필드는 그대로이며 JarSlotStyle은 호환용 24종 + 자유형 16종(총 40종)이다. 새 UI에는 클래식 8종/자유형 16종만 표시한다. [도면, 기하, 생략 입력 계약](ai/AI_SLOT_STYLES.md)을 확인한다.
 
 > 2026-10-04 V42 증분: `JarSlotStyle`을 기존 6종 + 장식 18종으로 확장한다. Slot 요청/응답 필드와 생략 시 기존 값 유지 정책은 그대로다. [입구 공방 계약](ai/AI_SLOT_STYLES.md)을 확인한다.
 
-> 2026-10-04 V41 증분: `bodyStyle`/`expectedBodyStyle`의 기존 `JarBodyStyle` enum에 동물 20종을 추가한다. 현재 50종이며 기존 문자열/NULL은 유지한다. [추가 ID·호환성](ai/AI_ANIMAL_BODIES.md)을 확인한다. 아래 30종 목록은 당시 기록이다.
+> 2026-10-04 V41 증분: `bodyStyle`/`expectedBodyStyle`의 기존 `JarBodyStyle` enum에 동물 20종을 추가한다. 현재 50종이며 기존 문자열/NULL은 유지한다. [추가 ID, 호환성](ai/AI_ANIMAL_BODIES.md)을 확인한다. 아래 30종 목록은 당시 기록이다.
 
-> 2026-10-04 V40 증분: `JarPhotoFrameValue.fit`은 COVER/CONTAIN이며 생략·NULL은 COVER로 해석한다. Draft/Design/최종화에서 같은 값에 포함한다. [사진 배치 구현 계약](ai/AI_PHOTO_FRAMING.md)을 확인한다.
+> 2026-10-04 V40 증분: `JarPhotoFrameValue.fit`은 COVER/CONTAIN이며 생략, NULL은 COVER로 해석한다. Draft/Design/최종화에서 같은 값에 포함한다. [사진 배치 구현 계약](ai/AI_PHOTO_FRAMING.md)을 확인한다.
 
 > 2026-10-04 V39 증분: `JarDesignCompositionRequest`, `JarPhotoFrameValue` 및 Draft/Design의 `photoFrame`, Draft의 `originalContentFrame`을 추가했다. [사진 배치 구현 계약](ai/AI_PHOTO_FRAMING.md)이 이번 변경 기준이다. 아래 DTO 개수는 이전 집계다.
 
@@ -36,9 +59,9 @@
 
 - `JarDesignDraftDetailResponse.bodyStyle`, `JarDesignResponse.bodyStyle`: nullable `JarBodyStyle` 문자열.
 - ID는 `CLASSIC, BELLO, APOTHECARY, MILK, FACET, PERFUME, DOME, HEART, STAR, MOON, CLOUD, SHELL, PEARL, CRYSTAL, PLANET, ROCKET, HOUSE, CASTLE, TEAPOT, LANTERN, PIG, CAT, BEAR, RABBIT, PANDA, PENGUIN, WHALE, MUSHROOM, ACORN, FLOWER`.
-- 업로드 multipart의 같은 이름 선택 인자는 서버 enum으로 검증한다. 다른 요청 DTO/선택·최종화 API에는 추가 입력하지 않는다.
+- 업로드 multipart의 같은 이름 선택 인자는 서버 enum으로 검증한다. 다른 요청 DTO/선택, 최종화 API에는 추가 입력하지 않는다.
 - NULL은 기존 이미지 디자인이며 기본 모양을 임의로 적용하지 않는다. 이미지 URL은 본체가 없는 원본/후보/최종 그림이다.
-- 기존 Slot은 합성 전체 480×480 기준이고, 배경 제거 좌표는 그 안의 원본 이미지 480×480 기준이다.
+- 기존 Slot은 합성 전체 480×480 기준이고 배경 제거 좌표는 그 안의 원본 이미지 480×480 기준이다.
 
 현재 구현 기준
 
@@ -66,7 +89,7 @@ React에서 생성 결과 표시
 
 Request는 서버에 보내는 데이터, Response는 서버가 돌려주는 데이터야.
 
-아래 Java 코드는 실제 DTO의 필드와 검증 조건을 기준으로 작성한 명세용 코드야. 읽기 편하게 반복되는 `package`와 `import`는 생략했으며, 중요한 로직과 검증 조건은 설명할게.
+아래 Java 코드는 실제 DTO의 필드와 검증 조건을 기준으로 작성한 명세용 코드야. 읽기 편하게 반복되는 `package`와 `import`는 생략했으며 중요한 로직과 검증 조건은 설명할게.
 
 ### 0-2. 공통 성공 응답
 
@@ -139,7 +162,7 @@ Request는 서버에 보내는 데이터, Response는 서버가 돌려주는 데
 | JarAiStyle | `CUTE_2D`, `SOFT_25D`, `WATERCOLOR`, `HAND_DRAWN`, `WEIRDO`, `PIXEL`, `NEON_DRAWING`, `CHROME_MIRROR`, `RISO_PRINT` |
 | JarAiGenerationStatus | `PROCESSING`, `SUCCEEDED`, `FAILED` |
 
-AI Draft의 Prompt·Prompt Version·S3 Key는 클라이언트 DTO로 받지 않는다. 서버 Catalog와 Service가 결정하며, 조회 DTO에도 Private S3 Key는 포함하지 않는다.
+AI Draft의 Prompt, Prompt Version, S3 Key는 클라이언트 DTO로 받지 않는다. 서버 Catalog와 Service가 결정하며 조회 DTO에도 Private S3 Key는 포함하지 않는다.
 
 ### 0-5. 날짜와 시간
 
@@ -200,7 +223,7 @@ AI Draft의 Prompt·Prompt Version·S3 Key는 클라이언트 DTO로 받지 않�
 ) {}
 ```
 
-수정 사항: 기존 초안의 `COUPLE`을 실제 테마인 `LAVENDER` 등으로 바꾸고, 요청의 `openAt` 타입을 `LocalDateTime`으로 수정했어.
+수정 사항: 기존 초안의 `COUPLE`을 실제 테마인 `LAVENDER` 등으로 바꾸고 요청의 `openAt` 타입을 `LocalDateTime`으로 수정했어.
 
 ## B. 내가 속한 저금통 목록
 
@@ -210,7 +233,7 @@ AI Draft의 Prompt·Prompt Version·S3 Key는 클라이언트 DTO로 받지 않�
 
 ### Response — JarListItem
 
-2026-11-19부터 기존 필드에 `boolean favorite`을 추가해. 개인 즐겨찾기이고 다른 멤버의 설정과 공유하지 않아. 검색·상태·즐겨찾기 조건과 디자인 초안 목록 계약은 [API 명세](API.md)의 보관함 확장을 참고해.
+2026-11-19부터 기존 필드에 `boolean favorite`을 추가해. 개인 즐겨찾기이고 다른 멤버의 설정과 공유하지 않아. 검색, 상태, 즐겨찾기 조건과 디자인 초안 목록 계약은 [API 명세](API.md)의 보관함 확장을 참고해.
 
 
 ```
@@ -261,7 +284,7 @@ public record JarDesignResponse(
 ) {}
 ```
 
-기존 기본 Jar는 `design`이 `null`이고, ORIGINAL/AI Jar만 위 DTO를 포함해. `imageUrl`은 짧게 만료되는 Presigned GET URL이며 URL 발급 실패 시에도 Jar 상세 자체는 유지되도록 URL 두 필드만 `null`이 될 수 있어.
+기존 기본 Jar는 `design`이 `null`이고 ORIGINAL/AI Jar만 위 DTO를 포함해. `imageUrl`은 짧게 만료되는 Presigned GET URL이며 URL 발급 실패 시에도 Jar 상세 자체는 유지되도록 URL 두 필드만 `null`이 될 수 있어.
 
 현재 코드에는 `customJarImageUrl`이나 `activeAiGenerationId`가 없어. AI 기능을 실제로 개발할 때 추가할 필드야.
 
@@ -302,7 +325,7 @@ public record JarDesignResponse(
 ) {}
 ```
 
-참고로 `@Size(max = 40)`은 글자 수를 제한하지만, 그 자체로 빈 문자열을 금지하는 것은 아니야. 실제 수정 가능 여부는 Service의 추가 검사까지 확인해야 해.
+참고로 `@Size(max = 40)`은 글자 수를 제한하지만 그 자체로 빈 문자열을 금지하는 것은 아니야. 실제 수정 가능 여부는 Service의 추가 검사까지 확인해야 해.
 
 ## E. 저금통 삭제
 
@@ -499,11 +522,11 @@ OWNER가 사용할 수 있는 API야.
 ) {}
 ```
 
-여기까지가 예전 초안의 A~M에 대응하는 저금통·멤버·초대 DTO야. 각 필드와 검증 조건은 현재 작업 폴더의 실제 DTO 선언을 기준으로 했어.
+여기까지가 예전 초안의 A~M에 대응하는 저금통, 멤버, 초대 DTO야. 각 필드와 검증 조건은 현재 작업 폴더의 실제 DTO 선언을 기준으로 했어.
 
 # 2. Notes API DTO
 
-이 부분은 예전 초안과 실제 코드의 차이가 커. 특히 첨부파일을 연결하는 방식과 리액션·댓글 관련 응답을 정확하게 수정해야 해.
+이 부분은 예전 초안과 실제 코드의 차이가 커. 특히 첨부파일을 연결하는 방식과 리액션, 댓글 관련 응답을 정확하게 수정해야 해.
 
 ## N. 쪽지 작성
 
@@ -519,7 +542,7 @@ OWNER가 사용할 수 있는 API야.
         @NotBlank
         @Size(max=100)Stringtitle,// 쪽지 내용: 필수
         @NotBlankStringcontent,// 추억이 있었던 날짜: 선택LocalDatenoteDate,// 추억의 장소: 선택, 최대 100자
-        @Size(max=100)Stringlocation,// 사진·영상 첨부: 최대 10개
+        @Size(max=100)Stringlocation,// 사진, 영상 첨부: 최대 10개
         @Valid
         @Size(max=NoteAttachmentPolicy.MAX_ATTACHMENTS_PER_NOTE,message="첨부파일은 최대 10개까지 넣을 수 있어."
         )List<NoteAttachmentCreateRequest>attachments,// 태그: 최대 10개, 각 태그 최대 30자
@@ -608,7 +631,7 @@ OWNER가 사용할 수 있는 API야.
 ### Response — NoteAttachmentResponse
 
 ```
-/*** 저장된 사진·영상의 정보와 설명을 반환한다.
+/*** 저장된 사진, 영상의 정보와 설명을 반환한다.
  */publicrecordNoteAttachmentResponse(LongattachmentId,IntegersortOrder,Strings3Key,Stringurl,StringthumbnailUrl,StringcontentType,Longsize,Stringcaption
 ) {}
 ```
@@ -629,7 +652,7 @@ OWNER가 사용할 수 있는 API야.
 ) {}
 ```
 
-2026-11-05부터 오픈 전에는 현재 활성 멤버인 작성자 본인의 쪽지만 목록·상세로 반환해. 본인 내용과 첨부는 볼 수 있지만 타인의 번호·제목·장수는 반환하지 않아. 타인 상세는 없는 번호와 동일한 404야. 기존 `NoteListResponse`·`NoteDetailResponse` 필드 구조는 유지하며 오픈 전 댓글 개수는 0, 리액션 목록은 빈 배열이야. `GET .../notes/mine`도 같은 목록 DTO를 사용해. [실시간·본인 조회 계약](REALTIME_OWN_NOTES_2026-11-05.md)을 참고해.
+2026-11-05부터 오픈 전에는 현재 활성 멤버인 작성자 본인의 쪽지만 목록, 상세로 반환해. 본인 내용과 첨부는 볼 수 있지만 타인의 번호, 제목, 장수는 반환하지 않아. 타인 상세는 없는 번호와 동일한 404야. 기존 `NoteListResponse`, `NoteDetailResponse` 필드 구조는 유지하며 오픈 전 댓글 개수는 0, 리액션 목록은 빈 배열이야. `GET .../notes/mine`도 같은 목록 DTO를 사용해. [실시간, 본인 조회 계약](REALTIME_OWN_NOTES_2026-11-05.md)을 참고해.
 
 ## P-1. 쪽지 리액션
 
@@ -639,7 +662,7 @@ OWNER가 사용할 수 있는 API야.
 
 | Method | 경로 | 역할 |
 | --- | --- | --- |
-| POST | `/api/v1/jars/{jarId}/notes/{noteId}/reactions` | 리액션 추가·변경·취소 |
+| POST | `/api/v1/jars/{jarId}/notes/{noteId}/reactions` | 리액션 추가, 변경, 취소 |
 | GET | 동일 경로 | 리액션 요약 조회 |
 | DELETE | 동일 경로 | 내 리액션 제거 |
 
@@ -678,9 +701,9 @@ publicenumNoteReactionEmoji {LOVE,SMILE,LAUGH,TOUCHING,MISS_YOU,PROUD,CHEER,THAN
 ) {}
 ```
 
-동일한 이모지를 다시 누르면 해당 리액션을 취소하는 토글 방식이야. DELETE 요청도 별도 요청 본문 없이 내 리액션을 제거하고, HTTP 200과 함께 위 요약 DTO를 반환해.
+동일한 이모지를 다시 누르면 해당 리액션을 취소하는 토글 방식이야. DELETE 요청도 별도 요청 본문 없이 내 리액션을 제거하고 HTTP 200과 함께 위 요약 DTO를 반환해.
 
-## P-2. 쪽지 댓글·답글
+## P-2. 쪽지 댓글과 답글
 
 현재 코드에는 댓글 생성, 조회, 수정, 삭제와 대댓글이 구현되어 있어.
 
@@ -753,7 +776,7 @@ publicenumNoteReactionEmoji {LOVE,SMILE,LAUGH,TOUCHING,MISS_YOU,PROUD,CHEER,THAN
 ) {}
 ```
 
-예전 초안에는 추후 추가할 DTO라고 되어 있었지만, 실제로는 이미 존재하는 DTO야. 다만 외부에서 호출할 수 있는 별도의 정렬 API는 없어.
+예전 초안에는 추후 추가할 DTO라고 되어 있었지만 실제로는 이미 존재하는 DTO야. 다만 외부에서 호출할 수 있는 별도의 정렬 API는 없어.
 
 # 3. Files API DTO
 
@@ -804,7 +827,7 @@ publicenumNoteReactionEmoji {LOVE,SMILE,LAUGH,TOUCHING,MISS_YOU,PROUD,CHEER,THAN
 
 ## Q-2. 업로드 완료 처리
 
-`FilePresignResponse`의 필드는 유지한다. `uploadUrl`은 임시 객체의 업로드 주소이고, `s3Key`·`publicUrl`은 서버가 검사 후 한 번만 생성하는 완료 객체의 주소다. 프론트는 업로드 주소를 직접 조합하지 않는다. `complete` 성공 전에 `publicUrl`의 파일이 존재한다고 가정하지 않는다.
+`FilePresignResponse`의 필드는 유지한다. `uploadUrl`은 임시 객체의 업로드 주소이고 `s3Key`, `publicUrl`은 서버가 검사 후 한 번만 생성하는 완료 객체의 주소다. 프론트는 업로드 주소를 직접 조합하지 않는다. `complete` 성공 전에 `publicUrl`의 파일이 존재한다고 가정하지 않는다.
 
 `POST /api/v1/files/complete`
 
@@ -832,7 +855,7 @@ publicenumNoteReactionEmoji {LOVE,SMILE,LAUGH,TOUCHING,MISS_YOU,PROUD,CHEER,THAN
 ) {}
 ```
 
-이전 초안의 완료 요청에는 `jarId`, `noteId`, `messageId` 등이 있었지만, 현재 `FileCompleteRequest`에는 이 필드들이 없어.
+이전 초안의 완료 요청에는 `jarId`, `noteId`, `messageId` 등이 있었지만 현재 `FileCompleteRequest`에는 이 필드들이 없어.
 
 파일 업로드 완료 처리와 쪽지에 파일을 연결하는 처리가 분리되어 있기 때문이야.
 
@@ -840,7 +863,7 @@ publicenumNoteReactionEmoji {LOVE,SMILE,LAUGH,TOUCHING,MISS_YOU,PROUD,CHEER,THAN
 
 기존 초안에는 자체 로그인, 회원가입, 이메일 인증, 계정 복구 DTO가 없었어. 현재 구현에 맞춰 모두 추가할게.
 
-먼저 앞의 공통 오류 DTO를 한 가지 정확히 정정할게. `ErrorResponse`는 설명을 위해 단순한 `record`처럼 표시했지만, 실제 코드는 Lombok을 사용하는 클래스야. 실제 구조는 다음과 같아.
+먼저 앞의 공통 오류 DTO를 한 가지 정확히 정정할게. `ErrorResponse`는 설명을 위해 단순한 `record`처럼 표시했지만 실제 코드는 Lombok을 사용하는 클래스야. 실제 구조는 다음과 같아.
 
 ```
 /**
@@ -944,18 +967,18 @@ publicenumNoteReactionEmoji {LOVE,SMILE,LAUGH,TOUCHING,MISS_YOU,PROUD,CHEER,THAN
 ```
 /**
  * Memory Jar 자체 회원가입에 필요한 정보를 전달한다.
- */publicrecordLocalSignupRequest(// 로그인 아이디: 영문·숫자·밑줄, 4~20자
+ */publicrecordLocalSignupRequest(// 로그인 아이디: 영문, 숫자, 밑줄, 4~20자
         @NotBlank(message="아이디를 입력해 주세요.")
         @Size(min=4,max=20,message="아이디는 4~20자로 입력해 주세요."
         )
         @Pattern(regexp="^[A-Za-z0-9_]+$",message="아이디는 영문, 숫자, 밑줄(_)만 사용할 수 있어요."
-        )StringloginId,// 비밀번호: 8~100자, 영문·숫자·특수문자 각 1개 이상
+        )StringloginId,// 비밀번호: 8~100자, 영문, 숫자, 특수문자 각 1개 이상
         @NotBlank(message="비밀번호를 입력해 주세요.")
         @Size(min=8,max=100,message="비밀번호는 8~100자로 입력해 주세요."
         )
         @Pattern(regexp="^(?=.*[A-Za-z])"+"(?=.*[0-9])"+
                         "(?=.*[\\x21-\\x2F\\x3A-\\x40\\x5B-\\x60\\x7B-\\x7E]).+$",message="비밀번호는 영문, 숫자, 특수문자를 각각 1자 이상 포함해 주세요."
-        )Stringpassword,// 닉네임: 한글·영문·숫자만 허용
+        )Stringpassword,// 닉네임: 한글, 영문, 숫자만 허용
         @NotBlank(message="닉네임을 입력해 주세요.")
         @Size(max=16,message="닉네임 길이를 확인해 주세요.")
         @Pattern(regexp="^[가-힣A-Za-z0-9]+$",message= "닉네임은 한글, 영문, 숫자만 사용할 수 있어요."
@@ -969,7 +992,7 @@ publicenumNoteReactionEmoji {LOVE,SMILE,LAUGH,TOUCHING,MISS_YOU,PROUD,CHEER,THAN
 ) {}
 ```
 
-닉네임은 Service의 `NicknamePolicy`에서도 추가 검증해. 위 DTO의 최대 16자만으로 한글·영문에 대한 실제 길이 규칙을 전부 표현한 것은 아니야.
+닉네임은 Service의 `NicknamePolicy`에서도 추가 검증해. 위 DTO의 최대 16자만으로 한글, 영문에 대한 실제 길이 규칙을 전부 표현한 것은 아니야.
 
 ### Response — LocalAuthResponse
 
@@ -1179,7 +1202,7 @@ Response — PasswordResetResponse
 ) {}
 ```
 
-여기서 중요한 점은 DTO의 `newPassword`에는 최대 길이 제한만 선언되어 있고, 추가 비밀번호 정책과 확인값 일치 여부는 Service에서 검사한다는 거야.
+여기서 중요한 점은 DTO의 `newPassword`에는 최대 길이 제한만 선언되어 있고 추가 비밀번호 정책과 확인값 일치 여부는 Service에서 검사한다는 거야.
 
 비밀번호가 변경되면 기존 Refresh Token도 폐기하는 흐름이 구현되어 있어.
 
@@ -1584,13 +1607,13 @@ publicenumOnboardingTutorialKey {WELCOME,JAR_LIST,JAR_CREATE,JAR_DETAIL,JAR_INVI
 
 현재 처리 가능한 상태는 `COMPLETED`와 `SKIPPED`야.
 
-DTO의 `status` 필드 자체는 `String`이고, 실제로 허용하는 값은 서버에서 `OnboardingStatus`로 변환하면서 검사해.
+DTO의 `status` 필드 자체는 `String`이고 실제로 허용하는 값은 서버에서 `OnboardingStatus`로 변환하면서 검사해.
 
 Response는 앞에서 정의한 `OnboardingProgressItemResponse`를 재사용해.
 
 # 9. 기타 WebSocket 이벤트 DTO
 
-일반 REST API의 Request·Response뿐 아니라, 서버가 사용자에게 실시간으로 전달하는 DTO도 빠뜨리지 않고 정리할게.
+일반 REST API의 Request, Response뿐 아니라 서버가 사용자에게 실시간으로 전달하는 DTO도 빠뜨리지 않고 정리할게.
 
 ## 9-1. 저금통 멤버 변경 이벤트
 
@@ -1599,7 +1622,7 @@ Response는 앞에서 정의한 `OnboardingProgressItemResponse`를 재사용해
 ```
 /*** 저금통의 멤버 구성이나 역할이 달라졌을 때
  * 프론트엔드에 실시간으로 전달한다.
- */publicrecordJarMemberSocketEventResponse(LongjarId,// 참여·퇴장·강퇴·역할 변경 중 하나JarMemberEventTypetype,// 행동을 수행한 사용자LongactorUserId,StringactorName,// 변경 대상이 된 사용자LongtargetUserId,StringtargetUserName,// 변경 대상 사용자의 역할JarRoletargetRole,// 이벤트 발생 시간OffsetDateTimeoccurredAt
+ */publicrecordJarMemberSocketEventResponse(LongjarId,// 참여, 퇴장, 강퇴, 역할 변경 중 하나JarMemberEventTypetype,// 행동을 수행한 사용자LongactorUserId,StringactorName,// 변경 대상이 된 사용자LongtargetUserId,StringtargetUserName,// 변경 대상 사용자의 역할JarRoletargetRole,// 이벤트 발생 시간OffsetDateTimeoccurredAt
 
 ) {// 실제 클래스에는 KST 시간대 상수가 선언되어 있다.privatestaticfinalZoneIdKST=ZoneId.of("Asia/Seoul");/*
      * 실제 구현에서는 아래 네 가지 정적 생성 메서드로
@@ -1620,7 +1643,7 @@ publicenumJarMemberEventType {MEMBER_JOINED,MEMBER_LEFT,MEMBER_KICKED,MEMBER_ROL
 }
 ```
 
-각 정적 메서드는 이벤트 종류에 맞춰 행동자와 대상자 정보를 설정하고, `OffsetDateTime.now(KST)`로 발생 시간을 기록해.
+각 정적 메서드는 이벤트 종류에 맞춰 행동자와 대상자 정보를 설정하고 `OffsetDateTime.now(KST)`로 발생 시간을 기록해.
 
 실시간 구독 경로:
 
@@ -1649,13 +1672,13 @@ publicenumJarMemberEventType {MEMBER_JOINED,MEMBER_LEFT,MEMBER_KICKED,MEMBER_ROL
 /topic/jars/{jarId}/open
 ```
 
-## 9-3. 쪽지 댓글·리액션 이벤트
+## 9-3. 쪽지 댓글, 리액션 이벤트
 
 ### Response — NoteRealtimeEventResponse
 
 ```
-/*** 쪽지의 댓글·답글·리액션에 변화가 생기면* 다른 사용자에게 실시간으로 알려준다.
- */publicrecordNoteRealtimeEventResponse(LongjarId,LongnoteId,// 댓글 작성·답글·수정·삭제·리액션 변경NoteRealtimeEventTypetype,// 변경을 발생시킨 사용자LongactorUserId,StringactorName,// 댓글 관련 이벤트에서 사용하는 IDLongcommentId,LongparentCommentId,// 댓글 작성·답글·삭제 후의 최신 개수// 댓글 수정과 리액션 변경에서는 nullLongcommentCount,OffsetDateTimeoccurredAt
+/*** 쪽지의 댓글, 답글, 리액션에 변화가 생기면* 다른 사용자에게 실시간으로 알려준다.
+ */publicrecordNoteRealtimeEventResponse(LongjarId,LongnoteId,// 댓글 작성, 답글, 수정, 삭제, 리액션 변경NoteRealtimeEventTypetype,// 변경을 발생시킨 사용자LongactorUserId,StringactorName,// 댓글 관련 이벤트에서 사용하는 IDLongcommentId,LongparentCommentId,// 댓글 작성, 답글, 삭제 후의 최신 개수// 댓글 수정과 리액션 변경에서는 nullLongcommentCount,OffsetDateTimeoccurredAt
 
 ) {privatestaticfinalZoneIdKST=ZoneId.of("Asia/Seoul");/** 실제 클래스는 이벤트별 정적 생성 메서드 다섯 개를 제공한다.**commentCreated→ COMMENT_CREATED*commentReplied→COMMENT_REPLIED*commentUpdated  → COMMENT_UPDATED
      * commentDeleted  → COMMENT_DELETED
@@ -1678,11 +1701,11 @@ publicenumNoteRealtimeEventType {COMMENT_CREATED,COMMENT_REPLIED,COMMENT_UPDATED
 /topic/jars/{jarId}/notes/{noteId}
 ```
 
-여기서는 `myReaction`을 공통 WebSocket 이벤트에 넣지 않아. 사용자마다 자신이 누른 리액션이 다르기 때문에, 이벤트를 받은 뒤 필요한 경우 REST API로 본인의 리액션 상태를 다시 조회하는 구조야.
+여기서는 `myReaction`을 공통 WebSocket 이벤트에 넣지 않아. 사용자마다 자신이 누른 리액션이 다르기 때문에 이벤트를 받은 뒤 필요한 경우 REST API로 본인의 리액션 상태를 다시 조회하는 구조야.
 
 ## 9-4. 알림 실시간 이벤트
 
-현재 알림 전송에서는 별도의 `NotificationSocketEventResponse`를 만들지 않고, 앞에서 정의한 `NotificationItemResponse`를 그대로 사용해.
+현재 알림 전송에서는 별도의 `NotificationSocketEventResponse`를 만들지 않고 앞에서 정의한 `NotificationItemResponse`를 그대로 사용해.
 
 ```
 /topic/users/{userId}/notifications
@@ -1729,13 +1752,13 @@ publicenumNoteRealtimeEventType {COMMENT_CREATED,COMMENT_REPLIED,COMMENT_UPDATED
 }// 댓글이 삭제되었을 때publicstaticNoteRealtimeEventResponsecommentDeleted(LongjarId,LongnoteId,LongactorUserId,StringactorName,LongcommentId,LongparentCommentId,longcommentCount
 ) {returnnewNoteRealtimeEventResponse(jarId,noteId,NoteRealtimeEventType.COMMENT_DELETED,actorUserId,actorName,commentId,parentCommentId,commentCount,OffsetDateTime.now(KST)
     );
-}// 리액션이 추가·변경·취소되었을 때publicstaticNoteRealtimeEventResponsereactionChanged(LongjarId,LongnoteId,LongactorUserId,StringactorName
+}// 리액션이 추가, 변경, 취소되었을 때publicstaticNoteRealtimeEventResponsereactionChanged(LongjarId,LongnoteId,LongactorUserId,StringactorName
 ) {returnnewNoteRealtimeEventResponse(jarId,noteId,NoteRealtimeEventType.REACTION_CHANGED,actorUserId,actorName,null,null,null,OffsetDateTime.now(KST)
     );
 }
 ```
 
-이렇게 나누면 프론트엔드에서 어떤 데이터가 변경되었는지 구분할 수 있고, 모든 이벤트를 같은 DTO 구조로 처리할 수 있어.
+이렇게 나누면 프론트엔드에서 어떤 데이터가 변경되었는지 구분할 수 있고 모든 이벤트를 같은 DTO 구조로 처리할 수 있어.
 
 # 10. 공통 DTO와 내부 Enum 보충
 
@@ -1778,19 +1801,19 @@ publicenumNoteRealtimeEventType {COMMENT_CREATED,COMMENT_REPLIED,COMMENT_UPDATED
 }
 ```
 
-위 값들은 실제 코드에 존재하지만, 프론트엔드가 모든 API 요청에서 직접 보내는 값은 아니야.
+위 값들은 실제 코드에 존재하지만 프론트엔드가 모든 API 요청에서 직접 보내는 값은 아니야.
 
 # 11. AI 디자인 Draft DTO
 
-AI 디자인은 Jar 생성 전에 Draft 단위로 다룬다. 다음 DTO는 모두 실제 코드에 존재하며, 이미 생성한 Jar에 디자인을 적용하는 요청 DTO는 만들지 않는다.
+AI 디자인은 Jar 생성 전에 Draft 단위로 다룬다. 다음 DTO는 모두 실제 코드에 존재하며 이미 생성한 Jar에 디자인을 적용하는 요청 DTO는 만들지 않는다.
 
 | DTO | 방향 | 필드/검증 |
 | --- | --- | --- |
-| `JarAiGenerationCreateRequest` | Request | `style` 필수, `seed` 선택. Prompt·버전은 받지 않음 |
+| `JarAiGenerationCreateRequest` | Request | `style` 필수, `seed` 선택. Prompt, 버전은 받지 않음 |
 | `JarDesignSelectionRequest` | Request | `designType` 필수, `AI`일 때 `generationId` 필요 |
-| `JarDesignSlotRequest` | Request | `centerX`, `centerY`, `sizeRatio` 필수. `expectedDesignType`, `expectedGenerationId` 선택(새 Editor는 항상 전송). `slotStyle` 선택: 생략/null이면 기존 모양 유지. Service가 소수 5자리·0~1·슬롯 전체 경계·현재 선택 일치를 검증 |
+| `JarDesignSlotRequest` | Request | `centerX`, `centerY`, `sizeRatio` 필수. `expectedDesignType`, `expectedGenerationId` 선택(새 Editor는 항상 전송). `slotStyle` 선택: 생략/null이면 기존 모양 유지. Service가 소수 5자리, 0~1, 슬롯 전체 경계, 현재 선택 일치를 검증 |
 | `JarDesignDraftCreateResponse` | Response | `draftId`, `expiresAt` |
-| `JarDesignDraftDetailResponse` | Response | Draft 상태·선택·Slot 좌표와 `slotStyle`·`cutoutRegions`·호환용 `cutoutPoints`·만료·최종 Jar·Generation 메타데이터. S3 Key/URL 제외 |
+| `JarDesignDraftDetailResponse` | Response | Draft 상태, 선택, Slot 좌표와 `slotStyle`, `cutoutRegions`, 호환용 `cutoutPoints`, 만료, 최종 Jar, Generation 메타데이터. S3 Key/URL 제외 |
 | `JarAiGenerationPreviewResponse` | Response | OWNER 검증 뒤의 짧은 `previewUrl`, `expiresAt` |
 | `JarAiGenerationRealtimeEventResponse` | WebSocket Response | `draftId`, `generationId`, `style`, `status`, 실패 시 `errorCode` |
 | `JarDesignFinalizeResponse` | Response | 생성된 `jarId`, 최종 `designType` |
@@ -1799,7 +1822,7 @@ AI 디자인은 Jar 생성 전에 Draft 단위로 다룬다. 다음 DTO는 모�
 
 AI 생성 접수 성공은 `202 Accepted`와 `{"data":{"generationId":100}}` 형태로 반환한다. WebSocket 완료 이벤트는 상태 변경 신호이므로 클라이언트가 이 DTO만으로 화면 상태를 확정하지 않고 Draft 상세 REST 응답을 다시 조회한다.
 
-2026-10-01 오류 분류 보충: `errorCode` 값에 `PROVIDER_CONTENT_POLICY_REJECTED`, `PROVIDER_INPUT_INVALID`, `PROVIDER_QUOTA_EXCEEDED`, `PROVIDER_CAPACITY_EXCEEDED`, `PROVIDER_CONFIGURATION_UNAVAILABLE`, `CANDIDATE_CONTENT_POLICY_REJECTED`, `CANDIDATE_MODERATION_UNAVAILABLE`를 추가했다. 기존 필드와 코드는 유지한다. Cloudflare 상세 메시지·원문·이미지·Token·cfRay는 DTO에 추가하지 않는다. 클라이언트는 모르는 코드도 일반 실패 안내로 처리해야 하며, 과거 일반 실패를 정책 거절로 추측하면 안 된다.
+2026-10-01 오류 분류 보충: `errorCode` 값에 `PROVIDER_CONTENT_POLICY_REJECTED`, `PROVIDER_INPUT_INVALID`, `PROVIDER_QUOTA_EXCEEDED`, `PROVIDER_CAPACITY_EXCEEDED`, `PROVIDER_CONFIGURATION_UNAVAILABLE`, `CANDIDATE_CONTENT_POLICY_REJECTED`, `CANDIDATE_MODERATION_UNAVAILABLE`를 추가했다. 기존 필드와 코드는 유지한다. Cloudflare 상세 메시지, 원문, 이미지, Token, cfRay는 DTO에 추가하지 않는다. 클라이언트는 모르는 코드도 일반 실패 안내로 처리해야 하며 과거 일반 실패를 정책 거절로 추측하면 안 된다.
 
 `JarDesignCutoutRequest`는 새 `regions` 또는 호환용 `points`, `expectedDesignType`, `expectedGenerationId`를 받는다. `regions`는 최대 30개, 영역당 3~240점, 전체 1200점이며 빈 배열은 선택 영역 제거를 의미한다.
 
@@ -1810,10 +1833,10 @@ AI 생성 접수 성공은 `202 Accepted`와 `{"data":{"generationId":100}}` 형
 | 영역 | 활성 DTO |
 | --- | --- |
 | 공통 Request / Response | 6개 |
-| 저금통·멤버·초대 | 22개 |
-| 쪽지·첨부·댓글·리액션 | 16개 |
+| 저금통, 멤버, 초대 | 22개 |
+| 쪽지, 첨부, 댓글, 리액션 | 16개 |
 | 파일 업로드 | 4개 |
-| 계정·인증 | 16개 |
+| 계정, 인증 | 16개 |
 | 채팅 | 6개 |
 | Daily Draw | 6개 |
 | 알림 | 5개 |
@@ -1827,9 +1850,9 @@ AI 생성 접수 성공은 `202 Accepted`와 `{"data":{"generationId":100}}` 형
 
 빠뜨린 DTO가 없는지 확인할 수 있도록 실제 클래스 이름도 모두 기록해 둘게.
 
-## 공통 DTO · 6개
+## 공통 DTO / 6개
 
-dto/response · dto/request
+dto/response / dto/request
 
 ApiResponse
 CsrfResponse
@@ -1838,7 +1861,7 @@ ErrorResponse
 MeResponse
 MeUpdateRequest
 
-## 저금통 DTO · 22개
+## 저금통 DTO / 22개
 
 dto/jar
 
@@ -1865,7 +1888,7 @@ JarOpenSocketEventResponse
 JarUpdateRequest
 JarUpdateResponse
 
-## 쪽지 DTO · 16개
+## 쪽지 DTO / 16개
 
 dto/note
 
@@ -1886,7 +1909,7 @@ NoteReactionCreateRequest
 NoteReactionSummaryResponse
 NoteRealtimeEventResponse
 
-## 파일 DTO · 4개
+## 파일 DTO / 4개
 
 dto/file
 
@@ -1895,7 +1918,7 @@ FileCompleteResponse
 FilePresignRequest
 FilePresignResponse
 
-## 계정·인증 DTO · 16개
+## 계정, 인증 DTO / 16개
 
 dto/auth
 
@@ -1916,7 +1939,7 @@ PasswordResetLoginIdCheckResponse
 PasswordResetRequest
 PasswordResetResponse
 
-## 채팅 DTO · 6개
+## 채팅 DTO / 6개
 
 dto/chat
 
@@ -1927,7 +1950,7 @@ ChatReadRequest
 ChatSocketMessageResponse
 ChatUnreadResponse
 
-## Daily Draw DTO · 6개
+## Daily Draw DTO / 6개
 
 dto/dailydraw
 
@@ -1938,7 +1961,7 @@ DailyDrawResponse
 DailyDrawSocketEventResponse
 DailyDrawTodayResponse
 
-## 알림 DTO · 5개
+## 알림 DTO / 5개
 
 dto/notification
 
@@ -1948,7 +1971,7 @@ NotificationReadAllResponse
 NotificationReadResponse
 NotificationUnreadCountResponse
 
-## 온보딩 DTO · 3개
+## 온보딩 DTO / 3개
 
 dto/onboarding
 
@@ -1956,7 +1979,7 @@ OnboardingProgressItemResponse
 OnboardingProgressResponse
 OnboardingProgressUpdateRequest
 
-## AI 디자인 Draft DTO · 7개
+## AI 디자인 Draft DTO / 7개
 
 dto/ai
 
@@ -1976,29 +1999,31 @@ JarDesignFinalizeResponse
 | --- | --- |
 | 기존 Jar 화면용 Optional `JarDesign` 응답 DTO | 미구현 |
 | AI 이미지 URL을 포함한 Jar 응답 | 미구현 |
-| 쪽지 수정·삭제 API | 미구현 |
-| 쪽지 검색·태그 필터 API | 구현, 열린 저금통에서 지원 |
+| 쪽지 수정, 삭제 API | 미구현 |
+| 쪽지 검색, 태그 필터 API | 구현, 열린 저금통에서 지원 |
 | 채팅 파일 전송 DTO | 미구현 |
-| 알림 설정 조회·수정 API | 미구현 |
+| 알림 설정 조회, 수정 API | 미구현 |
 | 회원 탈퇴 API | 미구현 |
 | 첨부파일 정렬 공개 API | DTO와 내부 Service만 존재 |
 
-최종 미리보기 UX는 위 Finalize 응답 DTO를 사용해 생성된 `jarId`의 상세 화면으로 이동한다. 기존 Jar 목록·상세 응답은 Optional `JarDesignResponse`를 포함하고, 프론트는 같은 Slot Overlay 규칙으로 목록·상세·확대·오픈 연출을 표시한다. Slot Editor는 위 Slot 요청 DTO에 연결돼 있다. DTO 개수 등 이전 단계의 집계는 이번 표시 연결 작업에서 전수 재검증하지 않았다.
+최종 미리보기 UX는 위 Finalize 응답 DTO를 사용해 생성된 `jarId`의 상세 화면으로 이동한다. 기존 Jar 목록, 상세 응답은 Optional `JarDesignResponse`를 포함하고 프론트는 같은 Slot Overlay 규칙으로 목록, 상세, 확대, 오픈 연출을 표시한다. Slot Editor는 위 Slot 요청 DTO에 연결돼 있다. DTO 개수 등 이전 단계의 집계는 이번 표시 연결 작업에서 전수 재검증하지 않았다.
 ## 2026-11-08 V58 증분
 
-`NoteCreateRequest`에 선택 문자열 `requestId`(1~64자, 영숫자·밑줄·하이픈)를 추가했다.
+`NoteCreateRequest`에 선택 문자열 `requestId`(1~64자, 영숫자, 밑줄, 하이픈)를 추가했다.
 서버는 이를 소문자로 정규화한다. 기존 Java 내부 호출과 구 클라이언트는 이 값 없이도 동작한다.
 기존 `NoteCreateResponse` 및 `FileCompleteResponse`의 필드 구조는 바꾸지 않는다.
-같은 작성 요청 번호의 내용이 달라지면 409이며, 같은 내용이면 기존 쪽지 응답을 반환한다.
+같은 작성 요청 번호의 내용이 달라지면 409이며 같은 내용이면 기존 쪽지 응답을 반환한다.
 
 
 ## 2026-11-19 제작 초안 보관함 응답 보완
 
-`JarDesignDraftListResponse.Item`은 기존 필드에 `createdAt`과 `design`을 추가한다. 목록은 2개씩 반환한다. `design`은 `JarDesignDraftDetailResponse`와 같은 배치 구조이며 `generations`는 빈 배열이다. 파일 바이트·S3 키·서명 주소를 목록 DTO에 넣지 않는다. `createdAt`, `updatedAt`, `expiresAt`은 한국 시간 오프셋이 있는 시각이며 화면 표시에만 `(KST)` 접미사를 생략한다. DB 구조 변경은 없다.
+`JarDesignDraftListResponse.Item`은 기존 필드에 `createdAt`과 `design`을 추가한다. 목록은 2개씩 반환한다. `design`은 `JarDesignDraftDetailResponse`와 같은 배치 구조이며 `generations`는 빈 배열이다. 파일 바이트, S3 키, 서명 주소를 목록 DTO에 넣지 않는다. `createdAt`, `updatedAt`, `expiresAt`은 한국 시간 오프셋이 있는 시각이며 화면 표시에만 `(KST)` 접미사를 생략한다. DB 구조 변경은 없다.
 
 
 ## 2026-11-20 직접 만든 틀의 여백 변경
 
-`CustomJarBodyValue.Point`의 x/y 허용 범위를 `0.05~0.95`에서 `0.01~0.99`로 넓혔다. 그림판 포인터·픽셀 정리·외곽선 및 사진 창 계산·서버 Bean Validation과 서비스 검증이 같은 1% 범위를 사용한다. 480px 그림판에서는 안쪽 정수 경계인 5~475px(실제 픽셀 인덱스 5~474)을 사용한다. 이전 5% 범위의 틀은 그대로 허용한다. 최소 면적·꼭짓점 수·교차 검사와 사용자가 켜는 격자 간격은 유지한다. DB 구조 및 기존 마이그레이션은 바꾸지 않았다. V51/V52 설계 문서의 0.05~0.95는 당시 범위이며 현재 구현은 이 절을 따른다. 점선 안내는 제거한 상태를 유지한다.
+`CustomJarBodyValue.Point`의 x/y 허용 범위를 `0.05~0.95`에서 `0.01~0.99`로 넓혔다. 그림판 포인터, 픽셀 정리, 외곽선 및 사진 창 계산, 서버 Bean Validation과 서비스 검증이 같은 1% 범위를 사용한다. 480px 그림판에서는 안쪽 정수 경계인 5~475px(실제 픽셀 인덱스 5~474)을 사용한다. 이전 5% 범위의 틀은 그대로 허용한다. 최소 면적, 꼭짓점 수, 교차 검사와 사용자가 켜는 격자 간격은 유지한다. DB 구조 및 기존 마이그레이션은 바꾸지 않았다. V51/V52 설계 문서의 0.05~0.95는 당시 범위이며 현재 구현은 이 절을 따른다. 점선 안내는 제거한 상태를 유지한다.
 
 프론트와 백엔드를 함께 반영해야 한다. 이전 백엔드에서는 1~5% 구간의 새 좌표를 거절할 수 있다.
+
+[맨 위로](#api-요청과-응답-형식)

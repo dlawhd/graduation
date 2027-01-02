@@ -89,7 +89,7 @@ export default function CustomJarBody3D({ ready, setReady, customBody, imageUrl,
       const endEffectCleanup=effectTiming?.start("effectCleanup");
       try {
       // 클릭 계측은 뷰어가 소유한다. StrictMode의 정리→재실행에서 취소하면 완료 기록이 사라진다.
-      // 폐기한 효과의 출력은 disposed로 차단하고, 실제 2D 전환 취소는 뷰어에서 처리한다.
+      // 폐기한 효과의 출력은 disposed로 차단하고 실제 2D 전환 취소는 뷰어에서 처리한다.
       photoLoader?.dispose();borderAbort.abort();borderSource?.dispose();
       cancelAnimationFrame(frame);
       observer?.disconnect();

@@ -45,7 +45,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String jwt = extractAccessTokenFromCookie(request);
 
-        // OAuth 로그인 진행에는 HTTP 세션이 필요하지만 API·소켓 인증은 반드시 현재 JWT로 한다.
+        // OAuth 로그인 진행에는 HTTP 세션이 필요하지만 API와 소켓 인증은 반드시 현재 JWT로 한다.
         // 오래된 JSESSIONID 인증이 폐기한 JWT 검사를 우회하지 않도록 경계를 분리한다.
         String path = request.getServletPath();
         if (path.startsWith("/api/") || path.equals("/ws") || path.startsWith("/ws/")) {

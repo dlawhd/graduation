@@ -62,7 +62,7 @@ function BadgeChoice({entry, selected, onChoose}) {
   );
 }
 
-/** 선택한 원본/AI 이미지 위에 투입구를 배치하고 Draft에 위치·크기·모양을 저장하는 편집기다. */
+/** 선택한 원본/AI 이미지 위에 투입구를 배치하고 Draft에 위치, 크기, 모양을 저장하는 편집기다. */
 export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled, onContinue, onSaved, onBusyChange, onDirtyChange, practice = false }) {
   const [savedSlot, setSavedSlot] = useState(() => storedSlot(draft));
   const body = getJarBody(draft.bodyStyle, draft.customBody);
@@ -118,7 +118,7 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
     return () => onDirtyChange(false);
   }, [dirty, onDirtyChange, practice]);
 
-  /** 마우스·터치 모두 같은 좌표 변환을 사용하며, 드래그 중에는 서버에 요청하지 않는다. */
+  /** 마우스, 터치 모두 같은 좌표 변환을 사용하며 드래그 중에는 서버에 요청하지 않는다. */
   function movePointer(event) {
     const bounds = event.currentTarget.getBoundingClientRect();
     setSlot((current) => slotAtPointer(current, event.clientX, event.clientY, bounds));
@@ -134,7 +134,7 @@ export default function SlotEditor({ draft, previewUrl, cutoutRegions, disabled,
     setSlot((current) => normalizeSlot({ ...current, centerX: current.centerX + x * step, centerY: current.centerY + y * step }));
   }
 
-  /** 만료·로드 실패 때만 URL을 다시 발급하며, 사용자가 편집한 좌표는 유지한다. */
+  /** 만료, 로드 실패 때만 URL을 다시 발급하며 사용자가 편집한 좌표는 유지한다. */
   async function retryPreview() {
     if (retrying) return;
     setRetrying(true);

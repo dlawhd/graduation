@@ -24,7 +24,7 @@ const controlClass = "inline-flex min-h-10 items-center justify-center gap-1.5 r
 
 /**
  * 사용자가 Jar 원본을 직접 그리는 480×480 Canvas다.
- * 완료 버튼을 누를 때만 PNG Blob을 부모에게 전달해 불필요한 변환·업로드를 막는다.
+ * 완료 버튼을 누를 때만 PNG Blob을 부모에게 전달해 불필요한 변환, 업로드를 막는다.
  * 도형은 드래그 중 미리보기하고 완료된 작업만 최대 25단계로 보관한다.
  * BODY 모드는 닫힌 테두리 안쪽을 사진 공간으로 읽고 완료된 작업만 기존 좌표 계약으로 변환한다.
  */
@@ -43,7 +43,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
   const [historyState, setHistoryState] = useState({ index: 0, count: 1 });
   const [tool, setTool] = useState("pen"), [brush, setBrush] = useState("pen"), [shape, setShape] = useState(isBody ? "characterCat" : "rectangle");
   const [picker, setPicker] = useState("");
-  // 작은 화면에서는 그림 공간을 우선하고, 글자·선택 도구의 필수 설정은 바로 펼친다.
+  // 작은 화면에서는 그림 공간을 우선하고 글자, 선택 도구의 필수 설정은 바로 펼친다.
   const [brushSize, setBrushSize] = useState(isBody ? 24 : 8), [brushColor, setBrushColor] = useState(isBody ? bodyValue?.color || "#d7e9df" : "#334155");
   const [fillColor, setFillColor] = useState("#f9a8d4"), [opacity, setOpacity] = useState(100), [fill, setFill] = useState(false);
   const [textValue, setTextValue] = useState(""), [fontSize, setFontSize] = useState(32), [fontBold, setFontBold] = useState(true);
@@ -126,7 +126,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
     const snapshot = historyRef.current[indexRef.current];
     setHistoryState({ index: indexRef.current, count: historyRef.current.length });
     const drawn = isBody ? snapshot.data.some((n, i) => i % 4 === 3 && n >= 48) : hasDrawingPixels(snapshot.data, transparentOutput);
-    // 포인터 이동마다 변환하지 않는다. 완료한 획·실행 취소·지우기에서 현재 한 장만 저장한다.
+    // 포인터 이동마다 변환하지 않는다. 완료한 획, 실행 취소, 지우기에서 현재 한 장만 저장한다.
     const savedCanvas = snapshotCallback.current && drawn ? canvasRef.current.toDataURL("image/png") : null;
     if (isBody) {
       setHasDrawing(drawn);
@@ -204,7 +204,7 @@ export default function JarDesignCanvas({ disabled, onConfirm, onDirtyChange, pu
     setPicker(value === "pen" || value === "shapes" ? (picker === value ? "" : value) : "");
   }
 
-  /** 터치·펜·마우스를 하나의 Pointer Event 경로로 처리한다. */
+  /** 터치, 펜, 마우스를 하나의 Pointer Event 경로로 처리한다. */
   function startDrawing(event) {
     if (disabled || restoringBody.current || exportingRef.current || gestureRef.current || event.button !== 0 || !event.isPrimary) return;
     // 드래그 도중 도구 패널 높이가 바뀌면 Canvas 위치가 움직여 좌표가 튄다. 패널은 유지한다.

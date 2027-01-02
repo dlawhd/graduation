@@ -31,7 +31,7 @@ export function validateScale(family, baseUrl, stage, approval) {
 
 // 단계별 요청을 기다릴 제한 시간을 결정한다.
 export function resolveScaleTimeout(stage, approval) {
-  // 후속 승인 순서는 50→100→150→200→300이다. 이전 단계·회복 통과는 실행 제어기에서 별도로 확인한다.
+  // 후속 승인 순서는 50→100→150→200→300이다. 이전 단계, 회복 통과는 실행 제어기에서 별도로 확인한다.
   // 이전 3초 모드는 과거 결과를 재현할 수 있도록 보존한다.
   if (['50', '100', '150', '200', '300'].includes(stage) && approval === stage + 'VU_60S_5S_WITH_GUARD') return '5s';
   if (['50', '100', '200', '300'].includes(stage) && approval === stage + 'VU_60S_WITH_GUARD') return '3s';

@@ -237,7 +237,7 @@ public class NoteService {
             notePage = noteRepository.searchListRowsByJarId(jarId, searchPattern(query), searchPattern(tagQuery), pageable);
         }
         List<NoteListRow> notes = notePage.getContent();
-        // noteId만 뽑기: 같은 페이지의 첨부·리액션·댓글 조회에서 한 목록을 재사용한다.
+        // noteId만 뽑기: 같은 페이지의 첨부 파일, 리액션, 댓글 조회에서 한 목록을 재사용한다.
         List<Long> noteIds = notes.stream().map(NoteListRow::noteId).toList();
 
         Map<Long, List<NoteAttachmentResponse>> attachmentMap = getAttachmentResponseMap(noteIds);
@@ -335,7 +335,7 @@ public class NoteService {
     }
 
     // 현재 사용자가 저금통 active 멤버인지 검사, 아니면 403
-    /** 강퇴·탈퇴와 같은 멤버 행을 잠가, 권한 확인부터 저장 확정까지 참여 상태를 보호한다. */
+    /** 강퇴 및 탈퇴와 같은 멤버 행을 잠가, 권한 확인부터 저장 확정까지 참여 상태를 보호한다. */
     private void lockActiveMember(Long jarId, Long userId, String message) {
         jarMemberRepository.findActiveMemberForUpdateByJarIdAndUserId(jarId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, message));

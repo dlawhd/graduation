@@ -1,5 +1,7 @@
 # 저장소 이전 전 운영 기준점
 
+[![프로젝트 홈](../images/ui/home.svg)](../../README.md) [![기술 문서](../images/ui/docs.svg)](../README.md)
+
 2027-01-01 점검 기준. 이전 대상은 dlawhd/graduation → dlawhd/memory_jar이며 이 문서는 변경 직전 상태를 기록한다.
 
 ## Phase 0 기준점

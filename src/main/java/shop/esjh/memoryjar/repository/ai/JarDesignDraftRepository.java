@@ -16,11 +16,11 @@ import java.util.List;
 import java.time.LocalDateTime;
 
 /**
- * Draft를 조회하고, 경쟁 상태가 있는 작업에서는 Draft 행을 잠가 직렬화한다.
+ * Draft를 조회하고 경쟁 상태가 있는 작업에서는 Draft 행을 잠가 직렬화한다.
  */
 public interface JarDesignDraftRepository extends JpaRepository<JarDesignDraft, Long> {
 
-    /** 이미지 바이트·연관 후보·소유자를 추가 조회하지 않고 유효한 본인 초안의 배치 정보를 페이지로 읽는다. */
+    /** 이미지 바이트, 연관 후보, 소유자를 추가 조회하지 않고 유효한 본인 초안의 배치 정보를 페이지로 읽는다. */
     @Query("""
             select d
             from JarDesignDraft d where d.owner.id = :ownerId and d.status = :status and d.expiresAt > :now

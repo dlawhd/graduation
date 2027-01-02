@@ -1,5 +1,5 @@
-/** 실제 React 화면의 생성 선택·제작 단계·9개 스타일·카드 목록을 검증한다.
- * 모든 API·소켓은 대역으로 처리하고 외부 통신은 차단한다. 운영/유료 AI 시험이 아니다.
+/** 실제 React 화면의 생성 선택, 제작 단계, 9개 스타일, 카드 목록을 검증한다.
+ * 모든 API, 소켓은 대역으로 처리하고 외부 통신은 차단한다. 운영/유료 AI 시험이 아니다.
  */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
@@ -341,7 +341,7 @@ const output = path.resolve(__dirname, '../../build/creation-shelf');
     assert.equal(await shelfCards(page).count(), 9);
     const shelfRows = await shelfCards(page).evaluateAll(nodes => nodes.slice(0, 3).map(node => node.getBoundingClientRect().top));
     assert.ok(shelfRows.every(y => Math.abs(y - shelfRows[0]) < 2), 'PC 3열 카드');
-    // 공통 헤더의 기존 목록 조회는 별도이며, 보관함 페이지가 9개 단위로 요청하는지 확인한다.
+    // 공통 헤더의 기존 목록 조회는 별도이며 보관함 페이지가 9개 단위로 요청하는지 확인한다.
     assert.ok(listRequests.some(search => new URLSearchParams(search).get('size') === '9'));
     assert.equal(await shelfCards(page).locator('a, button').count(), 0, '중첩 링크/버튼 없음');
     await noOverflow(); await capture('shelf-desktop');

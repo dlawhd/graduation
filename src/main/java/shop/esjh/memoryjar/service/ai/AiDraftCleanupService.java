@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 /**
- * 오래된 AI 작업을 종료하고, 종료된 Draft의 임시 S3 원본·후보를 정리한다.
+ * 오래된 AI 작업을 종료하고 종료된 Draft의 임시 S3 원본, 후보를 정리한다.
  * 모든 S3 호출은 DB 트랜잭션 밖에서 수행하고 삭제 성공 뒤에만 DB 삭제 시각을 기록한다.
  */
 @Service

@@ -10,7 +10,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.io.TempDir;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 진단 단계명이 결과 폴더 밖 경로나 임의 문자열로 바뀌지 않는지 확인한다. 서버·DB는 시작하지 않는다. */
+/** 진단 단계명이 결과 폴더 밖 경로나 임의 문자열로 바뀌지 않는지 확인한다. 서버, DB는 시작하지 않는다. */
 class IsolatedReadProbeTest {
     /** 실제 JFR 파일 형식으로 할당 집계의 단위와 HTTP 스레드 필터를 검사하는 가짜 이벤트다. */
     @jdk.jfr.Name("jdk.ObjectAllocationSample")
@@ -64,7 +64,7 @@ class IsolatedReadProbeTest {
         assertThat(old).isEqualTo(current);
     }
 
-    /** 격리 컨테이너에서 Spring·DB 없이 실제 cgroup 파일과 JFR 파서를 먼저 검사한다. */
+    /** 격리 컨테이너에서 Spring, DB 없이 실제 cgroup 파일과 JFR 파서를 먼저 검사한다. */
     public static void main(String[] args) throws Exception {
         assertThat(IsolatedReadProbe.cpuStats()).containsKeys("usage_usec", "throttled_usec", "nr_periods");
         if (args.length == 2) {

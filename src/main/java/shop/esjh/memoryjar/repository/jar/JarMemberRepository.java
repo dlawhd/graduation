@@ -16,7 +16,7 @@ public interface JarMemberRepository extends JpaRepository<JarMember, Long> {
     @Query("select m.user.id from JarMember m where m.jar.jarId = :jarId and m.deletedAt is null and m.role in (shop.esjh.memoryjar.enums.jar.JarRole.OWNER, shop.esjh.memoryjar.enums.jar.JarRole.ADMIN)")
     List<Long> findActiveManagerUserIds(@Param("jarId") Long jarId);
 
-    /** 삭제 준비에는 본문·사용자를 읽지 않고 잠글 멤버 번호만 정렬해 가져온다. */
+    /** 삭제 준비에는 본문과 사용자 정보를 읽지 않고 잠글 멤버 번호만 정렬해 가져온다. */
     @Query("select jm.user.id from JarMember jm where jm.jar.jarId = :jarId and jm.deletedAt is null order by jm.user.id")
     List<Long> findActiveUserIds(@Param("jarId") Long jarId);
 
@@ -109,7 +109,7 @@ public interface JarMemberRepository extends JpaRepository<JarMember, Long> {
      * 저금통별 active 멤버 수 조회 결과를 담는 Projection입니다.
      *
      * Projection은 쉽게 말하면
-     * "엔티티 전체를 가져오지 않고, 필요한 값만 담는 작은 바구니"입니다.
+     * "엔티티 전체를 가져오지 않고 필요한 값만 담는 작은 바구니"입니다.
      *
      * 여기서는 저금통 ID와 멤버 수만 필요합니다.
      */

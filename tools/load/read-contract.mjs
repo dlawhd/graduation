@@ -1,4 +1,4 @@
-// k6와 Node 검사가 같은 검증 규칙을 사용한다. 인증정보·응답 본문은 출력하지 않는다.
+// k6와 Node 검사가 같은 검증 규칙을 사용한다. 인증정보, 응답 본문은 출력하지 않는다.
 export const ENDPOINTS = ['jar_list', 'jar_detail', 'note_list'];
 
 // 필수 입력값이 없으면 시험을 중단한다.
@@ -13,7 +13,7 @@ function positiveId(value) {
 
 // 시험 데이터가 요청에 필요한 형식을 갖췄는지 확인한다.
 export function validateFixture(fixture, baseUrl, isolatedNetwork = false) {
-  // 이번 단계는 로컬 기능 검증 전용이다. EC2·임의 원격 주소는 실행 자체를 거절한다.
+  // 이번 단계는 로컬 기능 검증 전용이다. EC2, 임의 원격 주소는 실행 자체를 거절한다.
   requireValue(/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(baseUrl)
     || (isolatedNetwork && baseUrl === 'http://app:8080'), 'LOCAL_LOOPBACK_REQUIRED');
   requireValue(fixture && fixture.schema === 1 && fixture.scope === 'isolated-local', 'LOCAL_FIXTURE_REQUIRED');
@@ -54,7 +54,7 @@ export function validateFixtureData(fixture) {
 
 // 실행할 조회 종류를 결정한다.
 export function operation(iteration, vu, fixture) {
-  // 10회마다 목록 3·상세 3·쪽지 4회. VU별 위상을 달리해 첫 요청이 한 종류로 몰리지 않게 한다.
+  // 10회마다 목록 3, 상세 3, 쪽지 4회. VU별 위상을 달리해 첫 요청이 한 종류로 몰리지 않게 한다.
   const slot = (iteration + vu - 1) % 10;
   const endpoint = slot < 3 ? ENDPOINTS[0] : slot < 6 ? ENDPOINTS[1] : ENDPOINTS[2];
   const jar = fixture.jars[(iteration + vu - 1) % fixture.jars.length];
@@ -116,7 +116,7 @@ export function validResponse(status, body, operation, fixture, userId) {
   return createResponseValidator(fixture, userId)(status, body, operation);
 }
 
-// 과거 500ms·2000ms 실행을 보존하고, 이번에 승인한 5000ms도 명시적으로만 선택한다.
+// 과거 500ms, 2,000ms 실행을 보존하고 이번에 승인한 5,000ms도 명시적으로만 선택한다.
 export function readThresholds(delay = '10s', p95Ms = 500) {
   requireValue((typeof p95Ms === 'number' || typeof p95Ms === 'string')
     && ['500', '2000', '5000'].includes(String(p95Ms)), 'READ_P95_TARGET_MUST_BE_500_OR_2000_OR_5000');

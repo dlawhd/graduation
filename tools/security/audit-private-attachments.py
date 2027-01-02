@@ -184,6 +184,6 @@ if __name__ == '__main__':
     try:
         print(json.dumps(summarize(AwsReader()), sort_keys=True))
     except Exception as error:
-        # AWS 오류 원문·요청 헤더·서명 주소는 출력하지 않는다.
+        # AWS 오류 원문, 요청 헤더, 서명 주소는 출력하지 않는다.
         print(json.dumps({'readOnly': True, 'errorType': type(error).__name__}))
         raise SystemExit(1)

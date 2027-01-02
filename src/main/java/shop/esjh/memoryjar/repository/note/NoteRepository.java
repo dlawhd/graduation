@@ -31,7 +31,7 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
               and (:tag = '' or function('json_search', lower(cast(n.tags as string)), 'one', :tag, '!') is not null)
             """;
 
-    // 날짜가 없는 쪽지는 마지막에 둔다. 같은 날짜·시각에도 페이지 순서가 고정되도록 PK로 마무리한다.
+    // 날짜가 없는 쪽지는 마지막에 둔다. 같은 날짜와 시각에도 페이지 순서가 고정되도록 PK로 마무리한다.
     String MEMORY_ORDER = " order by case when n.noteDate is null then 1 else 0 end, n.noteDate asc, n.createdAt asc, n.noteId asc";
     String OWN_SEARCH_FILTER = SEARCH_FILTER + " and n.author.id = :authorId";
 
@@ -41,12 +41,12 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
     Page<NoteListRow> searchOwnListRows(@Param("jarId") Long jarId, @Param("authorId") Long authorId,
             @Param("q") String q, @Param("tag") String tag, Pageable pageable);
 
-    /** 추억 날짜순 정렬을 적용하고 기존 전체 개수·soft delete 규칙은 유지한다. */
+    /** 추억 날짜순 정렬을 적용하고 기존 전체 개수와 soft delete 규칙은 유지한다. */
     @Query(value = LIST_ROW_SELECT + "where n.jar.jarId = :jarId" + MEMORY_ORDER,
             countQuery = "select count(n) from Note n where n.jar.jarId = :jarId")
     Page<NoteListRow> findListRowsByJarId(@Param("jarId") Long jarId, Pageable pageable);
 
-    /** 검색은 미리보기 앞부분이 아니라 전체 본문에서 수행한다. 목록·개수 조회가 같은 조건을 공유한다. */
+    /** 검색은 미리보기 앞부분이 아니라 전체 본문에서 수행한다. 목록 조회와 개수 조회가 같은 조건을 공유한다. */
     @Query(value = LIST_ROW_SELECT + SEARCH_FILTER + MEMORY_ORDER,
             countQuery = "select count(n) from Note n " + SEARCH_FILTER)
     Page<NoteListRow> searchListRowsByJarId(@Param("jarId") Long jarId, @Param("q") String q,

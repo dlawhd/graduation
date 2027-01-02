@@ -79,7 +79,7 @@ public class JarDailyDrawService {
         getJarOrThrow(jarId);
 
         // 2. 현재 사용자가 이 저금통의 active 멤버인지 확인한다.
-        // 멤버 → 저금통 순서로 잠가 강퇴·삭제와 순서가 뒤집히지 않게 한다.
+        // 멤버 → 저금통 순서로 잠가 강퇴, 삭제와 순서가 뒤집히지 않게 한다.
         jarMemberRepository.findActiveMemberForUpdateByJarIdAndUserId(jarId, currentUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "현재 저금통 멤버만 오늘의 추억 한 장을 볼 수 있어."));
 
@@ -287,7 +287,7 @@ public class JarDailyDrawService {
          * - 오늘 이미 뽑힌 카드 조회: 이벤트 안 보냄
          * - 오늘 처음 뽑힌 카드 저장: 이벤트 보냄
          *
-         * 즉, 다른 멤버 화면에 "오늘의 추억 한 장이 공개됐어!"를
+         * 즉 다른 멤버 화면에 "오늘의 추억 한 장이 공개됐어!"를
          * 새로고침 없이 알려줄 수 있다.
          */
         jarDailyDrawRealtimeService.sendDailyDrawEventAfterCommit(

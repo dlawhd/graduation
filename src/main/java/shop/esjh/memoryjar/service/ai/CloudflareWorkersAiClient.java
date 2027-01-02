@@ -102,8 +102,8 @@ public class CloudflareWorkersAiClient {
                 return extractImageBytes(readBoundedResponseBody(responseBody), statusCode, cfRay);
             }
         } catch (CloudflareAiClientException exception) {
-            // Token·Account ID·prompt·Cloudflare 오류 메시지는 로그에 남기지 않는다.
-            // 운영자는 status와 오류 코드만으로 권한·요청 규격·할당량 문제를 안전하게 구분할 수 있다.
+            // Token, Account ID, prompt, Cloudflare 오류 메시지는 로그에 남기지 않는다.
+            // 운영자는 status와 오류 코드만으로 권한, 요청 규격, 할당량 문제를 안전하게 구분할 수 있다.
             // 원문 대신 유한한 enum만 추가해 3030의 서로 다른 사유도 안전하게 구분한다.
             log.warn("Cloudflare AI 요청이 실패했습니다. reason={} status={} cloudflareErrorCodes={} cfRay={} "
                             + "diagnosticVersion=CF_ERROR_V1 model={} outputWidth={} outputHeight={} "
@@ -344,7 +344,7 @@ public class CloudflareWorkersAiClient {
         }
         String text = new String(body, StandardCharsets.UTF_8);
         if (text.isBlank()) return new ErrorEnvelope(null, CloudflareAiErrorDiagnostics.BodyState.EMPTY);
-        // HTML·손상된 JSON은 일반 실패로 처리한다. 파싱 예외에는 원문이 포함될 수 있어 보관하지 않는다.
+        // HTML, 손상된 JSON은 일반 실패로 처리한다. 파싱 예외에는 원문이 포함될 수 있어 보관하지 않는다.
         try {
             return new ErrorEnvelope(objectMapper.readTree(text), CloudflareAiErrorDiagnostics.BodyState.JSON);
         } catch (IOException exception) {
@@ -352,7 +352,7 @@ public class CloudflareWorkersAiClient {
         }
     }
 
-    /** Cloudflare의 errors[].code만 제한적으로 추출한다. 오류 메시지·본문은 절대 로그에 남기지 않는다. */
+    /** Cloudflare의 errors[].code만 제한적으로 추출한다. 오류 메시지, 본문은 절대 로그에 남기지 않는다. */
     private List<String> extractCloudflareErrorCodes(JsonNode root) {
         List<String> errorCodes = new ArrayList<>();
         JsonNode errors = root.path("errors");
@@ -371,7 +371,7 @@ public class CloudflareWorkersAiClient {
         return List.copyOf(errorCodes);
     }
 
-    /** Cloudflare 지원·장애 추적에 쓰는 응답 식별자만 허용 형식으로 보관한다. */
+    /** Cloudflare 지원, 장애 추적에 쓰는 응답 식별자만 허용 형식으로 보관한다. */
     private String extractCfRay(HttpHeaders headers) {
         if (headers == null) {
             return null;
@@ -398,7 +398,7 @@ public class CloudflareWorkersAiClient {
     ) {
     }
 
-    /** 읽은 오류 JSON은 분류 직후 폐기하고, 예외에는 구조 요약만 전달한다. */
+    /** 읽은 오류 JSON은 분류 직후 폐기하고 예외에는 구조 요약만 전달한다. */
     private record ErrorEnvelope(JsonNode envelope, CloudflareAiErrorDiagnostics.BodyState bodyState) { }
 
     /** Generation Service가 DB 오류 코드로 변환할 수 있는 외부 호출 실패다. */

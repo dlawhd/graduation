@@ -1,5 +1,5 @@
 # 독립된 시험 환경을 준비하고 실제 요청 흐름을 검증한다.
-# 임시 DB와 시험 JVM만 연결한다. 호스트 인증정보·설정·Docker 소켓은 전달하지 않는다.
+# 임시 DB와 시험 JVM만 연결한다. 호스트 인증정보, 설정, Docker 소켓은 전달하지 않는다.
 [CmdletBinding()]
 param([switch]$ReadPreflight, [switch]$Dataset10k, [switch]$Concurrent1000, [switch]$Concurrent500, [switch]$DiagnoseRead,
     [switch]$ProfileRead, [switch]$Support300)
@@ -119,7 +119,7 @@ try {
     # 조회 시험도 호스트 포트를 열지 않는다. 같은 internal 네트워크의 k6만 접근한다.
     $readArguments = if ($readMode) { @('--network-alias', 'app', '-e', 'ISOLATED_READ_PREFLIGHT=1') } else { @() }
     if ($datasetMode) { $readArguments += @('-e', 'ISOLATED_DATASET_10K=1') }
-    # 500명도 인증 계정 1000개·저장 계정 1만 개를 준비해 이전 시험과 DB 규모를 맞춘다.
+    # 500명도 인증 계정 1,000개, 저장 계정 1만 개를 준비해 이전 시험과 DB 규모를 맞춘다.
     if ($concurrentMode) { $readArguments += @('-e', 'ISOLATED_CONCURRENT_1000=1') }
     if ($probeRead) { $readArguments += @('-e', 'ISOLATED_READ_PROBE=1') }
     if ($Support300) { $readArguments += @('-e', 'ISOLATED_SUPPORT300=1') }
@@ -164,7 +164,7 @@ try {
             '--env', 'ISOLATED_K6=1', $loadScript)
         $k6Created = $true
         if ($Dataset10k) {
-            # 1만 동시 접속이 아니라 1/5/10 VU를 최대 80초 측정한다. 메모리·시간 상한에서 시험을 중단한다.
+            # 1만 동시 접속이 아니라 1/5/10 VU를 최대 80초 측정한다. 메모리, 시간 상한에서 시험을 중단한다.
             Invoke-CheckedDocker -DockerArguments @('start', $k6Name)
             $samples = @()
             $loadDeadline = [DateTime]::UtcNow.AddSeconds(200)
@@ -226,7 +226,7 @@ try {
     if ($LASTEXITCODE -ne 0 -or $runExit -ne '0') { throw "Isolated E2E failed; inspect $resultsPath/summary.txt" }
     Write-Output "Isolated E2E passed. Results: $resultsPath/summary.txt"
 } finally {
-    # 이 실행에서 만든 GUID 이름만 정리하며 기존 컨테이너·네트워크는 보존한다.
+    # 이 실행에서 만든 GUID 이름만 정리하며 기존 컨테이너, 네트워크는 보존한다.
     if ($k6Created) { & docker rm -f $k6Name | Out-Null }
     if ($runnerCreated) { & docker rm -f $runnerName | Out-Null }
     if ($databaseCreated) { & docker rm -f $databaseName | Out-Null }
@@ -239,7 +239,7 @@ try {
         if ($remainingContainers.Count -ne 0 -or $remainingNetworks.Count -ne 0) { throw 'Support test resources remain.' }
     }
     if ($datasetMode -and $resultsPath) {
-        # 임시 암호 파일도 해당 실행 폴더의 한 파일만 제거한다. 원본 trace·기존 DB 파일은 건드리지 않는다.
+        # 임시 암호 파일도 해당 실행 폴더의 한 파일만 제거한다. 원본 trace, 기존 DB 파일은 건드리지 않는다.
         $manifestPath = Join-Path $resultsPath 'read-fixture.json'
         # 이 k6 버전의 summary-export에는 setup 세션이 포함된다. 최종 보관 파일은 숫자 metrics만 남긴다.
         $summarySanitized = Protect-DatasetResultArtifacts -Folder $resultsPath

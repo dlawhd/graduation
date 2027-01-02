@@ -1,3 +1,24 @@
+# AWS 환경 설정
+
+[![프로젝트 홈](../images/ui/home.svg)](../../README.md) [![기술 문서](../images/ui/docs.svg)](../README.md)
+
+<details>
+<summary><strong>목차 보기</strong></summary>
+
+- [1. 설정 목적](#1-설정-목적)
+- [2. 현재 운영 환경](#2-현재-운영-환경)
+- [3. IAM 역할이 필요한 이유](#3-iam-역할이-필요한-이유)
+- [4. 생성한 IAM 역할과 정책](#4-생성한-iam-역할과-정책)
+- [5. IMDSv2 설정](#5-imdsv2-설정)
+- [6. Docker Compose 변경](#6-docker-compose-변경)
+- [7. Rekognition이 담당하는 일](#7-rekognition이-담당하는-일)
+- [8. 실제 운영 검증 결과](#8-실제-운영-검증-결과)
+- [9. 배포 흐름](#9-배포-흐름)
+- [10. 보안 주의사항](#10-보안-주의사항)
+- [11. 추후 AWS 운영 작업](#11-추후-aws-운영-작업)
+
+</details>
+
 ## 1. 설정 목적
 
 Memory Jar의 AI Draft 원본 이미지를 안전하게 처리하기 위해 AWS를 연결했다.
@@ -13,7 +34,7 @@ Memory Jar의 AI Draft 원본 이미지를 안전하게 처리하기 위해 AWS�
   → MariaDB에 Draft 정보 저장
 ```
 
-핵심 목표는 AWS Access Key를 서버 파일에 직접 보관하지 않고, EC2 IAM 역할로 AWS 권한을 안전하게 사용하는 것이다.
+핵심 목표는 AWS Access Key를 서버 파일에 직접 보관하지 않고 EC2 IAM 역할로 AWS 권한을 안전하게 사용하는 것이다.
 
 ---
 
@@ -55,7 +76,7 @@ Spring API 컨테이너
   → S3 / Rekognition / SES 사용
 ```
 
-AWS가 임시 자격증명을 자동 갱신하므로, 애플리케이션 코드나 Docker Compose 파일에 AWS Access Key를 넣을 필요가 없다.
+AWS가 임시 자격증명을 자동 갱신하므로 애플리케이션 코드나 Docker Compose 파일에 AWS Access Key를 넣을 필요가 없다.
 
 ---
 
@@ -74,10 +95,10 @@ AWS가 임시 자격증명을 자동 갱신하므로, 애플리케이션 코드�
 
 | AWS 서비스 | 권한 | 사용 목적 |
 | --- | --- | --- |
-| S3 | `GetObject`, `PutObject` | 기존 파일 조회·업로드, Draft 원본 저장 |
+| S3 | `GetObject`, `PutObject` | 기존 파일 조회, 업로드, Draft 원본 저장 |
 | S3 | `DeleteObject` | Draft DB 저장 실패 시 업로드된 원본 보상 삭제 |
 | Rekognition | `DetectModerationLabels` | Draft 원본 이미지 유해성 심사 |
-| SES / SES v2 | `SendEmail` | 회원 이메일 인증·비밀번호 재설정 메일 발송 |
+| SES / SES v2 | `SendEmail` | 회원 이메일 인증, 비밀번호 재설정 메일 발송 |
 
 S3 권한은 전체 버킷이 아니라 필요한 경로 중심으로 제한했다.
 
@@ -164,10 +185,10 @@ Rekognition은 AI 이미지를 생성하는 서비스가 아니다.
   → Rekognition DetectModerationLabels 호출
   → 허용: Private S3 저장 + Draft 생성
   → 유해성 감지: 업로드 차단
-  → AWS 장애·권한 오류: 안전하게 업로드 차단
+  → AWS 장애, 권한 오류: 안전하게 업로드 차단
 ```
 
-AWS 심사 결과를 받지 못한 상태에서 이미지를 저장하지 않도록, 장애 상황도 차단하는 정책으로 구현했다.
+AWS 심사 결과를 받지 못한 상태에서 이미지를 저장하지 않도록 장애 상황도 차단하는 정책으로 구현했다.
 
 ---
 
@@ -181,7 +202,7 @@ IAM 역할 전환 후 운영 웹에서 다음을 확인했다.
 - 업로드한 파일 조회 성공
 - 이메일 발송 성공
 
-즉 기존 S3·SES 기능이 정적 키 없이 IAM 역할로 정상 동작한다.
+즉 기존 S3, SES 기능이 정적 키 없이 IAM 역할로 정상 동작한다.
 
 ### AI Draft 업로드
 
@@ -231,7 +252,7 @@ now at version v32
 
 ## 10. 보안 주의사항
 
-- AWS Access Key, Secret Key, 개인키, 토큰은 코드·Git·Notion·채팅에 기록하지 않는다.
+- AWS Access Key, Secret Key, 개인키, 토큰은 코드, Git, Notion, 채팅에 기록하지 않는다.
 - Docker Compose에 정적 AWS 키를 다시 추가하지 않는다.
 - AWS 권한은 IAM 역할 정책에서만 관리한다.
 - 이메일 인증 HMAC Secret은 노출 가능성이 있으면 즉시 교체한다.
@@ -242,15 +263,17 @@ now at version v32
 
 ## 11. 추후 AWS 운영 작업
 
-필수 기능은 완료됐지만, 아래 작업은 운영 안정성을 위해 추후 진행한다.
+필수 기능은 완료됐지만 아래 작업은 운영 안정성을 위해 추후 진행한다.
 
 1. S3 Lifecycle 규칙 설정
     - `jar-design-drafts/originals/`의 만료 Draft 원본 자동 정리
     - 기존 `notes/`, `profiles/`, `jars/`에는 삭제 규칙을 섞지 않는다.
 2. IAM 사용자 장기 Access Key 폐기
-    - 다른 서버·CI에서 사용하지 않는지 확인
+    - 다른 서버, CI에서 사용하지 않는지 확인
     - 비활성화 후 이상 없으면 삭제
 3. CloudWatch 모니터링
     - S3/Rekognition/SES 권한 오류
     - 백엔드 5xx 오류
     - 컨테이너 기동 실패등을 빠르게 확인할 알림 구성
+
+[맨 위로](#aws-환경-설정)

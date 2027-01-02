@@ -11,7 +11,7 @@ import "../jarBodyMotion.css";
 import { AnimalBodyDecorations, AnimalBodyEmblem } from "./AnimalBodyArtwork";
 import JarBodyMarkings from "./JarBodyMarkings";
 
-/** 480 좌표의 저금통·사진 창·장식을 겹쳐 모든 화면에서 같은 완성 모습을 만든다. */
+/** 480 좌표의 저금통, 사진 창, 장식을 겹쳐 모든 화면에서 같은 완성 모습을 만든다. */
 export default function JarBodyArtwork({ thumbnail = false, bodyStyle, imageUrl, photoFrame, bodyOnly = false, previewEmptyFrame = false, imageRendering = "auto", className = "", alt = "선택한 저금통", onImageLoad, onImageError, showDefaultSlot = false, slot = null, imageStyle }) {
   const id = useId().replace(/:/g, "");
   const [failedBody, setFailedBody] = useState(null);
@@ -20,7 +20,7 @@ export default function JarBodyArtwork({ thumbnail = false, bodyStyle, imageUrl,
   useEffect(() => observeJarMotion(motionRef.current), [bodyStyle]);
   if (!body) return null;
   const plush = (body.friend || bodyStyle === "PIG") && failedBody !== bodyStyle;
-  // 사진을 고르기 전에도 액자를 안은 자세를 보여 주고, 실제 이미지 로딩은 URL이 생길 때만 시작한다.
+  // 사진을 고르기 전에도 액자를 안은 자세를 보여 주고 실제 이미지 로딩은 URL이 생길 때만 시작한다.
   const framed = Boolean(imageUrl) || previewEmptyFrame;
   const opening = slot || (showDefaultSlot ? recommendedSlot(body, framed) : null);
   const { colors: c, window: w } = body;
@@ -109,7 +109,7 @@ function Rosette({ x, y, size = 14, color = "#e4bac9", center = "#c9a366" }) {
   </g>;
 }
 
-/** 사진 창 밖에만 보이는 작은 공기·빛 연출이다. 움직이는 장식도 같은 사진 보호 마스크를 사용한다. */
+/** 사진 창 밖에만 보이는 작은 공기, 빛 연출이다. 움직이는 장식도 같은 사진 보호 마스크를 사용한다. */
 function Atmosphere({ body }) {
   const kind = JAR_BODY_MOTIONS[body.id].kind, color = body.colors.accent;
   if (body.id === "PERFUME") return <><Spark x={105} y={144} size={7} color={color}/><Spark x={366} y={111} size={9} color={color}/><Spark x={390} y={365} size={5} color={color}/></>;
@@ -171,7 +171,7 @@ function WindowEmblem({ body }) {
   </g>;
 }
 
-/** 본체별 뚜껑·귀·고리·받침을 별도 도형으로 그려 실루엣과 재질을 구분한다. */
+/** 본체별 뚜껑, 귀, 고리, 받침을 별도 도형으로 그려 실루엣과 재질을 구분한다. */
 function Decorations({ body, paint, layer }) {
   if (body.newAnimal) return <AnimalBodyDecorations body={body} paint={paint} layer={layer}/>;
   const { id, colors:c } = body;
@@ -179,7 +179,7 @@ function Decorations({ body, paint, layer }) {
     if (id === "TEAPOT") return <ellipse cx="354" cy="253" rx="49" ry="68" fill="none" stroke={c.shade} strokeWidth="23"/>;
     if (id === "LANTERN") return <path d="M197 112V75Q240 15 283 75V112" fill="none" stroke={c.accent} strokeWidth="12"/>;
     if (id === "PLANET") return <ellipse cx="240" cy="267" rx="217" ry="53" transform="rotate(-24 240 267)" fill="none" stroke={c.accent} strokeWidth="14"/>;
-    // 뿌리는 몸통 뒤에 숨기고 관절 위치를 고정해 사진 창·입구에 영향을 주지 않는다.
+    // 뿌리는 몸통 뒤에 숨기고 관절 위치를 고정해 사진 창, 입구에 영향을 주지 않는다.
     if (id === "CAT") return <g className="jar-motion jar-tail" style={{transformOrigin:"369px 378px"}}><path d="M369 378C426 391 443 351 421 323C402 298 397 283 411 268" fill="none" stroke={c.shade} strokeWidth="20" strokeLinecap="round"/><path d="M370 375C424 387 438 351 419 325C401 301 397 283 411 268" fill="none" stroke={paint("body")} strokeWidth="13" strokeLinecap="round"/><path d="M411 315l14-7m-19-9 12-7" stroke={c.accent} strokeWidth="3"/></g>;
     if (id === "PIG") return <g className="jar-motion jar-curly-tail" style={{transformOrigin:"390px 282px"}}><path d="M390 282C435 296 446 259 421 257C402 254 402 278 420 275" fill="none" stroke={c.shade} strokeWidth="8" strokeLinecap="round"/></g>;
     if (id === "BEAR" || id === "RABBIT") return <g className="jar-motion jar-pom-tail" style={{transformOrigin:"365px 364px"}}><circle cx="368" cy="363" r={id === "RABBIT" ? 22 : 15} fill={paint("body")} stroke={c.shade} strokeWidth="2"/><path d="M371 350q10 4 10 13" fill="none" stroke={c.light} strokeWidth="3" strokeLinecap="round"/></g>;

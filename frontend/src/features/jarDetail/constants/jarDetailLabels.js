@@ -88,7 +88,7 @@ export const ROLE_GUIDE_ITEMS = [
 /*
  * 현재 백엔드 JarTheme enum에서 지원하는 테마야.
  *
- * 이 목록에 있는 값만 저금통 생성·수정 요청으로 보낼 수 있다.
+ * 이 목록에 있는 값만 저금통 생성, 수정 요청으로 보낼 수 있다.
  */
 const CURRENT_THEME_LABEL = {
   SPRING: "봄",

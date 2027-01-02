@@ -115,7 +115,7 @@ public class JarMember extends BaseEntity {
         // 사용자가 저금통을 나간 시간을 저장합니다.
         this.leftAt = LocalDateTime.now(KST);
 
-        // 실제 DB row를 지우지 않고, deletedAt에 시간을 찍어 "나간 상태"로 표시합니다.
+        // 실제 DB row를 지우지 않고 deletedAt에 시간을 찍어 "나간 상태"로 표시합니다.
         this.softDelete();
     }
 

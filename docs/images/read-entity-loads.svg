@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 288" width="800" height="288" role="img" aria-labelledby="title desc" font-family="Pretendard, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <title id="title">조회 한 건당 평균 엔티티 로딩</title>
+  <desc id="desc">로컬 혼합 조회에서 변경 전 14.20개에서 최종 2.20개로 감소했습니다.</desc>
+  <rect width="800" height="288" rx="20" fill="#103D38"/>
+  <g fill="white" font-weight="700">
+    <text x="30" y="48" font-size="26">조회 한 건당 평균 엔티티 로딩</text>
+    <text x="768" y="49" text-anchor="end" fill="#8FF2C6" font-size="32">84.5% 감소</text>
+  </g>
+  <path d="M30 72H770" stroke="#42665F"/>
+  <g transform="translate(0 111)" font-size="21" fill="#F2F9F7">
+    <text x="30" y="7">변경 전</text>
+    <rect x="185" y="-10" width="464" height="20" rx="6" fill="#29534D"/>
+    <rect x="185" y="-10" width="464" height="20" rx="6" fill="#B6D3CC"/>
+    <text x="768" y="7" text-anchor="end" font-weight="700">14.20개</text>
+  </g>
+  <g transform="translate(0 159)" font-size="21" fill="#F2F9F7">
+    <text x="30" y="7">JWT만 개선</text>
+    <rect x="185" y="-10" width="464" height="20" rx="6" fill="#29534D"/>
+    <rect x="185" y="-10" width="464" height="20" rx="6" fill="#B6D3CC"/>
+    <text x="768" y="7" text-anchor="end" font-weight="700">14.20개</text>
+  </g>
+  <g transform="translate(0 207)" font-size="21" fill="#8FF2C6">
+    <text x="30" y="7">목록까지 개선</text>
+    <rect x="185" y="-10" width="464" height="20" rx="6" fill="#29534D"/>
+    <rect x="185" y="-10" width="71.9" height="20" rx="6" fill="#8FF2C6"/>
+    <text x="768" y="7" text-anchor="end" font-weight="700">2.20개</text>
+  </g>
+  <text x="30" y="262" font-size="19" fill="#D4EAE4">로컬 500 VU 혼합 조회</text>
+  <text x="768" y="262" font-size="19" fill="#D4EAE4" text-anchor="end">2026.10.31</text>
+</svg>

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { hasNoteDraft, noteDraftScope, readNoteDraft, writeNoteDraft, recoverableSubmission } from "./noteDraftStore.mjs";
 import fileApi from "../../api/fileApi";
 
-/** 같은 브라우저에서 계정·저금통별 비공개 쪽지와 첨부를 복구한다. 서버에 작성 여부를 보내지 않는다. */
+/** 같은 브라우저에서 계정, 저금통별 비공개 쪽지와 첨부를 복구한다. 서버에 작성 여부를 보내지 않는다. */
 export function usePrivateNoteDraft({ userId, jarId, form, setForm, attempt, getAttemptKey }) {
   const scope = noteDraftScope(userId, jarId);
   const [saved, setSaved] = useState(null);
@@ -40,14 +40,14 @@ export function usePrivateNoteDraft({ userId, jarId, form, setForm, attempt, get
     return { ...value, attachments: [...value.attachments, ...ctx.staged.values()] };
   }
 
-  // 같은 탭의 빠른 입력·첨부 완료·제출·삭제도 저장 순서를 지켜 이전 입력이 되살아나지 않게 한다.
+  // 같은 탭의 빠른 입력, 첨부 완료, 제출, 삭제도 저장 순서를 지켜 이전 입력이 되살아나지 않게 한다.
   function persist(value = formRef.current, { remove = false, required = false } = {}) {
     const ctx = context.current;
     if (!ctx?.scope || ctx.blocked || !ctx.editing) {
       return required && ctx?.blocked ? Promise.reject(new Error(error || "초안 저장을 확인해 주세요.")) : Promise.resolve();
     }
     const snapshot = mergedForm(ctx, value);
-    // 제출 실패 뒤 본문·사진 순서·설명을 바꾼 초안에는 이전 제출 번호를 붙이지 않는다.
+    // 제출 실패 뒤 본문, 사진 순서, 설명을 바꾼 초안에는 이전 제출 번호를 붙이지 않는다.
     // 그래야 오래된 미사용 첨부를 복구할 때도 실제로 불확실한 제출만 원래 키를 유지한다.
     const savedAttempt = recoverableSubmission(attempt.current, getAttemptKey(snapshot), snapshot.attachments);
     // 초안에 대한 저장 작업을 관리한다.
@@ -160,7 +160,7 @@ export function usePrivateNoteDraft({ userId, jarId, form, setForm, attempt, get
       ctx.revision = record?.revision || 0; ctx.blocked = false; ctx.staged.clear(); setPendingCount(0);
       setSaved(record && !record.cleared ? record : null);
       ctx.editing = Boolean(!record || record.cleared);
-      // 다른 탭에서 완료·폐기한 초안을 다시 불러오면 오래된 입력을 새 쪽지로 재제출하지 않게 비운다.
+      // 다른 탭에서 완료, 폐기한 초안을 다시 불러오면 오래된 입력을 새 쪽지로 재제출하지 않게 비운다.
       if (record?.cleared) {
         formRef.current.attachments.forEach(item => { if (item.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(item.previewUrl); });
         attempt.current = { key: null, id: null };

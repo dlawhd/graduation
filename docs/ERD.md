@@ -1,38 +1,61 @@
-# Memory Jar ERD — Markdown 문서판
+# 테이블과 데이터 관계
 
-> 2026-11-10 V61: `operator_mfa_credentials`(사용자별 암호화된 설정 키·등록 대기·사용 시간 구간·복구 해시)와 `operator_mfa_proofs`(기기 로그인 해시·사용자·로그인 버전·만료)를 추가한다. 이전 마이그레이션은 유지한다. [구조와 동시성 검증](OPERATOR_SECURITY_2026-11-10.md)을 확인한다.
+[![프로젝트 홈](images/ui/home.svg)](../README.md) [![기술 문서](images/ui/docs.svg)](README.md)
 
-> 2026-11-08: V59 요청 제한, V60 업로드 한도·미사용 정리, 비공개 댓글·첨부 읽기 경로를 추가했다. 기존 DTO 필드는 유지하며 첨부 url은 권한 확인 API 경로다. [구현·설정·검증과 운영 미적용 사항](SECURITY_HARDENING_2026-11-08.md)을 확인한다.
+<details>
+<summary><strong>목차 보기</strong></summary>
 
-> 2026-11-01 V54·V55: `refresh_tokens.session_id VARCHAR(64) NOT NULL`과 로그인 묶음 인덱스를 추가한다. `file_uploads.staging_cleanup_after/staging_cleaned_at DATETIME(6)` 및 정리 인덱스를 추가하고 미완료 만료 상태 `EXPIRED`를 사용한다. 기존 마이그레이션·완료 파일·첨부 관계는 유지한다. [계약·검증](SAFETY_FIXES_2026-11-01.md)을 확인한다.
+- [1. 전체 테이블 관계도](#1-전체-테이블-관계도)
+- [2. 전체 테이블 관계표](#2-전체-테이블-관계표)
+- [3. ERD 공통 규칙](#3-erd-공통-규칙)
+- [4. 사용자, 인증 ERD](#4-사용자-인증-erd)
+- [5. 저금통, 멤버, 초대 ERD](#5-저금통-멤버-초대-erd)
+- [6. 추억 쪽지 ERD](#6-추억-쪽지-erd)
+- [7. 파일 업로드 ERD](#7-파일-업로드-erd)
+- [8. 채팅 ERD](#8-채팅-erd)
+- [9. Daily Draw ERD](#9-daily-draw-erd)
+- [10. 알림 ERD](#10-알림-erd)
+- [11. 전체 22개 테이블 최종 요약](#11-전체-22개-테이블-최종-요약)
+- [12. 현재 구현되지 않은 테이블](#12-현재-구현되지-않은-테이블)
+- [13. 이후 코드 작업에서 주의할 사항](#13-이후-코드-작업에서-주의할-사항)
+
+</details>
+
+처음에는 [핵심 관계도](images/core-erd.svg)에서 저금통과 쪽지의 연결을 살펴보세요. 아래에서 테이블별 열과 제약 조건을 확인할 수 있습니다.
+
+> 2026-11-10 V61: `operator_mfa_credentials`(사용자별 암호화된 설정 키, 등록 대기, 사용 시간 구간, 복구 해시)와 `operator_mfa_proofs`(기기 로그인 해시, 사용자, 로그인 버전, 만료)를 추가한다. 이전 마이그레이션은 유지한다. [구조와 동시성 검증](OPERATOR_SECURITY_2026-11-10.md)을 확인한다.
+
+> 2026-11-08: V59 요청 제한, V60 업로드 한도, 미사용 정리, 비공개 댓글, 첨부 읽기 경로를 추가했다. 기존 DTO 필드는 유지하며 첨부 url은 권한 확인 API 경로다. [구현, 설정, 검증과 운영 미적용 사항](SECURITY_HARDENING_2026-11-08.md)을 확인한다.
+
+> 2026-11-01 V54, V55: `refresh_tokens.session_id VARCHAR(64) NOT NULL`과 로그인 묶음 인덱스를 추가한다. `file_uploads.staging_cleanup_after/staging_cleaned_at DATETIME(6)` 및 정리 인덱스를 추가하고 미완료 만료 상태 `EXPIRED`를 사용한다. 기존 마이그레이션, 완료 파일, 첨부 관계는 유지한다. [계약, 검증](SAFETY_FIXES_2026-11-01.md)을 확인한다.
 
 > 2026-10-07 V49 증분: 문의/감사 테이블과 후보별 UNIQUE, 정리 인덱스를 추가하고 알림 CHECK에 `SUPPORT_REPLIED`를 추가한다. 기존 마이그레이션은 유지한다. [AI 실패 문의 계약](AI_SUPPORT_V49.md)을 확인한다.
 
-> 2026-10-05 V48 증분: `jar_ai_generations`에 nullable `candidate_upload_s3_key VARCHAR(512)`, `candidate_cleanup_at DATETIME(6)`과 실패 정리 조회 인덱스를 추가한다. 기존 상태 CHECK·데이터는 유지한다. [예약·재시도 계약](WRITE_SAFETY_V48.md)을 확인한다.
+> 2026-10-05 V48 증분: `jar_ai_generations`에 nullable `candidate_upload_s3_key VARCHAR(512)`, `candidate_cleanup_at DATETIME(6)`과 실패 정리 조회 인덱스를 추가한다. 기존 상태 CHECK, 데이터는 유지한다. [예약, 재시도 계약](WRITE_SAFETY_V48.md)을 확인한다.
 
-> 2026-10-05 V46·V47 증분: `users.session_version BIGINT NOT NULL DEFAULT 0`은 JWT·WebSocket 인증 폐기용 버전이다. `chat_messages.client_request_id VARCHAR(64) NULL`과 UNIQUE `(jar_id, sender_id, client_request_id)`는 재전송의 중복 저장을 막는다. NULL은 기존 요청·SYSTEM 메시지 호환용이다. 새 테이블은 없고 이전 마이그레이션은 수정하지 않는다.
+> 2026-10-05 V46, V47 증분: `users.session_version BIGINT NOT NULL DEFAULT 0`은 JWT, WebSocket 인증 폐기용 버전이다. `chat_messages.client_request_id VARCHAR(64) NULL`과 UNIQUE `(jar_id, sender_id, client_request_id)`는 재전송의 중복 저장을 막는다. NULL은 기존 요청, SYSTEM 메시지 호환용이다. 새 테이블은 없고 이전 마이그레이션은 수정하지 않는다.
 
-> 2026-10-04 V45 증분: 기하와 보석은 새 선택 화면에서만 제외하고, 귀여운 컬렉션 3개×12종을 추가한다. 화면 11개×12종=132종, 기존 저장 호환 포함 서버 156종이다. V45는 두 slot_style CHECK만 확장하며 기존 좌표·사진·AI 입력·API 필드는 보존한다. [색상·반짝임·크기 변경 및 검증](ai/AI_SLOT_FINISHES_V45.md)을 확인한다. 아래 V44 이전 설명은 당시 기록이다.
+> 2026-10-04 V45 증분: 기하와 보석은 새 선택 화면에서만 제외하고 귀여운 컬렉션 3개×12종을 추가한다. 화면 11개×12종=132종, 기존 저장 호환 포함 서버 156종이다. V45는 두 slot_style CHECK만 확장하며 기존 좌표, 사진, AI 입력, API 필드는 보존한다. [색상, 반짝임, 크기 변경 및 검증](ai/AI_SLOT_FINISHES_V45.md)을 확인한다. 아래 V44 이전 설명은 당시 기록이다.
 
-> 2026-10-04 V44 증분: 화면 입구 9개 컬렉션×12개(108종), 호환 ID 포함 서버 120종. sizeRatio는 -0.5~1로 확장하되 이전 0~1 기하는 유지한다. Draft에 nullable aiInputPhotoFrame을 추가하여 저장한 원본 장면으로 AI 입력을 만들며 원본/S3는 보존한다. V44 백엔드·DB를 먼저 배포한다. [모바일·사진 배치·입구 변경 계약](ai/AI_MOBILE_COMPOSITION_V44.md)이 이번 증분 기준이며 아래 V43 이전 설명은 당시 기록이다.
+> 2026-10-04 V44 증분: 화면 입구 9개 컬렉션×12개(108종), 호환 ID 포함 서버 120종. sizeRatio는 -0.5~1로 확장하되 이전 0~1 기하는 유지한다. Draft에 nullable aiInputPhotoFrame을 추가하여 저장한 원본 장면으로 AI 입력을 만들며 원본/S3는 보존한다. V44 백엔드, DB를 먼저 배포한다. [모바일, 사진 배치, 입구 변경 계약](ai/AI_MOBILE_COMPOSITION_V44.md)이 이번 증분 기준이며 아래 V43 이전 설명은 당시 기록이다.
 
-> 2026-10-04 V43 증분: 두 slot_style CHECK에 자유형 16개 ID를 추가한다(허용 40종). 컬럼·기본값·기존 행·인덱스는 유지하며 기존 모양/좌표를 재해석하지 않는다. [호환 계약](ai/AI_SLOT_STYLES.md)을 확인한다.
+> 2026-10-04 V43 증분: 두 slot_style CHECK에 자유형 16개 ID를 추가한다(허용 40종). 컬럼, 기본값, 기존 행, 인덱스는 유지하며 기존 모양/좌표를 재해석하지 않는다. [호환 계약](ai/AI_SLOT_STYLES.md)을 확인한다.
 
-> 2026-10-04 V42 증분: Draft/Design의 두 `slot_style` CHECK만 24종으로 확장한다. 컬럼·좌표·기본값·테이블·인덱스·기존 행은 변경하지 않는다. [입구 공방 계약](ai/AI_SLOT_STYLES.md)을 확인한다.
+> 2026-10-04 V42 증분: Draft/Design의 두 `slot_style` CHECK만 24종으로 확장한다. 컬럼, 좌표, 기본값, 테이블, 인덱스, 기존 행은 변경하지 않는다. [입구 공방 계약](ai/AI_SLOT_STYLES.md)을 확인한다.
 
-> 2026-10-04 V41 증분: `chk_draft_body_style`, `chk_design_body_style`에 새 동물 20종의 ID를 추가한다. 컬럼·테이블·FK·인덱스 및 기존 데이터는 그대로다. [동물 본체 추가 계약](ai/AI_ANIMAL_BODIES.md)을 확인한다.
+> 2026-10-04 V41 증분: `chk_draft_body_style`, `chk_design_body_style`에 새 동물 20종의 ID를 추가한다. 컬럼, 테이블, FK, 인덱스 및 기존 데이터는 그대로다. [동물 본체 추가 계약](ai/AI_ANIMAL_BODIES.md)을 확인한다.
 
-> 2026-10-04 V40 증분: Draft/Design에 nullable `photo_fit VARCHAR(10)`, Draft 원본 영역에 nullable `original_fit VARCHAR(10)`과 허용값/좌표 존재 CHECK를 추가한다. 기존 값 백필·테이블·쿼리 추가는 없다. [사진 배치 구현 계약](ai/AI_PHOTO_FRAMING.md)을 확인한다.
+> 2026-10-04 V40 증분: Draft/Design에 nullable `photo_fit VARCHAR(10)`, Draft 원본 영역에 nullable `original_fit VARCHAR(10)`과 허용값/좌표 존재 CHECK를 추가한다. 기존 값 백필, 테이블, 쿼리 추가는 없다. [사진 배치 구현 계약](ai/AI_PHOTO_FRAMING.md)을 확인한다.
 
-> 2026-10-04 V39 증분: Draft에 사진 배치/원본 영역 각 4개, Design에 사진 배치 4개의 nullable DECIMAL(7,6) 컬럼과 CHECK를 추가한다. 테이블·FK·인덱스는 늘리지 않는다. [사진 배치 구현 계약](ai/AI_PHOTO_FRAMING.md)을 확인한다. 기존 NULL은 백필하지 않는다.
+> 2026-10-04 V39 증분: Draft에 사진 배치/원본 영역 각 4개, Design에 사진 배치 4개의 nullable DECIMAL(7,6) 컬럼과 CHECK를 추가한다. 테이블, FK, 인덱스는 늘리지 않는다. [사진 배치 구현 계약](ai/AI_PHOTO_FRAMING.md)을 확인한다. 기존 NULL은 백필하지 않는다.
 
-> 2026-10-03 V38 보충: `jar_design_drafts`, `jar_designs`에 nullable `body_style VARCHAR(30)`과 30종 허용값 CHECK를 추가한다. 기존 행은 NULL로 유지하며 테이블/FK/인덱스 수는 변경하지 않는다. 아래 V33 기준 구조는 당시 기록이고, 최신 증분은 Flyway V34~V38 및 `docs/ai/AI_ERD.md`를 함께 확인한다.
+> 2026-10-03 V38 보충: `jar_design_drafts`, `jar_designs`에 nullable `body_style VARCHAR(30)`과 30종 허용값 CHECK를 추가한다. 기존 행은 NULL로 유지하며 테이블/FK/인덱스 수는 변경하지 않는다. 아래 V33 기준 구조는 당시 기록이고 최신 증분은 Flyway V34~V38 및 `docs/ai/AI_ERD.md`를 함께 확인한다.
 
-저장할 파일: `docs/ERD.md` 기준: 현재 로컬 프로젝트 · Flyway V1~V33
+저장할 파일: `docs/ERD.md` 기준: 현재 로컬 프로젝트 / Flyway V1~V33
 
-이번에는 자동으로 그림이 표시되는 Mermaid 대신, 코드 블록 안에 텍스트 관계도를 넣었어. 아래 관계도와 테이블 구조는 일반 Markdown이므로 VS Code, 코덱스, 노션에서 내용을 직접 읽고 수정할 수 있어.
+이번에는 자동으로 그림이 표시되는 Mermaid 대신 코드 블록 안에 텍스트 관계도를 넣었어. 아래 관계도와 테이블 구조는 일반 Markdown이므로 VS Code, 코덱스, 노션에서 내용을 직접 읽고 수정할 수 있어.
 
-현재 로컬 프로젝트의 Flyway를 기준으로 정리했다. 애플리케이션 테이블은 총 22개이며, 기존 19개에 AI 디자인 Draft용 `jar_design_drafts`, `jar_ai_generations`, `jar_designs` 3개가 추가됐다. 예전 `members`는 `users`로 이름이 변경된 것이므로 별도 테이블로 세지 않아.
+현재 로컬 프로젝트의 Flyway를 기준으로 정리했다. 애플리케이션 테이블은 총 22개이며 기존 19개에 AI 디자인 Draft용 `jar_design_drafts`, `jar_ai_generations`, `jar_designs` 3개가 추가됐다. 예전 `members`는 `users`로 이름이 변경된 것이므로 별도 테이블로 세지 않아.
 
 ## 1. 전체 테이블 관계도
 
@@ -49,7 +72,7 @@ users (사용자)
 │   └── 로그인 유지 및 토큰 재발급
 │
 ├── user_onboarding_progress
-│   └── 튜토리얼 완료·건너뛰기 기록
+│   └── 튜토리얼 완료, 건너뛰기 기록
 │
 ├── jars
 │   └── 사용자가 소유한 저금통
@@ -67,13 +90,13 @@ users (사용자)
 │       │   └── 추억 쪽지
 │       │       │
 │       │       ├── note_attachments
-│       │       │   └── 쪽지 사진·영상
+│       │       │   └── 쪽지 사진, 영상
 │       │       │
 │       │       ├── note_reactions
 │       │       │   └── 이모지 반응
 │       │       │
 │       │       └── note_comments
-│       │           └── 댓글·답글
+│       │           └── 댓글, 답글
 │       │
 │       ├── chat_messages
 │       │   └── 채팅 메시지
@@ -88,7 +111,7 @@ users (사용자)
 │   └── S3 파일 업로드 상태
 │
 ├── jar_design_drafts
-│   ├── Draft 원본 이미지와 선택·Slot·만료 상태
+│   ├── Draft 원본 이미지와 선택, Slot, 만료 상태
 │   └── jar_ai_generations
 │       └── Draft별 AI 후보 생성 기록
 │
@@ -96,7 +119,7 @@ users (사용자)
     └── 사용자별 인앱 알림
 
 email_verifications
-└── 이메일 인증번호·인증 완료 토큰
+└── 이메일 인증번호, 인증 완료 토큰
     ※ 회원가입 전에도 사용하므로 users와 FK 없음
 
 jars
@@ -157,7 +180,7 @@ users N : M jars
 | users | note_comments | 1 : N |
 | note_comments | note_comments | 부모 댓글 1 : 답글 N |
 
-### 2-4. 채팅·Daily Draw·알림·파일
+### 2-4. 채팅, Daily Draw, 알림, 파일
 
 | 부모 테이블 | 자식 테이블 | 관계 |
 | --- | --- | --- |
@@ -172,7 +195,7 @@ users N : M jars
 | jars | notifications | 1 : N, 저금통 연결은 선택 |
 | users | file_uploads | 1 : N |
 
-`jar_daily_draws`는 서비스에서 같은 쪽지를 다시 뽑지 않도록 관리하지만, DB의 UNIQUE는 `(jar_id, note_id)` 조합이므로 `note_id` 단독으로 유일한 것은 아니야.
+`jar_daily_draws`는 서비스에서 같은 쪽지를 다시 뽑지 않도록 관리하지만 DB의 UNIQUE는 `(jar_id, note_id)` 조합이므로 `note_id` 단독으로 유일한 것은 아니야.
 
 # 3. ERD 공통 규칙
 
@@ -218,7 +241,7 @@ deleted_at  DATETIME(6) NULL
 
 시간 컬럼이 있다고 해서 모든 테이블이 자동으로 Soft Delete되는 것은 아니야. 실제 삭제 동작은 Service에서 결정해.
 
-# 4. 사용자·인증 ERD
+# 4. 사용자, 인증 ERD
 
 ## 4-1. users — 사용자
 
@@ -243,7 +266,7 @@ provider_id  VARCHAR(100) NULL
 -- 사용자 ID는 중복될 수 없다.PRIMARYKEY (id)-- 동일한 이메일의 중복 저장 방지UNIQUE (email)-- 동일한 소셜 계정의 중복 저장 방지UNIQUE (provider, provider_id)
 ```
 
-`email`은 NULL을 허용하지만, 실제 이메일 값이 존재하면 UNIQUE 제약이 적용돼.
+`email`은 NULL을 허용하지만 실제 이메일 값이 존재하면 UNIQUE 제약이 적용돼.
 
 `provider`, `provider_id`는 기존 소셜 로그인 구조와의 호환을 위해 남아 있는 컬럼이야.
 
@@ -270,7 +293,7 @@ password_changed_at  DATETIME(6)  NOT NULL
 ### 제약조건
 
 ```
--- 한 사용자는 자체 로그인 정보 하나만 가질 수 있다.UNIQUE (user_id)-- 같은 로그인 아이디를 중복 사용할 수 없다.UNIQUE (login_id)-- 로그인 아이디: 영문 소문자·숫자·밑줄, 4~20자CHECK (login_id REGEXP'^[a-z0-9_]{4,20}$')-- 비밀번호 해시가 비어 있으면 안 된다.CHECK (CHAR_LENGTH(TRIM(password_hash))>0)
+-- 한 사용자는 자체 로그인 정보 하나만 가질 수 있다.UNIQUE (user_id)-- 같은 로그인 아이디를 중복 사용할 수 없다.UNIQUE (login_id)-- 로그인 아이디: 영문 소문자, 숫자, 밑줄, 4~20자CHECK (login_id REGEXP'^[a-z0-9_]{4,20}$')-- 비밀번호 해시가 비어 있으면 안 된다.CHECK (CHAR_LENGTH(TRIM(password_hash))>0)
 ```
 
 ### 관계
@@ -283,11 +306,11 @@ users.id = 1
         login_id = memoryjar01
 ```
 
-비밀번호 원문은 DB에 저장하지 않고, PasswordEncoder가 생성한 해시를 저장해.
+비밀번호 원문은 DB에 저장하지 않고 PasswordEncoder가 생성한 해시를 저장해.
 
 ## 4-3. user_oauth_accounts — 소셜 로그인 연결
 
-역할: 한 사용자가 네이버·구글·카카오 계정을 연결할 수 있게 해.
+역할: 한 사용자가 네이버, 구글, 카카오 계정을 연결할 수 있게 해.
 
 ```
 TABLE: user_oauth_accounts
@@ -439,7 +462,7 @@ users에 회원 생성
 
 ## 4-6. user_onboarding_progress — 온보딩 진행 기록
 
-역할: 사용자별 튜토리얼 완료·건너뛰기 상태를 저장해.
+역할: 사용자별 튜토리얼 완료, 건너뛰기 상태를 저장해.
 
 ```
 TABLE: user_onboarding_progress
@@ -478,9 +501,9 @@ idx_user_onboarding_progress_user_version_deleted
     (user_id, tutorial_version, deleted_at)
 ```
 
-여기까지가 사용자·인증 영역의 6개 테이블이야. 실제 자체 로그인·이메일 인증 테이블은 V30에서 생성했고, 아이디 찾기 인증 목적은 V31에서 추가했어.
+여기까지가 사용자, 인증 영역의 6개 테이블이야. 실제 자체 로그인, 이메일 인증 테이블은 V30에서 생성했고 아이디 찾기 인증 목적은 V31에서 추가했어.
 
-# 5. 저금통·멤버·초대 ERD
+# 5. 저금통, 멤버, 초대 ERD
 
 ## 5-1. jars — 저금통
 
@@ -544,7 +567,7 @@ V8에서 설정한 `theme` 컬럼의 DB 기본값은 `CUSTOM`이야.
 
 V23에서 기존 데이터의 테마를 변경했지만 컬럼 기본값은 변경하지 않았어. 따라서 현재 Java Enum과 DB 기본값이 일치하지 않아.
 
-현재 저금통 생성 Service는 테마를 명시적으로 저장하지만, 이후 마이그레이션에서 기본값을 정리할 필요가 있어.
+현재 저금통 생성 Service는 테마를 명시적으로 저장하지만 이후 마이그레이션에서 기본값을 정리할 필요가 있어.
 
 ## 5-2. jar_members — 저금통 멤버
 
@@ -580,7 +603,7 @@ idx_jar_members_jar_id_deleted_at
     (jar_id, deleted_at)
 ```
 
-### 참여·퇴장·재참여
+### 참여, 퇴장, 재참여
 
 ```
 [처음 참여]
@@ -764,11 +787,11 @@ tags_json = '["여행", "생일", "추억"]'
 
 현재는 별도의 `note_tags` 테이블 없이 `TEXT` 컬럼에 JSON 문자열을 저장해.
 
-`is_encrypted`는 암호화 여부를 기록하는 컬럼이지만, 현재 쪽지 생성 시에는 false를 사용해. AES 암호화 기능이 완성되었다는 의미는 아니야.
+`is_encrypted`는 암호화 여부를 기록하는 컬럼이지만 현재 쪽지 생성 시에는 false를 사용해. AES 암호화 기능이 완성되었다는 의미는 아니야.
 
 ## 6-2. note_attachments — 쪽지 첨부파일
 
-역할: 쪽지에 첨부된 사진·영상의 S3 위치와 표시 정보를 저장해.
+역할: 쪽지에 첨부된 사진, 영상의 S3 위치와 표시 정보를 저장해.
 
 ```
 TABLE: note_attachments
@@ -819,7 +842,7 @@ notes.note_id = 100
         caption = 두 번째 사진
 ```
 
-실제 파일 자체는 AWS S3에 있고, 이 테이블에는 파일을 찾기 위한 정보가 저장돼.
+실제 파일 자체는 AWS S3에 있고 이 테이블에는 파일을 찾기 위한 정보가 저장돼.
 
 ## 6-3. note_reactions — 쪽지 리액션
 
@@ -875,7 +898,7 @@ SMILE 다시 누르기
 
 기존 초안의 `(note_id, user_id, emoji)`가 아니라 `(note_id, user_id)`가 UNIQUE야.
 
-## 6-4. note_comments — 댓글·답글
+## 6-4. note_comments — 댓글과 답글
 
 역할: 쪽지에 달린 댓글과 답글을 함께 저장해.
 
@@ -932,7 +955,7 @@ parent_comment_id = NULL
 
 값이 있으면 해당 댓글에 달린 답글이야.
 
-DB의 자기참조 FK는 부모 댓글의 존재를 보장하고, 부모 댓글이 같은 쪽지에 속하는지는 Service에서 추가로 확인해.
+DB의 자기참조 FK는 부모 댓글의 존재를 보장하고 부모 댓글이 같은 쪽지에 속하는지는 Service에서 추가로 확인해.
 
 # 7. 파일 업로드 ERD
 
@@ -1088,7 +1111,7 @@ idx_chat_messages_sender_id
 
 ```
 TEXT   : 일반 사용자 메시지
-SYSTEM : 입장·퇴장·오픈 등의 시스템 메시지
+SYSTEM : 입장, 퇴장, 오픈 등의 시스템 메시지
 ```
 
 `FILE` 타입은 현재 구현되어 있지 않아.
@@ -1297,14 +1320,14 @@ notifications.jar_id → jars.jar_id
 | 11 | notes | 추억 쪽지 | note_id |
 | 12 | note_attachments | 쪽지 첨부파일 | attachment_id |
 | 13 | note_reactions | 쪽지 리액션 | reaction_id |
-| 14 | note_comments | 댓글·답글 | comment_id |
+| 14 | note_comments | 댓글과 답글 | comment_id |
 | 15 | file_uploads | S3 업로드 기록 | upload_id |
 | 16 | chat_messages | 채팅 메시지 | message_id |
 | 17 | chat_read_state | 채팅 읽음 위치 | chat_read_state_id |
 | 18 | jar_daily_draws | 오늘의 추억 | draw_id |
 | 19 | notifications | 인앱 알림 | notification_id |
-| 20 | jar_design_drafts | Jar 생성 전 원본·선택·Slot·만료 상태 | draft_id |
-| 21 | jar_ai_generations | Draft별 AI 후보·상태·오류·임시 S3 정리 이력 | generation_id |
+| 20 | jar_design_drafts | Jar 생성 전 원본, 선택, Slot, 만료 상태 | draft_id |
+| 21 | jar_ai_generations | Draft별 AI 후보, 상태, 오류, 임시 S3 정리 이력 | generation_id |
 | 22 | jar_designs | 최종 커스텀 이미지와 Slot Snapshot | jar_design_id |
 
 # 12. 현재 구현되지 않은 테이블
@@ -1313,7 +1336,7 @@ notifications.jar_id → jars.jar_id
 
 | 테이블 | 향후 용도 |
 | --- | --- |
-| chat_attachments | 채팅 사진·영상 첨부 |
+| chat_attachments | 채팅 사진, 영상 첨부 |
 | notification_settings | 알림 수신 설정 |
 | jar_secrets | 저금통별 AES 암호화 키 |
 | reports | 사용자 신고 |
@@ -1321,9 +1344,9 @@ notifications.jar_id → jars.jar_id
 | audit_logs | 운영 감사 로그 |
 | note_tags | 태그 별도 관리. 현재는 tags_json 사용 |
 
-AI 커스텀 디자인은 V32/V33으로 이미 반영됐다. `jars.active_ai_generation_id`는 추가하지 않았고, 디자인은 Jar 생성 전 Draft에서 선택한 뒤 커스텀 디자인일 때만 `jar_designs` 한 행으로 연결한다. 상세 컬럼·CHECK·FK·INDEX 계약은 [AI_ERD.md](ai/AI_ERD.md)를 기준으로 한다.
+AI 커스텀 디자인은 V32/V33으로 이미 반영됐다. `jars.active_ai_generation_id`는 추가하지 않았고 디자인은 Jar 생성 전 Draft에서 선택한 뒤 커스텀 디자인일 때만 `jar_designs` 한 행으로 연결한다. 상세 컬럼, CHECK, FK, INDEX 계약은 [AI_ERD.md](ai/AI_ERD.md)를 기준으로 한다.
 
-2026-09-30 로컬 구현 추가: V34는 Draft의 `cutout_path_json`을 추가했고, V35는 `jar_design_drafts`와 `jar_designs`에 `slot_style VARCHAR(20) NOT NULL DEFAULT 'CAPSULE'`을 추가한다. 두 컬럼의 CHECK 허용값은 `CAPSULE`, `RECTANGLE`, `OVAL`, `METAL`, `WOOD`, `PIXEL`이다. 기존 좌표·이미지·테이블 관계는 변경하지 않는다. AI_ERD의 초기 설계에 없는 표시 옵션이며, 이 기록은 운영 배포 완료를 의미하지 않는다.
+2026-09-30 로컬 구현 추가: V34는 Draft의 `cutout_path_json`을 추가했고 V35는 `jar_design_drafts`와 `jar_designs`에 `slot_style VARCHAR(20) NOT NULL DEFAULT 'CAPSULE'`을 추가한다. 두 컬럼의 CHECK 허용값은 `CAPSULE`, `RECTANGLE`, `OVAL`, `METAL`, `WOOD`, `PIXEL`이다. 기존 좌표, 이미지, 테이블 관계는 변경하지 않는다. AI_ERD의 초기 설계에 없는 표시 옵션이며 이 기록은 운영 배포 완료를 의미하지 않는다.
 
 # 13. 이후 코드 작업에서 주의할 사항
 
@@ -1368,7 +1391,7 @@ users.email = user@example.com
 deleted_at = 삭제 시각
 ```
 
-이렇게 탈퇴 처리된 계정이 있어도, 기존 이메일 값이 남아 있다면 동일한 이메일을 새 사용자에게 INSERT할 때 UNIQUE 충돌이 발생할 수 있어.
+이렇게 탈퇴 처리된 계정이 있어도 기존 이메일 값이 남아 있다면 동일한 이메일을 새 사용자에게 INSERT할 때 UNIQUE 충돌이 발생할 수 있어.
 
 회원 재가입, 계정 복구, 첨부파일 교체 기능을 확장할 때 확인해야 할 부분이야.
 
@@ -1378,12 +1401,12 @@ deleted_at = 삭제 시각
 
 ```
 V1  ~ V31 : 기존 구조와 변경 이력
-V32 : AI Draft·Generation·최종 Design 테이블
+V32 : AI Draft, Generation, 최종 Design 테이블
 V33 : Draft 원본 S3 삭제 완료 시각 및 정리 인덱스
 V34 : Draft 배경 제거 외곽선 JSON
 V35 : Draft와 최종 디자인의 투입구 모양
 V36 : PIXEL 참조 이미지 버전 선택 허용
-V37 : AI 생성 실패 원인 코드 허용 목록 확장 (기존 상태 조합·후보 보존)
+V37 : AI 생성 실패 원인 코드 허용 목록 확장 (기존 상태 조합, 후보 보존)
 ```
 
 이미 적용된 V1~V33을 수정하면 Flyway 체크섬이 달라질 수 있으므로 이후 변경은 새 Migration으로 추가해야 한다.
@@ -1392,15 +1415,15 @@ V37 : AI 생성 실패 원인 코드 허용 목록 확장 (기존 상태 조합�
 
 위의 V37 기준 이력과 구분한 추가 구조다. V1~V55 파일은 바꾸지 않고 `V56__expand_support_conversations.sql`에서 확장한다.
 
-| 테이블 | 역할·주요 제약 |
+| 테이블 | 역할, 주요 제약 |
 |---|---|
-| `support_inquiries` | 기존 AI 문의와 일반 문의를 함께 보관. `owner_id`와 `guest_session_id` 중 정확히 하나만 존재. AI 관련 필드는 일반 문의에서 NULL 허용. 카테고리·제목·문제 화면·발생 시각·해결 시각 추가 |
+| `support_inquiries` | 기존 AI 문의와 일반 문의를 함께 보관. `owner_id`와 `guest_session_id` 중 정확히 하나만 존재. AI 관련 필드는 일반 문의에서 NULL 허용. 카테고리, 제목, 문제 화면, 발생 시각, 해결 시각 추가 |
 | `support_messages` | 문의 1:N 대화. 역할 USER/OPERATOR/GUEST, 내용 최대 3,000자. `(inquiry_id, client_request_id)` 유일. 문의/메시지 ID 인덱스로 커서 조회 |
-| `support_attachments` | 문의 1:N 화면 첨부. UPLOADING/READY/FAILED 상태, 고유 저장 키·요청 UUID·기한·삭제 시각. 본문과 독립적으로 외부 저장 결과 추적 |
-| `support_guest_sessions` | 로그인 도움 조회 자격의 SHA-256 해시와 90일 만료 시각. 원문 쿠키·이메일·비밀번호는 저장하지 않음 |
-| `support_rate_limits` | 목적별 HMAC 키·횟수·시간 구간. 행 잠금으로 동시 제한 우회 방지. 최근 사용하지 않은 행은 정리 |
+| `support_attachments` | 문의 1:N 화면 첨부. UPLOADING/READY/FAILED 상태, 고유 저장 키, 요청 UUID, 기한, 삭제 시각. 본문과 독립적으로 외부 저장 결과 추적 |
+| `support_guest_sessions` | 로그인 도움 조회 자격의 SHA-256 해시와 90일 만료 시각. 원문 쿠키, 이메일, 비밀번호는 저장하지 않음 |
+| `support_rate_limits` | 목적별 HMAC 키, 횟수, 시간 구간. 행 잠금으로 동시 제한 우회 방지. 최근 사용하지 않은 행은 정리 |
 
-기존 문의의 답변을 `OPERATOR` 대화 1개로 이관하고 `reply` 필드도 유지한다. `(owner_id, client_request_id)`·`(guest_session_id, client_request_id)` 유일 제약으로 중복 접수를 막는다. 목록/생성 제한/첨부/정리용 인덱스를 추가한다. 알림의 기존 허용 유형을 보존하면서 `SUPPORT_FOLLOWED_UP`을 추가한다.
+기존 문의의 답변을 `OPERATOR` 대화 1개로 이관하고 `reply` 필드도 유지한다. `(owner_id, client_request_id)`, `(guest_session_id, client_request_id)` 유일 제약으로 중복 접수를 막는다. 목록/생성 제한/첨부/정리용 인덱스를 추가한다. 알림의 기존 허용 유형을 보존하면서 `SUPPORT_FOLLOWED_UP`을 추가한다.
 
 관련 API와 검증은 [문의 확장 기록](SUPPORT_EXPANSION_2026-11-02.md)을 참고한다.
 ## 2026-11-08 V58 증분
@@ -1411,3 +1434,5 @@ V37 : AI 생성 실패 원인 코드 허용 목록 확장 (기존 상태 조합�
   상태에 `UNUSED_DELETING`, `UNUSED_DELETED`를 추가한다.
   `COMPLETED → CONSUMED` 연결과 `COMPLETED → UNUSED_DELETING` 예약은 같은 업로드 행을 경합한다.
   실제 `note_attachments` 참조가 있으면 미사용 정리는 실행하지 않는다.
+
+[맨 위로](#테이블과-데이터-관계)

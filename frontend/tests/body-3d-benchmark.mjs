@@ -11,7 +11,7 @@ import { body3DRegressionCases, body3DGeometrySignature } from "./fixtures/body3
 import { getJarBody } from "../src/features/jarDesign/jarBodies.mjs";
 import { preparedBodyProfile } from "../src/features/jarDesign/preparedBody3D.mjs";
 
-// Git의 고정 기준본을 메모리에서만 불러온다. 작업 파일·운영 서비스·의존성을 수정하지 않는다.
+// Git의 고정 기준본을 메모리에서만 불러온다. 작업 파일, 운영 서비스, 의존성을 수정하지 않는다.
 const baselineRef=process.argv[2]||"504f3b6";
 if(!/^[0-9a-f]{7,40}$/.test(baselineRef))throw new Error("기준 커밋 해시를 입력해 주세요.");
 let baselineSource=execFileSync("git",["show",`${baselineRef}:frontend/src/features/jarDesign/body3DMesh.mjs`],{encoding:"utf8"});
@@ -33,7 +33,7 @@ const selected=process.argv[3]==="catalog"
     return [false,true].map(hollow=>({id:`${item.id}:${hollow?"hollow":"filled"}`,value:item.value,hollow,profile:preparedBodyProfile(item.value,body)}));})
   :body3DRegressionCases().filter(item=>["IRREGULAR:filled","ROUND:filled","DEEP:filled"].includes(item.id));
 
-/** 속도 구간 바깥에서 모양을 검증한다. GPU·사진 요청 없는 CPU 계산 비교라는 점을 결과에 명시한다. */
+/** 속도 구간 바깥에서 모양을 검증한다. GPU, 사진 요청 없는 CPU 계산 비교라는 점을 결과에 명시한다. */
 function sample(fn,item,profile) {
   const timing=createBody3DTiming({enabled:true});
   const start=performance.now();
@@ -46,7 +46,7 @@ function sample(fn,item,profile) {
 const results=[];
 for(const item of selected) {
   const profile=item.profile||body3DProfile(item.value),before=[],after=[];
-  // 두 구현 모두 예열한 뒤 실행 순서를 번갈아 CPU 부하·JIT 예열 편향을 줄인다.
+  // 두 구현 모두 예열한 뒤 실행 순서를 번갈아 CPU 부하, JIT 예열 편향을 줄인다.
   for(let warmup=0;warmup<3;warmup++) {
     const first=sample(beforeGeometry,item,profile),second=sample(roundedBodyGeometry,item,profile);
     assert.deepEqual(first.signature,second.signature);

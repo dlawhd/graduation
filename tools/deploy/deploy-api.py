@@ -167,7 +167,7 @@ class Deployer:
             merged = json.loads(self.run(self.compose('config', '--format', 'json')))
             allowed = json.loads(json.dumps(original))
             allowed['services']['api'].setdefault('environment', {})['APP_MONITORING_LOGIN_DIAGNOSTICS_ENABLED'] = 'true'
-            # 진단 파일은 고정 경로다. 플래그 하나 이외의 이미지·DB·포트·볼륨 변경은 거절한다.
+            # 진단 파일은 고정 경로다. 플래그 하나 이외의 이미지, DB, 포트, 볼륨 변경은 거절한다.
             # 후속 조회 진단도 명시적인 true 추가만 허용한다. 다른 설정의 비교 범위는 그대로다.
             read_key = 'APP_MONITORING_READ_DIAGNOSTICS_ENABLED'
             if merged['services']['api'].get('environment', {}).get(read_key) == 'true':

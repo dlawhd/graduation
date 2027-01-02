@@ -92,7 +92,7 @@ export function useJarRealtimeEvents({
     },
     // 변경된 저금통 정보를 다시 요청한다.
     refresh:async()=>{
-      // 다른 저금통·계정에서 남은 초대 갱신 예약을 새 화면에 적용하지 않는다.
+      // 다른 저금통, 계정에서 남은 초대 갱신 예약을 새 화면에 적용하지 않는다.
       const kind=refreshKind.current?.scope===refreshScope?refreshKind.current.type:null;
       refreshKind.current=null;
       if(kind==="INVITES_CHANGED"){await loadInvites();return;}
@@ -104,7 +104,7 @@ export function useJarRealtimeEvents({
         if(!current()||!latest?.jarZoomDetailOpen||Number(latest.jarZoomDetailNoteId)!==Number(jarZoomDetailNoteId))return;
         latest.patchZoomReaction(jarZoomDetailNoteId,response.data?.data);
       };
-      // 재연결·탭 복귀에도 같은 재조회를 사용한다. 잠긴 쪽지의 목록/댓글은 읽지 않는다.
+      // 재연결, 탭 복귀에도 같은 재조회를 사용한다. 잠긴 쪽지의 목록/댓글은 읽지 않는다.
       await Promise.allSettled([loadJarDetail({ silent: true, openingCheck: Boolean(jar && !jar.isOpen) }), loadMembers(),
         ...(jar?.isOpen&&jarZoomOpen?[loadJarZoomNotes()]:[]),
         ...(jar?.isOpen&&jarZoomDetailOpen?[loadJarZoomComments(jarZoomDetailNoteId),refreshReaction()]:[])]);
@@ -706,14 +706,14 @@ export function useJarRealtimeEvents({
           eventType === "COMMENT_DELETED";
 
         /*
-         * 댓글·답글 관련 이벤트 처리
+         * 댓글과 답글 관련 이벤트 처리
          */
         if (isCommentEvent) {
           const rawCommentCount = event?.commentCount;
           const eventCommentCount = Number(rawCommentCount);
 
           /*
-           * 댓글 작성·답글·삭제 이벤트에는
+           * 댓글 작성, 답글, 삭제 이벤트에는
            * 서버가 최신 댓글 개수를 함께 보낸다.
            *
            * COMMENT_UPDATED는 개수가 달라지지 않으므로

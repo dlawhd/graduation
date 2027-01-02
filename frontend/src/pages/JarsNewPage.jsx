@@ -21,7 +21,7 @@ import { JAR_TEMPLATES, getVisualPreset } from "../features/jarDesign/classicJar
 // 화면에 보여줄 한글 라벨
 // ==============================
 // 백엔드 JarTheme enum 값과 프론트 한글 이름을 연결하는 역할이야.
-// 예: 서버에는 "SPRING"으로 보내고, 화면에는 "봄"이라고 보여준다.
+// 예: 서버에는 "SPRING"으로 보내고 화면에는 "봄"이라고 보여준다.
 import { THEME_LABEL } from "../features/jarDetail/constants/jarDetailLabels";
 
 // ==============================

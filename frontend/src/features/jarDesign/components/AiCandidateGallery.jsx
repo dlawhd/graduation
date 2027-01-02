@@ -32,8 +32,8 @@ import {
 } from "../../../api/jarDesignDraftApi";
 
 /**
- * 하나의 Draft에 쌓인 AI 그림을 조회·생성·선택하는 보관함이다.
- * 이미지 URL은 DB 응답에 저장하지 않고, 성공 후보를 렌더링할 때만 별도 Presigned URL을 요청한다.
+ * 하나의 Draft에 쌓인 AI 그림을 조회, 생성, 선택하는 보관함이다.
+ * 이미지 URL은 DB 응답에 저장하지 않고 성공 후보를 렌더링할 때만 별도 Presigned URL을 요청한다.
  */
 export default function AiCandidateGallery({ draftId, userId, originalOnly = false, onStepChange, onDraftModeChange, navigationRef, onReturningChange }) {
   const navigate = useNavigate();
@@ -229,9 +229,9 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
     await loadDraft();
   }
 
-  /** 같은 Draft의 PROCESSING 중복 규칙은 서버가 보장하며, 화면도 요청 중 버튼을 잠근다. */
+  /** 같은 Draft의 PROCESSING 중복 규칙은 서버가 보장하며 화면도 요청 중 버튼을 잠근다. */
   async function handleGenerate(style) {
-    // 후보 추가는 현재 선택·배치·입구·배경을 바꾸지 않는다. 기존 편집을 버리거나 확인창을 띄울 이유가 없다.
+    // 후보 추가는 현재 선택, 배치, 입구, 배경을 바꾸지 않는다. 기존 편집을 버리거나 확인창을 띄울 이유가 없다.
     if (actionInFlight.current || finalizing || hasProcessingGeneration || generatingStyle || slotSaving || cutoutSaving || compositionSaving) return;
     actionInFlight.current = true;
     setGeneratingStyle(style);
@@ -324,7 +324,7 @@ export default function AiCandidateGallery({ draftId, userId, originalOnly = fal
     if (step >= 3) return goBackTo(step === 3 ? "studio" : "slot");
     if (hasEdits && !await confirmDiscardEdits()) return;
 
-    // 이전 단계는 별도 편집을 준비한다. 기존 서버 초안의 후보·설정은 보존한다.
+    // 이전 단계는 별도 편집을 준비한다. 기존 서버 초안의 후보, 설정은 보존한다.
     actionInFlight.current = true;
     onReturningChange?.(true);
     setError("");

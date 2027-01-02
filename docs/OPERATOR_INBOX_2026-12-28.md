@@ -1,10 +1,12 @@
 # 운영 문의함 개선 기록
 
+[![프로젝트 홈](images/ui/home.svg)](../README.md) [![기술 문서](images/ui/docs.svg)](README.md)
+
 2026년 12월 28일 한국 시간 기준
 
 ## 문제와 변경점
 
-목록을 열면 첫 문의가 자동으로 열렸고, 접수 상태만으로는 새 문의와 확인한 문의를 구분하기 어려웠다. 이제 운영자가 목록에서 직접 문의를 선택하거나 상세 링크를 열어 내용을 확인할 때 읽음으로 기록한다. 날짜와 시간 표시는 유지한다.
+목록을 열면 첫 문의가 자동으로 열렸고 접수 상태만으로는 새 문의와 확인한 문의를 구분하기 어려웠다. 이제 운영자가 목록에서 직접 문의를 선택하거나 상세 링크를 열어 내용을 확인할 때 읽음으로 기록한다. 날짜와 시간 표시는 유지한다.
 
 | 목록 표시 | 기준 |
 | --- | --- |
@@ -35,6 +37,6 @@
 
 - 프로젝트 루트에서 `gradlew.bat test --tests "*NotificationRepositoryTest" --tests "*NotificationServiceTest" --tests "*SupportOperatorAccessHttpTest" --tests "*.service.support.*"` 실행. MariaDB 기반 검사 포함 97개 통과.
 - frontend에서 `npm run test:unit` 388개 통과. `npm run build` 성공. 기존 500 kB 초과 묶음 경고가 남아 있다.
-- frontend에서 `npm run test:browser -- operator-inbox.browser.cjs support-expansion.browser.cjs`로 검증할 수 있다. 두 시나리오 파일을 각각 실행해 통과했다. 운영 문의함 전용 검사는 1280px와 390px에서 합성 데이터로 진행했다.
+- frontend에서 `npm run test:browser -- operator-inbox.browser.cjs support-expansion.browser.cjs`로 검증할 수 있다. 두 시나리오 파일을 각각 실행해 통과했다. 운영 문의함 전용 검사는 1,280px와 390px에서 합성 데이터로 진행했다.
 - 운영 환경에서 실제 두 계정으로 재로그인 및 상단 알림을 확인하는 절차는 별도로 남아 있다.
 - `npm run test:browser -- user-state.browser.cjs` 단독 재실행 통과. 앞선 두 실행에서는 쪽지 선택과 재접속 확인에서 각각 대기 시간이 초과됐다. 원인은 확정하지 못했으며 테스트 제한 시간은 변경하지 않았다.

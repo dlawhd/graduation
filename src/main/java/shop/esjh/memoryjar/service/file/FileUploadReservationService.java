@@ -12,7 +12,7 @@ import shop.esjh.memoryjar.enums.file.FileUploadStatus;
 import shop.esjh.memoryjar.dto.file.request.FilePresignRequest;
 import shop.esjh.memoryjar.dto.file.response.FilePresignResponse;
 
-/** 외부 서명이 끝난 뒤 사용자 잠금·계정 한도·업로드 예약 저장만 짧은 트랜잭션으로 처리한다. */
+/** 외부 서명이 끝난 뒤 사용자 잠금, 계정 한도, 업로드 예약 저장만 짧은 트랜잭션으로 처리한다. */
 @Service
 public class FileUploadReservationService {
     private final UserRepository users;

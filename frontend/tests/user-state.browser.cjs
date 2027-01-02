@@ -1,4 +1,4 @@
-/** 실제 React·STOMP 클라이언트를 사용하고, 네트워크와 데이터는 로컬 시험용으로만 대체한다. */
+/** 실제 React, STOMP 클라이언트를 사용하고 네트워크와 데이터는 로컬 시험용으로만 대체한다. */
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
 const { base } = require("./test-server.cjs");

@@ -1,7 +1,7 @@
 // 저금통 외형의 움직임을 정의한다.
 import { PLUSH_FRIENDS } from "./plush/friends.mjs";
 import { ANIMAL_BODY_CATALOG } from "./animalBodyCatalog.mjs";
-/** 형태·사진·입구 좌표를 움직이지 않고 작은 장식만 살아나게 하는 오브제의 연출 계약이다. */
+/** 형태, 사진, 입구 좌표를 움직이지 않고 작은 장식만 살아나게 하는 오브제의 연출 계약이다. */
 const profiles = {
   CLASSIC: ["botanical", "허브 잎의 느린 흔들림"], BELLO: ["glaze", "도자기에 머무는 반사광"],
   APOTHECARY: ["botanical", "허브 잎의 작은 숨결"], MILK: ["botanical", "꽃과 잎의 부드러운 흔들림"],

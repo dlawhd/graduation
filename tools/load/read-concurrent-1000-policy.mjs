@@ -1,4 +1,4 @@
-// 로컬 1,000명 시험의 주소·독립 계정·응답 계약을 검증한다. 운영용 도구와 주소를 공유하지 않는다.
+// 로컬 1,000명 시험의 주소, 독립 계정, 응답 계약을 검증한다. 운영용 도구와 주소를 공유하지 않는다.
 import {validateFixture, createResponseValidator} from './read-contract.mjs';
 
 export const CONCURRENT_STAGES = [100, 300, 500, 1000];
@@ -39,7 +39,7 @@ export function concurrentSessionIndex(vu) {
   return vu - 1;
 }
 
-/** k6의 각 VU가 자기 계정·묶음만 한 번 복사한다. 서로 다른 VU의 세션을 공유하지 않는다. */
+/** k6의 각 VU가 자기 계정, 묶음만 한 번 복사한다. 서로 다른 VU의 세션을 공유하지 않는다. */
 export function createConcurrentReader(sessions, groups) {
   let assignedVu = null, context = null;
   return function contextForVu(vu) {

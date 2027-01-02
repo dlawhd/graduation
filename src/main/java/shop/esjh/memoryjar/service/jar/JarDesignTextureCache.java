@@ -23,7 +23,7 @@ import shop.esjh.memoryjar.monitoring.LoginDiagnostics;
 import static shop.esjh.memoryjar.monitoring.LoginDiagnostics.Stage.*;
 
 /**
- * 권한 확인을 끝낸 최종 디자인 PNG만 잠시 재사용한다. 디스크·브라우저에 저장하지 않으며,
+ * 권한 확인을 끝낸 최종 디자인 PNG만 잠시 재사용한다. 디스크, 브라우저에 저장하지 않으며
  * 이미지 바이트 총량/개수/보관 시간을 제한하고 같은 이미지의 동시 S3 읽기를 합친다.
  */
 @Component
@@ -36,7 +36,7 @@ public class JarDesignTextureCache {
     private final int maxEntries, maxEntryBytes, maxInFlight;
     private final long maxBytes, ttlNanos, waitNanos;
     private final LongSupplier clock;
-    // 두 맵은 짧은 동기화 구간에서만 접근한다. 느린 S3 I/O·결과 대기는 잠금 밖에서 실행한다.
+    // 두 맵은 짧은 동기화 구간에서만 접근한다. 느린 S3 I/O, 결과 대기는 잠금 밖에서 실행한다.
     private final Map<Key, Entry> entries = new LinkedHashMap<>(16, .75f, true);
     private final Map<Key, CompletableFuture<byte[]>> inFlight = new HashMap<>();
     private long storedBytes;
@@ -162,7 +162,7 @@ public class JarDesignTextureCache {
     @PreDestroy
     public synchronized void close() { closed = true; entries.clear(); storedBytes = 0; }
 
-    // 키는 서버에서 읽은 값만 받고 진단·로그·API에 출력하지 않는다. 이미지/테두리는 서로 다른 객체 키다.
+    // 키는 서버에서 읽은 값만 받고 진단, 로그, API에 출력하지 않는다. 이미지/테두리는 서로 다른 객체 키다.
     private record Key(String bucket, String objectKey) {
         private Key { Objects.requireNonNull(bucket); Objects.requireNonNull(objectKey); }
         // 캐시 항목을 진단용 문자열로 표현한다.

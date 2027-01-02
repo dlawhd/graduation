@@ -40,7 +40,7 @@ public class JarDesignDraftService {
     private final AiDraftProperties properties;
     private final JarDesignCutoutPathCodec cutoutPathCodec;
 
-    /** 다른 계정과 완료·만료된 초안은 DB 조건에서 제외한다. */
+    /** 다른 계정과 완료, 만료된 초안은 DB 조건에서 제외한다. */
     public shop.esjh.memoryjar.dto.ai.response.JarDesignDraftListResponse listResumable(Long userId, int page) {
         if (page < 0 || page > 10000) throw new org.springframework.web.server.ResponseStatusException(
                 org.springframework.http.HttpStatus.BAD_REQUEST, "페이지를 확인해 주세요.");
@@ -53,7 +53,7 @@ public class JarDesignDraftService {
                         toSummary(row, List.of()))).toList(), page, rows.hasNext(), rows.getTotalElements());
     }
 
-    /** Draft 조회에는 S3 Key를 노출하지 않고 선택·Slot·후보 상태만 반환한다. */
+    /** Draft 조회에는 S3 Key를 노출하지 않고 선택, Slot, 후보 상태만 반환한다. */
     public JarDesignDraftDetailResponse getDraftSummary(Long userId, Long draftId) {
         JarDesignDraft draft = draftRepository.findById(draftId)
                 .orElseThrow(() -> new ApiException(AiDraftErrorCode.DRAFT_NOT_FOUND));
@@ -67,7 +67,7 @@ public class JarDesignDraftService {
         return toSummary(draft, generations);
     }
 
-    /** 목록에서도 실제 배치·본체·입구를 복원한다. 연관 후보와 파일은 별도 조회하지 않는다. */
+    /** 목록에서도 실제 배치, 본체, 입구를 복원한다. 연관 후보와 파일은 별도 조회하지 않는다. */
     private JarDesignDraftDetailResponse toSummary(JarDesignDraft draft, List<JarDesignDraftDetailResponse.GenerationItem> generations) {
         List<List<JarDesignCutoutPoint>> cutoutRegions = cutoutPathCodec.decodeRegions(draft.getCutoutPathJson());
         List<JarDesignCutoutPoint> legacyCutoutPoints = cutoutRegions.isEmpty() ? List.of() : cutoutRegions.get(0);
@@ -79,7 +79,7 @@ public class JarDesignDraftService {
                 draft.getBodyArtworkS3Key() != null);
     }
 
-    /** 최종화와 같은 행 잠금으로 경쟁을 막고, 파일 정리는 기존 종료 초안 정리기에 맡긴다. */
+    /** 최종화와 같은 행 잠금으로 경쟁을 막고 파일 정리는 기존 종료 초안 정리기에 맡긴다. */
     @Transactional
     public void abandon(Long userId, Long draftId) {
         JarDesignDraft draft = draftRepository.findByDraftIdForUpdate(draftId)
@@ -112,7 +112,7 @@ public class JarDesignDraftService {
     }
 
     /**
-     * 원본 디자인 선택도 같은 OWNER·활성 Draft 규칙 아래에서 처리한다.
+     * 원본 디자인 선택도 같은 OWNER, 활성 Draft 규칙 아래에서 처리한다.
      */
     @Transactional
     public void selectOriginal(Long userId, Long draftId) {
@@ -151,7 +151,7 @@ public class JarDesignDraftService {
         updateSlot(userId, draftId, centerX, centerY, sizeRatio, expectedDesignType, expectedGenerationId, null);
     }
 
-    /** 기존 필드만 보내는 클라이언트는 모양을 유지하고, 명시한 모양만 같은 Draft 잠금 안에서 변경한다. */
+    /** 기존 필드만 보내는 클라이언트는 모양을 유지하고 명시한 모양만 같은 Draft 잠금 안에서 변경한다. */
     @Transactional
     public void updateSlot(Long userId, Long draftId,
                            BigDecimal centerX, BigDecimal centerY, BigDecimal sizeRatio,
@@ -211,7 +211,7 @@ public class JarDesignDraftService {
     }
 
     /**
-     * 상태 변경 전 Draft 행을 잠그고, 타인·만료·종료 Draft를 일관되게 거절한다.
+     * 상태 변경 전 Draft 행을 잠그고, 타인, 만료, 종료 Draft를 일관되게 거절한다.
      */
     JarDesignDraft findOwnedActiveDraftForUpdate(Long userId, Long draftId) {
         JarDesignDraft draft = draftRepository.findByDraftIdForUpdate(draftId)
@@ -238,7 +238,7 @@ public class JarDesignDraftService {
         }
     }
 
-    /** OWNER/만료 검사와 행 잠금 뒤 편집 시작 시의 후보·본체·배치를 비교해 오래된 탭의 덮어쓰기를 막는다. */
+    /** OWNER/만료 검사와 행 잠금 뒤 편집 시작 시의 후보, 본체, 배치를 비교해 오래된 탭의 덮어쓰기를 막는다. */
     @Transactional
     public void updateComposition(Long userId, Long draftId, JarDesignCompositionRequest request) {
         JarDesignDraft draft = findOwnedActiveDraftForUpdate(userId, draftId);

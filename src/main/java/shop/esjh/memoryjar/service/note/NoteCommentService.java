@@ -306,7 +306,7 @@ public class NoteCommentService {
         lockActiveMember(jarId, currentUserId, "현재 저금통 멤버만 댓글을 수정할 수 있어.");
 
         // 4. 이 저금통 안의 쪽지인지 확인
-        // 생성·삭제와 같은 쪽지 잠금으로 수정 중 삭제 및 삭제된 답글의 부활을 막는다.
+        // 생성 및 삭제와 같은 쪽지 잠금으로 수정 중 삭제 및 삭제된 답글의 부활을 막는다.
         getNoteForUpdate(currentUserId, jarId, noteId);
 
         // 5. 이 쪽지에 속한 댓글인지 확인
@@ -463,7 +463,7 @@ public class NoteCommentService {
      * 현재 사용자가 이 저금통의 active 멤버인지 확인
      * 아니면 403
      */
-    /** 강퇴·탈퇴와 같은 멤버 행을 잠가, 권한 확인부터 저장 확정까지 참여 상태를 보호한다. */
+    /** 강퇴 및 탈퇴와 같은 멤버 행을 잠가, 권한 확인부터 저장 확정까지 참여 상태를 보호한다. */
     private void lockActiveMember(Long jarId, Long userId, String message) {
         jarMemberRepository.findActiveMemberForUpdateByJarIdAndUserId(jarId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, message));
@@ -496,7 +496,7 @@ public class NoteCommentService {
         return note;
     }
 
-    /** 댓글 작성·하위 답글 삭제가 경합할 때 사용할 안정적인 잠금 기준은 부모 쪽지다. */
+    /** 댓글 작성과 하위 답글 삭제가 경합할 때 사용할 안정적인 잠금 기준은 부모 쪽지다. */
     private Note getNoteForUpdate(Long userId, Long jarId, Long noteId) {
         Note note = noteRepository.findByJarIdAndNoteIdForUpdate(jarId, noteId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "쪽지를 찾을 수 없어."));

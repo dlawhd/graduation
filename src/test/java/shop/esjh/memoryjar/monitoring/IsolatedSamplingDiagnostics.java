@@ -1,9 +1,9 @@
-// 격리 진단에서만 요청 10개 중 1개에 기존 상세 계측을 붙여 관찰 자체의 CPU·GC 비용을 제한한다.
+// 격리 진단에서만 요청 10개 중 1개에 기존 상세 계측을 붙여 관찰 자체의 CPU와 GC 비용을 제한한다.
 package shop.esjh.memoryjar.monitoring;
 
 import java.util.concurrent.atomic.AtomicLong;
 
-/** 격리 진단에서만 요청 10개 중 1개에 기존 상세 계측을 붙여 관찰 자체의 CPU·GC 비용을 제한한다. */
+/** 격리 진단에서만 요청 10개 중 1개에 기존 상세 계측을 붙여 관찰 자체의 CPU와 GC 비용을 제한한다. */
 public final class IsolatedSamplingDiagnostics extends LoginDiagnostics {
     private final AtomicLong sequence = new AtomicLong();
 

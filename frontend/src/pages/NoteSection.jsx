@@ -74,7 +74,7 @@ function getNoteId(note) {
   return note?.noteId ?? note?.id ?? note?.note_id ?? null;
 }
 
-// 목록 응답이 paging 형태여도 되고, 그냥 배열이어도 되게 맞춰줘.
+// 목록 응답이 paging 형태여도 되고 그냥 배열이어도 되게 맞춰줘.
 function normalizeListPayload(payload) {
   if (Array.isArray(payload)) {
     return {
@@ -99,7 +99,7 @@ function normalizeListPayload(payload) {
 
 // 작성 요청용 payload 만들기
 // 이 함수는 "서버에 보낼 최종 note 생성 데이터"를 만드는 역할을 함
-// 화면 미리보기에 필요한 정보는 form.attachments 안에 그대로 두고, 서버에는 s3Key만 보내도록 바꾼다.
+// 화면 미리보기에 필요한 정보는 form.attachments 안에 그대로 두고 서버에는 s3Key만 보내도록 바꾼다.
 function buildCreatePayload(form) {
   const title =
     toSafeText(form.title);
@@ -650,7 +650,7 @@ async function handleCreateNote() {
     setComposerPhase("closed");
     setComposerStep("form");
 
-    // 모달 제거가 화면에 반영된 뒤 측정해야 모바일 스크롤·레이아웃의 최신 위치를 목표로 삼는다.
+    // 모달 제거가 화면에 반영된 뒤 측정해야 모바일 스크롤, 레이아웃의 최신 위치를 목표로 삼는다.
     // 백그라운드 탭에서는 RAF가 멈출 수 있으므로 저장 완료 처리를 기다리게 하지 않는다.
     if (!document.hidden) await new Promise((resolve) => window.requestAnimationFrame(resolve));
 
@@ -1061,7 +1061,7 @@ async function handleCreateNote() {
         reacting={reactingNoteId === detailNoteId}
         onReact={(emoji) => handleReactToNote(detailNoteId, emoji)}
       />
-      {/* 저금통으로 날아가는 쪽지도 같은 SVG를 사용하고, 화면 좌표에 맞춘 공통 이동 레이어에 표시한다. */}
+      {/* 저금통으로 날아가는 쪽지도 같은 SVG를 사용하고 화면 좌표에 맞춘 공통 이동 레이어에 표시한다. */}
       <FlyingNote flight={flyingNote} />
       <FeedbackToast message={toast.show ? toast.message : ""} type={toast.type} onClose={() => setToast((prev) => ({ ...prev, show: false }))} />
     </>

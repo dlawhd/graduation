@@ -82,7 +82,7 @@ export default function JarVisual({
     // 새 파티클 2~3개 생성
     const nextParticles = createJarSnowballParticles(jar?.theme, nextCount);
 
-    // 기존 파티클은 유지하고, 새 파티클만 뒤에 추가
+    // 기존 파티클은 유지하고 새 파티클만 뒤에 추가
     setParticles((prev) => {
       // 너무 많이 쌓이면 화면이 복잡해지니까 최대 18개 정도만 유지
       const merged = [...prev, ...nextParticles];

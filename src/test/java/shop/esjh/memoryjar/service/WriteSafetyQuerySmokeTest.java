@@ -33,7 +33,7 @@ import shop.esjh.memoryjar.service.notification.NotificationService;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Docker 없이 기존 H2 의존성으로 JPQL·평탄 페이지·soft delete·실패 예약 조회를 검증한다.
+ * Docker 없이 기존 H2 의존성으로 JPQL, 평탄 페이지, soft delete, 실패 예약 조회를 검증한다.
  * Hibernate 생성 스키마를 사용하므로 MariaDB 잠금 경쟁과 Flyway V48 검증을 대체하지 않는다.
  */
 @DataJpaTest(showSql = false, properties = {"spring.flyway.enabled=false", "spring.jpa.hibernate.ddl-auto=create-drop"})

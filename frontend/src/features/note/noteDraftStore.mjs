@@ -3,7 +3,7 @@ const DB_NAME = "memoryjar-private-note-drafts";
 const DB_VERSION = 1;
 let database;
 
-/** 계정·저금통 번호가 모두 확인되기 전에는 저장소에 접근하지 않는다. */
+/** 계정, 저금통 번호가 모두 확인되기 전에는 저장소에 접근하지 않는다. */
 export function noteDraftScope(userId, jarId) {
   const valid = value => /^[1-9]\d*$/.test(String(value));
   return valid(userId) && valid(jarId) ? `${userId}:${jarId}` : null;
@@ -30,7 +30,7 @@ function openDatabase() {
   return database;
 }
 
-/** 미리보기·서명 URL은 저장하지 않고, 복구에 필요한 원본 파일만 별도 보관한다. */
+/** 미리보기, 서명 URL은 저장하지 않고 복구에 필요한 원본 파일만 별도 보관한다. */
 export function draftSnapshot(form, attempt) {
   return {
     form: {
@@ -42,7 +42,7 @@ export function draftSnapshot(form, attempt) {
         return { clientId, s3Key, contentType, size, fileName, lastModified, caption, uploadedAt, pending };
       }),
     },
-    // 저장 결과가 불확실한 제출도 같은 요청 번호·같은 첨부로 다시 확인한다.
+    // 저장 결과가 불확실한 제출도 같은 요청 번호, 같은 첨부로 다시 확인한다.
     attempt: attempt?.id ? { key: attempt.key, id: attempt.id } : null,
   };
 }

@@ -40,7 +40,7 @@ if ($ProfileRead) {
     $experiments = @(1..3 | ForEach-Object { @{ phase = "read-500-r$_"; detailedMetrics = $false; generatorCpu = 4 } })
 }
 
-# 앱 내부 관찰기가 JFR를 시작·종료했다는 응답을 받은 뒤 부하 단계를 진행한다.
+# 앱 내부 관찰기가 JFR를 시작, 종료했다는 응답을 받은 뒤 부하 단계를 진행한다.
 function Set-ProbePhase {
     param([string]$Phase, [bool]$Active, [int]$PoolSize = 10)
     $script:probeCommandSequence++
@@ -82,9 +82,9 @@ SELECT JSON_OBJECT('digest',DIGEST,'sql',DIGEST_TEXT,'count',COUNT_STAR,'timerPs
             status = @($statusLines | ForEach-Object { $_ | ConvertFrom-Json }) } | ConvertTo-Json -Depth 8))
 }
 
-# 직접 만든 컨테이너만 시작하고, 준비·부하 중에도 시간과 메모리 상한을 검사한다.
+# 직접 만든 컨테이너만 시작하고 준비, 부하 중에도 시간과 메모리 상한을 검사한다.
 function Invoke-ConcurrentPhase {
-    # 일반 비교는 요약 출력·발생기 4 CPU로 고정한다. 진단의 과거 조건은 아래 명시 인수로 재현한다.
+    # 일반 비교는 요약 출력, 발생기 4 CPU로 고정한다. 진단의 과거 조건은 아래 명시 인수로 재현한다.
     param([string]$Phase, [int]$Vus, [int]$DeadlineSeconds, [bool]$DetailedMetrics = $false,
         [ValidateSet(2,4)][int]$GeneratorCpu = 4, [switch]$AllowThresholdFailure,
         [ValidateSet(2,4)][int]$ServerCpu = 2, [ValidateSet(10,20)][int]$PoolSize = 10)
@@ -190,7 +190,7 @@ try {
     }
     $overall = if ($hadThresholdFailure) { 1 } else { 0 }
 } catch {
-    # 실패한 단계도 JSON·JUnit에 남기고, SQL 정리 검증은 부모 실행기가 계속 수행하게 한다.
+    # 실패한 단계도 JSON, JUnit에 남기고 SQL 정리 검증은 부모 실행기가 계속 수행하게 한다.
     Write-Warning $_.Exception.Message
 } finally {
     if ($probeRead) {

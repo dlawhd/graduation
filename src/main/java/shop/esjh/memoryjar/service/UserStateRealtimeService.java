@@ -11,7 +11,7 @@ import shop.esjh.memoryjar.repository.jar.JarMemberRepository;
 import shop.esjh.memoryjar.config.properties.SupportProperties;
 import java.util.*;
 
-/** 로그인한 본인에게 화면 재조회 신호만 보낸다. 쪽지 작성 여부·본문·초대코드·사진 주소는 보내지 않는다. */
+/** 로그인한 본인에게 화면 재조회 신호만 보낸다. 쪽지 작성 여부, 본문, 초대코드, 사진 주소는 보내지 않는다. */
 @Service
 @RequiredArgsConstructor
 public class UserStateRealtimeService {
@@ -24,7 +24,7 @@ public class UserStateRealtimeService {
         send(members.findActiveUserIds(jarId), new StateEvent(type, jarId, null));
     }
 
-    /** 가입·역할 변경은 목록 갱신, 탈퇴·강퇴는 당사자의 화면 종료도 알린다. */
+    /** 가입, 역할 변경은 목록 갱신, 탈퇴, 강퇴는 당사자의 화면 종료도 알린다. */
     public void membershipChanged(Long jarId, Long targetId, boolean revoked) {
         var activeIds = members.findActiveUserIds(jarId);
         send(activeIds, new StateEvent("JAR_LIST_CHANGED", jarId, null));
@@ -61,7 +61,7 @@ public class UserStateRealtimeService {
         send(ids, new StateEvent("SUPPORT_CHANGED", null, inquiry.getInquiryId()));
     }
 
-    /** 커밋 실패 시 전송하지 않고, 전송 장애가 저장 성공을 실패 응답으로 바꾸지 않게 한다. */
+    /** 커밋 실패 시 전송하지 않고 전송 장애가 저장 성공을 실패 응답으로 바꾸지 않게 한다. */
     private void send(Collection<Long> ids, StateEvent event) {
         var recipients = ids.stream().filter(Objects::nonNull).filter(id -> id > 0).distinct().toList();
         if (recipients.isEmpty()) return;

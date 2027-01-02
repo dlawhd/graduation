@@ -16,7 +16,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 직전 릴리스가 가진 SQL만으로 새 DB의 검증·재시작과 알림 읽기·쓰기가 가능한지 확인한다. */
+/** 직전 릴리스가 가진 SQL만으로 새 DB의 검증, 재시작과 알림 읽기, 쓰기가 가능한지 확인한다. */
 @Testcontainers
 class RetentionV75MigrationTest {
     @Container

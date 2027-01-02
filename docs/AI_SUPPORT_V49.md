@@ -1,5 +1,21 @@
 # AI 실패 문의 — V49 구현 계약
 
+[![프로젝트 홈](images/ui/home.svg)](../README.md) [![기술 문서](images/ui/docs.svg)](README.md)
+
+<details>
+<summary><strong>목차 보기</strong></summary>
+
+- [사용 흐름](#사용-흐름)
+- [권한과 운영자 지정](#권한과-운영자-지정)
+- [보관과 복구](#보관과-복구)
+- [API와 DTO](#api와-dto)
+- [DB와 검증](#db와-검증)
+- [주요 파일과 변경 범위](#주요-파일과-변경-범위)
+- [운영 적용 전 남은 확인](#운영-적용-전-남은-확인)
+- [V50 확장 — 운영자에게 새 문의 알림](#v50-확장--운영자에게-새-문의-알림)
+
+</details>
+
 이 문서는 로컬 구현의 계약이다. 운영 배포, 운영 IAM 권한, 실제 사진 복사와 알림 수신 검증을 완료했다는 뜻은 아니다.
 
 ## 사용 흐름
@@ -46,7 +62,7 @@
 | 메서드 | 경로 | 용도 |
 | --- | --- | --- |
 | GET | `/api/v1/support/permissions` | 본인의 운영 메뉴 표시 여부 |
-| POST | `/api/v1/support/inquiries` | `draftId`, `generationId`, `description`(1~1000자), `shareOriginal=true` |
+| POST | `/api/v1/support/inquiries` | `draftId`, `generationId`, `description`(1~1,000자), `shareOriginal=true` |
 | GET | `/api/v1/support/inquiries?before=ID` | 본인 문의 12건과 `nextBefore` |
 | GET | `/api/v1/support/inquiries/for-draft/{draftId}` | 본인 Draft의 최근 문의 최대 200건, 후보 버튼 연결 |
 | GET | `/api/v1/support/inquiries/{id}` | 본인 상세 |
@@ -55,7 +71,7 @@
 | GET | `/api/v1/admin/support/inquiries/{id}` | 운영 상세/모델/프롬프트 버전 |
 | GET | `/api/v1/admin/support/inquiries/{id}/image` | 공유 사진 열람/감사 기록 |
 | POST | `/api/v1/admin/support/inquiries/{id}/review` | OPEN → IN_PROGRESS |
-| POST | `/api/v1/admin/support/inquiries/{id}/reply` | `reply`(1~3000자), 답변 완료/알림 |
+| POST | `/api/v1/admin/support/inquiries/{id}/reply` | `reply`(1~3,000자), 답변 완료/알림 |
 
 - 접수 완료: HTTP 200(동일 후보 재접수도 기존 결과 반환). 파일 보관 중: 409, 원본 만료: 410, 시간당 10건 제한: 429, 사진 복사 실패: 503.
 - 문의 상태: 사용자 처리 상태 OPEN/IN_PROGRESS/ANSWERED, 파일 보관 상태 COPYING/COPY_FAILED.
@@ -103,7 +119,7 @@
 
 ## V50 확장 — 운영자에게 새 문의 알림
 
-- 원본 사본 보관 후 OPEN 접수를 확정할 때 지정된 운영자에게 `SUPPORT_INQUIRY_RECEIVED` 알림을 저장한다. 접수 확정과 같은 트랜잭션이고, 실시간 전송은 커밋 후 기존 개인 알림 topic을 사용한다.
+- 원본 사본 보관 후 OPEN 접수를 확정할 때 지정된 운영자에게 `SUPPORT_INQUIRY_RECEIVED` 알림을 저장한다. 접수 확정과 같은 트랜잭션이고 실시간 전송은 커밋 후 기존 개인 알림 topic을 사용한다.
 - 서버 운영자 설정에 있는 실제 계정만 한 번에 조회한다. 탈퇴/존재하지 않는 계정과 일반 저금통 ADMIN은 수신 대상이 아니다. 운영자가 직접 접수한 문의도 확인할 수 있다.
 - 사진 보관 실패, DB 롤백, 같은 후보 재접수에는 새 알림이 생기지 않는다. 운영자가 없더라도 문의 접수는 정상 동작한다.
 - 알림에는 문의 번호와 고정 안내만 넣는다. 사진 URL, 문의 본문, 모델/프롬프트 원문, 연락처는 넣지 않는다.
@@ -111,4 +127,6 @@
 - 기존 V49는 수정하지 않고 V50에서 알림 종류 CHECK만 확장한다. 백엔드 V50 적용 후 프론트를 배포해야 한다. 새 종류가 저장된 뒤 구버전 백엔드로 단순 롤백하면 enum을 읽지 못할 수 있다.
 - 배포 후 새로운 문의로 운영자 알림/클릭/읽음 처리를 확인해야 한다. 기존 문의 #1에는 알림을 소급 생성하지 않는다.
 - 로컬 검증: `gradlew.bat test bootJar` 성공, 백엔드 1,798개 통과(실패/오류/건너뜀 0). MariaDB 10.11에서 V49→V50과 기존 알림 보존, 접수 동시성, 실패/롤백 시 알림 미생성을 확인했다.
-- 프론트 전체 Node 테스트 96개와 Vite 빌드가 통과했다. 기존 큰 번들 경고는 남아 있으며, 운영자 새 문의 알림의 운영 배포/실제 화면 검증은 아직 별도 단계다.
+- 프론트 전체 Node 테스트 96개와 Vite 빌드가 통과했다. 기존 큰 번들 경고는 남아 있으며 운영자 새 문의 알림의 운영 배포/실제 화면 검증은 아직 별도 단계다.
+
+[맨 위로](#ai-실패-문의--v49-구현-계약)

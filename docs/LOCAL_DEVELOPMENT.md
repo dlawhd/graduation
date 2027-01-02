@@ -1,4 +1,6 @@
-# Memory Jar — 로컬 개발과 검증
+# 로컬 개발과 테스트
+
+[![프로젝트 홈](images/ui/home.svg)](../README.md) [![기술 문서](images/ui/docs.svg)](README.md)
 
 [프로젝트 README로 돌아가기](../README.md#로컬-실행)
 
@@ -16,7 +18,7 @@ cd memory_jar
 
 ## 먼저 코드 검증하기
 
-프로젝트 루트에서 실행합니다. 테스트는 기본으로 `test` 프로필을 사용하고, 통합 테스트용 MariaDB는 Testcontainers가 준비합니다. 최초 실행은 의존성과 Docker 이미지 다운로드에 시간이 걸릴 수 있습니다.
+프로젝트 루트에서 실행합니다. 테스트는 기본으로 `test` 프로필을 사용하고 통합 테스트용 MariaDB는 Testcontainers가 준비합니다. 최초 실행은 의존성과 Docker 이미지 다운로드에 시간이 걸릴 수 있습니다.
 
 ```powershell
 # Windows PowerShell
@@ -57,7 +59,7 @@ Testcontainers의 최초 이미지 다운로드나 OS 네트워크를 차단하�
 
 - DB: 기존 `AbstractMariaDbRepositoryTest`가 새 `mariadb:10.11` 컨테이너를 만들고 JDBC 설정을 직접 주입합니다. 기존 로컬/운영 DB 주소를 사용하지 않습니다. Flyway도 이 임시 DB에만 적용합니다.
 - 실제 코드: Draft 잠금, Generation 저장, 이미지 검증, AI 비동기 실행기, 큐 거절 및 복구를 연결합니다.
-- 대역: Cloudflare, S3, Rekognition, SES, S3Presigner. 실제 SDK 설정 클래스는 가져오지 않으며, 지정하지 않은 대역 호출은 `AssertionError`로 실패합니다. 성공 시나리오는 `doReturn`/`doAnswer`로 명시합니다.
+- 대역: Cloudflare, S3, Rekognition, SES, S3Presigner. 실제 SDK 설정 클래스는 가져오지 않으며 지정하지 않은 대역 호출은 `AssertionError`로 실패합니다. 성공 시나리오는 `doReturn`/`doAnswer`로 명시합니다.
 - 실행기: 이 시험에서만 worker 1개, 대기 1개로 포화를 만듭니다. 운영 실행 수와 큐 설정은 바꾸지 않습니다.
 - 정리: 시험이 끝나면 Testcontainers가 임시 컨테이너를 정리합니다. 이미 실행 중이던 DB는 종료하지 않습니다.
 - 결과: `build/reports/tests/isolatedIntegrationTest/index.html`. 일반 `test` 보고서와 분리됩니다.
@@ -74,7 +76,7 @@ Testcontainers의 최초 이미지 다운로드나 OS 네트워크를 차단하�
 .\tools\isolated\run-e2e.ps1
 ```
 
-스크립트는 시험 클래스와 런타임 JAR만 묶고, 개인 `application-local.yml`과 운영 프로필 파일은 제외합니다.
+스크립트는 시험 클래스와 런타임 JAR만 묶고 개인 `application-local.yml`과 운영 프로필 파일은 제외합니다.
 Gradle 캐시, AWS 설정, Docker 소켓, 호스트 환경변수는 시험 컨테이너에 공유하지 않습니다.
 처음에는 공개 `eclipse-temurin:17-jdk` 이미지 다운로드가 필요할 수 있습니다.
 
@@ -142,3 +144,5 @@ npm run dev
 실제 이메일 발송, 이미지 저장, AI 생성에는 외부 자격증명과 공급자 설정이 필요하며 비용이 발생할 수 있습니다. 현재 저장소는 외부 기능까지 모두 동작하는 오프라인 데모 모드를 제공하지 않습니다. 비밀값을 README, 스크린샷, Git에 저장하지 않습니다.
 
 </details>
+
+[맨 위로](#로컬-개발과-테스트)

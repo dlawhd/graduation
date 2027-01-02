@@ -68,10 +68,10 @@ public class JarOpenService {
      *
      * 일반 조회 서비스는 이미 readOnly 트랜잭션 안에서 이 메서드를 호출할 수 있다.
      * 그런 요청마다 바로 REQUIRES_NEW로 들어가면 바깥 트랜잭션과 새 트랜잭션이
-     * 각각 DB 커넥션을 필요로 해서, 동시 조회가 많을 때 Hikari 풀이 고갈될 수 있다.
+     * 각각 DB 커넥션을 필요로 해서 동시 조회가 많을 때 Hikari 풀이 고갈될 수 있다.
      *
      * 따라서 이미 열린 저금통과 아직 오픈 시간이 오지 않은 저금통은
-     * 가벼운 조회만으로 반환하고, 실제 보정 오픈이 필요한 순간에만
+     * 가벼운 조회만으로 반환하고 실제 보정 오픈이 필요한 순간에만
      * 별도 Spring Bean인 JarOpenProcessor의 REQUIRES_NEW 트랜잭션을 호출한다.
      */
     public boolean ensureOpenedIfDue(Long jarId) {

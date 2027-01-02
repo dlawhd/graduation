@@ -33,7 +33,7 @@ import shop.esjh.memoryjar.service.chat.ChatSystemMessageService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
-/** 실제 MariaDB 잠금과 페이징·일괄 삭제로 첫 리액션 경쟁, 정원 경쟁, 깊은 답글을 검증한다. */
+/** MariaDB에서 첫 리액션과 정원 변경에 대한 동시 요청을 검증한다. 깊은 답글의 페이지 조회와 일괄 삭제도 확인한다. */
 @DataJpaTest(showSql = false)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({ JpaAuditConfig.class, JarService.class, NoteReactionService.class, NoteCommentService.class, NoteService.class, NoteAttachmentService.class, JarDailyDrawService.class, shop.esjh.memoryjar.service.chat.ChatService.class })
@@ -60,7 +60,7 @@ class WriteSafetyIntegrationTest extends AbstractMariaDbRepositoryTest {
     @MockitoBean JarMemberRealtimeService memberRealtime;
     @MockitoBean ChatSystemMessageService systemMessages;
     @MockitoBean JarDesignViewService designViews;
-    // 이 검사는 실제 DB 잠금·권한 경쟁을 검증한다. 화면 갱신 전송은 다른 통합 검사에서 확인한다.
+    // 권한 변경 요청이 겹쳤을 때 DB 잠금이 동작하는지 검사한다. 화면 갱신 전송은 다른 통합 검사에서 확인한다.
     @MockitoBean UserStateRealtimeService userStateRealtime;
 
     private record Fixture(Long ownerId, Long guestId, Long jarId, Long noteId, String code) { }
@@ -129,7 +129,7 @@ class WriteSafetyIntegrationTest extends AbstractMariaDbRepositoryTest {
         }
     }
 
-    /** 역할 변경의 미커밋 값을 강퇴·탈퇴가 추월하지 못하고, 최종적으로 탈퇴 상태가 유지된다. */
+    /** 역할 변경이 끝날 때까지 강퇴와 탈퇴 요청이 대기하고 최종 상태가 탈퇴로 유지되는지 확인한다. */
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
     void roleChangeAndRemovalCannotRestoreMembership(boolean selfLeave) throws Exception {

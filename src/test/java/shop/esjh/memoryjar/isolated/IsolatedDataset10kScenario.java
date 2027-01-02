@@ -1,4 +1,4 @@
-// 빈 격리 시험 DB에 1만 계정을 만들고, 조회 시험 뒤 해당 실행의 데이터가 모두 삭제됐는지 확인한다.
+// 빈 격리 시험 DB에 1만 계정을 만들고 조회 시험 뒤 해당 실행의 데이터가 모두 삭제됐는지 확인한다.
 package shop.esjh.memoryjar.isolated;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -29,7 +29,7 @@ import shop.esjh.memoryjar.entity.note.Note;
 import shop.esjh.memoryjar.enums.jar.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 빈 격리 시험 DB에 1만 계정을 만들고, 조회 시험 뒤 해당 실행의 데이터가 모두 삭제됐는지 확인한다. */
+/** 빈 격리 시험 DB에 1만 계정을 만들고 조회 시험 뒤 해당 실행의 데이터가 모두 삭제됐는지 확인한다. */
 final class IsolatedDataset10kScenario {
     private final EntityManager em;
     private final TransactionTemplate tx;
@@ -43,7 +43,7 @@ final class IsolatedDataset10kScenario {
         this.passwords = passwords; this.jdbc = jdbc; this.json = json;
     }
 
-    /** 호출자의 JDBC 목적지 검사 후에도 빈 DB를 확인한다. 실패·시간 초과에도 생성한 실행 범위만 정리한다. */
+    /** 호출자의 JDBC 목적지 검사 후에도 빈 DB를 확인한다. 실패, 시간 초과에도 생성한 실행 범위만 정리한다. */
     void run(BiFunction<String, Integer, Map<String, Object>> createActiveFixture, int activeAccounts) throws Exception {
         assertThat(activeAccounts).isIn(10, 1000);
         boolean concurrent = activeAccounts == 1000;
@@ -118,7 +118,7 @@ final class IsolatedDataset10kScenario {
         }
     }
 
-    /** 실제 로그인 계정을 제외한 배경 계정에 각각 저금통·멤버·오픈 기록·쪽지를 넣는다. 해싱은 준비와 분리한다. */
+    /** 실제 로그인 계정을 제외한 배경 계정에 각각 저금통, 멤버, 오픈 기록, 쪽지를 넣는다. 해싱은 준비와 분리한다. */
     private void populateBackground(String run, int activeAccounts) {
         // 격리 DB의 배경 계정만 공유하는 난수 암호다. 실제 로그인 시험 계정은 각자 다른 난수 암호를 사용한다.
         String hash = passwords.encode("Dataset!" + UUID.randomUUID());

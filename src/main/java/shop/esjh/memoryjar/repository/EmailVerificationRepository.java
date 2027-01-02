@@ -33,7 +33,7 @@ public interface EmailVerificationRepository
 
     /**
      * 아직 행이 없는 첫 요청도 고유 제약을 이용해 한 행에서 순서대로 처리한다.
-     * 기존 인증번호·시도 횟수는 건드리지 않는다. 신규 행은 이미 만료된 준비 상태이며,
+     * 기존 인증번호, 시도 횟수는 건드리지 않는다. 신규 행은 이미 만료된 준비 상태이며
      * 같은 발급 트랜잭션에서 실제 번호로 갱신하거나 실패 시 함께 롤백한다.
      */
     @Modifying
@@ -100,7 +100,7 @@ public interface EmailVerificationRepository
             EmailVerificationPurpose purpose
     );
 
-    /** 코드와 후속 인증 토큰이 모두 만료되고 재발급·시도·소비 이력도 오래된 행만 제거한다. */
+    /** 코드와 후속 인증 토큰이 모두 만료되고 재발급, 시도, 소비 이력도 오래된 행만 제거한다. */
     @Transactional
     @Modifying
     @Query(value = """

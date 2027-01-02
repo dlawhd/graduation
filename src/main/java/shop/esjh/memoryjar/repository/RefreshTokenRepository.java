@@ -13,7 +13,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
-// DB에서 refresh 토큰을 조건에 맞게 조회해서, 이 토큰이 지금 사용 가능한지 확인하는 역할
+// DB에서 refresh 토큰을 조건에 맞게 조회해서 이 토큰이 지금 사용 가능한지 확인하는 역할
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
 
     /** 한 기기의 회전된 토큰까지 한 번에 폐기한다. 다른 기기의 로그인은 보존한다. */
@@ -33,10 +33,10 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     // ✅ tokenHash로 refresh 토큰 1개 찾기
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
-    // ✅이 토큰이 DB에 존재하면서, 아직 폐기되지 않았는가?
+    // ✅이 토큰이 DB에 존재하면서 아직 폐기되지 않았는가?
     Optional<RefreshToken> findByTokenHashAndRevokedAtIsNull(String tokenHash);
 
-    // ✅ tokenHash가 같고, 폐기되지 않았고, 아직 만료되지 않은 refresh 토큰 찾기
+    // ✅ tokenHash가 같고, 폐기되지 않았고 아직 만료되지 않은 refresh 토큰 찾기
     Optional<RefreshToken> findByTokenHashAndRevokedAtIsNullAndExpiresAtAfter(
             String tokenHash,
             LocalDateTime now
@@ -101,7 +101,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
             LocalDateTime revokedAt
     );
 
-    /** 만료·폐기 유예가 끝나도 같은 세션이 살아 있다면 늦게 도착한 로그아웃을 위해 이력을 남긴다. */
+    /** 만료, 폐기 유예가 끝나도 같은 세션이 살아 있다면 늦게 도착한 로그아웃을 위해 이력을 남긴다. */
     @Transactional
     @Modifying
     @Query(value = """

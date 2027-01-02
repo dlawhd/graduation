@@ -27,7 +27,7 @@ import java.util.List;
 
 /**
  * Draft 기반 AI 후보 생성 전체 흐름을 조정한다.
- * DB 상태 변경은 별도 Persistence Service에서 짧게 끝내고, S3·Cloudflare 호출은 트랜잭션 밖에서 수행한다.
+ * DB 상태 변경은 별도 Persistence Service에서 짧게 끝내고, S3와 Cloudflare 호출은 트랜잭션 밖에서 수행한다.
  */
 @Service
 public class JarAiGenerationService {
@@ -84,7 +84,7 @@ public class JarAiGenerationService {
     }
 
     /**
-     * S3·Cloudflare·이미지 처리·Rekognition을 HTTP 트랜잭션 밖의 제한된 실행기에서 순서대로 수행한다.
+     * S3, Cloudflare, 이미지 처리, Rekognition을 HTTP 트랜잭션 밖의 제한된 실행기에서 순서대로 수행한다.
      * 각 단계 시간만 기록하며 프롬프트, 이미지, Token 같은 민감한 값은 로그에 남기지 않는다.
      */
     public void process(GenerationTask task) {
@@ -112,7 +112,7 @@ public class JarAiGenerationService {
                 timings.s3GetMs = elapsedMillis(stageStartedAtNanos);
             }
 
-            // S3 대기 중 취소·시간 초과가 발생했으면 유료 생성 요청을 시작하지 않는다.
+            // S3 대기 중 취소, 시간 초과가 발생했으면 유료 생성 요청을 시작하지 않는다.
             if (!persistenceService.canContinue(target.draftId(), target.generationId())) {
                 outcome = "STALE";
                 return;

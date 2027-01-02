@@ -15,7 +15,7 @@ import java.util.Date;
 import java.util.Map;
 import java.util.Optional;
 
-/** 토큰을 발급하고 서명·만료를 검증한다. 파서만 공유하고 검증 결과는 요청마다 새로 얻는다. */
+/** 토큰을 발급하고 서명과 만료를 검증한다. 파서만 공유하고 검증 결과는 요청마다 새로 얻는다. */
 @Component
 public class JwtTokenProvider {
 
@@ -55,7 +55,7 @@ public class JwtTokenProvider {
         return parseValidatedClaims(token).isPresent();
     }
 
-    /** 서명·만료 검증과 정보 추출을 한 번에 수행한다. 원문 토큰이나 예외 내용은 기록하지 않는다. */
+    /** 서명과 만료 검증과 정보 추출을 한 번에 수행한다. 원문 토큰이나 예외 내용은 기록하지 않는다. */
     public Optional<Claims> parseValidatedClaims(String token) {
         try {
             return Optional.of(getClaims(token));

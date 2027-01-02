@@ -50,8 +50,8 @@ const THEME_LABELS = {
 };
 
 /**
- * 선택한 디자인·저장된 Slot과 Jar 정보를 한 화면에서 확인한 뒤 Draft를 실제 Jar로 확정한다.
- * 이미 구현된 Finalize API만 호출하며, 기본 Jar 생성 화면이나 Draft 밖의 Jar를 수정하지 않는다.
+ * 선택한 디자인, 저장된 Slot과 Jar 정보를 한 화면에서 확인한 뒤 Draft를 실제 Jar로 확정한다.
+ * 이미 구현된 Finalize API만 호출하며 기본 Jar 생성 화면이나 Draft 밖의 Jar를 수정하지 않는다.
  */
 export default function JarDesignFinalizePanel({
   draft,
@@ -68,7 +68,7 @@ export default function JarDesignFinalizePanel({
   const navigate = useNavigate();
   const [form, setForm] = useState(() => {
     const saved = readDesignResume(userId, draft.draftId, "form");
-    // 보관함에서 재개한 서버 초안과 같은 계정·번호의 입력값만 복구한다.
+    // 보관함에서 재개한 서버 초안과 같은 계정, 번호의 입력값만 복구한다.
     if (!saved || typeof saved !== "object") return INITIAL_JAR_FORM;
     return Object.fromEntries(Object.entries(INITIAL_JAR_FORM).map(([key, fallback]) =>
       [key, key === "scenery" ? findJarScenery(saved.scenery)?.id ?? fallback : key === "maxMembers" && Number.isInteger(Number(saved[key])) && Number(saved[key]) >= 2 && Number(saved[key]) <= 50 ? Number(saved[key]) : typeof saved[key] === typeof fallback ? saved[key] : fallback]));
@@ -154,7 +154,7 @@ export default function JarDesignFinalizePanel({
     return "";
   }
 
-  /** 한 번의 Finalize 요청만 보내고, 성공한 Jar 상세 화면으로 이동한다. */
+  /** 한 번의 Finalize 요청만 보내고 성공한 Jar 상세 화면으로 이동한다. */
   async function handleSubmit(event) {
     event.preventDefault();
     if (submitLocked || submitting.current) return;

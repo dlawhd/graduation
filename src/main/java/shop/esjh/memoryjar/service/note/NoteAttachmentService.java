@@ -99,7 +99,7 @@ public class NoteAttachmentService {
             return List.of();
         }
 
-        // 1. 요청 안에서 s3Key가 비었거나 중복됐는지 검사하고, 앞뒤 공백을 제거한 목록을 받는다.
+        // 1. 요청 안에서 s3Key가 비었거나 중복됐는지 검사하고 앞뒤 공백을 제거한 목록을 받는다.
         // 예: " notes/1/a.png " -> "notes/1/a.png"
         List<String> requestedS3Keys = extractAndValidateS3Keys(requests);
 
@@ -216,7 +216,7 @@ public class NoteAttachmentService {
     }
 
     // 특정 쪽지의 첨부파일 목록 조회
-    // 화면에서 쪽지 상세를 열었을 때, 첨부파일을 순서대로 보여주기 위해 사용
+    // 화면에서 쪽지 상세를 열었을 때 첨부파일을 순서대로 보여주기 위해 사용
     public List<NoteAttachment> getAttachments(Long noteId) {
 
         // noteId가 잘못 들어온 경우를 초기에 잡기 위해 note 존재도 확인

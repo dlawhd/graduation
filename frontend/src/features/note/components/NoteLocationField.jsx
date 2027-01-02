@@ -5,7 +5,7 @@ import { loadNaverMaps } from "../naverMaps";
 import { searchPlaces } from "../../../api/placeApi";
 import { looksLikeAddress, searchAddress, placeSelectionLabel } from "../addressSearch.mjs";
 
-/** 장소를 직접 적거나, 별도 지도 팝업에서 고른 이름/주소를 기존 장소 문자열에 넣는다. */
+/** 장소를 직접 적거나 별도 지도 팝업에서 고른 이름/주소를 기존 장소 문자열에 넣는다. */
 export default function NoteLocationField({ value, onChange, disabled }) {
   const id = useId();
   const inputRef = useRef(null), triggerRef = useRef(null), dialogRef = useRef(null), searchInputRef = useRef(null);
@@ -130,7 +130,7 @@ export default function NoteLocationField({ value, onChange, disabled }) {
     };
   }, [open, attempt]);
 
-  // 배경 지도의 글씨를 추측하지 않고, 검색 API가 반환한 최대 5개 장소에만 이름표를 만든다.
+  // 배경 지도의 글씨를 추측하지 않고 검색 API가 반환한 최대 5개 장소에만 이름표를 만든다.
   useEffect(() => {
     clearResultMarkers();
     if (!open || status !== "ready" || !instance.current || !results.length) return undefined;
@@ -182,7 +182,7 @@ export default function NoteLocationField({ value, onChange, disabled }) {
       let rows = addressFirst ? await searchAddress(maps, query, controller.signal)
         : await searchPlaces(query, controller.signal);
       if (version !== searchVersion.current || controller.signal.aborted || !instance.current) return;
-      // 결과가 없을 때만 다른 방식을 한 번 확인한다. 인증·권한·쿼터 오류를 우회 재시도로 숨기지 않는다.
+      // 결과가 없을 때만 다른 방식을 한 번 확인한다. 인증, 권한, 쿼터 오류를 우회 재시도로 숨기지 않는다.
       if (!rows.length) {
         rows = addressFirst ? await searchPlaces(query, controller.signal)
           : await searchAddress(maps, query, controller.signal);

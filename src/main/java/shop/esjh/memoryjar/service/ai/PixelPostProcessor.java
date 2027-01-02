@@ -20,14 +20,14 @@ import java.util.Map;
 /**
  * 검증된 Cloudflare PIXEL 후보를 PIXEL_PP_V3 규칙의 480×480 PNG로 변환한다.
  *
- * <p>원본 AI 응답의 형식·크기 검사는 {@link GeneratedAiImageValidator}가 먼저 담당한다.
- * 이 클래스는 그 다음 단계에서만 쓰이며, 흰 배경 합성, 96×96 bilinear 축소,
+ * <p>원본 AI 응답의 형식, 크기 검사는 {@link GeneratedAiImageValidator}가 먼저 담당한다.
+ * 이 클래스는 그 다음 단계에서만 쓰이며 흰 배경 합성, 96×96 bilinear 축소,
  * 최대 64색 median-cut 팔레트, nearest-neighbor 확대를 한 버전으로 고정한다.</p>
  */
 @Component
 public class PixelPostProcessor {
 
-    // 격자·팔레트 변경은 새 Generation 버전으로 기록하며 과거 후보를 다시 가공하지 않는다.
+    // 격자, 팔레트 변경은 새 Generation 버전으로 기록하며 과거 후보를 다시 가공하지 않는다.
     public static final String POSTPROCESS_VERSION = "PIXEL_PP_V3";
     private static final int SOURCE_SIZE = 1024;
     private static final int SPRITE_SIZE = 96;
@@ -36,7 +36,7 @@ public class PixelPostProcessor {
 
     /**
      * 정규화된 1024×1024 PNG를 최종 PIXEL 후보 PNG로 변환한다.
-     * 투명·반투명 픽셀은 흰 배경에 먼저 합성하여 palette에 투명 색을 별도로 만들지 않는다.
+     * 투명, 반투명 픽셀은 흰 배경에 먼저 합성하여 palette에 투명 색을 별도로 만들지 않는다.
      */
     public byte[] postProcess(byte[] normalizedImageBytes) {
         BufferedImage source = decodeExpectedSource(normalizedImageBytes);

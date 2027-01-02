@@ -58,7 +58,7 @@ public class WebSocketDeliveryAuthorizationInterceptor implements ChannelInterce
         }
     }
 
-    /** JWT 만료 뒤 조용히 메시지만 멈추지 않고 연결도 닫아 클라이언트가 재인증·재연결하게 한다. */
+    /** JWT 만료 뒤 조용히 메시지만 멈추지 않고 연결도 닫아 클라이언트가 다시 인증한 뒤 연결하도록 한다. */
     @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 5000)
     public void closeExpiredConnections() {
         sessions.forEach((id, principal) -> {

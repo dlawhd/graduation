@@ -100,7 +100,7 @@ public class JarService {
 
     /**
      * Draft 최종화가 기존 Jar 생성 규칙과 OWNER 멤버 생성을 그대로 재사용할 수 있게 한다.
-     * 호출한 외부 트랜잭션에 참여하므로 Jar·JarDesign·Draft 상태를 함께 확정할 수 있다.
+     * 호출한 외부 트랜잭션에 참여하므로 Jar, JarDesign, Draft 상태를 함께 확정할 수 있다.
      */
     @Transactional
     public Jar createJarForDesignFinalize(Long currentUserId, JarCreateRequest request) {
@@ -226,7 +226,7 @@ public class JarService {
     ) {
 
         // 1. 현재 사용자가 이 저금통에서 OWNER / ADMIN 인지 확인
-        // 권한 확인과 변경 사이에 강등·탈퇴가 끼어들지 못하게 멤버 잠금을 유지한다.
+        // 권한 확인과 변경 사이에 역할 변경이나 탈퇴가 끼어들지 못하게 멤버 잠금을 유지한다.
         JarMember myMember = requireLockedMember(lockActiveMembers(jarId, currentUserId), currentUserId);
         if (!myMember.isAdminOrOwner()) {
             throw new ResponseStatusException(
@@ -317,7 +317,7 @@ public class JarService {
             );
         }
 
-        // 8. 새 멤버를 만들거나, 기존 row를 재활성화
+        // 8. 새 멤버를 만들거나 기존 row를 재활성화
         JarMember joinedMember;
         if (existingMemberOpt.isPresent()) {
 
@@ -368,7 +368,7 @@ public class JarService {
         );
 
         // 9-5. 채팅방에도 "누가 들어왔어요" 시스템 메시지를 남긴다.
-        // 이 메시지는 chat_messages 테이블에 SYSTEM 타입으로 저장되고, /topic/jars/{jarId}/chat 으로 실시간 전송된다.
+        // 이 메시지는 chat_messages 테이블에 SYSTEM 타입으로 저장되고 /topic/jars/{jarId}/chat 으로 실시간 전송된다.
         chatSystemMessageService.createAndSendMemberJoinedMessage(
                 jar,
                 currentUser.getName()
@@ -405,7 +405,7 @@ public class JarService {
         }
 
         // 3. WebSocket 이벤트에 사용할 정보를 먼저 꺼내둔다.
-        // leave()를 해도 user/role 정보는 남아 있지만, 초보자가 봤을 때 안전하게 먼저 변수로 빼두는 게 이해하기 쉽다.
+        // leave()를 해도 user/role 정보는 남아 있지만 초보자가 봤을 때 안전하게 먼저 변수로 빼두는 게 이해하기 쉽다.
         User leavingUser = myMember.getUser();
         JarRole leavingRole = myMember.getRole();
 
@@ -458,7 +458,7 @@ public class JarService {
     public JarInviteRevokeResponse revokeInvite(Long currentUserId, Long jarId, Long inviteId) {
 
         // 1. 현재 사용자가 관리자 이상인지 확인
-        // 권한 확인과 변경 사이에 강등·탈퇴가 끼어들지 못하게 멤버 잠금을 유지한다.
+        // 권한 확인과 변경 사이에 역할 변경이나 탈퇴가 끼어들지 못하게 멤버 잠금을 유지한다.
         JarMember myMember = requireLockedMember(lockActiveMembers(jarId, currentUserId), currentUserId);
         if (!myMember.isAdminOrOwner()) {
             throw new ResponseStatusException(
@@ -584,7 +584,7 @@ public class JarService {
     public JarUpdateResponse updateJar(Long currentUserId, Long jarId, JarUpdateRequest request) {
 
         // 1. 현재 사용자가 이 저금통에서 OWNER / ADMIN 인지 확인
-        // 권한 확인과 변경 사이에 강등·탈퇴가 끼어들지 못하게 멤버 잠금을 유지한다.
+        // 권한 확인과 변경 사이에 역할 변경이나 탈퇴가 끼어들지 못하게 멤버 잠금을 유지한다.
         JarMember myMember = requireLockedMember(lockActiveMembers(jarId, currentUserId), currentUserId);
         if (!myMember.isAdminOrOwner()) {
             throw new ResponseStatusException(
@@ -776,7 +776,7 @@ public class JarService {
                         "저금통을 찾을 수 없어."
                 ));
 
-        // 4. 저금통을 삭제할 때, 그 저금통에 속한 멤버들도 더 이상 참여 중이 아니라고 표시
+        // 4. 저금통을 삭제할 때 그 저금통에 속한 멤버들도 더 이상 참여 중이 아니라고 표시
         // 준비 중 참여가 추가됐다면 모르는 멤버를 Jar 잠금 아래에서 기다리지 않는다.
         // 모든 변경을 롤백해 재시도하게 하면 삭제된 Jar에 활성 멤버가 남지 않는다.
         if (!new java.util.HashSet<>(jarMemberRepository.findActiveUserIds(jarId)).equals(lockedMembers.keySet())) {
@@ -819,7 +819,7 @@ public class JarService {
                 ));
     }
 
-    /** 역할 검사와 변경이 끝날 때까지 요청자·대상의 멤버 행을 보호한다. */
+    /** 역할 검사와 변경이 끝날 때까지 요청자와 대상의 멤버 행을 보호한다. */
     private Map<Long, JarMember> lockActiveMembers(Long jarId, Long... userIds) {
         Map<Long, JarMember> members = new HashMap<>();
         // 서로를 강퇴하는 요청도 항상 작은 사용자 번호부터 잠가 교착 상태를 피한다.

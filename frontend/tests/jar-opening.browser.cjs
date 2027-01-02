@@ -1,4 +1,4 @@
-/** 실제 모달·SVG 디자인을 PC/터치 화면에서 검사한다. 외부 요청·실제 음원 재생·운영 DB는 사용하지 않는다. */
+/** 실제 모달, SVG 디자인을 PC/터치 화면에서 검사한다. 외부 요청, 실제 음원 재생, 운영 DB는 사용하지 않는다. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict'), fs = require('node:fs');
 const { base } = require("./test-server.cjs");

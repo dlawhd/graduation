@@ -42,13 +42,13 @@ import static org.mockito.Mockito.*;
  * JarDailyDrawServiceTest
  *
  * 이 테스트 클래스는 JarDailyDrawService가
- * "오늘의 추억 한 장"을 올바르게 뽑고, 조회하고, 예외  처리하는지 확인하는 역할을 한다.
+ * "오늘의 추억 한 장"을 올바르게 뽑고, 조회하고 예외  처리하는지 확인하는 역할을 한다.
  *
  * 쉽게 말하면:
  * - 열린 DAILY_DRAW 저금통에서 오늘 카드가 새로 뽑히는지
  * - 오늘 카드가 이미 있으면 다시 뽑지 않는지
  * - 이미 뽑힌 쪽지는 후보에서 제외하는 Repository를 호출하는지
- * - 멤버가 아니거나, 아직 열리지 않았거나, DAILY_DRAW 방식이 아니면 막는지
+ * - 멤버가 아니거나 아직 열리지 않았거나 DAILY_DRAW 방식이 아니면 막는지
  * 확인하는 테스트다.
  */
 @ExtendWith(MockitoExtension.class)

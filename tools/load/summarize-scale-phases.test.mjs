@@ -1,5 +1,5 @@
 // 부하 단계별 측정값 집계 동작을 확인한다.
-// 순수 표본만 사용해 준비 실패·빈 조회·자료 누락이 합격으로 바뀌지 않는지 확인한다.
+// 순수 표본만 사용해 준비 실패, 빈 조회, 자료 누락이 합격으로 바뀌지 않는지 확인한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { summarizePhases } from './summarize-scale-phases.mjs';

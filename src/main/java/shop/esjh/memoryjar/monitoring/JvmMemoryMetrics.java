@@ -10,11 +10,11 @@ import java.lang.management.ThreadMXBean;
 import java.util.Comparator;
 import java.util.List;
 
-/** Heap 외 JVM 메모리·버퍼·스레드의 집계값을 읽는다. 덤프·GC·스레드별 정보는 수집하지 않는다. */
+/** Heap 외 JVM 메모리, 버퍼, 스레드의 집계값을 읽는다. 덤프, GC, 스레드별 정보는 수집하지 않는다. */
 public final class JvmMemoryMetrics {
     private JvmMemoryMetrics() { }
 
-    /** JVM 기본 관리 빈만 사용한다. DB 연결·외부 통신·진단 에이전트 설치가 필요하지 않다. */
+    /** JVM 기본 관리 빈만 사용한다. DB 연결, 외부 통신, 진단 에이전트 설치가 필요하지 않다. */
     public static Snapshot read() {
         return read(ManagementFactory.getMemoryMXBean(), ManagementFactory.getThreadMXBean(),
                 ManagementFactory.getMemoryPoolMXBeans(), ManagementFactory.getPlatformMXBeans(BufferPoolMXBean.class));

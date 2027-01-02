@@ -775,7 +775,7 @@ export default function JarsPage({ me, checkingAuth = false, onRecentJars }) {
       window.setTimeout(() => {
         /*
          * 사용자가 직접 요청한 다시 보기이므로
-         * 완료·건너뛰기 상태와 관계없이 안내를 연다.
+         * 완료, 건너뛰기 상태와 관계없이 안내를 연다.
          */
         openTutorial(
           replayTutorialKey,
@@ -1105,7 +1105,7 @@ export default function JarsPage({ me, checkingAuth = false, onRecentJars }) {
                           <span>{jar.memberCount}/{jar.maxMembers}명 참여</span>
                         </div>
 
-                        {/* 기존 맨 위 배지들은 보조 정보로 내려 화면 읽기 순서도 날짜·인원 뒤에 둔다. */}
+                        {/* 기존 맨 위 배지들은 보조 정보로 내려 화면 읽기 순서도 날짜, 인원 뒤에 둔다. */}
                         <div className="jar-shelf-meta">
                           <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${palette.soft}`}>
                             {scenery?.label ?? (THEME_LABEL[jar.theme] || jar.theme)}

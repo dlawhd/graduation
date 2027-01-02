@@ -23,7 +23,7 @@ export function getOpenStatus(jar) {
   };
 }
 
-// 초대코드 상태를 판단해서, 각 저금통 테마에 맞는 색까지 같이 돌려주는 함수
+// 초대코드 상태를 판단해서 각 저금통 테마에 맞는 색까지 같이 돌려주는 함수
 export function getInviteStatus(invite, palette) {
   if (!invite) {
     return {

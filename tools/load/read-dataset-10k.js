@@ -1,4 +1,4 @@
-// 1만 계정이 저장된 격리 DB에서 1/5/10 VU의 텍스트 조회를 측정한다. 운영·이미지·AI·메일은 호출하지 않는다.
+// 1만 계정이 저장된 격리 DB에서 1/5/10 VU의 텍스트 조회를 측정한다. 운영, 이미지, AI, 메일은 호출하지 않는다.
 import http from 'k6/http';
 import {check,sleep} from 'k6';
 import {Counter,Rate,Trend} from 'k6/metrics';
@@ -21,7 +21,7 @@ const scenarios={};
 DATASET_STAGES.forEach(s=>{scenarios[s.name]={executor:'constant-vus',vus:s.vus,duration:s.duration,startTime:s.startTime,exec:s.exec,gracefulStop:'3s'};});
 export const options={scenarios,thresholds,maxRedirects:0,setupTimeout:'90s'};
 
-/** 인증 준비는 조회 지연 통계와 분리한다. 콘솔에 비밀값을 출력하지 않고, 실행기가 보관 요약의 setup 세션도 제거한다. */
+/** 인증 준비는 조회 지연 통계와 분리한다. 콘솔에 비밀값을 출력하지 않고 실행기가 보관 요약의 setup 세션도 제거한다. */
 export function setup(){
   return fixture.accounts.map((account,index)=>{
     const jar=new http.CookieJar();

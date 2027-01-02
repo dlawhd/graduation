@@ -1,5 +1,7 @@
 # Memory Jar 리팩터링 기준점
 
+[![프로젝트 홈](../images/ui/home.svg)](../../README.md) [![기술 문서](../images/ui/docs.svg)](../README.md)
+
 ## 0. 비교 환경
 
 기준 커밋은 `d82541e`다. 이전 작업 15개 파일을 먼저 묶었다. 구조 변경은 `refactor/code-readability`에서 진행한다.

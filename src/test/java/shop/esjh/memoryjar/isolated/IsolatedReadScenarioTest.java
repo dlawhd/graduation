@@ -51,7 +51,7 @@ import software.amazon.awssdk.services.sesv2.SesV2Client;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-/** 임시 DB에만 시험 데이터를 만들고 호스트 k6의 실제 로그인·조회 결과를 검사한다. 운영 성능 시험이 아니다. */
+/** 임시 DB에만 시험 데이터를 만들고 호스트 k6의 실제 로그인과 조회 결과를 검사한다. 운영 성능 시험이 아니다. */
 @EnabledIfEnvironmentVariable(named = "ISOLATED_READ_PREFLIGHT", matches = "1")
 @Import(IsolatedReadProbeConfiguration.class)
 @SpringBootTest(classes = MemoryJarApplication.class, webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT,
@@ -77,7 +77,7 @@ class IsolatedReadScenarioTest {
     @MockitoBean AiDraftCleanupScheduler aiScheduler;
     @MockitoBean SupportCleanupScheduler supportScheduler;
 
-    /** 진단 전용 실행에서만 기존 관찰 기능을 켠다. 서비스 로직·풀 크기·보안 규칙은 바꾸지 않는다. */
+    /** 진단 전용 실행에서만 기존 관찰 기능을 켠다. 서비스 로직, 풀 크기, 보안 규칙은 바꾸지 않는다. */
     @DynamicPropertySource
     static void readProbeProperties(DynamicPropertyRegistry properties) {
         if (!"1".equals(System.getenv("ISOLATED_READ_PROBE"))) return;
@@ -92,7 +92,7 @@ class IsolatedReadScenarioTest {
         // 파일이나 데이터 생성 전에 실제 JDBC 목적지를 대조한다. 운영 주소가 섞이면 즉시 실패한다.
         try (var connection = dataSource.getConnection()) {
             URI target = URI.create(connection.getMetaData().getURL().substring("jdbc:".length()).split("\\?", 2)[0]);
-            // 드라이버가 기본 포트 3306을 생략하는 표기만 허용한다. 다른 DB·호스트는 거절한다.
+            // 드라이버가 기본 포트 3306을 생략하는 표기만 허용한다. 다른 DB, 호스트는 거절한다.
             assertThat("mariadb".equals(target.getScheme()) && "db".equals(target.getHost())
                     && (target.getPort() == -1 || target.getPort() == 3306)
                     && "/isolated_e2e".equals(target.getPath()) && target.getUserInfo() == null).isTrue();
@@ -128,7 +128,7 @@ class IsolatedReadScenarioTest {
         assertThat(businessCounts()).isEqualTo(before);
         assertThat(jdbc.queryForObject("select count(*) from refresh_tokens", Long.class)).isEqualTo(10L);
         verifyNoInteractions(s3, presigner, rekognition, ses, cloudflare);
-        // 인증정보는 보고서에 넣지 않고 형태·개수와 외부 호출 경계만 기록한다.
+        // 인증정보는 보고서에 넣지 않고 형태, 개수와 외부 호출 경계만 기록한다.
         Files.writeString(Path.of("/results/read-verification.json"), json.writeValueAsString(Map.of(
                 "scope", "LOCAL_FUNCTIONAL_ONLY_NOT_EC2_BASELINE", "accounts", 10, "jars", 3,
                 "notes", 120, "businessRowsUnchanged", true, "externalProviderCalls", 0,
@@ -141,7 +141,7 @@ class IsolatedReadScenarioTest {
         return createFixture(run, 0);
     }
 
-    /** 같은 실행 접두사 아래 10명씩 독립된 묶음을 만든다. 묶음별 계정·저금통을 공유하지 않는다. */
+    /** 같은 실행 접두사 아래 10명씩 독립된 묶음을 만든다. 묶음별 계정, 저금통을 공유하지 않는다. */
     private Map<String, Object> createFixture(String run, int offset) {
         List<User> users = new ArrayList<>();
         List<Map<String, Object>> accounts = new ArrayList<>();
@@ -164,7 +164,7 @@ class IsolatedReadScenarioTest {
             em.persist(jar);
             for (User user : users) em.persist(user == users.get(j)
                     ? JarMember.createOwner(jar, user) : JarMember.createMember(jar, user));
-            // 조회 중 보정 오픈·SYSTEM 채팅 저장이 섞이지 않도록 오픈 기록까지 준비한다.
+            // 조회 중 보정 오픈, SYSTEM 채팅 저장이 섞이지 않도록 오픈 기록까지 준비한다.
             em.persist(JarOpenEvent.create(jar, openAt, JarOpenReason.SCHEDULED));
             for (int n = 0; n < 40; n++) {
                 em.persist(Note.builder().jar(jar).author(users.get(n % users.size()))
