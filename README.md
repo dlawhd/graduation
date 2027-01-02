@@ -392,20 +392,6 @@ Windows PowerShell에서는 첫 명령을 `.\gradlew.bat test bootJar`로 실행
 
 </details>
 
-### 코드를 읽는 순서
-
-| 관심 영역 | 시작 위치 |
-| --- | --- |
-| API 처리와 저장 | [Controller](src/main/java/shop/esjh/memoryjar/controller) → [Service](src/main/java/shop/esjh/memoryjar/service) → [Repository](src/main/java/shop/esjh/memoryjar/repository) |
-| 저금통 만들기와 열어 보기 | [디자인](frontend/src/features/jarDesign) → [상세와 개봉](frontend/src/features/jarDetail) |
-| 변경 이력과 설계 이유 | [DB 마이그레이션](src/main/resources/db/migration)　[리팩터링 기록](docs/refactoring/README.md)　[배포 안전장치](docs/DEPLOYMENT_SAFETY.md) |
-
-## 운영하면서 배운 점
-
-조회가 느려졌을 때 처음에는 DB 연결 대기에 주목했습니다. 하지만 연결 풀을 늘려도 기대한 만큼 나아지지 않았고 부하를 만드는 도구의 CPU 제한도 결과에 영향을 주고 있었습니다. 그래서 부하 도구의 자원 조건을 고정하고 요청 하나를 처리하는 동안 실제로 몇 개의 엔티티를 읽는지 비교했습니다.
-
-다음 검증 과제는 읽기와 쓰기가 장시간 섞일 때의 잠금 대기와 지연입니다. 현재 API를 한 대씩 교체하는 동안에는 요청이 잠시 실패할 수 있고 서버를 여러 대로 늘리려면 인스턴스 사이에서 채팅 구독과 메시지를 공유할 방법도 필요합니다.
-
 ---
 
 <div align="center">
