@@ -18,7 +18,7 @@
 
 </details>
 
-2026-10-30 기준 **과거 호환 기록 `qqq`와 최종 기록 `www`의 운영 프론트 비교를 완료**했다. 첫 전환 36.34%, 반복 전환 51.41%의 시간 감소를 관측했으며 각 버전, 단계당 1건이다. 최종 운영 버전은 복구된 상태다. 수치, 조건, 포트폴리오 문장은 [운영 프론트 비교 결과](PRODUCTION_FRONTEND_COMPARISON_2026-10-30.md)를 본다. 아래 내용은 사진 읽기 호환 수정과 단계별 확인 이력이다.
+2026-10-30 기준 **과거 호환 기록 `qqq`와 최종 기록 `www`의 운영 프론트 비교를 완료**했다. 첫 전환 36.34%, 반복 전환 51.41%의 시간 감소를 관측했으며 각 버전, 단계당 1건이다. 최종 운영 버전은 복구된 상태다. 측정값과 비교 조건은 [운영 프론트 비교 결과](PRODUCTION_FRONTEND_COMPARISON_2026-10-30.md)를 본다. 아래 내용은 사진 읽기 호환 수정과 단계별 확인 이력이다.
 
 ## 문제: 과거 화면이 현재 사진을 읽지 못했다
 
@@ -113,7 +113,7 @@ node --test @legacyTests
 
 ## 본인 인증 이후: 운영 사진 표시 성공
 
-사용자가 Vercel 본인 인증을 완료했다고 알려준 뒤 새 Production 배포 [`9comFBAYisvPd6tB84Mmd3hoKvhW`](https://vercel.com/limjonghyeons-projects/graduation/9comFBAYisvPd6tB84Mmd3hoKvhW)를 확인했다. 소스 `a3fff99`, 비교 브랜치, Ready, Production, Current, `www.esjh.shop` 도메인을 대조했다. 생성 시각은 **2026-10-30 14:59:10 KST**이며 배포 개요의 Duration은 10초다.
+Vercel 본인 인증을 마친 뒤 새 Production 배포 [`9comFBAYisvPd6tB84Mmd3hoKvhW`](https://vercel.com/limjonghyeons-projects/graduation/9comFBAYisvPd6tB84Mmd3hoKvhW)를 확인했다. 소스 `a3fff99`, 비교 브랜치, Ready, Production, Current, `www.esjh.shop` 도메인을 대조했다. 생성 시각은 **2026-10-30 14:59:10 KST**이며 배포 개요의 Duration은 10초다.
 
 운영 `/jars/112`에서 실제 HTML의 실행 파일이 **`/assets/index-4JeJnWuv.js`**로 바뀌었음을 확인했다. 로컬 빌드 파일명과 다르므로 두 산출물이 바이트 단위로 같다고 주장하지 않는다.
 
@@ -127,7 +127,7 @@ node --test @legacyTests
 
 ## 과거 호환 버전의 운영 성능 기록: qqq
 
-사용자가 제공한 `C:/Users/whdgu/Desktop/qqq`는 확장자가 없지만 gzip으로 압축된 Chrome JSON 기록이다. 시작 시각은 **2026-10-30 15:06:45.120 KST**, 이벤트 62,643개, 캡처 450개이며 마지막 캡처는 기록 시작 후 7,499.154ms다. SHA-256은 `9decc12ad9a68654732d3b0803ff7f15aa90ecfca03f0f8f5c892ecb432464f6`다.
+`qqq`는 확장자가 없지만 gzip으로 압축된 Chrome JSON 기록이다. 시작 시각은 **2026-10-30 15:06:45.120 KST**, 이벤트 62,643개, 캡처 450개이며 마지막 캡처는 기록 시작 후 7,499.154ms다. SHA-256은 `9decc12ad9a68654732d3b0803ff7f15aa90ecfca03f0f8f5c892ecb432464f6`다.
 
 운영 `/jars/112`의 프로세스 18792, 주 실행 스레드 34264에서 3D/2D 클릭 4개와 IMAGE 요청 2개를 대조했다. 기록의 `CustomJarBody3D-CRmodFAz.js` 요청은 복구 직전 운영 DOM의 modulepreload와 같았다. 그 운영 화면의 진입 파일은 `/assets/index-4JeJnWuv.js`, Vercel Current 소스는 `a3fff99`였다. trace 자체에 Git 커밋이 내장된 것은 아니다.
 

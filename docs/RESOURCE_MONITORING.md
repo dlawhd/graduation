@@ -109,11 +109,13 @@ CPU는 호스트 전체 평균으로 guest 중복 시간을 제외하며 iowait,
 개인 키는 SSH만 읽으며 내용을 출력하거나 서버에 복사하지 않는다.
 이미 존재하는 출력 폴더는 덮어쓰지 않으므로 재실행 시 폴더 이름을 바꾼다.
 
+실행 전에 `SSH_TARGET`에 접속 대상(계정@호스트)을 지정하고 `SSH_KEY_PATH`에 개인 키 파일의 절대 경로를 지정한다.
+
 ```bash
-cd /c/Users/whdgu/Desktop/graduation
+cd "$(git rev-parse --show-toplevel)"
 python -B tools/monitoring/guard-load.py \
-  --ssh-target ubuntu@52.78.116.71 \
-  --identity C:/Users/whdgu/Downloads/graduation-key.pem \
+  --ssh-target "$SSH_TARGET" \
+  --identity "$SSH_KEY_PATH" \
   --output build/monitoring/observe-20261017-manual \
   --observe-seconds 60
 ```

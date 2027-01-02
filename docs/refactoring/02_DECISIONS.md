@@ -1,4 +1,4 @@
-# 면접에서 설명할 기술 결정
+# 설계 결정과 선택 근거
 
 [![프로젝트 홈](../images/ui/home.svg)](../../README.md) [![기술 문서](../images/ui/docs.svg)](../README.md)
 

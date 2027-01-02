@@ -159,6 +159,6 @@ python -B tools/load/test_read_reports.py
 
 ---
 
-[프로젝트로 돌아가기](../README.md)　[다른 설계 사례 보기](portfolio/decisions.md)
+[프로젝트로 돌아가기](../README.md)　[다른 설계 사례 보기](architecture/decisions.md)
 
 [맨 위로](#쪽지-목록-조회-최적화)

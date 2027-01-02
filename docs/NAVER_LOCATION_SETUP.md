@@ -227,7 +227,7 @@ HUB 이관 후 추가 검증(2026-11-05):
 1. **수정 파일**: 프론트 `frontend/src/features/note/components/NoteLocationField.jsx`, `frontend/src/features/note/naverMaps.js`, `frontend/src/api/placeApi.js`, `frontend/src/features/note/noteComposer.css`와 기존 카카오 로더 제거. 백엔드 `controller/note/PlaceSearchController.java`, `service/note/NaverPlaceSearchService.java`, `service/note/PlaceSearchRateLimiter.java`, `config/properties/NaverPlaceProperties.java`, 검색 요청, 응답 DTO와 `application.yml`. 관련 테스트, API/DTO/설정 안내도 함께 반영했다.
 2. **기존 동작**: 카카오 SDK에서 검색, 주소 조회를 처리했다. 네이버 전환 준비본은 구형 개발자센터 검색 주소, 헤더를 사용해 신규 HUB 키로 호출할 수 없었다.
 3. **변경 동작**: 네이버 지도 SDK와 서버 지역 검색을 연결했다. 서버 검색은 신규 신청 가능한 HUB 주소, 헤더, 키를 사용하며 기존 프론트 응답 형식을 유지한다. 검색 결과, 지도 핀, 선택 결과를 함께 표시하고 확인 버튼으로만 입력을 확정한다.
-4. **변경 이유**: 사용자가 선호하는 네이버 지도를 쓰면서 기존 쪽지 저장 형식과 직접 입력을 유지하기 위해서다.
+4. **변경 이유**: 네이버 지도를 연동하면서 기존 쪽지 저장 형식과 직접 입력을 유지하기 위해서다.
 5. **개선점**: 검색 Secret 서버 보관, 인증, 호출 제한, 대기시간 제한, 중복 검색, 오래된 응답 차단, 닫을 때 자원 해제, 작성창 실제 폭에 맞춘 반응형 배치를 적용했다. 새 의존성, DB 변경은 없다.
 6. **실행 검사**: 지도 전환 때 프론트 Node 테스트, 빌드, PC/모바일 Chrome 회귀를 실행했다. 이번 HUB 이관에서는 위 명령으로 백엔드 관련 테스트, 실제 로컬 HTTP 왕복, `bootJar`를 실행했다.
 7. **결과**: HUB 이관 후 관련 백엔드 90개 테스트와 `bootJar`가 통과했다. 지도 전환 때의 프론트 274개, PC/모바일 각 17개 시나리오, 프론트 빌드는 별도 선행 기록이다. 당시 큰 JS 청크 경고는 남아 있다.

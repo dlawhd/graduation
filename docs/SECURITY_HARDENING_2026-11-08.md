@@ -17,7 +17,7 @@
 
 > 후속 작업: 2026-11-10 실제 운영 버킷에서 공개 읽기를 확인하고 경로별 차단을 적용했다. 아래의 ‘운영 미적용’은 11-09 검증 당시의 기록이다. 현재 운영 상태, 추가 인증, 자동화의 반영 범위는 [후속 보안 작업 기록](OPERATOR_SECURITY_2026-11-10.md)을 확인한다.
 
-기준 프로젝트는 `C:/Users/whdgu/Desktop/graduation`, 기준 커밋은 `ad04f33e09f52c9c3275526dca7ee2bbe71afe8f`이다. 소스 수정과 로컬 시험 범위이며 운영 설정, DB, 버킷 정책은 적용하지 않았다.
+기준 커밋은 `ad04f33e09f52c9c3275526dca7ee2bbe71afe8f`이다. 소스 수정과 로컬 시험 범위이며 운영 설정, DB, 버킷 정책은 적용하지 않았다.
 
 ## 무엇을 바꾸었나?
 
@@ -102,7 +102,7 @@ Docker 런타임은 이미지 생성 시 패키지 관리자로 ffmpeg를 설치
 이번 PC에서 IDE로 실행할 때는 기존 프로그램 인수에 다음을 추가할 수 있다.
 
 ```text
---app.file.ffprobe-executable=C:/Users/whdgu/Desktop/graduation/build/security-tools/ffprobe.exe
+--app.file.ffprobe-executable=./build/security-tools/ffprobe.exe
 ```
 
 ## 운영 반영 전 확인

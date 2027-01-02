@@ -4,13 +4,13 @@
 
 [3차 작업 / 상세 화면과 회원가입](05_DETAIL_SIGNUP.md)
 
-[2차 작업과 면접용 결정 기록 / Phase 6~20](04_SECOND_PASS.md)
+[2차 리팩터링의 설계 결정 / Phase 6~20](04_SECOND_PASS.md)
 
 ## 1차 작업 기준
 
 기준은 `d82541e`, 코드 정리 마지막 커밋은 `d20f8a9`이다. 작업 브랜치는 `refactor/code-readability`다. [기준 빌드](https://github.com/dlawhd/graduation/actions/runs/52874273364)와 [기준 배포](https://github.com/dlawhd/graduation/actions/runs/52875111593)는 성공했다. 리팩터링 결과는 별도 브랜치에서 로컬 검증을 마쳤다. 운영 반영과 원격 배포 검증은 남아 있다.
 
-[기준 검사](00_BASELINE.md)　[분석과 우선순위](01_ANALYSIS.md)　[면접용 기술 결정](02_DECISIONS.md)　[기능별 코드와 검사 방법](03_GUIDE.md)
+[기준 검사](00_BASELINE.md)　[분석과 우선순위](01_ANALYSIS.md)　[설계 결정과 선택 근거](02_DECISIONS.md)　[기능별 코드와 검사 방법](03_GUIDE.md)
 
 ## 진행 순서
 

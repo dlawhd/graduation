@@ -13,7 +13,7 @@
 
 ## 백엔드 구현과 검증
 
-[설계 결정과 검증](portfolio/decisions.md)에서 다섯 가지 사례의 제약과 대안, 실제 구현을 확인할 수 있습니다.
+[설계 결정과 검증](architecture/decisions.md)에서 다섯 가지 사례의 제약과 대안, 실제 구현을 확인할 수 있습니다.
 
 | 질문 | 구현과 검증 |
 | --- | --- |
@@ -84,7 +84,7 @@
 - [3차 안전성 수정과 검증 — 2026-11-01](SAFETY_ROUND3_2026-11-01.md)
 - [기술 스택, 인프라 전체 분류표](TECH_STACK_AND_INFRA_INVENTORY_2026-10-23.md)
 - [동시 요청과 파일 복구 검증](WRITE_SAFETY_V48.md)
-- [설계 결정과 검증](portfolio/decisions.md)
+- [설계 결정과 검증](architecture/decisions.md)
 
 </details>
 
@@ -168,8 +168,8 @@
 - [저금통 3D 전환은 왜 느렸고 어떻게 개선했을까?](performance/3d/JOURNEY_2026-10-25.md)
 - [과거 3D 버전의 사진 읽기 호환 수정](performance/3d/LEGACY_TEXTURE_COMPATIBILITY_2026-10-30.md)
 - [초기 3D와 현재 3D를 분리된 로컬에서 비교했다](performance/3d/LOCAL_RELEASE_COMPARISON_2026-10-29.md)
-- [저금통 3D 전환 성능 개선 — 쉽게 읽는 정리와 포트폴리오용 성과](performance/3d/PORTFOLIO_3D_OPTIMIZATION_2026-10-26.md)
-- [사진형 저금통의 2D→3D 전환 성능 개선](performance/3d/PORTFOLIO_3D_OPTIMIZATION_FINAL_2026-10-30.md)
+- [저금통 3D 전환 성능 개선과 테두리 계산 검증](performance/3d/3D_OPTIMIZATION_2026-10-26.md)
+- [사진형 저금통의 2D→3D 전환 성능 개선](performance/3d/3D_OPTIMIZATION_FINAL_2026-10-30.md)
 - [운영에서 수정 전 계산을 재현하는 비교 준비](performance/3d/PRODUCTION_COMPARISON_PLAN_2026-10-27.md)
 - [최종 수정본 운영 배포와 실제 전환 시간 측정](performance/3d/PRODUCTION_FINAL_MEASUREMENT_2026-10-29.md)
 - [운영에서 확인한 저금통 2D→3D 전환 시간](performance/3d/PRODUCTION_FRONTEND_COMPARISON_2026-10-30.md)
@@ -183,7 +183,7 @@
 
 - [리팩터링 기준점](refactoring/00_BASELINE.md)
 - [변경 영향과 검증 경로](refactoring/01_ANALYSIS.md)
-- [면접에서 설명할 기술 결정](refactoring/02_DECISIONS.md)
+- [설계 결정과 선택 근거](refactoring/02_DECISIONS.md)
 - [기능별 코드 안내](refactoring/03_GUIDE.md)
 - [2차 리팩터링 기록](refactoring/04_SECOND_PASS.md)
 - [상세 화면과 회원가입 리팩터링](refactoring/05_DETAIL_SIGNUP.md)

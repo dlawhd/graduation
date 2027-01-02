@@ -18,9 +18,9 @@
 
 ## 1. 기준과 수정 파일
 
-사용자 요청 순서에 따라 이전 변경을 먼저 **`3e0f0e9c0eb08568742a4ab38f8bff36ab264983`**(`fix: 인증, 동시성 안정성과 3D 성능 검증을 반영`)으로 커밋하고 `origin/main`에 푸시했다. 원격과 로컬 HEAD가 같은 것을 확인한 뒤 아래 5개 수정을 시작했다. 이번 문서는 그 이후의 작업 기록이다.
+이전 변경을 먼저 **`3e0f0e9c0eb08568742a4ab38f8bff36ab264983`**(`fix: 인증, 동시성 안정성과 3D 성능 검증을 반영`)으로 커밋하고 `origin/main`에 푸시했다. 원격과 로컬 HEAD가 같은 것을 확인한 뒤 아래 5개 수정을 시작했다. 이번 문서는 그 이후의 작업 기록이다.
 
-대상은 `C:/Users/whdgu/Desktop/graduation`의 실제 작업 파일이다. 새 수정에는 라이브러리, DB 마이그레이션을 추가하지 않았다. 기존 API 응답 필드와 정상 동작은 유지한다.
+새 수정에는 라이브러리, DB 마이그레이션을 추가하지 않았다. 기존 API 응답 필드와 정상 동작은 유지한다.
 
 | 영역 | 수정 위치 |
 | --- | --- |
@@ -42,7 +42,6 @@
 - `src/test/java/shop/esjh/memoryjar/service/chat/ChatServiceTest.java`, `src/test/java/shop/esjh/memoryjar/service/jar/JarDailyDrawServiceTest.java`: 기존 요청 호환, 권한 검사 유지
 - `frontend/tests/account-safety.{html,jsx,browser.cjs}`: 실제 컴포넌트의 계정 변경, 만료 검사
 - `docs/API.md`, `docs/SAFETY_FOLLOWUP_2026-11-01.md`, 이 문서: 동작 설명과 이전 기록 연결
-
 
 ## 2. 기존 동작과 문제
 

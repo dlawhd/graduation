@@ -32,7 +32,7 @@
 - `frontend/tests/support-expansion.browser.cjs`: 바뀐 버튼 이름, 일반 문의의 유형 선택과 기존 동작 검증.
 - `frontend/tests/support-letter.browser.cjs`: 실제 App의 헤더 범위, 좁은 화면, 키보드 첨부와 동의 검증.
 
-기준 작업 폴더는 `C:\Users\whdgu\Desktop\graduation`이며 브랜치는 `main`, 시작 HEAD는 `d84f1ba`다. 기존 첨부 오류 수정 등 미커밋 변경이 있던 상태에서 이번 디자인 변경만 추가했다.
+브랜치는 `main`, 시작 HEAD는 `d84f1ba`다. 기존 첨부 오류 수정 등 미커밋 변경이 있던 상태에서 이번 디자인 변경만 추가했다.
 
 ## 2. 기존 동작
 

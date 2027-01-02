@@ -5,21 +5,21 @@
     "start": "2026-10-25T16:42:08.7402978+09:00",
     "end": "2026-10-25T16:42:26.0157604+09:00"
   },
-  "projectRoot": "C:/Users/whdgu/Desktop/graduation",
+  "projectRoot": ".",
   "branch": "main",
   "head": "504f3b6",
   "sourceState": "캐시 구현·계측 및 앞선 3D 계산 최적화가 포함된 미커밋 작업 폴더. 이 재수집에서는 소스 변경 없음.",
   "sourceHashes": [
     {
-      "Path": "C:\\Users\\whdgu\\Desktop\\graduation\\src\\main\\java\\shop\\esjh\\memoryjar\\service\\jar\\JarDesignTextureCache.java",
+      "Path": "src/main/java/shop/esjh/memoryjar/service/jar/JarDesignTextureCache.java",
       "Hash": "8146AA2D0850F024E5395A88647F53F3A1A791ABD1DFB62FFB2412E1C0CD3F41"
     },
     {
-      "Path": "C:\\Users\\whdgu\\Desktop\\graduation\\src\\main\\java\\shop\\esjh\\memoryjar\\service\\jar\\JarDesignTextureService.java",
+      "Path": "src/main/java/shop/esjh/memoryjar/service/jar/JarDesignTextureService.java",
       "Hash": "E21A414C71CC5C63F70870952EE722812761628B1A4322F40CFA6499F8470235"
     },
     {
-      "Path": "C:\\Users\\whdgu\\Desktop\\graduation\\src\\main\\java\\shop\\esjh\\memoryjar\\monitoring\\LoginDiagnostics.java",
+      "Path": "src/main/java/shop/esjh/memoryjar/monitoring/LoginDiagnostics.java",
       "Hash": "0DF2D71A6631A31086C93C48FA94836EB6DDF5E0392B803EACA9698FCDB06A7F"
     }
   ],

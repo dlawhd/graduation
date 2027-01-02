@@ -1,6 +1,6 @@
 {
   "title": "HTTP 전송 경계 세분화 전 로컬 S3 재현성 추가 관찰",
-  "workspace": "C:\\Users\\whdgu\\Desktop\\graduation",
+  "workspace": ".",
   "dateKst": "2026-10-25",
   "head": "504f3b6",
   "measurementWindowKst": {

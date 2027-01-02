@@ -37,7 +37,7 @@
 - Ready, Preview, 소스 `491ffa4`와 배포용 브랜치를 확인했다.
 - Promote to Production 창에서 운영 환경으로 새로 빌드한다는 안내, 대상 `www.esjh.shop`과 `graduation-murex-nine.vercel.app`, 소스 `491ffa4`를 확인하고 전환을 요청했다.
 - Vercel이 `Reauthenticate`와 이메일 코드 인증을 요구했다. 본인 이메일로 코드 전송을 요청하고 사용자에게 Vercel 화면에서 직접 인증하도록 안내했다. 코드, 비밀번호를 채팅으로 요청하거나 읽어 저장하지 않는다.
-- 사용자가 Vercel 화면에서 인증을 완료한 뒤 새 Production 배포가 생성됐다. [최종 Production 배포 `7nxVGo78jVUA28rr3uDiyLBvTeTi`](https://vercel.com/limjonghyeons-projects/graduation/7nxVGo78jVUA28rr3uDiyLBvTeTi)의 **Ready, Production, Current**, 소스 `491ffa4`와 배포용 브랜치, `www.esjh.shop` 적용을 확인했다. 생성 시각은 2026-10-29 17:31:29 KST다.
+- Vercel 인증을 마친 뒤 새 Production 배포가 생성됐다. [최종 Production 배포 `7nxVGo78jVUA28rr3uDiyLBvTeTi`](https://vercel.com/limjonghyeons-projects/graduation/7nxVGo78jVUA28rr3uDiyLBvTeTi)의 **Ready, Production, Current**, 소스 `491ffa4`와 배포용 브랜치, `www.esjh.shop` 적용을 확인했다. 생성 시각은 2026-10-29 17:31:29 KST다.
 - 운영 저금통 `/jars/112`를 새로고침한 뒤 실제 HTML의 실행 파일이 **`/assets/index-DQf0JCme.js`**로 바뀐 것을 확인했다. 별도 로컬 빌드의 파일명과 같다고 주장하지 않는다. 소스 커밋 확인과 배포 산출물 전체의 바이트 일치 검증은 다른 검증이다.
 - 운영에서 사진, 테두리, 입구 표시, 좌우 회전, 정면 복귀, 2D 복귀, 다시 3D 전환의 완료를 확인했다. 정면 복귀 뒤 DOM의 yaw, pitch는 모두 0이고 2D 복귀 뒤 3D canvas는 0개였다. 재전환 뒤에는 canvas 1개, 준비 중 상태 없이 회전 버튼이 활성화됐으며 실제 사진이 보였다. 이 확인은 기능 검사이며 전환 시간 측정이 아니다.
 - **과거 프론트 측정 뒤 복구할 대상은 이번 최종 Production 배포 `7nxVGo78jVUA28rr3uDiyLBvTeTi`다.** 이전 `8a5f7cc` 배포나 Preview를 최종 복구 대상으로 사용하지 않는다.

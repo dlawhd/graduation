@@ -35,8 +35,6 @@
 
 ## 재사용한 구현과 변경 범위
 
-프로젝트 루트: `C:/Users/whdgu/Desktop/graduation`.
-
 | 변경 파일 (루트 기준) | 역할 |
 | --- | --- |
 | `src/test/java/shop/esjh/memoryjar/isolated/IsolatedReadScenarioTest.java` | 전용 계정, 데이터 생성, 실제 조회 후 DB 행 수, 외부 호출 검사 |
@@ -122,7 +120,7 @@ PC PowerShell의 프로젝트 루트에서 Java 17과 로컬 Docker Desktop을 �
 ```powershell
 node --test tools/load/read-contract.test.mjs
 python -B tools/load/test_read_abort.py
-$env:JAVA_HOME='C:\Users\whdgu\.jdks\corretto-17.0.10'
+# JAVA_HOME을 로컬 JDK 17 설치 경로로 설정한 뒤 실행한다.
 $env:AWS_EC2_METADATA_DISABLED='true'
 .\tools\isolated\run-e2e.ps1 -ReadPreflight
 

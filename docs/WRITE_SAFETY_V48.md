@@ -17,7 +17,7 @@
 
 초대 수락과 설정 변경은 같은 저금통 행에 쓰기 잠금을 겁니다. 나중에 잠금을 얻은 요청은 `READ_COMMITTED`에서 최신 인원과 정원을 확인합니다. 정원을 검사하고 참여 인원을 반영할 때까지 잠금을 유지합니다.
 
-[두 가지 처리 순서 비교](portfolio/decisions.md#1-남은-한-자리를-누가-가져갈까)　[저금통 처리 코드](../src/main/java/shop/esjh/memoryjar/service/jar/JarService.java)
+[두 가지 처리 순서 비교](architecture/decisions.md#1-남은-한-자리를-누가-가져갈까)　[저금통 처리 코드](../src/main/java/shop/esjh/memoryjar/service/jar/JarService.java)
 
 **첫 리액션도 같은 원리를 적용합니다.** 처음에는 잠글 리액션 행이 없어서 먼저 쪽지를 잠급니다. 그 뒤 최신 리액션을 확인합니다. 같은 사람이 같은 이모지를 연속으로 누르면 첫 요청에서 추가하고 두 번째 요청에서 취소합니다. 직접 삭제할 때도 같은 쪽지를 잠급니다.
 
@@ -37,7 +37,7 @@ S3에 그림을 저장한 직후 서버가 멈추면 DB에 생성 결과를 기�
 3. 업로드는 끝났지만 생성이 실패한 경우 파일을 삭제합니다. 파일을 지우거나 삭제 시각을 기록하는 데 실패하면 키를 남겨 다시 시도합니다.
 4. 업로드 결과를 확인할 수 없으면 삭제를 보류합니다. 정리 작업은 유예 시간이 지난 뒤 실패 상태와 파일 키를 다시 확인합니다.
 
-[설계 배경](portfolio/decisions.md#3-ai-결과-파일과-db의-상태가-어긋나면-어떻게-복구할까)　[정리 작업 코드](../src/main/java/shop/esjh/memoryjar/service/ai/AiDraftCleanupService.java)
+[설계 배경](architecture/decisions.md#3-ai-결과-파일과-db의-상태가-어긋나면-어떻게-복구할까)　[정리 작업 코드](../src/main/java/shop/esjh/memoryjar/service/ai/AiDraftCleanupService.java)
 
 <details>
 <summary>V48에서 추가한 열과 삭제 조건</summary>

@@ -5,7 +5,7 @@
     "start": "2026-10-25T17:41:20.5354228+09:00",
     "end": "2026-10-25T17:41:21.5219811+09:00"
   },
-  "workspace": "C:\\Users\\whdgu\\Desktop\\graduation",
+  "workspace": ".",
   "branch": "main",
   "headBeforeCommit": "504f3b6",
   "method": "사용자가 기존 local 진단 인수를 유지하고 백엔드를 재시작한 뒤 같은 저금통에서 첫 3D 표시를 수행했다고 보고. 기존 loopback 관리 API의 textures 숫자만 수집.",

@@ -10,7 +10,7 @@
 - [고정 시나리오](#고정-시나리오)
 - [판정과 중단](#판정과-중단)
 - [실제 실행 전 필수 확인](#실제-실행-전-필수-확인)
-- [승인 후 실행 명령 예시 — 이번 작업에서는 실행하지 않음](#승인-후-실행-명령-예시--이번-작업에서는-실행하지-않음)
+- [승인 후 실행 명령 예시](#승인-후-실행-명령-예시)
 - [로컬 검증](#로컬-검증)
 
 </details>
@@ -74,22 +74,24 @@ Access JWT 즉시 무효화와 Refresh Token 폐기는 다르다. JWT, 쿠키, �
 5. 부하 없는 자원 관측으로 여유를 확인한다. 과거 Heap 75.4% 단발 관측과 시간 초과 이력을 숨기지 않는다.
 6. 아래 실행 명령의 환경변수, 출력 경로를 검토한다. 승인 문자열은 소프트웨어 안전 확인값이지 사람의 승인을 대신하지 않는다.
 
-## 승인 후 실행 명령 예시 — 이번 작업에서는 실행하지 않음
+## 승인 후 실행 명령 예시
 
 프로젝트 루트의 PowerShell에서 실행하며 출력 폴더는 매번 새 이름을 사용한다.
 다른 터미널에서 k6를 단독 실행하거나 VU, 시간을 CLI로 덮어쓰지 않는다.
 
+실행 전에 `SSH_TARGET`에 접속 대상(계정@호스트)을 지정하고 `SSH_KEY_PATH`에 개인 키 파일의 절대 경로를 지정한다.
+
 ```powershell
 python -B tools/monitoring/guard-load.py `
-  --ssh-target ubuntu@52.78.116.71 `
-  --identity C:/Users/whdgu/Downloads/graduation-key.pem `
+  --ssh-target "$env:SSH_TARGET" `
+  --identity "$env:SSH_KEY_PATH" `
   --output build/monitoring/ec2-read10-점검시각 `
   --max-seconds 360 -- `
   k6 run --no-usage-report `
   --summary-export build/monitoring/ec2-read10-점검시각/k6-summary.json `
   --out json=build/monitoring/ec2-read10-점검시각/k6-metrics.jsonl `
   --env BASE_URL=https://api.esjh.shop `
-  --env FIXTURE_PATH=C:/Users/whdgu/Desktop/graduation/build/load-ec2/prep-20261018/fixture.private.json `
+  --env FIXTURE_PATH=./build/load-ec2/prep-20261018/fixture.private.json `
   --env EC2_READ_APPROVAL=10VU_60S_WITH_GUARD `
   tools/load/read-ec2.js
 ```

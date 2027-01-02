@@ -20,7 +20,9 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TARGET = "ubuntu@52.78.116.71"
-IDENTITY = pathlib.Path("C:/Users/whdgu/Downloads/graduation-key.pem")
+# 기본 키와 백업은 실행 계정의 다운로드 폴더를 기준으로 찾는다.
+DOWNLOADS = pathlib.Path.home() / "Downloads"
+IDENTITY = pathlib.Path(os.environ.get("SSH_KEY_PATH") or DOWNLOADS / "graduation-key.pem")
 API = "https://api.esjh.shop"
 BODY = "실제 사용자 내용이 아닌 시험용 본문입니다. " * 20
 TABLES = ("users", "user_local_credentials", "jars", "jar_members", "notes", "jar_open_events")
@@ -252,7 +254,7 @@ sha256sum appdb.sql.gz
     remote_folder = lines[0]
     if not re.fullmatch(r"/home/ubuntu/appdb-backup-[A-Za-z0-9]{8}", remote_folder):
         raise ValueError("UNEXPECTED_BACKUP_PATH")
-    local = pathlib.Path(tempfile.mkdtemp(prefix="memoryjar-backup-", dir="C:/Users/whdgu/Downloads"))
+    local = pathlib.Path(tempfile.mkdtemp(prefix="memoryjar-backup-", dir=DOWNLOADS))
     run(["scp", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-i", str(IDENTITY),
          TARGET + ":" + remote_folder + "/appdb.sql.gz", TARGET + ":" + remote_folder + "/SHA256SUMS", str(local)])
     actual = hashlib.sha256((local / "appdb.sql.gz").read_bytes()).hexdigest()

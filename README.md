@@ -26,15 +26,15 @@
 
 [![로컬 500 VU 혼합 조회에서 엔티티 로딩 84.5% 감소](docs/images/ui/results.svg)](docs/LOCAL_READ_FIXES_2026-10-31.md) [![운영 읽기 API 최대 300 VU 시험에서 p95 85.01ms](docs/images/ui/latency.svg)](#성능-검증)
 
-[조회 실험](docs/LOCAL_READ_FIXES_2026-10-31.md)　[부하 조건](#성능-검증)　[설계와 대안](docs/portfolio/decisions.md)
+[조회 실험](docs/LOCAL_READ_FIXES_2026-10-31.md)　[부하 조건](#성능-검증)　[설계와 대안](docs/architecture/decisions.md)
 
 </div>
 
 | 어떻게 처리할까요? | 설계와 검증 |
 | --- | --- |
-| 정원 변경과 참여가 겹치면? | [잠금 순서](docs/portfolio/decisions.md#1-남은-한-자리를-누가-가져갈까)<br>[동시성 검증](src/test/java/shop/esjh/memoryjar/service/WriteSafetyIntegrationTest.java) |
-| 탈퇴한 방에서 채팅이 오면? | [권한 검사](docs/portfolio/decisions.md#2-방에서-나간-사용자에게-다른-방의-알림은-보내야-할까)<br>[수신 테스트](src/test/java/shop/esjh/memoryjar/config/WebSocketDeliveryAuthorizationInterceptorTest.java) |
-| AI 생성 후 파일만 남으면? | [파일 정리](docs/portfolio/decisions.md#3-ai-결과-파일과-db의-상태가-어긋나면-어떻게-복구할까)<br>[복구 검증](docs/WRITE_SAFETY_V48.md) |
+| 정원 변경과 참여가 겹치면? | [잠금 순서](docs/architecture/decisions.md#1-남은-한-자리를-누가-가져갈까)<br>[동시성 검증](src/test/java/shop/esjh/memoryjar/service/WriteSafetyIntegrationTest.java) |
+| 탈퇴한 방에서 채팅이 오면? | [권한 검사](docs/architecture/decisions.md#2-방에서-나간-사용자에게-다른-방의-알림은-보내야-할까)<br>[수신 테스트](src/test/java/shop/esjh/memoryjar/config/WebSocketDeliveryAuthorizationInterceptorTest.java) |
+| AI 생성 후 파일만 남으면? | [파일 정리](docs/architecture/decisions.md#3-ai-결과-파일과-db의-상태가-어긋나면-어떻게-복구할까)<br>[복구 검증](docs/WRITE_SAFETY_V48.md) |
 
 ### 종이 쪽지에서 시작한 저금통
 
@@ -68,7 +68,7 @@
       <strong>③ 소중한 사람 초대하기</strong>
       <p><a href="docs/images/demos/invite.webp"><img src="docs/images/demos/invite.webp" width="100%" alt="초대 링크 발급부터 초대장 수락까지"></a></p>
       링크를 받은 친구가 초대장을 열고 같은 저금통에 참여합니다.
-      <p><a href="docs/portfolio/decisions.md#1-남은-한-자리를-누가-가져갈까">참여와 정원 변경의 동시 처리 →</a></p>
+      <p><a href="docs/architecture/decisions.md#1-남은-한-자리를-누가-가져갈까">참여와 정원 변경의 동시 처리 →</a></p>
     </td>
     <td width="50%" valign="top">
       <strong>④ 함께 추억 쌓기</strong>
@@ -198,7 +198,7 @@ EC2에서는 Docker Compose로 Spring Boot와 MariaDB를 실행합니다. 인증
 
 ## 백엔드 설계
 
-같은 데이터에 여러 요청이 겹치거나 권한이 바뀌면 **어떤 시점의 상태로 판단하는지**가 결과를 바꿉니다. 아래 두 사례는 각각 DB 변경 직전과 메시지 전달 직전에 상태를 확인한 이유를 보여줍니다. [설계 대안과 검증 기록](docs/portfolio/decisions.md)
+같은 데이터에 여러 요청이 겹치거나 권한이 바뀌면 **어떤 시점의 상태로 판단하는지**가 결과를 바꿉니다. 아래 두 사례는 각각 DB 변경 직전과 메시지 전달 직전에 상태를 확인한 이유를 보여줍니다. [설계 대안과 검증 기록](docs/architecture/decisions.md)
 
 ### 정원을 줄이는 순간 다른 사람이 참여하면 어떻게 될까?
 

@@ -5,7 +5,7 @@
     "start": "2026-10-25T17:09:39.2373486+09:00",
     "end": "2026-10-25T17:10:56.0418992+09:00"
   },
-  "workspace": "C:\\Users\\whdgu\\Desktop\\graduation",
+  "workspace": ".",
   "branch": "main",
   "head": "504f3b6",
   "scope": "미커밋 로컬 세분화 계측과 기존 서버 이미지 캐시. 사용자가 같은 저금통의 2D→3D를 수행.",
